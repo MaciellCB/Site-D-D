@@ -719,6 +719,57 @@
             "Salvaguarda (Carisma)": { "atributo": "CAR", "treinado": false, "outros": 0 }
         };
 
+        let sessionExpiredBanner = null;
+
+        function triggerSessionExpired(motivo = 'Sua sessão expirou ou foi encerrada.') {
+            if (sessionExpiredBanner) return;
+            const currentToken = localStorage.getItem('authToken');
+            if (!currentToken) {
+                fecharModalEditar();
+                fecharModalCriar();
+                return;
+            }
+            localStorage.removeItem('authToken');
+            fecharModalEditar();
+            fecharModalCriar();
+            const div = document.createElement('div');
+            div.className = 'custom-toast';
+            div.style.background = '#8e1d1d';
+            div.style.border = '1px solid #ff8d8d';
+            div.textContent = `${motivo} Faça login novamente.`;
+            document.body.appendChild(div);
+            sessionExpiredBanner = div;
+            setTimeout(() => {
+                if (div.parentNode) div.remove();
+                sessionExpiredBanner = null;
+            }, 5000);
+            setTimeout(() => returnToLogin(), 1200);
+        }
+
+        async function fetchComAuth(url, options = {}) {
+            const token = localStorage.getItem('authToken');
+            const headers = { ...(options.headers || {}) };
+            if (token) headers.Authorization = 'Bearer ' + token;
+            const response = await fetch(url, { ...options, headers });
+            if (response.status === 401 || response.status === 403) {
+                triggerSessionExpired('Sua sessão expirou ou foi encerrada em outra aba.');
+                throw new Error('AUTH_EXPIRED');
+            }
+            return response;
+        }
+
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'authToken') {
+                const tokenAtual = localStorage.getItem('authToken');
+                if (!tokenAtual) {
+                    fecharModalEditar();
+                    fecharModalCriar();
+                    mostrarAviso('Sessão alterada em outra aba. Faça login novamente.');
+                    setTimeout(() => returnToLogin(), 1200);
+                }
+            }
+        });
+
         window.onload = carregarLista;
 
         async function carregarLista() {
@@ -985,10 +1036,9 @@
             };
 
             try {
-                const token = localStorage.getItem('authToken');
-                const res = await fetch(`${API_URL}/criar-ficha`, {
+                const res = await fetchComAuth(`${API_URL}/criar-ficha`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(novaFichaCompleta)
                 });
 
@@ -1001,6 +1051,7 @@
                     mostrarAviso("Erro: " + d.error);
                 }
             } catch (e) {
+                if (e && e.message === 'AUTH_EXPIRED') return;
                 console.error(e);
                 mostrarAviso("Erro de conexão.");
             }
@@ -1017,9 +1068,8 @@
         async function confirmarDelecao() {
             if (!nomeDelecaoPendente) return;
             try {
-                const token = localStorage.getItem('authToken');
-                const res = await fetch(`${API_URL}/deletar-ficha`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                const res = await fetchComAuth(`${API_URL}/deletar-ficha`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ nome: nomeDelecaoPendente })
                 });
                 if (res.ok) {
@@ -1027,27 +1077,38 @@
                     fecharModalDeletar();
                     carregarLista();
                 } else mostrarAviso("Erro ao deletar.");
-            } catch (e) { mostrarAviso("Erro conexao"); }
+            } catch (e) {
+                if (e && e.message === 'AUTH_EXPIRED') return;
+                mostrarAviso("Erro conexao");
+            }
         }
 
         async function abrirModalEditar(e, nome) {
             e.stopPropagation();
             nomeEdicaoPendente = nome;
             try {
-                const token = localStorage.getItem('authToken');
-                const headers = { 'Content-Type': 'application/json' };
-                if (token) headers['Authorization'] = 'Bearer ' + token;
-                const res = await fetch(`${API_URL}/load-ficha-mestre`, { method: 'POST', headers, body: JSON.stringify({ nome: nome }) });
-                if (res.ok) {
-                    const d = await res.json();
-                    document.getElementById('nome-antigo-display').innerText = nome;
-                    document.getElementById('edit-ficha-nome').value = d.nome || nome;
-                    document.getElementById('edit-linked-account').innerText = d.accountUsername || '-';
-                    document.getElementById('modal-editar').style.display = 'flex';
-                } else {
-                    mostrarAviso('Erro ao obter ficha.');
+                const res = await fetchComAuth(`${API_URL}/load-ficha-mestre`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nome: nome })
+                });
+
+                if (!res.ok) {
+                    const d = await res.json().catch(() => ({}));
+                    mostrarAviso('Erro ao obter ficha: ' + (d.error || res.statusText || 'Resposta inválida do servidor.'));
+                    return;
                 }
-            } catch (e) { mostrarAviso('Erro conexão'); }
+
+                const d = await res.json();
+                document.getElementById('nome-antigo-display').innerText = nome;
+                document.getElementById('edit-ficha-nome').value = d.nome || nome;
+                document.getElementById('edit-linked-account').innerText = d.accountUsername || '-';
+                document.getElementById('modal-editar').style.display = 'flex';
+            } catch (e) {
+                if (e && e.message === 'AUTH_EXPIRED') return;
+                console.error('Erro ao abrir modal de edição:', e);
+                mostrarAviso('Erro de conexão ao obter ficha.');
+            }
         }
 
         function fecharModalEditar() {
@@ -1063,10 +1124,13 @@
             try {
                 const token = localStorage.getItem('authToken');
                 if (!token) { mostrarAviso('Autenticação necessária.'); return; }
-                const resSave = await fetch(`${API_URL}/save-ficha`, { method: 'POST', headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+token }, body: JSON.stringify({ nome: nomeEdicaoPendente, accountUsername: '' }) });
+                const resSave = await fetchComAuth(`${API_URL}/save-ficha`, { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify({ nome: nomeEdicaoPendente, accountUsername: '' }) });
                 if (resSave.ok) { mostrarAviso('Desvinculado.'); document.getElementById('modal-editar').style.display='none'; }
                 else { mostrarAviso('Erro ao desvincular.'); }
-            } catch (e) { mostrarAviso('Erro conexao'); }
+            } catch (e) {
+                if (e && e.message === 'AUTH_EXPIRED') return;
+                mostrarAviso('Erro conexao');
+            }
         }
 
         function vincularContaModal() {
@@ -1081,7 +1145,7 @@
             try {
                 const token = localStorage.getItem('authToken');
                 if (!token) { mostrarAviso('Autenticação necessária.'); return; }
-                const res = await fetch(`${API_URL}/editar-credenciais`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token }, body: JSON.stringify({ nomeAntigo: nomeEdicaoPendente, novoNome, novaSenha: '' }) });
+                const res = await fetchComAuth(`${API_URL}/editar-credenciais`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nomeAntigo: nomeEdicaoPendente, novoNome, novaSenha: '' }) });
                 if (res.ok) {
                     mostrarAviso('Nome da ficha atualizado.');
                     document.getElementById('modal-editar').style.display='none';
@@ -1090,17 +1154,23 @@
                     const d = await res.json().catch(() => ({}));
                     mostrarAviso('Erro: ' + (d.error || 'Não foi possível salvar.'));
                 }
-            } catch (e) { mostrarAviso('Erro conexão'); }
+            } catch (e) {
+                if (e && e.message === 'AUTH_EXPIRED') return;
+                mostrarAviso('Erro conexão');
+            }
         }
 
         async function vincularConta(nome, user) {
             try {
                 const token = localStorage.getItem('authToken');
                 if (!token) { mostrarAviso('Autenticação necessária.'); return; }
-                const res = await fetch(`${API_URL}/save-ficha`, { method: 'POST', headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+token }, body: JSON.stringify({ nome, accountUsername: user }) });
+                const res = await fetchComAuth(`${API_URL}/save-ficha`, { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify({ nome, accountUsername: user }) });
                 if (res.ok) { mostrarAviso('Vinculado a ' + user); document.getElementById('modal-editar').style.display='none'; }
                 else { const d = await res.json().catch(()=>({})); mostrarAviso('Erro: '+(d.error||'Não foi possível vincular.')); }
-            } catch (e) { mostrarAviso('Erro conexão'); }
+            } catch (e) {
+                if (e && e.message === 'AUTH_EXPIRED') return;
+                mostrarAviso('Erro conexão');
+            }
         }
 
         function abrirCriarContaFromFicha() {
@@ -1112,12 +1182,11 @@
 
         async function carregarFotoIndividual(nome, imgId) {
             try {
-                    const token = localStorage.getItem('authToken');
-                    const headers = { 'Content-Type': 'application/json' };
-                    if (token) headers['Authorization'] = 'Bearer ' + token;
-                    const res = await fetch(`${API_URL}/load-ficha-mestre`, {
-                        method: 'POST', headers, body: JSON.stringify({ nome: nome })
-                    });
+                const res = await fetchComAuth(`${API_URL}/load-ficha-mestre`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nome: nome })
+                });
                 if (res.ok) {
                     const data = await res.json();
                     const imgElement = document.getElementById(imgId);
@@ -1127,7 +1196,9 @@
                         imgElement.classList.add('img-loaded');
                     }
                 }
-            } catch (e) { }
+            } catch (e) {
+                if (e && e.message === 'AUTH_EXPIRED') return;
+            }
         }
 
         function abrirFichaDoJogador(nome) {
@@ -1174,7 +1245,7 @@
             list.innerHTML = '';
             if (!token) { list.innerHTML = '<div style="color:#999; padding:10px;">Faça login como master para ver contas ou crie uma conta abaixo.</div>'; accountSelectionCallback = null; return; }
             try {
-                const res = await fetch(`${API_URL}/accounts/list`, { headers: { 'Authorization': 'Bearer ' + token } });
+                const res = await fetchComAuth(`${API_URL}/accounts/list`, { headers: { 'Content-Type': 'application/json' } });
                 if (!res.ok) {
                     accountSelectionCallback = null;
                     const d = await res.json().catch(()=>({}));
