@@ -39,7 +39,7 @@ if not exist "node_modules\.bin\serve.cmd" (
     if errorlevel 1 goto failed
 )
 
-echo Iniciando MongoDB, backend e PlanarAlly...
+echo Iniciando MongoDB, backend e Mapa Grid...
 docker compose up -d --build
 if errorlevel 1 goto failed
 
@@ -51,7 +51,7 @@ start "" "http://localhost:5500"
 echo.
 echo Frontend:   http://localhost:5500
 echo Backend:    http://localhost:3000
-echo PlanarAlly: http://localhost:8000
+echo Mapa Grid:  http://localhost:8000
 echo MongoDB:    localhost:27017
 echo.
 echo Para encerrar, feche a janela do frontend com Ctrl+C e execute:

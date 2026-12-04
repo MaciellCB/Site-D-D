@@ -374,6 +374,11 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     backdrop-filter: blur(12px);
 }
 
+.selection-conditions,
+.info-notes {
+    display: none;
+}
+
 .selection-card {
     min-width: 0;
     padding: 0.8rem;
@@ -388,10 +393,14 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
 #selection-name {
     min-width: 0;
+    max-width: 13rem;
     color: #fff;
-    font-size: 1rem;
+    font-size: 0.84rem;
     font-weight: 750;
     overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
 }
 
 .selection-actions {
@@ -464,6 +473,10 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     &.noAccess .selection-tracker-value {
         cursor: not-allowed;
     }
+}
+
+#selection-values {
+    display: none;
 }
 
 .selection-conditions {

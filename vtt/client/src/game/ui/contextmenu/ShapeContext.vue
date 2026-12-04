@@ -48,6 +48,7 @@ import { moveFloor, moveLayer } from "../../temp";
 import { activeToolMode } from "../../tools/tools";
 import { layerTranslationMapping } from "../translations";
 
+import { getDiceContextSections } from "./diceSections";
 import { shapeContextLeft, shapeContextTop, showShapeContextMenu } from "./state";
 
 const { t } = useI18n();
@@ -671,6 +672,7 @@ const sections = computed(() => {
         rootGroupB,
         rootGroupC,
         rootGroupD,
+        ...getDiceContextSections(),
         ...uiState.reactive.shapeContextMenuEntries.map((entry) => unref(entry)(focus)),
     ] as readonly Section[];
 });

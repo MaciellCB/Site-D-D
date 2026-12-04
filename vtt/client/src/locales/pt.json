@@ -20,7 +20,25 @@
         "vision": "Visão",
         "tokens": "Tokens",
         "shape": "Forma",
+        "border_color": "Cor da borda",
         "fill_color": "Cor de preenchimento",
+        "fill_color_short": "Preenchimento",
+        "stroke_color_short": "Traço",
+        "trackers": "Indicadores",
+        "auras": "Auras",
+        "colour": "Cor",
+        "public": "Público",
+        "primary_color": "Cor principal",
+        "secondary_color": "Cor secundária",
+        "range": "Alcance",
+        "aura": "Aura",
+        "enabled": "Ativado",
+        "toggle": "Alternar",
+        "permission": "Permissões",
+        "movement": "Movimento",
+        "upload": "Enviar",
+        "apply": "Aplicar",
+        "type": "Tipo",
         "confirm": "Confirmar",
         "cancel": "Cancelar",
         "select": "Selecionar"
@@ -47,6 +65,130 @@
             "site_initiative_connection_error": "Não foi possível conectar a iniciativa do site ao grid.",
             "site_initiative_no_matches": "Nenhum participante da iniciativa foi associado a um token desta localização.",
             "selection": {
+                "edit_dialog": {
+                    "access": {
+                        "toggle_edit_access": "Alternar permissão de edição",
+                        "toggle_movement_access": "Alternar permissão de movimento",
+                        "toggle_vision_access": "Alternar permissão de visão",
+                        "remove_owner_access": "Remover permissão do proprietário",
+                        "access": "Acesso",
+                        "default": "Padrão",
+                        "add_access": "Adicionar acesso"
+                    },
+                    "logic": {
+                        "logic": "Lógica",
+                        "door": "Porta",
+                        "teleport_zone": "Zona de teletransporte",
+                        "target": "Destino",
+                        "immediate_mode": "Modo imediato",
+                        "vision": "visão",
+                        "permissions": {
+                            "title": "Configurar permissões da lógica",
+                            "request": "Solicitar",
+                            "disabled": "Desativado"
+                        }
+                    },
+                    "dialog": {
+                        "current_value": "Valor atual",
+                        "remove_tracker": "Remover indicador",
+                        "move_tracker_up": "Mover indicador para cima",
+                        "move_tracker_down": "Mover indicador para baixo",
+                        "dim_value": "Valor de penumbra",
+                        "toggle_light_source": "Alternar fonte de luz",
+                        "delete_aura": "Excluir aura",
+                        "edit_shape": "Editar forma",
+                        "is_a_token": "É um token",
+                        "is_invisible": "Está invisível",
+                        "is_defeated": "Está derrotado",
+                        "is_locked": "Está bloqueado",
+                        "show_badge": "Exibir emblema",
+                        "show_annotation": "É público",
+                        "block_vision_light": "Bloqueia visão/luz",
+                        "block_movement": "Bloqueia movimento"
+                    },
+                    "properties": {
+                        "properties": "Propriedades",
+                        "common": "Geral",
+                        "advanced": "Avançado",
+                        "change_asset": "Alterar imagem",
+                        "block_toggle": {
+                            "no": "Não",
+                            "complete": "Total",
+                            "behind": "Atrás"
+                        }
+                    },
+                    "groups": {
+                        "groups": "Grupos",
+                        "rules": "Regras",
+                        "character_set": "Conjunto de caracteres",
+                        "custom_charset": "Conjunto personalizado",
+                        "creation_order": "Ordem de criação",
+                        "charset": {
+                            "numbers": "números",
+                            "latin": "caracteres latinos",
+                            "custom": "personalizado"
+                        },
+                        "order": {
+                            "incrementing": "crescente",
+                            "random": "aleatória"
+                        },
+                        "members": "Membros",
+                        "show_badge_on_all_members": "Exibir emblema em todos os membros:",
+                        "badge": "Emblema",
+                        "show_badge": "Exibir emblema",
+                        "create_new_group": "Criar grupo",
+                        "delete_group": "Excluir grupo"
+                    },
+                    "extra": {
+                        "extra": "Extras",
+                        "lighting_vision": "Iluminação e visão",
+                        "upload_walls": "Enviar paredes",
+                        "remove_walls": "Remover paredes",
+                        "apply_draft_info": "Aplicar dados do Dungeondraft"
+                    },
+                    "grid": {
+                        "appearance": "Aparência",
+                        "infer_size": "Inferir tamanho",
+                        "size": "Tamanho",
+                        "width": "Largura",
+                        "height": "Altura",
+                        "show_cells": "Exibir células",
+                        "hex_settings": "Configurações hexagonais",
+                        "odd_hex_orientation": "Orientação dos hexágonos ímpares"
+                    },
+                    "tracker": {
+                        "border": "Borda",
+                        "light_source": "Fonte de luz",
+                        "angle": "Ângulo",
+                        "display_on_token": "Exibir no token",
+                        "add_character_light": "Adicionar luz/visão ao personagem",
+                        "character_light": "Luz do personagem"
+                    },
+                    "customData": {
+                        "customData": "Dados personalizados",
+                        "addBranch": "Adicionar grupo",
+                        "addElement": "Adicionar item",
+                        "nameConflictTitle": "Nome já utilizado",
+                        "nameConflictText": "Esse nome já existe. Escolha outro.",
+                        "newBranchPrompt": "Qual será o nome deste grupo?",
+                        "noChildren": "Adicione aqui dados personalizados para esta forma. Eles podem funcionar como uma ficha simples e ser usados por indicadores, auras e dados.",
+                        "removeBranchTitle": "Remover grupo",
+                        "removeBranchPrompt": "Remover este grupo e todos os itens dentro dele?",
+                        "removeElementTitle": "Remover item",
+                        "removeElementPrompt": "Remover este item?",
+                        "userSource": "Usuário",
+                        "lockedHint": "Estes dados são gerenciados por um complemento.",
+                        "unlockedHint": "Alterações podem quebrar o complemento ou ser sobrescritas.",
+                        "unlockEditing": "Desbloquear edição",
+                        "lockEditing": "Bloquear edição"
+                    },
+                    "variants": {
+                        "variants": "Variantes",
+                        "addVariant": "Adicionar variante",
+                        "storeAsVariant": "Salvar dados atuais como variante",
+                        "empty": "Adicione representações visuais alternativas para esta forma. Isso permite alternar entre trajes, formas e tamanhos diferentes."
+                    }
+                },
                 "SelectionInfo": {
                     "open_shape_props": "Abrir propriedades do token",
                     "quick_edit_tracker": "Editar indicador rapidamente",
@@ -87,7 +229,29 @@
                     "font_size": "Tamanho da fonte",
                     "square": "Quadrado",
                     "circle": "Círculo",
-                    "cone": "Cone"
+                    "draw-polygon": "Polígono",
+                    "paint-brush": "Pincel",
+                    "normal": "Normal",
+                    "reveal": "Revelar",
+                    "hide": "Ocultar",
+                    "erase": "Apagar",
+                    "ambient_barrier": "Barreira de luz ambiente",
+                    "cone": "Cone",
+                    "text": "Texto",
+                    "shape-category": "Desenho",
+                    "vision-category": "Visão e bloqueios",
+                    "vision_blocker_hint": "A barreira bloqueia a visão; a névoa cobre as áreas ainda não exploradas.",
+                    "fog_zones": "Pintura da névoa",
+                    "fog_dense": "Densa",
+                    "fog_illuminable": "Iluminável",
+                    "fog_erase": "Apagar",
+                    "fog_stop": "Concluir",
+                    "fog_zone_hint": "Arraste para pintar; a névoa densa não deixa a luz passar. A iluminável se abre onde há luz.",
+                    "vision_blocker_settings": "Paredes e bloqueios de visão",
+                    "logic-category": "Lógica",
+                    "door": "Adicionar lógica de porta",
+                    "prefer_default_colours": "Usar cores padrão",
+                    "prefer_default_colours_title": "Usa as cores padrão das configurações do cliente em vez das cores escolhidas nesta ferramenta."
                 },
                 "LightTool": {
                     "title": "Iluminação e barreiras",
@@ -106,22 +270,33 @@
                     "ambient_light_hint": "A luz ambiente simula a claridade externa e ilumina toda a área.",
                     "click_light_on_map_to_select": "Clique em uma luz do mapa para selecioná-la e movê-la.",
                     "delete_light": "Excluir luz",
-                    "click_on_highlighted_vertex": "Clique em um vértice destacado",
+                    "click_on_highlighted_vertex": "Clique no mapa para iniciar a barreira",
                     "add_extra_points": "Adicione pontos extras (opcional)",
-                    "click_highlighted_point_to_close": "Clique no ponto destacado para fechar a barreira",
+                    "click_highlighted_point_to_close": "Clique em um vértice destacado, Enter ou botão direito para concluir",
+                    "finish_barrier": "Enter ou botão direito conclui a barreira.",
                     "press_escape_to_cancel": "Pressione Esc para cancelar",
-                    "define_natural_barriers": "Desenhe barreiras entre o lado externo e o interno da luz ambiente."
+                    "define_natural_barriers": "Desenhe barreiras entre o lado externo e o interno da luz ambiente.",
+                    "fog_section": "Névoa e barreiras de visão",
+                    "fog": "Névoa de guerra",
+                    "fog_enabled": "Ativa",
+                    "fog_disabled": "Desativada",
+                    "edit_barriers": "Desenhar bloqueios de visão"
                 },
                 "SpellTool": {
+                    "mode": "Modo da área de efeito",
+                    "create_area": "Nova área",
+                    "edit_area": "Editar área",
                     "size": "Raio ou tamanho da área",
                     "range": "Alcance (raio)",
                     "area_title": "Área de efeito",
-                    "instructions": "Clique e arraste no mapa; a área e a linha de direção aparecem como prévia. Dê duplo clique em uma área para editá-la.",
-                    "edit_instructions": "Mova o cursor para ajustar a posição ou a direção e clique para salvar. Botão direito cancela.",
+                    "instructions": "Clique e arraste para criar uma área. Ela entrará automaticamente no modo de edição.",
+                    "edit_instructions": "Arraste a área ou as alças para ajustá-la. Clique em outra área para editá-la; escolha Nova área para desenhar outra. Botão direito cancela.",
                     "shape": "Forma da área",
                     "hexagon": "Hexágono",
                     "alternate_hexes": "Alternar orientação dos hexágonos",
-                    "show_publicly": "Exibir a área para os jogadores"
+                    "show_publicly": "Exibir a área para os jogadores",
+                    "size_ft": "Tamanho (pés)",
+                    "size_meters": "Tamanho (metros)"
                 },
                 "VisionTool": {
                     "title": "Visão dos tokens",
@@ -129,7 +304,27 @@
                     "active": "Visão ativa",
                     "inactive": "Desativada",
                     "unnamed_token": "Token sem nome",
-                    "empty": "Nenhum token com visão disponível nesta localização."
+                    "empty": "Nenhum token com visão disponível nesta localização.",
+                    "fog": "Névoa de guerra",
+                    "fog_enabled": "Ativa",
+                    "fog_disabled": "Desativada",
+                    "fog_dm_only": "Apenas o mestre pode alterar a névoa de guerra.",
+                    "zones_title": "Névoa por zonas",
+                    "zones_description": "Pinte áreas escuras densas ou que se revelam com luz.",
+                    "dm_opacity": "Opacidade para o mestre",
+                    "paint_zones": "Pintar zonas no mapa"
+                },
+                "DefaultContext": {
+                    "roll_dice": "Rolar dado",
+                    "equipped_items": "Ficha rápida: itens equipados"
+                },
+                "EquippedDicePanel": {
+                    "title": "Ficha rápida",
+                    "subtitle": "Armas e rolagens da ficha vinculada",
+                    "not_linked": "Abra o mapa pelo botão da ficha para carregar os itens equipados.",
+                    "no_items": "Nenhuma arma equipada com rolagens foi encontrada.",
+                    "invalid_data": "Os dados de rolagem recebidos da ficha são inválidos.",
+                    "roll_failed": "Não foi possível rolar este dado."
                 },
                 "tools": {
                     "change_mode": "Modo do grid",
@@ -140,6 +335,10 @@
                     "LOS": "VSL",
                     "LOS_title": "Linha de visão (apenas mestre)"
                 }
+            },
+            "chat": {
+                "title": "Chat",
+                "no_messages": "Ainda não há mensagens."
             }
         }
     }

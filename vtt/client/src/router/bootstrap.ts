@@ -29,7 +29,7 @@ const Game = () => import("../game/Game.vue");
 const routes: RouteRecordRaw[] = [
     {
         path: "/",
-        redirect: "/dashboard",
+        redirect: { path: "/dashboard/games/list" },
     },
     {
         path: "/auth",

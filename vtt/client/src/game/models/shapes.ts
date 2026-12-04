@@ -42,6 +42,7 @@ export interface ShapeOptions {
         showPublic: boolean;
         oddHexOrientation: boolean;
     };
+    fogZone?: "dense" | "illuminable";
 }
 
 export interface ServerShapeOptions extends ShapeOptions {

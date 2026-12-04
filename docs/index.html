@@ -659,6 +659,18 @@
     </div>
   </div>
 
+  <div id="map-picker-overlay" role="dialog" aria-modal="true" aria-labelledby="map-picker-title"
+    style="display:none; position:fixed; inset:0; z-index:100002; background:rgba(0,0,0,.88); align-items:center; justify-content:center; padding:16px;">
+    <div style="width:min(560px, 100%); max-height:85vh; overflow:auto; padding:24px; border:1px solid #9c27b0; border-radius:12px; background:#1a1a1a; color:#fff;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px;">
+        <h2 id="map-picker-title" style="margin:0;">Escolha o mapa</h2>
+        <button type="button" onclick="fecharSeletorMapa()" aria-label="Fechar"
+          style="background:#333; border:1px solid #555; border-radius:5px; color:#fff; padding:6px 10px; cursor:pointer;">✕</button>
+      </div>
+      <div id="map-picker-list" style="display:grid; gap:10px;"></div>
+    </div>
+  </div>
+
   <div id="modal-crop-overlay"
     style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:999999; flex-direction:column; align-items:center; justify-content:center;">
     <div
@@ -1522,12 +1534,137 @@
       window.history.replaceState({}, '', url);
     }
 
-    async function abrirTabuleiroVTT(caminhoCampanha) {
+    function mapasDaFichaAtual() {
+      if (typeof state === 'undefined' || !state) return [];
+      const links = [
+        ...(Array.isArray(state.planarAllyMaps) ? state.planarAllyMaps : []),
+        state.planarAllyMap
+      ].filter(link => link
+        && typeof link.redirect_path === 'string'
+        && link.redirect_path.startsWith('/')
+        && !link.redirect_path.startsWith('//'));
+      const vistos = new Set();
+      return links.filter(link => {
+        const chave = [link.creator, link.room_name, String(link.location_id), link.redirect_path].join('\u0000');
+        if (vistos.has(chave)) return false;
+        vistos.add(chave);
+        return true;
+      });
+    }
+
+    function dadosDeRolagemEquipados() {
+      if (typeof state === 'undefined' || !state || !Array.isArray(state.inventory)) return [];
+
+      return state.inventory
+        .filter(item => item && item.equip === true)
+        .slice(0, 100)
+        .map((item, index) => {
+          const attackValues = item.type === 'Arma' ? getItemAttackValues(item) : undefined;
+          const attackBonus = attackValues
+            ? attackValues.modAttr + attackValues.profBonus + attackValues.itemBonus
+            : undefined;
+          const damage = getItemDamageDetails(item).expression;
+          const attackRoll = Number.isFinite(attackBonus)
+            ? {
+                label: 'Ataque',
+                expression: `1d20${attackBonus >= 0 ? '+' : ''}${attackBonus}`
+              }
+            : undefined;
+          const damageRoll = typeof damage === 'string' && /[dD]\d+/.test(damage)
+            ? { label: 'Dano', expression: damage }
+            : undefined;
+
+          if (!attackRoll && !damageRoll) return undefined;
+
+          return {
+            id: String(item.id || `arma-${index}`),
+            name: String(item.name || 'Item').slice(0, 120),
+            ...(attackRoll ? { attack: attackRoll } : {}),
+            ...(damageRoll ? { damage: damageRoll } : {})
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function conectarDadosEquipados(vttWindow, vttOrigin) {
+      const responder = event => {
+        if (
+          event.source !== vttWindow ||
+          event.origin !== vttOrigin ||
+          !event.data ||
+          event.data.type !== 'MAPA_GRID_REQUEST_EQUIPPED_DICE'
+        ) return;
+
+        vttWindow.postMessage({
+          type: 'MAPA_GRID_EQUIPPED_DICE',
+          items: dadosDeRolagemEquipados()
+        }, vttOrigin);
+      };
+
+      window.addEventListener('message', responder);
+      window.setTimeout(() => window.removeEventListener('message', responder), 10 * 60 * 1000);
+    }
+
+    function fecharSeletorMapa() {
+      const overlay = document.getElementById('map-picker-overlay');
+      if (overlay) overlay.style.display = 'none';
+    }
+
+    function abrirSeletorMapa(mapas) {
+      const overlay = document.getElementById('map-picker-overlay');
+      const list = document.getElementById('map-picker-list');
+      if (!overlay || !list) return;
+      list.replaceChildren();
+
+      mapas.forEach(mapa => {
+        const locationName = typeof mapa.location === 'string'
+          ? mapa.location
+          : mapa.location && typeof mapa.location.name === 'string' ? mapa.location.name : '';
+        const title = locationName || mapa.location_name || mapa.room_name || 'Mapa';
+        const subtitle = mapa.room_name && mapa.room_name !== title ? mapa.room_name : '';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.style.cssText = 'display:flex; flex-direction:column; gap:4px; width:100%; padding:14px; border:1px solid #55305f; border-radius:8px; background:#26202a; color:#fff; text-align:left; cursor:pointer;';
+        const name = document.createElement('strong');
+        name.textContent = title;
+        button.appendChild(name);
+        if (subtitle) {
+          const detail = document.createElement('span');
+          detail.style.cssText = 'color:#bbb; font-size:12px;';
+          detail.textContent = subtitle;
+          button.appendChild(detail);
+        }
+        button.addEventListener('click', () => {
+          fecharSeletorMapa();
+          void abrirTabuleiroVTT(mapa.redirect_path, mapa.location_id);
+        });
+        list.appendChild(button);
+      });
+
+      overlay.style.display = 'flex';
+    }
+
+    async function abrirTabuleiroVTT(caminhoCampanha, locationId) {
       const API_BASE = window.APP_CONFIG.apiUrl;
+      const mapas = mapasDaFichaAtual();
+      if (!caminhoCampanha && mapas.length > 1) {
+        abrirSeletorMapa(mapas);
+        return;
+      }
       const vttWindow = window.open('', '_blank');
-      const redirectPath = caminhoCampanha
-        || (typeof state !== 'undefined' && state.planarAllyMap && state.planarAllyMap.redirect_path)
-        || '/';
+      const selectedMap = mapas.length === 1 ? mapas[0] : undefined;
+      const legacyMap = typeof state !== 'undefined' && state.planarAllyMap;
+      const targetUrl = new URL(
+        caminhoCampanha || (selectedMap && selectedMap.redirect_path) || (legacyMap && legacyMap.redirect_path) || '/',
+        window.location.origin
+      );
+      targetUrl.searchParams.set('sheetOrigin', window.location.origin);
+      const selectedLocationId = locationId || (selectedMap && selectedMap.location_id) || (legacyMap && legacyMap.location_id);
+      const numericLocationId = Number(selectedLocationId);
+      if (Number.isSafeInteger(numericLocationId) && numericLocationId > 0) {
+        targetUrl.searchParams.set('locationId', String(numericLocationId));
+      }
+      const redirectPath = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
 
       try {
         exibirAvisoTemporario('Conectando ao Tabuleiro VTT...');
@@ -1541,7 +1678,12 @@
         const data = await res.json();
         if (data.url) {
           if (vttWindow) {
-            vttWindow.location = data.url;
+            const vttUrl = new URL(data.url, API_BASE);
+            if (vttUrl.protocol !== 'https:' && !(vttUrl.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(vttUrl.hostname))) {
+              throw new Error('URL do VTT não segura para a ponte de dados da ficha.');
+            }
+            conectarDadosEquipados(vttWindow, vttUrl.origin);
+            vttWindow.location = vttUrl.toString();
           } else {
             window.location.href = data.url;
           }

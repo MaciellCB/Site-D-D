@@ -27,6 +27,7 @@ function onEditColourChange(colour: string): void {
     lightTool.state.pointLight.edit.colour = colour;
     syncEditToAura();
 }
+
 </script>
 
 <template>
@@ -57,7 +58,6 @@ function onEditColourChange(colour: string): void {
                 <span>{{ $t("game.ui.tools.LightTool.edit") }}</span>
             </button>
         </div>
-
         <template v-if="lightTool.state.interactionMode === 'place'">
             <div class="light-modes">
                 <button
@@ -149,6 +149,8 @@ function onEditColourChange(colour: string): void {
                 </div>
                 <div class="light-hint">
                     <template v-if="lightTool.state.barrierActive">
+                        {{ $t("game.ui.tools.LightTool.finish_barrier") }}
+                        <br />
                         {{ $t("game.ui.tools.LightTool.press_escape_to_cancel") }}
                     </template>
                     <template v-else> {{ $t("game.ui.tools.LightTool.define_natural_barriers") }} </template>
@@ -218,12 +220,12 @@ function onEditColourChange(colour: string): void {
 
     strong {
         color: #f5eafa;
-        font-size: 0.95rem;
+        font-size: 0.86rem;
     }
 
     span {
         color: #b6a8bb;
-        font-size: 0.78rem;
+        font-size: 0.68rem;
         line-height: 1.4;
     }
 }
@@ -231,8 +233,11 @@ function onEditColourChange(colour: string): void {
 .light-tool {
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
-    width: min(22rem, calc(100vw - 19rem));
+    gap: 0.45rem;
+    width: min(18rem, calc(100vw - 6rem));
+    max-height: min(70vh, 34rem);
+    overflow-y: auto;
+    padding: 0.7rem;
 }
 
 .interaction-toggle {
@@ -245,14 +250,14 @@ function onEditColourChange(colour: string): void {
         align-items: center;
         justify-content: center;
         gap: 0.4rem;
-        padding: 0.55rem 0.45rem;
+        padding: 0.42rem 0.35rem;
         cursor: pointer;
         border: 1px solid rgba(192, 132, 212, 0.25);
         border-radius: 0.55rem;
         background: rgba(255, 255, 255, 0.025);
         color: #cfc2d5;
         font: inherit;
-        font-size: 0.78rem;
+        font-size: 0.7rem;
         font-weight: 650;
 
         &:first-child {
@@ -292,14 +297,14 @@ function onEditColourChange(colour: string): void {
         flex-direction: column;
         align-items: center;
         gap: 0.35rem;
-        padding: 0.6rem 0.35rem;
+        padding: 0.45rem 0.3rem;
         cursor: pointer;
         border: 1px solid rgba(192, 132, 212, 0.25);
         border-radius: 0.55rem;
         background: rgba(255, 255, 255, 0.025);
         color: #cfc2d5;
         font: inherit;
-        font-size: 0.72rem;
+        font-size: 0.66rem;
 
         &:first-child {
             border-radius: 0.55rem;
@@ -334,7 +339,7 @@ function onEditColourChange(colour: string): void {
     align-items: center;
     gap: 0.75rem;
     color: #d7cbdc;
-    font-size: 0.8rem;
+    font-size: 0.72rem;
 
     label {
         white-space: nowrap;
@@ -352,7 +357,7 @@ function onEditColourChange(colour: string): void {
     border-radius: 0.45rem;
     background: rgba(255, 255, 255, 0.035);
     color: #b6a8bb;
-    font-size: 0.76rem;
+    font-size: 0.68rem;
     line-height: 1.4;
 }
 

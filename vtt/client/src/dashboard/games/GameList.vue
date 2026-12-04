@@ -63,16 +63,26 @@ onMounted(async () => {
         );
     }
 
-    const response = await http.get("/api/rooms");
-    if (response.ok) {
-        const data = (await response.json()) as { owned: RoomInfo[]; joined: RoomInfo[] };
-        // Add an arbitrary id to each one to do some checks that survive sorting
-        state.owned = data.owned.map((r, i) => ({ ...r, id: i }));
-        state.joined = data.joined.map((r, i) => ({ ...r, id: -i - 1 }));
-        sortData(state.owned);
-        sortData(state.joined);
-    } else {
-        state.error = await getErrorReason(response);
+    const shouldAutoJoin = route.params.error !== "join_game";
+    coreStore.setLoading(true);
+    try {
+        const response = await http.get("/api/rooms");
+        if (response.ok) {
+            const data = (await response.json()) as { owned: RoomInfo[]; joined: RoomInfo[] };
+            // Add an arbitrary id to each one to do some checks that survive sorting
+            state.owned = data.owned.map((r, i) => ({ ...r, id: i }));
+            state.joined = data.joined.map((r, i) => ({ ...r, id: -i - 1 }));
+            sortData(state.owned);
+            sortData(state.joined);
+
+            if (shouldAutoJoin && state.owned.length === 0 && state.joined.length === 1) {
+                await open(state.joined[0]!);
+            }
+        } else {
+            state.error = await getErrorReason(response);
+        }
+    } finally {
+        coreStore.setLoading(false);
     }
 });
 

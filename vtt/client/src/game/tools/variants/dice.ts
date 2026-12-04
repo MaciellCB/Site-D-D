@@ -145,6 +145,7 @@ class DiceTool extends Tool implements ITool {
 
         diceSystem.addToHistory(roll, coreStore.state.username, { display, raw: input });
         diceState.mutableReactive.lastRoll = roll;
+        diceSystem.showRollToast(coreStore.state.username, display, roll);
 
         return { roll, display, resolved, used3d: thrower !== undefined, shareWith };
     }

@@ -10,12 +10,10 @@ import { gameSystem } from "../../systems/game";
 import { gameState } from "../../systems/game/state";
 import { initiativeSystem } from "../../systems/initiative";
 import { initiativeState } from "../../systems/initiative/state";
-import { roomState } from "../../systems/room/state";
 import { locationSettingsState } from "../../systems/settings/location/state";
 import { playerSettingsState } from "../../systems/settings/players/state";
 import { activeModeTools, activeTool, activeToolMode, dmTools, toggleActiveMode, toolMap } from "../../tools/tools";
 
-import DiceTool from "./DiceTool.vue";
 import DrawTool from "./DrawTool.vue";
 import LightTool from "./LightTool.vue";
 import MapTool from "./MapTool.vue";
@@ -26,16 +24,17 @@ import VisionTool from "./VisionTool.vue";
 
 const { t } = useI18n();
 
+if (activeTool.value === ToolName.Dice) activeTool.value = ToolName.Select;
+
 const visibleTools = computed(() => {
     {
         const tools = [];
         for (const [toolName] of activeModeTools.value) {
+            if (toolName === ToolName.Dice) continue;
             if (dmTools.includes(toolName) && !gameState.reactive.isDm) continue;
 
             if (toolName === ToolName.Vision) {
                 if ((accessState.reactive.ownedTokens.get("vision")?.size ?? 0) === 0) continue;
-            } else if (toolName === ToolName.Dice) {
-                if (!roomState.reactive.enableDice) continue;
             }
 
             const tool = toolMap[toolName];
@@ -76,7 +75,7 @@ function toggleLoS(): void {
 
 <template>
     <div id="tools">
-        <div id="toolselect">
+        <div id="toolselect" :class="{ 'text-tools': !playerSettingsState.reactive.useToolIcons.value }">
             <ul>
                 <li
                     v-for="tool in visibleTools"
@@ -100,60 +99,63 @@ function toggleLoS(): void {
                     </button>
                 </li>
             </ul>
-            <div id="tool-status">
-                <div v-if="gameState.isDmOrFake.value" id="tool-status-toggles">
+        </div>
+        <div id="tool-status">
+            <div v-if="gameState.isDmOrFake.value" id="tool-status-toggles">
+                <button
+                    type="button"
+                    class="tool-status-toggle"
+                    :class="{ active: gameState.reactive.isFakePlayer }"
+                    :title="t('game.ui.tools.tools.FP_title')"
+                    :aria-label="t('game.ui.tools.tools.FP_title')"
+                    :aria-pressed="gameState.reactive.isFakePlayer"
+                    @click="toggleFakePlayer"
+                >
+                    <span class="tool-status-code">{{ t("game.ui.tools.tools.FP") }}</span>
+                    <span>{{ t("game.ui.tools.tools.FP_title") }}</span>
+                </button>
+                <button
+                    v-if="locationSettingsState.reactive.fowLos.value"
+                    type="button"
+                    class="tool-status-toggle"
+                    :class="{
+                        active: !locationSettingsState.reactive.losOverwritten,
+                        disabled: locationSettingsState.reactive.losOverwritten,
+                    }"
+                    :title="t('game.ui.tools.tools.LOS_title')"
+                    :aria-label="t('game.ui.tools.tools.LOS_title')"
+                    :aria-pressed="!locationSettingsState.reactive.losOverwritten"
+                    @click="toggleLoS"
+                >
+                    <span class="tool-status-code">{{ t("game.ui.tools.tools.LOS") }}</span>
+                    <span>{{ t("game.ui.tools.tools.LOS_title") }}</span>
+                </button>
+                <button
+                    type="button"
+                    class="tool-status-toggle"
+                    :class="{ active: initiativeState.reactive.isActive }"
+                    :title="t('game.ui.tools.tools.INI_title')"
+                    :aria-label="t('game.ui.tools.tools.INI_title')"
+                    :aria-pressed="initiativeState.reactive.isActive"
+                    @click="initiativeSystem.toggleActive()"
+                >
+                    <span class="tool-status-code">{{ t("game.ui.tools.tools.INI") }}</span>
+                    <span>{{ t("game.ui.tools.tools.INI_title") }}</span>
+                </button>
+            </div>
+            <div id="tool-mode-group">
+                <div class="tool-mode-label">{{ t("game.ui.tools.tools.change_mode") }}</div>
+                <div id="tool-status-modes" role="group" :aria-label="t('game.ui.tools.tools.change_mode')">
                     <button
+                        v-for="mode of toolModes"
+                        :key="mode.mode"
                         type="button"
-                        class="tool-status-toggle"
-                        :class="{ active: gameState.reactive.isFakePlayer }"
-                        :title="t('game.ui.tools.tools.FP_title')"
-                        :aria-pressed="gameState.reactive.isFakePlayer"
-                        @click="toggleFakePlayer"
+                        :class="{ active: activeToolMode === mode.mode }"
+                        :aria-pressed="activeToolMode === mode.mode"
+                        @click="setToolMode(mode.mode)"
                     >
-                        <span class="tool-status-code">{{ t("game.ui.tools.tools.FP") }}</span>
-                        <span>{{ t("game.ui.tools.tools.FP_title") }}</span>
+                        {{ mode.name }}
                     </button>
-                    <button
-                        v-if="locationSettingsState.reactive.fowLos.value"
-                        type="button"
-                        class="tool-status-toggle"
-                        :class="{
-                            active: !locationSettingsState.reactive.losOverwritten,
-                            disabled: locationSettingsState.reactive.losOverwritten,
-                        }"
-                        :title="t('game.ui.tools.tools.LOS_title')"
-                        :aria-pressed="!locationSettingsState.reactive.losOverwritten"
-                        @click="toggleLoS"
-                    >
-                        <span class="tool-status-code">{{ t("game.ui.tools.tools.LOS") }}</span>
-                        <span>{{ t("game.ui.tools.tools.LOS_title") }}</span>
-                    </button>
-                    <button
-                        type="button"
-                        class="tool-status-toggle"
-                        :class="{ active: initiativeState.reactive.isActive }"
-                        :title="t('game.ui.tools.tools.INI_title')"
-                        :aria-pressed="initiativeState.reactive.isActive"
-                        @click="initiativeSystem.toggleActive()"
-                    >
-                        <span class="tool-status-code">{{ t("game.ui.tools.tools.INI") }}</span>
-                        <span>{{ t("game.ui.tools.tools.INI_title") }}</span>
-                    </button>
-                </div>
-                <div id="tool-mode-group">
-                    <div class="tool-mode-label">{{ t("game.ui.tools.tools.change_mode") }}</div>
-                    <div id="tool-status-modes" role="group" :aria-label="t('game.ui.tools.tools.change_mode')">
-                        <button
-                            v-for="mode of toolModes"
-                            :key="mode.mode"
-                            type="button"
-                            :class="{ active: activeToolMode === mode.mode }"
-                            :aria-pressed="activeToolMode === mode.mode"
-                            @click="setToolMode(mode.mode)"
-                        >
-                            {{ mode.name }}
-                        </button>
-                    </div>
                 </div>
             </div>
         </div>
@@ -165,7 +167,6 @@ function toggleLoS(): void {
             <MapTool v-lazy-show="activeTool === ToolName.Map" />
             <LightTool v-lazy-show="activeTool === ToolName.Light" />
             <VisionTool v-lazy-show="activeTool === ToolName.Vision" />
-            <DiceTool v-lazy-show="roomState.reactive.enableDice && activeTool === ToolName.Dice" />
         </div>
     </div>
 </template>
@@ -218,48 +219,6 @@ function toggleLoS(): void {
 
         #tool-mode {
             padding: 5px;
-        }
-    }
-
-    #tool-status {
-        display: flex;
-
-        #tool-status-toggles {
-            padding-top: 0.3em;
-            display: flex;
-
-            > div {
-                margin: 0 0.5rem;
-                background-color: rgba(0, 0, 0, 0.25);
-                padding: 5px;
-                border-radius: 7px;
-                border: solid 2px white;
-                color: white;
-
-                &:hover {
-                    cursor: pointer;
-                }
-
-                &.active {
-                    border-color: #39ff14;
-                    color: #39ff14;
-                }
-
-                &.disabled {
-                    border-color: #e74c3c;
-                    color: #e74c3c;
-                }
-            }
-        }
-
-        #tool-status-modes {
-            background-color: cadetblue;
-            padding: 0.3em 0.75em;
-            border-radius: 0 0 10px 10px;
-
-            span + span {
-                padding-left: 10px;
-            }
         }
     }
 }

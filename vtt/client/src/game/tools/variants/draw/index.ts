@@ -45,12 +45,19 @@ import { openDefaultContextMenu } from "../../../ui/contextmenu/state";
 import { TriangulationTarget, visionState } from "../../../vision/state";
 import { Tool } from "../../tool";
 
-import { getDrawColours } from "./helpers";
+import { getDrawColours, getDrawFillColour } from "./helpers";
 
 export enum DrawMode {
     Normal = "normal",
     Reveal = "reveal",
     Hide = "hide",
+    Erase = "erase",
+}
+
+export enum FogPaintMode {
+    None = "none",
+    Dense = "dense",
+    Illuminable = "illuminable",
     Erase = "erase",
 }
 
@@ -77,6 +84,7 @@ class DrawTool extends Tool implements ITool {
 
     state = reactive({
         selectedMode: DrawMode.Normal,
+        fogPaintMode: FogPaintMode.None,
         selectedShape: DrawShape.Square,
         selectedCategory: DrawCategory.Shape,
 
@@ -150,6 +158,10 @@ class DrawTool extends Tool implements ITool {
             (newMode, oldMode) => this.onModeChange(newMode, oldMode),
         );
         watch(
+            () => this.state.fogPaintMode,
+            (newMode, oldMode) => this.onFogPaintModeChange(newMode, oldMode),
+        );
+        watch(
             () => this.colours.value.fill,
             () => {
                 if (this.brushHelper) {
@@ -193,12 +205,19 @@ class DrawTool extends Tool implements ITool {
     }
 
     private getLayer(data?: { floor?: Floor; layer?: LayerName }): ILayer | undefined {
-        if (this.state.selectedMode === DrawMode.Normal)
-            return floorSystem.getLayer(data?.floor ?? floorState.currentFloor.value!, data?.layer);
-        else if (this.state.selectedMode === DrawMode.Erase) {
-            return floorSystem.getLayer(floorState.currentFloor.value!, LayerName.Map);
-        }
-        return floorSystem.getLayer(floorState.currentFloor.value!, LayerName.Lighting);
+        return this.getLayerForModes(this.state.selectedMode, this.state.fogPaintMode, data);
+    }
+
+    private getLayerForModes(
+        mode: DrawMode,
+        fogMode: FogPaintMode,
+        data?: { floor?: Floor; layer?: LayerName },
+    ): ILayer | undefined {
+        const floor = data?.floor ?? floorState.currentFloor.value!;
+        if (fogMode !== FogPaintMode.None) return floorSystem.getLayer(floor, LayerName.Lighting);
+        if (mode === DrawMode.Normal) return floorSystem.getLayer(floor, data?.layer);
+        if (mode === DrawMode.Erase) return floorSystem.getLayer(floor, LayerName.Map);
+        return floorSystem.getLayer(floor, LayerName.Lighting);
     }
 
     private async finaliseShape(): Promise<void> {
@@ -247,43 +266,30 @@ class DrawTool extends Tool implements ITool {
     }
 
     private onModeChange(newValue: DrawMode, oldValue: DrawMode): void {
+        this.moveBrushBetweenModes(
+            this.getLayerForModes(oldValue, this.state.fogPaintMode),
+            this.getLayerForModes(newValue, this.state.fogPaintMode),
+        );
+    }
+
+    private onFogPaintModeChange(newValue: FogPaintMode, oldValue: FogPaintMode): void {
+        this.moveBrushBetweenModes(
+            this.getLayerForModes(this.state.selectedMode, oldValue),
+            this.getLayerForModes(this.state.selectedMode, newValue),
+        );
+    }
+
+    private moveBrushBetweenModes(oldLayer: ILayer | undefined, newLayer: ILayer | undefined): void {
         if (this.brushHelper === undefined) return;
+        if (oldLayer === undefined || newLayer === undefined) return;
 
-        const fowLayer = floorSystem.getLayer(floorState.currentFloor.value!, LayerName.Lighting);
-        const normalLayer = floorState.currentLayer.value;
-        const mapLayer = floorSystem.getLayer(floorState.currentFloor.value!, LayerName.Map)!;
-        if (fowLayer === undefined || normalLayer === undefined) return;
-
-        // Removal
-
-        if (oldValue === DrawMode.Normal) {
-            normalLayer.removeShape(this.brushHelper, {
+        if (oldLayer !== newLayer) {
+            oldLayer.removeShape(this.brushHelper, {
                 sync: SyncMode.NO_SYNC,
                 recalculate: true,
                 dropShapeId: false,
             });
-        } else if (oldValue === DrawMode.Erase) {
-            mapLayer.removeShape(this.brushHelper, {
-                sync: SyncMode.NO_SYNC,
-                recalculate: true,
-                dropShapeId: false,
-            });
-        } else {
-            fowLayer.removeShape(this.brushHelper, {
-                sync: SyncMode.NO_SYNC,
-                recalculate: true,
-                dropShapeId: false,
-            });
-        }
-
-        // Adding
-
-        if (newValue === DrawMode.Normal) {
-            normalLayer.addShape(this.brushHelper, SyncMode.NO_SYNC, InvalidationMode.NORMAL);
-        } else if (newValue === DrawMode.Erase) {
-            mapLayer.addShape(this.brushHelper, SyncMode.NO_SYNC, InvalidationMode.NORMAL);
-        } else {
-            fowLayer.addShape(this.brushHelper, SyncMode.NO_SYNC, InvalidationMode.NORMAL);
+            newLayer.addShape(this.brushHelper, SyncMode.NO_SYNC, InvalidationMode.NORMAL);
         }
 
         this.setupBrush();
@@ -380,6 +386,24 @@ class DrawTool extends Tool implements ITool {
         }
         if (this.brushHelper === undefined) return;
 
+        if (this.state.fogPaintMode === FogPaintMode.Erase) {
+            const fogLayer = floorSystem.getLayer(floorState.currentFloor.value!, LayerName.Lighting);
+            const fogZone = fogLayer
+                ?.getShapes({ onlyInView: true })
+                .slice()
+                .reverse()
+                .find((shape) => shape.options.fogZone !== undefined && shape.contains(startPoint));
+            if (fogZone !== undefined) {
+                fogLayer!.removeShape(fogZone, {
+                    sync: SyncMode.FULL_SYNC,
+                    recalculate: false,
+                    dropShapeId: true,
+                });
+                fogLayer!.invalidate(false);
+            }
+            return;
+        }
+
         if (!this.active.value) {
             if (event && playerSettingsState.useSnapping(event)) {
                 const gridType = locationSettingsState.raw.gridType.value;
@@ -454,6 +478,29 @@ class DrawTool extends Tool implements ITool {
                     return;
             }
 
+            if (this.state.fogPaintMode === FogPaintMode.Dense) {
+                this.shape.options.fogZone = "dense";
+                this.shape.options.skipDraw = true;
+            } else if (this.state.fogPaintMode === FogPaintMode.Illuminable) {
+                this.shape.options.fogZone = "illuminable";
+                this.shape.options.skipDraw = true;
+            }
+
+            if (
+                this.state.fogPaintMode === FogPaintMode.None &&
+                this.state.selectedMode === DrawMode.Normal &&
+                this.state.blocksVision !== VisionBlock.No
+            ) {
+                const fillColour = getDrawFillColour(
+                    this.colours.value.fill,
+                    this.state.blocksVision,
+                    this.state.preferDefaultColours,
+                );
+                if (fillColour !== this.colours.value.fill) {
+                    propertiesSystem.setFillColour(this.shape.id, fillColour, NO_SYNC);
+                }
+            }
+
             if (this.state.selectedMode === DrawMode.Erase) {
                 propertiesSystem.setFillColour(this.shape.id, "rgba(0, 0, 0, 1)", NO_SYNC);
             }
@@ -473,7 +520,7 @@ class DrawTool extends Tool implements ITool {
                 { edit: true, movement: true, vision: false },
                 UI_SYNC,
             );
-            if (this.state.selectedMode === DrawMode.Normal) {
+            if (this.state.selectedMode === DrawMode.Normal && this.state.fogPaintMode === FogPaintMode.None) {
                 if (this.state.blocksMovement) {
                     propertiesSystem.setBlocksMovement(this.shape.id, true, UI_SYNC, false);
                 }
@@ -798,6 +845,15 @@ class DrawTool extends Tool implements ITool {
 
     private setupBrush(): void {
         if (this.brushHelper === undefined) return;
+        if (this.state.fogPaintMode !== FogPaintMode.None) {
+            delete this.brushHelper.options.preFogShape;
+            this.brushHelper.options.skipDraw = false;
+            this.brushHelper.globalCompositeOperation = "source-over";
+            propertiesSystem.setFillColour(this.brushHelper.id, "rgba(50, 50, 70, 0.24)", NO_SYNC);
+            this.brushHelper.r = this.helperSize;
+            return;
+        }
+
         if (this.state.selectedMode === DrawMode.Reveal || this.state.selectedMode === DrawMode.Hide) {
             this.brushHelper.options.preFogShape = true;
             this.brushHelper.options.skipDraw = true;

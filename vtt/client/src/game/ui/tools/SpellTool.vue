@@ -21,18 +21,22 @@ const shapes = computed(() => [
     ...(isHexGrid.value ? [SpellShape.Hex] : []),
 ]);
 
-const sizeUnit = computed(() => locationSettingsState.reactive.unitSizeUnit.value);
+const sizeInFeet = computed({
+    get: () => spellTool.getSizeInFeet(),
+    set: (value: number) => spellTool.setSizeInFeet(value),
+});
 
-const stepSize = computed(() => {
-    if (isHexGrid.value && spellTool.state.selectedSpellShape === SpellShape.Hex) {
-        return 1;
-    }
-    return 5;
+const sizeInMeters = computed({
+    get: () => spellTool.getSizeInMeters(),
+    set: (value: number) => spellTool.setSizeInMeters(value),
 });
 
 function selectShape(shape: SpellShape): void {
-    spellTool.state.selectedSpellShape = shape;
-    spellTool.drawShape();
+    spellTool.setSpellShape(shape);
+}
+
+async function setInteractionMode(mode: "create" | "edit"): Promise<void> {
+    await spellTool.setInteractionMode(mode);
 }
 
 function shapeLabel(shape: SpellShape): string {
@@ -52,11 +56,31 @@ function shapeLabel(shape: SpellShape): string {
 <template>
     <div v-if="selected" class="tool-detail">
         <div class="spell-tool">
+            <div class="spell-mode-toggle" role="group" :aria-label="t('game.ui.tools.SpellTool.mode')">
+                <button
+                    type="button"
+                    :class="{ 'mode-active': spellTool.state.interactionMode === 'create' }"
+                    :aria-pressed="spellTool.state.interactionMode === 'create'"
+                    @click="setInteractionMode('create')"
+                >
+                    <font-awesome-icon icon="plus" />
+                    {{ t("game.ui.tools.SpellTool.create_area") }}
+                </button>
+                <button
+                    type="button"
+                    :class="{ 'mode-active': spellTool.state.interactionMode === 'edit' }"
+                    :aria-pressed="spellTool.state.interactionMode === 'edit'"
+                    @click="setInteractionMode('edit')"
+                >
+                    <font-awesome-icon icon="pencil-alt" />
+                    {{ t("game.ui.tools.SpellTool.edit_area") }}
+                </button>
+            </div>
             <header class="spell-tool-header">
                 <strong>{{ t("game.ui.tools.SpellTool.area_title") }}</strong>
                 <span>
                     {{
-                        spellTool.state.isEditing
+                        spellTool.state.interactionMode === "edit"
                             ? t("game.ui.tools.SpellTool.edit_instructions")
                             : t("game.ui.tools.SpellTool.instructions")
                     }}
@@ -70,7 +94,6 @@ function shapeLabel(shape: SpellShape): string {
                     class="option"
                     :class="{ 'option-selected': spellTool.state.selectedSpellShape === shape }"
                     :aria-pressed="spellTool.state.selectedSpellShape === shape"
-                    :disabled="spellTool.state.isEditing && spellTool.state.selectedSpellShape !== shape"
                     :title="shapeLabel(shape)"
                     @click="selectShape(shape)"
                 >
@@ -81,10 +104,15 @@ function shapeLabel(shape: SpellShape): string {
                 </button>
             </div>
             <div id="grid">
-                <label for="size">{{ t("game.ui.tools.SpellTool.size") }}</label>
+                <label for="size-ft">{{ t("game.ui.tools.SpellTool.size_ft") }}</label>
                 <div class="spell-input-with-unit">
-                    <input id="size" v-model.number="spellTool.state.size" type="number" min="1" :step="stepSize" />
-                    <span>{{ sizeUnit }}</span>
+                    <input id="size-ft" v-model.number="sizeInFeet" type="number" min="0.1" step="1" />
+                    <span>ft</span>
+                </div>
+                <label for="size-meters">{{ t("game.ui.tools.SpellTool.size_meters") }}</label>
+                <div class="spell-input-with-unit">
+                    <input id="size-meters" v-model.number="sizeInMeters" type="number" min="0.1" step="0.1" />
+                    <span>m</span>
                 </div>
                 <template v-if="isHexGrid">
                     <label for="oddHexOrientation">{{ t("game.ui.tools.SpellTool.alternate_hexes") }}</label>
@@ -138,9 +166,38 @@ function shapeLabel(shape: SpellShape): string {
     }
 }
 
+.spell-mode-toggle {
+    display: flex;
+    gap: 0.35rem;
+
+    button {
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.4rem 0.5rem;
+        border: 1px solid rgba(192, 132, 212, 0.25);
+        border-radius: 0.5rem;
+        background: rgba(255, 255, 255, 0.025);
+        color: #cfc2d5;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.72rem;
+    }
+
+    button:hover,
+    button.mode-active {
+        border-color: rgba(224, 170, 255, 0.65);
+        background: rgba(126, 35, 148, 0.42);
+        color: #fff;
+    }
+}
+
 .option {
     display: flex;
-    min-height: 3.2rem;
+    min-height: 2.5rem;
     flex: 1 1 0;
     flex-direction: column;
     gap: 0.35rem;
@@ -190,7 +247,7 @@ function shapeLabel(shape: SpellShape): string {
 
 .selectgroup {
     display: flex;
-    gap: 0.4rem;
+    gap: 0.3rem;
 }
 
 #grid {

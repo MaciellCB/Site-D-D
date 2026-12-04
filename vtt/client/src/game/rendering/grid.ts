@@ -79,10 +79,11 @@ export function createHex(
     grid: { type: GridType; oddHexOrientation: boolean; radius?: number },
 ): GlobalPoint[] {
     const radius = grid.radius ?? DEFAULT_HEX_RADIUS;
+    const adjustedCenter = toGP(center.x, center.y);
 
     let currentCell: AxialCoords = { q: 0, r: 0 };
     if (size === 1) {
-        return createSingleHex(currentCell, center, radius);
+        return createSingleHex(currentCell, adjustedCenter, radius);
     } else {
         // This function can be used to draw non-grid aligned hexagons
         // We first need to figure out what the vector is between the grid's {q:0,r:0} and our custom hexagon's {q:0,r:0}
@@ -94,13 +95,13 @@ export function createHex(
         // This is done in such a way that it moves towards the smaller side of the hexagon
         if (size % 2 === 0) {
             if (isFlat) {
-                center.x -= radius * (grid.oddHexOrientation ? -1 : 1);
+                adjustedCenter.x -= radius * (grid.oddHexOrientation ? -1 : 1);
             } else {
-                center.y -= radius * (grid.oddHexOrientation ? -1 : 1);
+                adjustedCenter.y -= radius * (grid.oddHexOrientation ? -1 : 1);
             }
         }
 
-        const offsetVector = subtractP(center, rootCellCenter);
+        const offsetVector = subtractP(adjustedCenter, rootCellCenter);
 
         const oddSteps = size % 2 === 0 ? size / 2 - 1 : (size - 1) / 2;
         const evenSteps = size % 2 === 0 ? size / 2 : (size - 1) / 2;

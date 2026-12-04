@@ -10,6 +10,7 @@ import { activeShapeStore } from "../../../../store/activeShape";
 import { accessState } from "../../../systems/access/state";
 import { auraSystem } from "../../../systems/auras";
 import type { Aura, AuraId, UiAura } from "../../../systems/auras/models";
+import { generateAuraId } from "../../../systems/auras/utils";
 import { trackerSystem } from "../../../systems/trackers";
 import type { Tracker, TrackerId, UiTracker } from "../../../systems/trackers/models";
 
@@ -68,6 +69,27 @@ function removeAura(aura: AuraId): void {
     const id = activeShapeStore.state.id;
     if (!owned.value || id === undefined) return;
     auraSystem.remove(id, aura, SERVER_SYNC);
+}
+
+function addCharacterLight(): void {
+    const id = activeShapeStore.state.id;
+    if (!owned.value || id === undefined) return;
+
+    const aura: Aura = {
+        uuid: generateAuraId(),
+        active: true,
+        visionSource: true,
+        visible: true,
+        name: t("game.ui.selection.edit_dialog.tracker.character_light"),
+        value: 20,
+        dim: 20,
+        colour: "rgba(255, 213, 106, 0.35)",
+        borderColour: "rgba(0, 0, 0, 0)",
+        angle: 360,
+        direction: 0,
+        floodLight: false,
+    };
+    auraSystem.add(id, aura, SERVER_SYNC);
 }
 </script>
 
@@ -177,6 +199,10 @@ function removeAura(aura: AuraId): void {
                 </div>
             </div>
             <div class="spanrow header">{{ t("common.auras") }}</div>
+            <button type="button" class="add-character-light" :disabled="!owned" @click="addCharacterLight">
+                <font-awesome-icon icon="lightbulb" />
+                {{ t("game.ui.selection.edit_dialog.tracker.add_character_light") }}
+            </button>
             <div v-for="aura of auraSystem.state.auras" :key="aura.uuid" class="aura">
                 <div class="summary">
                     <label class="name" :for="'check-' + aura.uuid">{{ aura.name }}</label>
@@ -302,6 +328,26 @@ function removeAura(aura: AuraId): void {
     min-width: 15vw;
     max-height: 60vh;
     overflow-y: auto;
+}
+
+.add-character-light {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0.35em 1em;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid rgba(126, 35, 148, 0.35);
+    border-radius: 0.5rem;
+    background: rgba(126, 35, 148, 0.08);
+    color: #492258;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.78rem;
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
 }
 
 input[type="text"] {

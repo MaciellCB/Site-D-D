@@ -6,6 +6,7 @@ import type { LocalId } from "../../../core/id";
 import type { Sync } from "../../../core/models/types";
 import { registerSystem } from "../../../core/systems";
 import type { ShapeSystem, SystemInformMode } from "../../../core/systems/models";
+import { Colour } from "../../colour";
 import {
     sendShapeSetBlocksMovement,
     sendShapeSetBlocksVision,
@@ -36,6 +37,8 @@ import { type ServerShapeProperties, VisionBlock, type ShapeProperties } from ".
 import { checkVisionSources } from "./vision";
 
 const { mutable, mutableReactive: $, DEFAULT } = propertiesState;
+const DEFAULT_WALL_FILL: string = Colour.Wall;
+const TRANSPARENT_VISION_BLOCK_FILL = "rgba(0, 0, 0, 0)";
 
 class PropertiesSystem implements ShapeSystem<Partial<ShapeProperties>> {
     // Multiple sources might want to reactively load info on a shape.
@@ -56,7 +59,11 @@ class PropertiesSystem implements ShapeSystem<Partial<ShapeProperties>> {
     }
 
     import(id: LocalId, data: Partial<ShapeProperties>, _mode: SystemInformMode): void {
-        mutable.data.set(id, { ...DEFAULT(), ...data });
+        const properties = { ...DEFAULT(), ...data };
+        if (properties.blocksVision !== VisionBlock.No && properties.fillColour === DEFAULT_WALL_FILL) {
+            properties.fillColour = TRANSPARENT_VISION_BLOCK_FILL;
+        }
+        mutable.data.set(id, properties);
     }
 
     export(id: LocalId): ShapeProperties {
@@ -236,6 +243,10 @@ class PropertiesSystem implements ShapeSystem<Partial<ShapeProperties>> {
 
         const d = $.data.get(id);
         if (d) d.blocksVision = blocksVision;
+
+        if (blocksVision !== VisionBlock.No && shape.fillColour === DEFAULT_WALL_FILL) {
+            this.setFillColour(id, TRANSPARENT_VISION_BLOCK_FILL, syncTo);
+        }
 
         const alteredVision = checkVisionSources(id, blocksVision !== VisionBlock.No, recalculate);
         if (alteredVision && recalculate) getShape(id)?.invalidate(false);

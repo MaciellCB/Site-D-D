@@ -1,11 +1,14 @@
 import type { Part, RollResult } from "@planarally/dice/core";
 
 import type { DiceRollResult } from "../../../apiTypes";
+import { coreStore } from "../../../store/core";
 import { socket } from "../../api/socket";
 
 import { diceSystem } from ".";
 
 socket.on("Dice.Roll.Result", (data: DiceRollResult) => {
+    if (data.player === coreStore.state.username) return;
+
     const roll = JSON.parse(data.roll) as RollResult<Part>;
     const rollString = diceSystem.addToHistory(
         roll,

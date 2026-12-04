@@ -29,7 +29,7 @@ function getInitState(): _S {
         ambientLight: init(false),
 
         airMapBackground: init("none"),
-        groundMapBackground: init("none"),
+        groundMapBackground: init("rgb(211, 211, 211)"),
         undergroundMapBackground: init("none"),
     };
 }

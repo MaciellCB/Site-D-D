@@ -120,15 +120,23 @@ function handleMessage(event: KeyboardEvent): void {
         <img v-if="enlargedUrl" :src="enlargedUrl" alt="Enlarged chat image" />
     </dialog>
     <div id="chat" :class="{ collapsed: !expanded }">
-        <div id="chat-title" @click="toggleChat">
-            <div>
+        <button
+            id="chat-title"
+            type="button"
+            :aria-label="t('game.ui.chat.title')"
+            :aria-expanded="expanded"
+            :title="t('game.ui.chat.title')"
+            @click="toggleChat"
+        >
+            <span v-if="expanded">
                 {{ t("game.ui.chat.title") }}
-                <span v-show="chatState.raw.messages.length > messagesSeenCount">
+                <span v-if="chatState.raw.messages.length > messagesSeenCount">
                     ({{ chatState.raw.messages.length - messagesSeenCount }})
                 </span>
-            </div>
-            <font-awesome-icon v-show="expanded" icon="chevron-down" title="Collapse chat" @click.stop="toggleChat" />
-        </div>
+            </span>
+            <font-awesome-icon v-else icon="comment-dots" />
+            <font-awesome-icon v-if="expanded" icon="xmark" />
+        </button>
         <div v-show="expanded" id="chat-container" ref="chatContainer" @click="compendiumSystem.ruleClick">
             <template
                 v-for="[i, message] of chatState.reactive.messages.entries()"
@@ -182,8 +190,13 @@ dialog {
     overflow: auto;
 
     &.collapsed {
-        min-width: 7.5rem;
-        width: 7.5rem;
+        width: 2.8rem;
+        min-width: 0;
+        height: 2.8rem;
+        max-height: 2.8rem;
+        margin-left: 0;
+        resize: none;
+        overflow: hidden;
     }
 
     &:hover,
@@ -196,13 +209,21 @@ dialog {
         display: flex;
         justify-content: space-between;
         align-items: center;
-
+        width: 100%;
         padding: 0.25rem 1rem;
-
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
         font-weight: bold;
 
         &:hover {
             cursor: pointer;
+        }
+
+        &:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: -2px;
         }
 
         svg {

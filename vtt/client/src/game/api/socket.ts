@@ -7,9 +7,11 @@ import type { ClientId } from "../systems/client/models";
 export const socket = createNewManager().socket("/planarally");
 
 export function createConnection(route: RouteLocationNormalized): void {
+    const locationId = route.query.locationId;
     socket.io.opts.query = {
         user: decodeURIComponent(route.params.creator as string),
         room: decodeURIComponent(route.params.room as string),
+        ...(typeof locationId === "string" ? { locationId } : {}),
     };
     socket.connect();
 }

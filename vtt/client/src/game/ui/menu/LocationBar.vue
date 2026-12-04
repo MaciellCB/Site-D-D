@@ -160,7 +160,7 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
 </script>
 
 <template>
-    <div v-if="gameState.reactive.isDm" id="location-bar">
+    <div v-if="gameState.reactive.isDm" id="location-bar" :class="{ 'is-open': active }">
         <div id="location-actions">
             <div id="create-location" :title="t('game.ui.menu.LocationBar.add_new_location')" @click="createLocation">
                 +

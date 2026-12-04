@@ -214,9 +214,26 @@ export class Polygon extends Shape implements IShape {
         if (nearbyThreshold === undefined) nearbyThreshold = this.lineWidth[0]!;
         const bbox = this.getBoundingBox(nearbyThreshold);
         if (!bbox.contains(point)) return false;
-        if (this.isClosed) return true;
         if (this.angle !== 0) point = rotateAroundPoint(point, this.center, -this.angle);
         const vertices = this.vertices;
+        if (this.isClosed) {
+            let inside = false;
+            for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
+                const current = vertices[i]!;
+                const previous = vertices[j]!;
+                if (getDistanceToSegment(point, [previous, current]).distance <= nearbyThreshold) return true;
+
+                if (
+                    (current.y > point.y) !== (previous.y > point.y) &&
+                    point.x <
+                        ((previous.x - current.x) * (point.y - current.y)) / (previous.y - current.y) + current.x
+                ) {
+                    inside = !inside;
+                }
+            }
+            return inside;
+        }
+
         for (const [i, v] of vertices.entries()) {
             if (i === this.vertices.length - 1 && this.openPolygon) break;
             const nv = vertices[(i + 1) % vertices.length]!;
@@ -243,8 +260,24 @@ export class Polygon extends Shape implements IShape {
         return this.getBoundingBox().visibleInCanvas(max);
     }
 
-    resize(resizePoint: number, point: GlobalPoint): number {
+    resize(resizePoint: number, point: GlobalPoint, retainAspectRatio = false): number {
         this.normalizeAngle();
+        if (retainAspectRatio && this.options.spellArea?.shape === "hex") {
+            const center = this.center;
+            const handle = this.vertices[resizePoint];
+            if (handle === undefined) return resizePoint;
+
+            const currentRadius = Math.hypot(handle.x - center.x, handle.y - center.y);
+            if (currentRadius === 0) return resizePoint;
+
+            const nextRadius = Math.hypot(point.x - center.x, point.y - center.y);
+            const scale = Math.max(0.01, nextRadius / currentRadius);
+            this.vertices = this.vertices.map((vertex) =>
+                toGP(center.x + (vertex.x - center.x) * scale, center.y + (vertex.y - center.y) * scale),
+            );
+            return resizePoint;
+        }
+
         if (resizePoint === 0) this._refPoint = point;
         else this._vertices[resizePoint - 1] = point;
         this._center = this.__center();

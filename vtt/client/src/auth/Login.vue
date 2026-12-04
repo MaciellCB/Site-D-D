@@ -102,7 +102,7 @@ async function resetPassword(): Promise<void> {
 <template>
     <div>
         <div id="background" :style="{ backgroundImage }">
-            <img id="icon" :src="getStaticImg('pa_game_icon.png')" alt="PlanarAlly logo" />
+            <img id="icon" :src="getStaticImg('pa_game_icon.png')" alt="Mapa Grid" />
         </div>
         <main>
             <form @submit.prevent>
@@ -110,12 +110,6 @@ async function resetPassword(): Promise<void> {
                     <div id="title">
                         {{ t("auth.login.title") }}
                         <span style="flex-grow: 1"></span>
-                        <a href="https://planarally.io" target="blank">
-                            <font-awesome-icon icon="book" title="Show documentation" />
-                        </a>
-                        <a href="https://discord.gg/mubGnTe" target="blank">
-                            <font-awesome-icon :icon="['fab', 'discord']" title="Join the discord server!" />
-                        </a>
                         <div style="position: relative">
                             <font-awesome-icon
                                 icon="language"
@@ -164,12 +158,6 @@ async function resetPassword(): Promise<void> {
                     <div id="title">
                         {{ t("auth.login.register") }}
                         <span style="flex-grow: 1"></span>
-                        <a href="https://planarally.io" target="blank">
-                            <font-awesome-icon icon="book" title="Show documentation" />
-                        </a>
-                        <a href="https://discord.gg/mubGnTe" target="blank">
-                            <font-awesome-icon :icon="['fab', 'discord']" title="Join the discord server!" />
-                        </a>
                         <div style="position: relative">
                             <font-awesome-icon
                                 icon="language"

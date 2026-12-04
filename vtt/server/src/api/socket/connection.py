@@ -7,6 +7,7 @@ from ... import stats
 from ...api.socket.constants import GAME_NS
 from ...app import sio
 from ...auth import get_authorized_user
+from ...db.models.location import Location
 from ...db.models.player_room import PlayerRoom
 from ...db.models.room import Room
 from ...db.models.user import User
@@ -43,6 +44,15 @@ async def connect(sid, environ):
             return False
 
     pr: PlayerRoom = PlayerRoom.get(room=room, player=user)
+    if "locationId" in ref:
+        try:
+            location_id = int(ref["locationId"])
+        except ValueError:
+            return False
+        location = Location.get_or_none(id=location_id, room=room)
+        if location is None:
+            return False
+        pr.active_location = location
     pr.last_played = datetime.now(tz=UTC).date()
     pr.save()
     game_state.add_sid(sid, pr)

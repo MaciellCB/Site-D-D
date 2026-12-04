@@ -9,8 +9,10 @@ import { useModal } from "../../../core/plugins/modals/plugin";
 import { getColour } from "../../colour";
 import { gameState } from "../../systems/game/state";
 import { DOOR_TOGGLE_MODES } from "../../systems/logic/door/models";
-import { VisionBlock, visionBlocks } from "../../systems/properties/types";
-import { DrawCategory, DrawMode, DrawShape, drawTool } from "../../tools/variants/draw";
+import { VisionBlock, visionBlocks, visionBlockI18nLabels } from "../../systems/properties/types";
+import { locationSettingsSystem } from "../../systems/settings/location";
+import { locationSettingsState } from "../../systems/settings/location/state";
+import { DrawCategory, DrawMode, DrawShape, drawTool, FogPaintMode } from "../../tools/variants/draw";
 import LogicPermissions from "../settings/shape/LogicPermissions.vue";
 
 const { t } = useI18n();
@@ -23,6 +25,8 @@ const modes = Object.values(DrawMode);
 const categories = Object.values(DrawCategory);
 const selected = drawTool.isActiveTool;
 const shapes = Object.values(DrawShape);
+const visionShapes = [DrawShape.Brush, DrawShape.Circle, DrawShape.Square];
+const fogPaintModes = [FogPaintMode.Dense, FogPaintMode.Illuminable, FogPaintMode.Erase, FogPaintMode.None];
 
 const showPermissions = ref(false);
 
@@ -49,7 +53,19 @@ const translationMapping = {
         [DrawCategory.Vision]: t("game.ui.tools.DrawTool.vision-category"),
         [DrawCategory.Logic]: t("game.ui.tools.DrawTool.logic-category"),
     },
+    fogModes: {
+        [FogPaintMode.Dense]: t("game.ui.tools.DrawTool.fog_dense"),
+        [FogPaintMode.Illuminable]: t("game.ui.tools.DrawTool.fog_illuminable"),
+        [FogPaintMode.Erase]: t("game.ui.tools.DrawTool.fog_erase"),
+        [FogPaintMode.None]: t("game.ui.tools.DrawTool.fog_stop"),
+    },
 };
+
+function setFogOpacity(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    locationSettingsSystem.setFowOpacity(Number(target.value), locationSettingsState.raw.activeLocation, true);
+}
 
 const showBorderColour = computed(() => {
     if (drawTool.state.selectedShape === DrawShape.Brush) return false;
@@ -118,7 +134,7 @@ const alerts = computed(() => {
                     class="draw-select-option"
                     :class="{ 'radius-right': !showBorderColour }"
                     :disabled="true"
-                    title="Overriden by default colours, see vision tab"
+                    :title="t('game.ui.tools.DrawTool.prefer_default_colours_title')"
                 />
                 <ColourPicker
                     v-if="!(drawTool.state.preferDefaultColours && defaultColoursApply)"
@@ -133,7 +149,7 @@ const alerts = computed(() => {
                     class="draw-select-option"
                     :v-show="showBorderColour"
                     :disabled="true"
-                    title="Overriden by default colours, see vision tab"
+                    :title="t('game.ui.tools.DrawTool.prefer_default_colours_title')"
                 />
             </div>
             <div v-show="drawTool.state.selectedShape === DrawShape.Polygon" class="draw-checkbox-line">
@@ -150,73 +166,124 @@ const alerts = computed(() => {
             </div>
         </template>
         <template v-else-if="drawTool.state.selectedCategory === DrawCategory.Vision">
-            <div class="draw-center-header">{{ t("game.ui.tools.DrawTool.mode") }}</div>
-            <div v-show="gameState.reactive.isDm" class="draw-select-group">
-                <!-- <div
-                    v-for="mode in modes"
-                    :key="mode"
+            <div class="draw-center-header">{{ t("common.shape") }}</div>
+            <div class="draw-select-group">
+                <div
+                    v-for="shape in visionShapes"
+                    :key="shape"
                     class="draw-select-option"
-                    :class="{ 'draw-select-option-selected': drawTool.state.selectedMode === mode }"
-                    @click="drawTool.state.selectedMode = mode"
+                    :class="{ 'draw-select-option-selected': drawTool.state.selectedShape === shape }"
+                    :title="translationMapping.shapes[shape]"
+                    @click="drawTool.state.selectedShape = shape"
                 >
-                    {{ translationMapping[mode] }}
-                </div> -->
-                <ToggleGroup
-                    v-model="drawTool.state.selectedMode"
-                    :options="arrToToggleGroup(modes, translationMapping.modes)"
-                    active-color="#82c8a0"
-                    color="white"
-                    style="width: max-content"
-                    :multi-select="false"
-                />
-            </div>
-            <div class="draw-checkbox-line">
-                <div>{{ t("game.ui.selection.edit_dialog.dialog.block_vision_light") }}</div>
-            </div>
-            <div style="display: flex">
-                <div style="flex-grow: 1"></div>
-                <ToggleGroup
-                    v-model="drawTool.state.blocksVision"
-                    :options="visionBlocks.map((v) => ({ label: VisionBlock[v], value: v }))"
-                    :disabled="drawTool.state.selectedMode !== 'normal'"
-                    :multi-select="false"
-                    active-color="#82c8a0"
-                    color="white"
-                    style="width: max-content"
-                />
-            </div>
-
-            <div class="draw-checkbox-line">
-                <label for="vision-dialog-movement-block-toggle">
-                    {{ t("game.ui.selection.edit_dialog.dialog.block_movement") }}
-                </label>
-                <div>
-                    <input
-                        id="vision-dialog-movement-block-toggle"
-                        v-model="drawTool.state.blocksMovement"
-                        type="checkbox"
-                        :disabled="drawTool.state.selectedMode !== 'normal'"
-                        @click="drawTool.state.blocksMovement = !drawTool.state.blocksMovement"
-                    />
+                    <font-awesome-icon :icon="shape" />
                 </div>
             </div>
-
-            <div class="draw-checkbox-line">
-                <label
-                    for="vision-dialog-colour-override-toggle"
-                    title="When checked, the default colours as defined in your client settings will be used instead of the colours selected in the draw tool when relevant. This setting is ignored if no relevant blocker is active."
-                >
-                    Prefer default colours
-                </label>
-                <div>
-                    <input
-                        id="vision-dialog-colour-override-toggle"
-                        v-model="drawTool.state.preferDefaultColours"
-                        :disabled="!defaultColoursApply"
-                        type="checkbox"
-                    />
+            <section class="fog-zone-tool">
+                <div v-if="gameState.reactive.isDm" class="draw-center-header">
+                    {{ t("game.ui.tools.DrawTool.fog_zones") }}
                 </div>
-            </div>
+                <div v-if="gameState.reactive.isDm" class="fog-mode-group">
+                    <button
+                        v-for="mode in fogPaintModes"
+                        :key="mode"
+                        type="button"
+                        :class="{ 'fog-mode-selected': drawTool.state.fogPaintMode === mode }"
+                        @click="drawTool.state.fogPaintMode = mode"
+                    >
+                        {{ translationMapping.fogModes[mode] }}
+                    </button>
+                </div>
+                <template v-if="drawTool.state.fogPaintMode !== FogPaintMode.None">
+                    <div v-if="drawTool.state.selectedShape === DrawShape.Brush" class="draw-input-line">
+                        <label for="fog-brush-size">{{ t("game.ui.tools.DrawTool.brush_size") }}</label>
+                        <input id="fog-brush-size" v-model.number="drawTool.state.brushSize" type="number" min="1" />
+                    </div>
+                    <label v-if="gameState.reactive.isDm" class="fog-opacity-control">
+                        <span>{{ t("game.ui.tools.VisionTool.dm_opacity") }}</span>
+                        <input
+                            type="range"
+                            min="0"
+                            max="1"
+                            step="0.05"
+                            :value="locationSettingsState.reactive.fowOpacity.value"
+                            @input="setFogOpacity"
+                        />
+                    </label>
+                    <small>{{ t("game.ui.tools.DrawTool.fog_zone_hint") }}</small>
+                </template>
+                <details v-else class="vision-blocker-settings">
+                    <summary>{{ t("game.ui.tools.DrawTool.vision_blocker_settings") }}</summary>
+                    <div class="draw-center-header">{{ t("game.ui.tools.DrawTool.mode") }}</div>
+                    <div v-show="gameState.reactive.isDm" class="draw-select-group">
+                        <ToggleGroup
+                            v-model="drawTool.state.selectedMode"
+                            :options="arrToToggleGroup(modes, translationMapping.modes)"
+                            active-color="#82c8a0"
+                            color="white"
+                            style="width: max-content"
+                            :multi-select="false"
+                        />
+                    </div>
+                    <div class="draw-checkbox-line">
+                        <div>{{ t("game.ui.selection.edit_dialog.dialog.block_vision_light") }}</div>
+                    </div>
+                    <div style="display: flex">
+                        <div style="flex-grow: 1"></div>
+                        <ToggleGroup
+                            v-model="drawTool.state.blocksVision"
+                            :options="
+                                visionBlocks.map((v) => ({
+                                    label: t(
+                                        `game.ui.selection.edit_dialog.properties.block_toggle.${visionBlockI18nLabels[v]}`,
+                                    ),
+                                    value: v,
+                                }))
+                            "
+                            :disabled="drawTool.state.selectedMode !== 'normal'"
+                            :multi-select="false"
+                            active-color="#82c8a0"
+                            color="white"
+                            style="width: max-content"
+                        />
+                    </div>
+                    <small v-if="drawTool.state.blocksVision !== VisionBlock.No" class="draw-vision-hint">
+                        {{ t("game.ui.tools.DrawTool.vision_blocker_hint") }}
+                    </small>
+
+                    <div class="draw-checkbox-line">
+                        <label for="vision-dialog-movement-block-toggle">
+                            {{ t("game.ui.selection.edit_dialog.dialog.block_movement") }}
+                        </label>
+                        <div>
+                            <input
+                                id="vision-dialog-movement-block-toggle"
+                                v-model="drawTool.state.blocksMovement"
+                                type="checkbox"
+                                :disabled="drawTool.state.selectedMode !== 'normal'"
+                                @click="drawTool.state.blocksMovement = !drawTool.state.blocksMovement"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="draw-checkbox-line">
+                        <label
+                            for="vision-dialog-colour-override-toggle"
+                            :title="t('game.ui.tools.DrawTool.prefer_default_colours_title')"
+                        >
+                            {{ t("game.ui.tools.DrawTool.prefer_default_colours") }}
+                        </label>
+                        <div>
+                            <input
+                                id="vision-dialog-colour-override-toggle"
+                                v-model="drawTool.state.preferDefaultColours"
+                                :disabled="!defaultColoursApply"
+                                type="checkbox"
+                            />
+                        </div>
+                    </div>
+                </details>
+            </section>
         </template>
         <template v-else>
             <teleport to="#teleport-modals">
@@ -315,6 +382,77 @@ const alerts = computed(() => {
     display: grid;
     grid-template-columns: auto 50px;
     margin-top: 5px;
+}
+
+.draw-vision-hint {
+    display: block;
+    margin-top: 0.35rem;
+    color: #b6a8bb;
+    font-size: 0.68rem;
+    line-height: 1.3;
+}
+
+.fog-zone-tool {
+    display: grid;
+    gap: 0.4rem;
+    margin-top: 0.55rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid rgba(192, 132, 212, 0.2);
+
+    > small {
+        color: #b6a8bb;
+        font-size: 0.66rem;
+        line-height: 1.3;
+    }
+}
+
+.fog-mode-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+
+    button {
+        min-height: 1.8rem;
+        padding: 0.25rem 0.35rem;
+        border: 1px solid rgba(192, 132, 212, 0.28);
+        border-radius: 0.35rem;
+        background: rgba(255, 255, 255, 0.03);
+        color: #d7cbdc;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.67rem;
+    }
+
+    .fog-mode-selected {
+        border-color: rgba(129, 200, 160, 0.7);
+        background: rgba(130, 200, 160, 0.16);
+        color: #f5eafa;
+    }
+}
+
+.fog-opacity-control {
+    display: grid;
+    gap: 0.15rem;
+    color: #d7cbdc;
+    font-size: 0.66rem;
+
+    input {
+        width: 100%;
+        accent-color: #b66bd0;
+    }
+}
+
+.vision-blocker-settings {
+    margin-top: 0.2rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid rgba(192, 132, 212, 0.2);
+
+    > summary {
+        margin-bottom: 0.35rem;
+        color: #d7cbdc;
+        cursor: pointer;
+        font-size: 0.68rem;
+    }
 }
 
 .draw-checkbox-options-line {

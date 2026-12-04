@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 // Toasts are rendered in a separate app where useI18n is not available, so all text is passed in translated
-const emit = defineEmits<(e: "close-toast") => void>();
-defineProps<{ title: string; message: string; whatsNewText: string; blogUrl: string }>();
+defineProps<{ title: string; message: string }>();
 </script>
 
 <template>
@@ -11,12 +10,6 @@ defineProps<{ title: string; message: string; whatsNewText: string; blogUrl: str
             {{ title }}
         </div>
         <div class="message">{{ message }}</div>
-        <div class="actions">
-            <a :href="blogUrl" target="_blank" rel="noopener noreferrer" @click="emit('close-toast')">
-                {{ whatsNewText }}
-                <font-awesome-icon icon="external-link-alt" />
-            </a>
-        </div>
     </div>
 </template>
 
@@ -65,27 +58,6 @@ defineProps<{ title: string; message: string; whatsNewText: string; blogUrl: str
     .message {
         line-height: 1.3;
         opacity: 0.75;
-    }
-
-    .actions {
-        display: flex;
-        margin-top: 0.4rem;
-
-        > a {
-            display: inline-flex;
-            align-items: center;
-            column-gap: 0.4rem;
-            padding: 0.35rem 0.8rem;
-            border-radius: 0.4rem;
-            background-color: #fa5a5a;
-            color: white;
-            font-weight: bold;
-            text-decoration: none;
-
-            &:hover {
-                background-color: #e04848;
-            }
-        }
     }
 }
 

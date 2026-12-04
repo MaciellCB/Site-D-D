@@ -9,6 +9,9 @@ import { getShape } from "../../id";
 import type { IShape } from "../../interfaces/shape";
 import { LayerName } from "../../models/floor";
 import { polygon2path } from "../../rendering/basic";
+import { Circle } from "../../shapes/variants/circle";
+import { Polygon } from "../../shapes/variants/polygon";
+import { Rect } from "../../shapes/variants/rect";
 import { accessState } from "../../systems/access/state";
 import { auraSystem } from "../../systems/auras";
 import { floorSystem } from "../../systems/floors";
@@ -36,6 +39,10 @@ function getRegionKey(points: readonly [number, number][]): string {
 export class FowLightingLayer extends FowLayer {
     private readonly exploredCanvas = createCanvas();
     private readonly exploredCtx = this.exploredCanvas.getContext("2d")!;
+    private readonly fogZoneCanvas = createCanvas();
+    private readonly fogZoneCtx = this.fogZoneCanvas.getContext("2d")!;
+    private readonly lightRevealCanvas = createCanvas();
+    private readonly lightRevealCtx = this.lightRevealCanvas.getContext("2d")!;
     private readonly exploredRegions = new Map<string, ApiExploredRegion>();
     private readonly lastRecordedPositions = new Map<LocalId, { x: number; y: number; iteration: number }>();
     private pendingExploredRegions: ApiExploredRegion[] = [];
@@ -44,11 +51,15 @@ export class FowLightingLayer extends FowLayer {
     resize(): void {
         super.resize();
         updateCanvasDimensions(this.exploredCanvas);
+        updateCanvasDimensions(this.fogZoneCanvas);
+        updateCanvasDimensions(this.lightRevealCanvas);
     }
 
     updatePixelRatio(): void {
         super.updatePixelRatio();
         updateCanvasPixelRatio(this.exploredCanvas);
+        updateCanvasPixelRatio(this.fogZoneCanvas);
+        updateCanvasPixelRatio(this.lightRevealCanvas);
     }
 
     setExploredRegions(regions: ApiExploredRegion[]): void {
@@ -150,6 +161,142 @@ export class FowLightingLayer extends FowLayer {
 
         this.ctx.globalCompositeOperation = "source-over";
         this.ctx.drawImage(this.exploredCanvas, 0, 0, this.width, this.height);
+    }
+
+    private drawFogZoneShape(ctx: CanvasRenderingContext2D, shape: IShape): void {
+        if (shape instanceof Circle) {
+            const center = g2l(shape.center);
+            ctx.beginPath();
+            ctx.arc(center.x, center.y, g2lr(shape.r), 0, Math.PI * 2);
+            ctx.fill();
+        } else if (shape instanceof Rect || shape instanceof Polygon) {
+            ctx.fill(polygon2path(shape.points));
+        }
+    }
+
+    private drawLightRevealMask(): void {
+        const ctx = this.lightRevealCtx;
+        ctx.clearRect(0, 0, this.width, this.height);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#fff";
+
+        if (locationSettingsState.raw.ambientLight.value) {
+            const interiorMask = visionState.getInteriorPath(this.floor, AMBIENT_SYMBOL);
+            if (interiorMask !== undefined) {
+                const { panX, panY, zoom } = positionState.readonly;
+                ctx.save();
+                ctx.transform(zoom, 0, 0, zoom, panX * zoom, panY * zoom);
+                ctx.fill(interiorMask);
+                ctx.lineWidth = 1 / zoom;
+                ctx.strokeStyle = "#fff";
+                ctx.stroke(interiorMask);
+                for (const portal of visionState.getPortalMasks(this.floor, AMBIENT_SYMBOL)) {
+                    const gradient = ctx.createRadialGradient(
+                        portal.cx,
+                        portal.cy,
+                        0,
+                        portal.cx,
+                        portal.cy,
+                        PORTAL_RANGE,
+                    );
+                    gradient.addColorStop(0, "rgba(255, 255, 255, 1)");
+                    gradient.addColorStop(0.35, "rgba(255, 255, 255, 1)");
+                    gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+                    ctx.fillStyle = gradient;
+                    ctx.fill(portal.path);
+                }
+                ctx.restore();
+            }
+        }
+
+        for (const light of visionState.getVisionSourcesInView(this.floor)) {
+            const shape = getShape(light.shape);
+            if (shape === undefined || shape.floorId !== this.floor) continue;
+            const aura = auraSystem.get(shape.id, light.aura);
+            if (aura === undefined || !aura.active) continue;
+
+            if (aura.floodLight) {
+                ctx.fill(shape.visionPolygon);
+                continue;
+            }
+
+            const bright = aura.value > 0 && Number.isFinite(aura.value) ? aura.value : 0;
+            const dim = aura.dim > 0 && Number.isFinite(aura.dim) ? aura.dim : 0;
+            const radius = g2lr(bright + dim);
+            if (radius <= 0) continue;
+
+            const center = g2l(shape.center);
+            const gradient = ctx.createRadialGradient(center.x, center.y, g2lr(bright), center.x, center.y, radius);
+            gradient.addColorStop(0, "rgba(255, 255, 255, 1)");
+            gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+            const visionMask = new Path2D();
+            visionMask.addPath(shape.visionPolygon);
+            if (visionState.behindVisionLightPaths.has(shape.id)) {
+                for (const points of visionState.behindVisionLightPaths.get(shape.id)!) {
+                    visionMask.addPath(polygon2path(points));
+                }
+            } else if (!locationSettingsSystem.isLosActive()) {
+                for (const [, behindPatches] of shape._behindPatches) {
+                    for (const { points } of behindPatches) {
+                        visionMask.addPath(polygon2path(points));
+                    }
+                }
+            }
+
+            ctx.save();
+            ctx.clip(visionMask);
+            ctx.fillStyle = dim > 0 ? gradient : "#fff";
+            ctx.beginPath();
+            const angleA = shape.angle + toRadians(aura.direction - aura.angle / 2);
+            const angleB = shape.angle + toRadians(aura.direction + aura.angle / 2);
+            if (aura.angle < 360) {
+                ctx.moveTo(center.x, center.y);
+                ctx.lineTo(center.x + radius * Math.cos(angleA), center.y + radius * Math.sin(angleA));
+            }
+            ctx.arc(center.x, center.y, radius, angleA, angleB);
+            if (aura.angle < 360) ctx.lineTo(center.x, center.y);
+            ctx.fill();
+            ctx.restore();
+        }
+        ctx.globalCompositeOperation = "source-over";
+    }
+
+    private drawFogZones(): void {
+        const fogZones = this.shapesInSector.filter((shape) => shape.options.fogZone !== undefined);
+        if (fogZones.length === 0) return;
+
+        const fogCtx = this.fogZoneCtx;
+        fogCtx.clearRect(0, 0, this.width, this.height);
+        fogCtx.globalCompositeOperation = "source-over";
+        fogCtx.globalAlpha = 1;
+
+        for (const shape of fogZones) {
+            if (shape.options.fogZone !== "illuminable") continue;
+            fogCtx.fillStyle = "#fff";
+            this.drawFogZoneShape(fogCtx, shape);
+        }
+
+        this.drawLightRevealMask();
+        fogCtx.globalCompositeOperation = "destination-out";
+        fogCtx.drawImage(this.lightRevealCanvas, 0, 0, this.width, this.height);
+        fogCtx.globalCompositeOperation = "source-in";
+        fogCtx.fillStyle = FOG_COLOUR;
+        fogCtx.fillRect(0, 0, this.width, this.height);
+        fogCtx.globalCompositeOperation = "source-over";
+
+        this.ctx.save();
+        this.ctx.globalCompositeOperation = "source-over";
+        this.ctx.globalAlpha = 1;
+        this.ctx.drawImage(this.fogZoneCanvas, 0, 0, this.width, this.height);
+
+        this.ctx.globalAlpha = gameState.raw.isDm ? locationSettingsState.raw.fowOpacity.value : 1;
+        this.ctx.fillStyle = "#000";
+        for (const shape of fogZones) {
+            if (shape.options.fogZone === "dense") this.drawFogZoneShape(this.ctx, shape);
+        }
+        this.ctx.restore();
     }
 
     // We still need removeShapes as this does not inherently call .setLayer, which addShape does
@@ -427,6 +574,7 @@ export class FowLightingLayer extends FowLayer {
             }
 
             super.draw(false);
+            this.drawFogZones();
 
             this.ctx.globalCompositeOperation = originalOperation;
         }

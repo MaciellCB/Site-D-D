@@ -21,3 +21,12 @@ export function getDrawColours(
     // Window (vision block)
     return Colour.Window;
 }
+
+export function getDrawFillColour(
+    fillColour: string,
+    blocksVision: VisionBlock,
+    preferDefaultColours: boolean,
+): string {
+    if (blocksVision !== VisionBlock.No && preferDefaultColours) return "rgba(0, 0, 0, 0)";
+    return fillColour;
+}

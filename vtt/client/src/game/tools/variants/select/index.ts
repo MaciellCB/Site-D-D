@@ -575,7 +575,7 @@ class SelectTool extends Tool implements ISelectTool {
                     shape,
                     targetPoint,
                     this.resizePoint,
-                    event !== undefined && ctrlOrCmdPressed(event),
+                    shape.options.spellArea !== undefined || (event !== undefined && ctrlOrCmdPressed(event)),
                     true,
                 );
             } else if (this.mode === SelectOperations.Rotate) {

@@ -22,6 +22,7 @@ import { locationSettingsSystem } from "../../systems/settings/location";
 import { locationSettingsState } from "../../systems/settings/location/state";
 import { openCreateTokenDialog } from "../tokendialog/state";
 
+import { getDiceContextSections } from "./diceSections";
 import { defaultContextLeft, defaultContextTop, showDefaultContextMenu } from "./state";
 
 const { t } = useI18n();
@@ -121,6 +122,7 @@ const sections = computed<Section[]>(() => {
             action: createSpawnLocation,
             disabled: !gameState.reactive.isDm,
         },
+        ...getDiceContextSections(),
     ];
 });
 </script>

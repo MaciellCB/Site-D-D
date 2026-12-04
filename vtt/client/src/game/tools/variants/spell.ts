@@ -1,13 +1,14 @@
 import tinycolor from "tinycolor2";
 import { reactive, watch } from "vue";
 
-import { g2l, getUnitDistance, l2g, toRadians } from "../../../core/conversions";
+import { g2l, getUnitDistance, l2g, l2gz, toRadians } from "../../../core/conversions";
 import { toGP } from "../../../core/geometry";
 import type { GlobalPoint, LocalPoint } from "../../../core/geometry";
-import { DEFAULT_HEX_RADIUS, getClosestCellCenter, GridType } from "../../../core/grid";
+import { DEFAULT_GRID_SIZE, DEFAULT_HEX_RADIUS, getClosestCellCenter, GridType } from "../../../core/grid";
 import { InvalidationMode, NO_SYNC, SyncMode, UI_SYNC } from "../../../core/models/types";
 import { i18n } from "../../../i18n";
 import { sendShapePositionUpdate, sendShapeSizeUpdate } from "../../api/emits/shape/core";
+import { dropId } from "../../id";
 import type { ILayer } from "../../interfaces/layer";
 import type { IShape } from "../../interfaces/shape";
 import type { ShapeOptions } from "../../models/shapes";
@@ -22,6 +23,7 @@ import { floorState } from "../../systems/floors/state";
 import { playerSystem } from "../../systems/players";
 import { propertiesSystem } from "../../systems/properties";
 import { getProperties } from "../../systems/properties/state";
+import { selectedSystem } from "../../systems/selected";
 import { locationSettingsState } from "../../systems/settings/location/state";
 import { SelectFeatures } from "../models/select";
 import { Tool } from "../tool";
@@ -30,6 +32,7 @@ import { activateTool } from "../tools";
 type SpellAreaOptions = NonNullable<ShapeOptions["spellArea"]>;
 
 interface SpellEditSnapshot {
+    shape: IShape;
     refPoint: GlobalPoint;
     center: GlobalPoint;
     angle: number;
@@ -63,6 +66,7 @@ class SpellTool extends Tool implements ITool {
         showPublic: boolean;
         oddHexOrientation: boolean;
         isEditing: boolean;
+        interactionMode: "create" | "edit";
         colour: string;
         size: number;
     }>({
@@ -70,6 +74,7 @@ class SpellTool extends Tool implements ITool {
         showPublic: true,
         oddHexOrientation: false,
         isEditing: false,
+        interactionMode: "create",
 
         colour: "rgb(63, 127, 191)",
         size: 5,
@@ -77,6 +82,8 @@ class SpellTool extends Tool implements ITool {
 
     private dragging = false;
     private editSnapshot?: SpellEditSnapshot;
+    private replacedShapes: IShape[] = [];
+    private replacingShape = false;
     private appliedSize = 0;
     private aimStart?: GlobalPoint;
     private aimEnd?: GlobalPoint;
@@ -119,7 +126,11 @@ class SpellTool extends Tool implements ITool {
         return [
             {
                 name: ToolName.Select,
-                features: { enabled: [SelectFeatures.Context] },
+                features: {
+                    enabled: this.state.isEditing
+                        ? [SelectFeatures.Context, SelectFeatures.Drag, SelectFeatures.Resize]
+                        : [SelectFeatures.Context],
+                },
             },
         ];
     }
@@ -160,13 +171,9 @@ class SpellTool extends Tool implements ITool {
 
     drawShape(syncChanged = false): void {
         if (this.shape === undefined || this.state.size <= 0) return;
+        if (this.replacingShape) return;
 
         if (this.state.isEditing) {
-            const originalShape = this.editSnapshot?.spellArea.shape;
-            if (originalShape !== undefined && this.state.selectedSpellShape !== originalShape) {
-                this.state.selectedSpellShape = originalShape;
-                return;
-            }
             this.applyEditSettings();
             return;
         }
@@ -252,25 +259,41 @@ class SpellTool extends Tool implements ITool {
     }
 
     async onDeselect(): Promise<void> {
-        await this.close({ dropShapeId: true, deselectTool: false });
+        await this.close({ dropShapeId: false, deselectTool: false });
+        this.state.interactionMode = "create";
     }
 
-    async onDown(lp: LocalPoint, event: MouseEvent | TouchEvent | undefined): Promise<void> {
+    async onDown(lp: LocalPoint, _event: MouseEvent | TouchEvent | undefined): Promise<void> {
         const point = this.snapToGrid(l2g(lp));
-        const clickCount = event !== undefined && "detail" in event ? event.detail : 1;
         const existingSpell = this.findSpellAt(point);
 
-        if (this.state.isEditing) {
-            await this.close({ dropShapeId: false, deselectTool: false });
+        if (this.state.interactionMode === "edit") {
+            const rawPoint = l2g(lp);
+            if (this.state.isEditing && this.shape !== undefined) {
+                const onHandle = this.shape.getPointIndex(rawPoint, l2gz(5)) >= 0;
+                const onCurrentSpell =
+                    existingSpell?.id === this.shape.id ||
+                    (existingSpell === undefined && this.shape.contains(rawPoint));
+                if (onHandle || onCurrentSpell) return;
+
+                if (existingSpell !== undefined) {
+                    await this.close({ dropShapeId: false, deselectTool: false });
+                    this.beginEdit(existingSpell);
+                }
+                return;
+            }
+
+            if (existingSpell !== undefined) this.beginEdit(existingSpell);
             return;
         }
 
-        if (clickCount > 1) {
-            if (existingSpell !== undefined) this.beginEdit(existingSpell, point);
+        if (existingSpell !== undefined) {
+            this.beginEdit(existingSpell);
             return;
         }
 
-        if (existingSpell !== undefined || this.shape !== undefined) return;
+        if (this.state.isEditing) await this.close({ dropShapeId: false, deselectTool: false });
+        if (this.shape !== undefined) return;
 
         this.dragging = true;
         this.shape = this.createShape(point);
@@ -284,13 +307,20 @@ class SpellTool extends Tool implements ITool {
         this.startAimGuide(point, point);
     }
 
-    onUp(): Promise<void> {
+    async onUp(): Promise<void> {
+        if (this.state.isEditing) {
+            this.syncSizeFromShape();
+            return;
+        }
         if (!this.dragging) return Promise.resolve();
         this.dragging = false;
-        return this.close({ dropShapeId: false, deselectTool: false });
+        const placedShape = this.shape;
+        await this.close({ dropShapeId: false, deselectTool: false });
+        if (placedShape !== undefined) this.beginEdit(placedShape);
     }
 
     onMove(lp: LocalPoint): Promise<void> {
+        if (this.state.isEditing) return Promise.resolve();
         if (this.shape === undefined) return Promise.resolve();
 
         const endPoint = this.snapToGrid(l2g(lp));
@@ -327,12 +357,13 @@ class SpellTool extends Tool implements ITool {
         return undefined;
     }
 
-    private beginEdit(shape: IShape, point: GlobalPoint): void {
+    private beginEdit(shape: IShape): void {
         const metadata = shape.options.spellArea;
         if (metadata === undefined) return;
 
         const properties = getProperties(shape.id)!;
         this.editSnapshot = {
+            shape,
             refPoint: toGP(shape.refPoint.x, shape.refPoint.y),
             center: toGP(shape.center.x, shape.center.y),
             angle: shape.angle,
@@ -353,8 +384,123 @@ class SpellTool extends Tool implements ITool {
         this.state.showPublic = metadata.showPublic;
         this.state.oddHexOrientation = metadata.oddHexOrientation;
         this.state.isEditing = true;
+        this.state.interactionMode = "edit";
         propertiesSystem.setIsInvisible(shape.id, false, NO_SYNC);
-        this.startAimGuide(shape.center, point);
+        selectedSystem.set(shape.id);
+    }
+
+    setSpellShape(spellShape: SpellShape): void {
+        if (this.state.selectedSpellShape === spellShape) return;
+        if (!this.state.isEditing || this.shape === undefined) {
+            this.state.selectedSpellShape = spellShape;
+            this.drawShape();
+            return;
+        }
+
+        const oldShape = this.shape;
+        const layer = oldShape.layer;
+        if (layer === undefined) throw new Error("Cannot change an area effect without an active layer.");
+        const oldProperties = getProperties(oldShape.id);
+        if (oldProperties === undefined) throw new Error("Cannot change an area effect without shape properties.");
+
+        const unitSize = locationSettingsState.raw.unitSize.value;
+        const oldSizeInLocationUnits =
+            this.state.selectedSpellShape === SpellShape.Hex ? this.state.size * unitSize : this.state.size;
+        const nextSize =
+            spellShape === SpellShape.Hex
+                ? Math.max(1, Math.round(oldSizeInLocationUnits / unitSize))
+                : oldSizeInLocationUnits;
+        const center = toGP(oldShape.center.x, oldShape.center.y);
+        const angle = oldShape.angle;
+
+        this.replacingShape = true;
+        this.state.selectedSpellShape = spellShape;
+        this.state.size = nextSize;
+        const nextShape = this.createShape(toGP(center.x, center.y));
+        nextShape.angle = angle;
+        nextShape.options = { ...oldShape.options };
+        propertiesSystem.import(
+            nextShape.id,
+            {
+                ...oldProperties,
+                size: { ...oldProperties.size },
+                strokeColour: [...oldProperties.strokeColour],
+                variants: oldProperties.variants?.map((variant) => ({ ...variant })),
+            },
+            "load",
+        );
+        accessSystem.import(nextShape.id, accessSystem.export(oldShape.id), "load");
+        this.shape = nextShape;
+        this.appliedSize = nextSize;
+        this.applyAppearance();
+        this.grantEditAccess();
+
+        layer.removeShape(oldShape, { sync: SyncMode.FULL_SYNC, recalculate: false, dropShapeId: false });
+        layer.addShape(nextShape, SyncMode.FULL_SYNC, InvalidationMode.NORMAL);
+        this.replacedShapes.push(oldShape);
+        selectedSystem.set(nextShape.id);
+        this.replacingShape = false;
+    }
+
+    async setInteractionMode(mode: "create" | "edit"): Promise<void> {
+        if (mode === this.state.interactionMode) return;
+        if (mode === "create" && this.state.isEditing) {
+            await this.close({ dropShapeId: false, deselectTool: false });
+        }
+        this.state.interactionMode = mode;
+    }
+
+    getSizeInFeet(): number {
+        const isHex = this.state.selectedSpellShape === SpellShape.Hex;
+        const unitInFeet = this.getUnitInFeet();
+        return this.state.size * (isHex ? locationSettingsState.raw.unitSize.value : 1) * unitInFeet;
+    }
+
+    setSizeInFeet(sizeInFeet: number): void {
+        if (!Number.isFinite(sizeInFeet) || sizeInFeet <= 0) return;
+        const unitInFeet = this.getUnitInFeet();
+        const isHex = this.state.selectedSpellShape === SpellShape.Hex;
+        const size = sizeInFeet / unitInFeet / (isHex ? locationSettingsState.raw.unitSize.value : 1);
+        this.setSize(size, isHex);
+    }
+
+    getSizeInMeters(): number {
+        return this.getSizeInFeet() * 0.3048;
+    }
+
+    setSizeInMeters(sizeInMeters: number): void {
+        if (!Number.isFinite(sizeInMeters) || sizeInMeters <= 0) return;
+        this.setSizeInFeet(sizeInMeters / 0.3048);
+    }
+
+    private setSize(size: number, isHex: boolean): void {
+        this.state.size = isHex ? Math.max(1, Math.round(size)) : size;
+    }
+
+    private getUnitInFeet(): number {
+        const unit = locationSettingsState.raw.unitSizeUnit.value.trim().toLowerCase();
+        return ["m", "meter", "meters", "metre", "metres"].includes(unit) ? 1 / 0.3048 : 1;
+    }
+
+    private syncSizeFromShape(): void {
+        if (this.shape === undefined || !this.state.isEditing) return;
+
+        const unitSize = locationSettingsState.raw.unitSize.value;
+        if (this.shape instanceof Circle) {
+            this.state.size = (this.shape.r / DEFAULT_GRID_SIZE) * unitSize;
+        } else if (this.shape instanceof Rect) {
+            this.state.size = (Math.max(this.shape.w, this.shape.h) / DEFAULT_GRID_SIZE) * unitSize;
+        } else if (this.shape instanceof Polygon && this.state.selectedSpellShape === SpellShape.Hex) {
+            const points = this.shape.points;
+            const xValues = points.map(([x]) => x);
+            const yValues = points.map(([, y]) => y);
+            const width = Math.max(...xValues) - Math.min(...xValues);
+            const height = Math.max(...yValues) - Math.min(...yValues);
+            this.state.size = Math.max(1, Math.round(Math.max(width, height) / DEFAULT_GRID_SIZE));
+        }
+
+        this.appliedSize = this.state.size;
+        this.shape.options.spellArea = this.getSpellAreaOptions();
     }
 
     private applyEditSettings(): void {
@@ -416,26 +562,51 @@ class SpellTool extends Tool implements ITool {
     private restoreEditSnapshot(): void {
         if (this.shape === undefined || this.editSnapshot === undefined) return;
         const snapshot = this.editSnapshot;
+        const currentShape = this.shape;
+        const restoreShape = snapshot.shape;
+        const layer = currentShape.layer ?? restoreShape.layer;
+        if (layer === undefined) return;
 
-        this.shape.refPoint = snapshot.refPoint;
-        this.shape.angle = snapshot.angle;
-        if (this.shape instanceof Circle && snapshot.radius !== undefined) {
-            this.shape.r = snapshot.radius;
-        } else if (this.shape instanceof Rect && snapshot.width !== undefined && snapshot.height !== undefined) {
-            this.shape.w = snapshot.width;
-            this.shape.h = snapshot.height;
-            this.shape.center = snapshot.center;
-        } else if (this.shape instanceof Polygon && snapshot.vertices !== undefined) {
-            this.shape.vertices = snapshot.vertices;
+        if (currentShape.id !== restoreShape.id) {
+            layer.removeShape(currentShape, { sync: SyncMode.FULL_SYNC, recalculate: false, dropShapeId: false });
+            this.shape = restoreShape;
         }
-        this.shape.options.spellArea = { ...snapshot.spellArea };
-        propertiesSystem.setFillColour(this.shape.id, snapshot.fillColour, NO_SYNC);
-        propertiesSystem.setStrokeColour(this.shape.id, snapshot.strokeColour[0]!, NO_SYNC);
-        propertiesSystem.setIsInvisible(this.shape.id, snapshot.isInvisible, NO_SYNC);
-        this.shape.layer?.invalidate(true);
-        if (snapshot.spellArea.showPublic) {
-            sendShapePositionUpdate([this.shape], false);
-            sendShapeSizeUpdate({ shape: this.shape, temporary: false });
+
+        restoreShape.refPoint = snapshot.refPoint;
+        restoreShape.angle = snapshot.angle;
+        if (restoreShape instanceof Circle && snapshot.radius !== undefined) {
+            restoreShape.r = snapshot.radius;
+        } else if (restoreShape instanceof Rect && snapshot.width !== undefined && snapshot.height !== undefined) {
+            restoreShape.w = snapshot.width;
+            restoreShape.h = snapshot.height;
+            restoreShape.center = snapshot.center;
+        } else if (restoreShape instanceof Polygon && snapshot.vertices !== undefined) {
+            restoreShape.vertices = snapshot.vertices;
+        }
+
+        restoreShape.options.spellArea = { ...snapshot.spellArea };
+        propertiesSystem.setFillColour(restoreShape.id, snapshot.fillColour, NO_SYNC);
+        propertiesSystem.setStrokeColour(restoreShape.id, snapshot.strokeColour[0]!, NO_SYNC);
+        propertiesSystem.setIsInvisible(restoreShape.id, snapshot.isInvisible, NO_SYNC);
+        this.state.selectedSpellShape = snapshot.spellArea.shape;
+        this.state.size = snapshot.spellArea.size;
+        this.state.colour = snapshot.spellArea.colour;
+        this.state.showPublic = snapshot.spellArea.showPublic;
+        this.state.oddHexOrientation = snapshot.spellArea.oddHexOrientation;
+
+        if (currentShape.id !== restoreShape.id) {
+            layer.addShape(restoreShape, SyncMode.FULL_SYNC, InvalidationMode.NORMAL);
+            for (const replacedShape of this.replacedShapes) {
+                if (replacedShape.id !== restoreShape.id) dropId(replacedShape.id);
+            }
+            dropId(currentShape.id);
+            selectedSystem.set(restoreShape.id);
+        } else {
+            restoreShape.layer?.invalidate(true);
+            if (snapshot.spellArea.showPublic) {
+                sendShapePositionUpdate([restoreShape], false);
+                sendShapeSizeUpdate({ shape: restoreShape, temporary: false });
+            }
         }
     }
 
@@ -460,6 +631,7 @@ class SpellTool extends Tool implements ITool {
                         dropShapeId: false,
                     });
                     layer.addShape(this.shape, SyncMode.FULL_SYNC, InvalidationMode.NORMAL);
+                    for (const replacedShape of this.replacedShapes) dropId(replacedShape.id);
                 }
             } else {
                 layer.removeShape(this.shape, {
@@ -480,6 +652,7 @@ class SpellTool extends Tool implements ITool {
         this.dragging = false;
         this.state.isEditing = false;
         this.editSnapshot = undefined;
+        this.replacedShapes = [];
         this.appliedSize = 0;
         if (options.deselectTool) activateTool(ToolName.Select);
         return Promise.resolve();

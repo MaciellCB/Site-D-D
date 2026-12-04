@@ -61,7 +61,7 @@ async function logout(): Promise<void> {
         <div id="background" :style="{ backgroundImage }"></div>
         <main>
             <section id="sidebar">
-                <img id="icon" :src="getStaticImg('pa_game_icon.png')" alt="PlanarAlly logo" />
+                <img id="icon" :src="getStaticImg('pa_game_icon.png')" alt="Mapa Grid" />
                 <nav>
                     <template v-for="section of visibleSections" :key="section.nav">
                         <div

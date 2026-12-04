@@ -33,7 +33,7 @@
         "username": "Username",
         "password": "Password",
         "server_ver_prefix": "Server version:",
-        "PlanarAlly": "PlanarAlly",
+        "PlanarAlly": "Mapa Grid",
         "error_prefix": "Error:",
         "error_msg": "Error!",
         "close": "Close",
@@ -316,7 +316,9 @@
                         "border": "Border",
                         "light_source": "Light source",
                         "angle": "Angle",
-                        "display_on_token": "Display on token"
+                        "display_on_token": "Display on token",
+                        "add_character_light": "Add character light/vision",
+                        "character_light": "Character light"
                     },
                     "customData": {
                         "customData": "Custom Data",
@@ -573,7 +575,17 @@
                     "show_initiative": "Show initiative",
                     "create_spawn_location": "Create spawn location",
                     "new_spawn_question": "What should this spawn location be named?",
-                    "new_spawn_title": "Creating new spawn location"
+                    "new_spawn_title": "Creating new spawn location",
+                    "roll_dice": "Roll a die",
+                    "equipped_items": "Quick sheet: equipped items"
+                },
+                "EquippedDicePanel": {
+                    "title": "Quick sheet",
+                    "subtitle": "Weapons and rolls from the linked character sheet",
+                    "not_linked": "Open the map from the character sheet button to load equipped items.",
+                    "no_items": "No equipped weapon rolls were found.",
+                    "invalid_data": "The received character sheet roll data is invalid.",
+                    "roll_failed": "Could not roll this die."
                 },
                 "DrawTool": {
                     "foreground_color": "Foreground colour",
@@ -595,8 +607,18 @@
                     "text": "text",
                     "shape-category": "Basic settings",
                     "vision-category": "Vision settings",
+                    "vision_blocker_hint": "Barriers block line of sight; fog covers areas that have not been explored.",
+                    "fog_zones": "Fog painting",
+                    "fog_dense": "Dense",
+                    "fog_illuminable": "Lightable",
+                    "fog_erase": "Erase",
+                    "fog_stop": "Finish",
+                    "fog_zone_hint": "Drag to paint. Dense fog blocks light; lightable fog clears wherever light reaches.",
+                    "vision_blocker_settings": "Walls and vision blockers",
                     "logic-category": "Logic settings",
-                    "door": "Add simple door logic"
+                    "door": "Add simple door logic",
+                    "prefer_default_colours": "Use default colours",
+                    "prefer_default_colours_title": "Use the default colours from client settings instead of the colours selected in this tool."
                 },
                 "LightTool": {
                     "place": "Place",
@@ -613,11 +635,17 @@
                     "ambient_light_hint": "Ambient light simulates outdoor/sunlight. Add it somewhere to flood the area with light.",
                     "click_light_on_map_to_select": "Click a light on the map to edit/move it.",
                     "delete_light": "Delete light",
-                    "click_on_highlighted_vertex": "Click on a highlighted vertex",
+                    "click_on_highlighted_vertex": "Click anywhere on the map to start a barrier",
                     "add_extra_points": "Add extra points (optional)",
-                    "click_highlighted_point_to_close": "Click a highlighted point to close",
+                    "click_highlighted_point_to_close": "Click a highlighted vertex, press Enter, or right-click to finish",
+                    "finish_barrier": "Press Enter or right-click to finish the barrier.",
                     "press_escape_to_cancel": "Press Escape to cancel",
-                    "define_natural_barriers": "Define natural barriers between outside and inside for ambient lights."
+                    "define_natural_barriers": "Define natural barriers between outside and inside for ambient lights.",
+                    "fog_section": "Fog and vision barriers",
+                    "fog": "Fog of war",
+                    "fog_enabled": "On",
+                    "fog_disabled": "Off",
+                    "edit_barriers": "Draw vision blockers"
                 },
                 "MapTool": {
                     "drag_to_resize": "Drag an area you wish to resize",
@@ -633,8 +661,36 @@
                     "grid": "Grid Mode"
                 },
                 "SpellTool": {
+                    "mode": "Area of effect mode",
+                    "create_area": "New area",
+                    "edit_area": "Edit area",
                     "size": "Size",
-                    "range": "Range (radius)"
+                    "range": "Range (radius)",
+                    "area_title": "Area of effect",
+                    "instructions": "Click and drag to create an area. It will enter edit mode automatically.",
+                    "edit_instructions": "Drag the area or its handles to adjust it. Click another area to edit it, or choose New area to draw another; right-click cancels.",
+                    "shape": "Area shape",
+                    "hexagon": "Hexagon",
+                    "alternate_hexes": "Alternate hex orientation",
+                    "show_publicly": "Show area to players",
+                    "size_ft": "Size (feet)",
+                    "size_meters": "Size (meters)"
+                },
+                "VisionTool": {
+                    "title": "Token vision",
+                    "description": "Activate the tokens that reveal the map. Light and barriers determine what each token can see.",
+                    "active": "Vision active",
+                    "inactive": "Disabled",
+                    "unnamed_token": "Unnamed token",
+                    "empty": "No vision-enabled tokens are available in this location.",
+                    "fog": "Fog of war",
+                    "fog_enabled": "On",
+                    "fog_disabled": "Off",
+                    "fog_dm_only": "Only the game master can change the fog of war.",
+                    "zones_title": "Fog zones",
+                    "zones_description": "Paint dense darkness or areas revealed by light.",
+                    "dm_opacity": "Game master opacity",
+                    "paint_zones": "Paint zones on the map"
                 },
                 "tools": {
                     "change_mode": "Change mode",
@@ -725,7 +781,7 @@
                 "open_loc_menu": "Open location menu",
                 "open_settings": "Open settings",
                 "updated_to_RELEASE": "Updated to {release}",
-                "update_msg": "PlanarAlly has been updated, check out what's new!",
+                "update_msg": "Mapa Grid has been updated.",
                 "whats_new": "What's new",
                 "return_to_content": "Click to return to content"
             },

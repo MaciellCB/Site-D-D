@@ -17,7 +17,7 @@ const init = <T>(x: T): WithDefault<T> => ({ default: x, override: undefined, va
 type PlayerState = { [key in keyof PlayerOptions]: WithDefault<PlayerOptions[key]> };
 
 const state = buildState<PlayerState, "gridSize">({
-    gridColour: init("rgba(0, 0, 0, 1)"),
+    gridColour: init("rgba(55, 65, 81, 0.28)"),
     fowColour: init("rgba(0, 0, 0, 1)"),
     rulerColour: init("rgba(255, 0, 0, 1)"),
     useToolIcons: init(true),

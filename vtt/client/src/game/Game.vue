@@ -206,6 +206,7 @@ svg {
     display: flex;
     width: 100%;
     height: 100%;
+    background-color: #d3d3d3;
 }
 
 #board {
@@ -214,6 +215,7 @@ svg {
     height: 100%;
     box-sizing: border-box;
     touch-action: none;
+    background-color: #d3d3d3;
 
     &.disconnected {
         border: solid 5px red;

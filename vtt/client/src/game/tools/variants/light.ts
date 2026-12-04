@@ -172,9 +172,7 @@ class LightTool extends Tool implements ITool {
                 }
                 case LightMode.Barrier:
                     if (!this.active.value) {
-                        if (this.snappedPoint !== undefined) {
-                            this.barrierDown(this.snappedPoint);
-                        }
+                        this.barrierDown(this.snappedPoint ?? gp);
                     } else if (this.snappedPoint !== undefined) {
                         this.barrierShape?.pushPoint(cloneP(this.snappedPoint));
                         this.finaliseBarrier();
@@ -245,6 +243,7 @@ class LightTool extends Tool implements ITool {
 
     onContextMenu(_event: MouseEvent, _features: ToolFeatures): Promise<boolean> {
         if (this.state.mode === LightMode.Barrier && this.active.value) {
+            this.finaliseBarrier();
             return Promise.resolve(false);
         }
         return Promise.resolve(true);
@@ -268,6 +267,11 @@ class LightTool extends Tool implements ITool {
                 event.preventDefault();
                 return;
             }
+        }
+        if (event.key === "Enter" && this.active.value && this.state.mode === LightMode.Barrier) {
+            this.finaliseBarrier();
+            event.preventDefault();
+            return;
         }
         await super.onKeyUp(event, features);
     }

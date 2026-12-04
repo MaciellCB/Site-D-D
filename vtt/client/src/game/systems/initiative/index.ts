@@ -133,7 +133,7 @@ class InitiativeSystem implements ShapeSystem<CommonInitiativeData | undefined> 
         if ($.editLock !== undefined) $.newData = initiativeData;
         else $.locationData = initiativeData;
 
-        if (!$.manuallyOpened) this.setActive(data.isActive);
+        if (!$.manuallyOpened) this.setActive(data.isActive, false);
         this.setRoundCounter(data.round, InitiativeTurnDirection.Null, {
             sync: false,
             updateEffects: false,
@@ -147,9 +147,9 @@ class InitiativeSystem implements ShapeSystem<CommonInitiativeData | undefined> 
 
     // ACTIVE
 
-    setActive(isActive: boolean): void {
+    setActive(isActive: boolean, openDialogOnActivate = true): void {
         $.isActive = isActive;
-        if (playerSettingsState.raw.initiativeOpenOnActivate.value) {
+        if (playerSettingsState.raw.initiativeOpenOnActivate.value && (!isActive || openDialogOnActivate)) {
             if (isActive) openInitiativeDialog(false);
             else closeInitiativeDialog();
         }
