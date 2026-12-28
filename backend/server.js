@@ -19,19 +19,123 @@ if (!SSO_SECRET) {
     console.warn('⚠️ Integração PlanarAlly desativada: SSO_SECRET não configurado.');
 }
 
+// --- HELPERS DE SEGURANCA ---
+// Nome de ficha/usuario entra em busca exata sem virar padrao de regex
+// (sem isso, um nome como ".*" casaria com o primeiro registro).
+function escapeRegExp(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+function exactRegex(value) {
+    return new RegExp(`^${escapeRegExp(value)}$`, 'i');
+}
+
+// Origens que podem chamar a API pelo navegador. Hospedagem nova entra
+// pela variavel CORS_ORIGINS (lista separada por virgula), sem mexer no codigo.
+const ALLOWED_ORIGINS = new Set(
+    (process.env.CORS_ORIGINS || 'https://maciellcb.github.io')
+        .split(',').map(o => o.trim()).filter(Boolean)
+);
+function isAllowedOrigin(origin) {
+    if (!origin) return true; // curl, OBS e outros clientes sem Origin
+    if (ALLOWED_ORIGINS.has(origin)) return true;
+    return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+}
+const corsOptions = {
+    origin(origin, callback) {
+        callback(null, isAllowedOrigin(origin));
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE']
+};
+
+// Limite de tentativas em memoria, por IP e rota (login, registro, ficha legada).
+const rateLimitBuckets = new Map();
+function rateLimit({ windowMs = 15 * 60 * 1000, max = 20 } = {}) {
+    return (req, res, next) => {
+        const key = `${req.ip}:${req.path}`;
+        const now = Date.now();
+        const bucket = (rateLimitBuckets.get(key) || []).filter(t => now - t < windowMs);
+        if (bucket.length >= max) {
+            return res.status(429).json({ error: 'Muitas tentativas. Aguarde alguns minutos.' });
+        }
+        bucket.push(now);
+        rateLimitBuckets.set(key, bucket);
+        next();
+    };
+}
+const authRateLimit = rateLimit({ max: 30 });
+
+// Nunca devolve credencial de ficha para o cliente.
+function sanitizeFicha(ficha) {
+    if (!ficha) return ficha;
+    const obj = typeof ficha.toObject === 'function' ? ficha.toObject() : { ...ficha };
+    delete obj.senha;
+    delete obj.senhaHash;
+    delete obj.passwordHash;
+    return obj;
+}
+
+// Campos que o overlay publico (portrait) pode ver, e nada alem disso.
+function publicFichaSummary(ficha) {
+    const obj = sanitizeFicha(ficha) || {};
+    return {
+        nome: obj.nome,
+        personagem: obj.personagem,
+        fotoPerfil: obj.fotoPerfil,
+        vidaAtual: obj.vidaAtual,
+        vidaTotalCalculada: obj.vidaTotalCalculada,
+        vidaTempAtual: obj.vidaTempAtual,
+        deathSaves: obj.deathSaves,
+        inspiracao: obj.inspiracao
+    };
+}
+
+function portraitRoom(nome) {
+    return `portrait:${String(nome || '').toLowerCase()}`;
+}
+
+// Ficha completa so para o dono (sala do personagem) e mestres;
+// o overlay publico recebe apenas o resumo.
+function emitFichaAtualizada(ficha) {
+    const obj = sanitizeFicha(ficha);
+    if (!obj) return;
+    if (obj._id) io.to(characterRoom(String(obj._id))).emit('ficha_atualizada', obj);
+    io.to('masters').emit('ficha_atualizada', obj);
+    io.to(portraitRoom(obj.nome)).emit('ficha_atualizada', publicFichaSummary(obj));
+}
+
 // --- CONFIGURAÇÃO DO APP ---
 const app = express();
 const server = http.createServer(app);
-
-// Configuração do CORS
-const io = new Server(server, {
-    cors: { origin: "*", methods: ["GET", "POST"] }
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
 });
-app.use(cors());
 
-// Limite aumentado para aceitar dados do mapa
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+const io = new Server(server, { cors: corsOptions });
+app.use(cors(corsOptions));
+
+// Corpo grande so onde foto/galeria em base64 realmente vai (ficha e pins).
+const LARGE_BODY_PATHS = new Set(['/api/save-ficha', '/api/criar-ficha', '/api/mapa-pins']);
+app.use((req, res, next) => {
+    const limit = LARGE_BODY_PATHS.has(req.path) ? '25mb' : '1mb';
+    express.json({ limit })(req, res, (err) => {
+        if (err) return next(err);
+        express.urlencoded({ limit: '1mb', extended: true })(req, res, next);
+    });
+});
+app.use((err, req, res, next) => {
+    if (err && err.type === 'entity.too.large') {
+        return res.status(413).json({ error: 'Corpo da requisicao grande demais.' });
+    }
+    if (err && err.type === 'entity.parse.failed') {
+        return res.status(400).json({ error: 'JSON invalido.' });
+    }
+    next(err);
+});
 
 // --- CONEXÃO COM O MONGODB ---
 const mongoURI = process.env.MONGO_URI; 
@@ -63,8 +167,9 @@ const CONDITION_IDS = Object.freeze([
 
 // Ficha (character) may be linked to an account via `accountUsername` field
 const FichaSchema = new mongoose.Schema({
-    nome: { type: String, required: true, unique: true }, 
+    nome: { type: String, required: true, unique: true },
     senha: { type: String },
+    senhaHash: { type: String },
     accountUsername: { type: String },
     conditions: {
         type: [{ type: String, enum: CONDITION_IDS }],
@@ -198,11 +303,18 @@ const Pin = mongoose.model('Pin', PinSchema);
 
 let serverTrackerList = []; 
 
-io.use((socket, next) => {
+// Socket anonimo so escuta (overlays de iniciativa e portrait).
+// Escrever (dados, tracker, condicoes) exige conta logada e valida no banco.
+io.use(async (socket, next) => {
+    socket.data.account = null;
     const token = socket.handshake.auth && socket.handshake.auth.token;
     if (typeof token === 'string' && token.length > 0) {
         try {
-            socket.data.account = jwt.verify(token, JWT_SECRET);
+            const payload = jwt.verify(token, JWT_SECRET);
+            const account = await Account.findById(payload.id).select('username isMaster').lean();
+            if (account) {
+                socket.data.account = { id: payload.id, username: account.username, isMaster: !!account.isMaster };
+            }
         } catch {
             socket.data.account = null;
         }
@@ -210,19 +322,68 @@ io.use((socket, next) => {
     next();
 });
 
+function sanitizeTrackerItem(item) {
+    if (!item || typeof item !== 'object') return null;
+    const name = typeof item.name === 'string' ? item.name.trim().slice(0, 80) : '';
+    if (!name) return null;
+    const img = typeof item.img === 'string' && item.img.length <= 2_000_000 ? item.img : '';
+    return {
+        id: typeof item.id === 'number' || typeof item.id === 'string' ? item.id : Date.now(),
+        name,
+        val: Number.isFinite(Number(item.val)) ? Number(item.val) : 0,
+        img
+    };
+}
+
+function sanitizeDicePayload(data) {
+    if (!data || typeof data !== 'object') return null;
+    const personagem = typeof data.personagem === 'string' ? data.personagem.trim().slice(0, 80) : '';
+    if (!personagem) return null;
+    const part = (value) => {
+        if (!value || typeof value !== 'object') return undefined;
+        return {
+            total: Number.isFinite(Number(value.total)) ? Number(value.total) : 0,
+            text: typeof value.text === 'string' ? value.text.slice(0, 200) : '',
+            detail: typeof value.detail === 'string' ? value.detail.slice(0, 500) : '',
+            isCrit: !!value.isCrit,
+            isFumble: !!value.isFumble,
+            label: typeof value.label === 'string' ? value.label.slice(0, 120) : '',
+            inspiracao: !!value.inspiracao
+        };
+    };
+    return { personagem, inspiracao: !!data.inspiracao, ataque: part(data.ataque), dano: part(data.dano) };
+}
+
 io.on('connection', (socket) => {
-    console.log('Cliente conectado:', socket.id);
+    if (socket.data.account?.isMaster) socket.join('masters');
     socket.emit('sync_tracker_update', serverTrackerList);
-    socket.on('dados_rolados', (data) => { io.emit('dados_rolados', data); });
+
+    socket.on('portrait:subscribe', (payload) => {
+        const nome = payload && typeof payload.nome === 'string' ? payload.nome.trim().slice(0, 80) : '';
+        if (nome) socket.join(portraitRoom(nome));
+    });
+
+    socket.on('dados_rolados', (data) => {
+        if (!socket.data.account) return;
+        const payload = sanitizeDicePayload(data);
+        if (payload) io.emit('dados_rolados', payload);
+    });
+
     socket.on('update_tracker', (lista) => {
-        serverTrackerList = lista;
+        if (!socket.data.account || !Array.isArray(lista)) return;
+        serverTrackerList = lista.slice(0, 100).map(sanitizeTrackerItem).filter(Boolean);
         io.emit('sync_tracker_update', serverTrackerList);
     });
-    socket.on('add_to_tracker', (item) => {
+
+    socket.on('add_to_tracker', (rawItem) => {
+        if (!socket.data.account) return;
+        const item = sanitizeTrackerItem(rawItem);
+        if (!item) return;
         const normalizeName = (value = '') => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-        const key = normalizeName(item?.name);
+        const key = normalizeName(item.name);
         const idx = serverTrackerList.findIndex(x => normalizeName(x?.name) === key);
-        if (idx >= 0) { serverTrackerList[idx] = item; } else { serverTrackerList.push(item); }
+        if (idx >= 0) { serverTrackerList[idx] = item; }
+        else if (serverTrackerList.length < 100) { serverTrackerList.push(item); }
         io.emit('sync_tracker_update', serverTrackerList);
     });
 
@@ -295,8 +456,14 @@ io.on('connection', (socket) => {
     });
 });
 
+const CATALOG_TYPES = new Set([
+    'abilities', 'ajuda', 'ajuda_db', 'backgrounds', 'backgrounds_db',
+    'classes', 'classes_db', 'items', 'monsters', 'monsters_db',
+    'races', 'races_db', 'spells'
+]);
 app.get('/api/catalog/:tipo', (req, res) => {
     const tipo = req.params.tipo;
+    if (!CATALOG_TYPES.has(tipo)) return res.status(404).json([]);
     let possiblePaths = [ path.join(__dirname, 'data', `${tipo}.json`), path.join(__dirname, 'data', `${tipo}_db.json`) ];
     let fileData = [];
     let found = false;
@@ -317,15 +484,20 @@ app.get('/api/layout', async (req, res) => {
     } catch (error) { res.status(500).json({ error: "Erro ao carregar layout" }); }
 });
 
-app.post('/api/save-layout', async (req, res) => {
+app.post('/api/save-layout', authenticateToken, async (req, res) => {
     try {
-        await Layout.findOneAndUpdate({ id: "master_layout" }, { folders: req.body.folders, uncategorized: req.body.uncategorized }, { upsert: true, new: true });
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+        const folders = Array.isArray(req.body.folders) ? req.body.folders.slice(0, 100) : null;
+        const uncategorized = Array.isArray(req.body.uncategorized) ? req.body.uncategorized.slice(0, 500) : null;
+        if (!folders || !uncategorized) return res.status(400).json({ error: 'Invalid layout' });
+        await Layout.findOneAndUpdate({ id: "master_layout" }, { folders, uncategorized }, { upsert: true, new: true });
         res.json({ ok: true });
     } catch (error) { res.status(500).json({ error: "Erro ao salvar layout" }); }
 });
 
-app.get('/api/lista-personagens', async (req, res) => {
+app.get('/api/lista-personagens', authenticateToken, async (req, res) => {
     try {
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
         const fichas = await Ficha.find({}, 'nome');
         res.json(fichas.map(f => f.nome));
     } catch (error) { res.status(500).json({ error: 'Erro ao buscar lista' }); }
@@ -339,16 +511,22 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
         if (accountUsername && accountUsername.toLowerCase() !== req.account.username.toLowerCase() && !req.account.isMaster) {
             return res.status(403).json({ error: 'Forbidden' });
         }
-        const existe = await Ficha.findOne({ nome: { $regex: new RegExp(`^${nome}$`, 'i') } });
+        const existe = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (existe) return res.status(400).json({ error: "Já existe!" });
-        const novaFicha = new Ficha(req.body);
+        const dados = { ...req.body };
+        // Campos de controle nunca vem do cliente.
+        ['_id', '__v', 'senha', 'senhaHash', 'passwordHash', 'accountUsername', 'isMaster', 'createdAt', 'updatedAt']
+            .forEach(campo => delete dados[campo]);
+        const novaFicha = new Ficha(dados);
         novaFicha.nome = nome;
-        if (senha) novaFicha.senha = senha; // legacy support
-        if (accountUsername) novaFicha.accountUsername = accountUsername;
+        if (typeof senha === 'string' && senha.length > 0) {
+            novaFicha.senhaHash = await bcrypt.hash(senha, 10);
+        }
+        novaFicha.accountUsername = accountUsername || req.account.username;
         await novaFicha.save();
         // if linked to account, add to account.characters
-        if (accountUsername) {
-            await Account.findOneAndUpdate({ username: accountUsername }, { $addToSet: { characters: nome } });
+        if (novaFicha.accountUsername) {
+            await Account.findOneAndUpdate({ username: novaFicha.accountUsername }, { $addToSet: { characters: nome } });
         }
         // audit
         await auditLog(req.account, { ip: req.ip }, 'create_ficha', nome, { accountUsername });
@@ -379,17 +557,23 @@ async function authenticateToken(req, res, next) {
     }
 }
 
-app.post('/api/accounts/register', async (req, res) => {
+// Registro publico fechado: conta nova quem cria e o mestre, pelo painel.
+// A unica excecao e a primeira conta do banco, que nasce mestre.
+app.post('/api/accounts/register', authRateLimit, async (req, res) => {
     try {
-        const { username, password } = req.body;
-        if (!username || !password) return res.status(400).json({ error: 'Missing' });
-        const exists = await Account.findOne({ username: { $regex: new RegExp(`^${username}$`, 'i') } });
+        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
+        const password = typeof req.body.password === 'string' ? req.body.password : '';
+        if (!username || password.length < 6) return res.status(400).json({ error: 'Missing' });
+        const isFirstAccount = (await Account.countDocuments()) === 0;
+        if (!isFirstAccount) {
+            return res.status(403).json({ error: 'Registro desativado. Peca uma conta ao mestre.' });
+        }
+        const exists = await Account.findOne({ username: { $regex: exactRegex(username) } });
         if (exists) return res.status(400).json({ error: 'Username exists' });
         const hash = await bcrypt.hash(password, 10);
-        const isFirstAccount = (await Account.countDocuments()) === 0;
-        const acc = new Account({ username, passwordHash: hash, isMaster: isFirstAccount });
+        const acc = new Account({ username, passwordHash: hash, isMaster: true });
         await acc.save();
-        const token = jwt.sign({ id: acc._id, username: acc.username, isMaster: acc.isMaster }, JWT_SECRET, { expiresIn: '30d' });
+        const token = jwt.sign({ id: acc._id, username: acc.username, isMaster: acc.isMaster }, JWT_SECRET, { expiresIn: '7d' });
         res.json({ token });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
@@ -399,7 +583,7 @@ app.post('/api/accounts/admin/register', authenticateToken, async (req, res) => 
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
         const { username, password, isMaster } = req.body;
         if (!username || !password) return res.status(400).json({ error: 'Missing' });
-        const exists = await Account.findOne({ username: { $regex: new RegExp(`^${username}$`, 'i') } });
+        const exists = await Account.findOne({ username: { $regex: exactRegex(username) } });
         if (exists) return res.status(400).json({ error: 'Username exists' });
         const hash = await bcrypt.hash(password, 10);
         const account = new Account({ username, passwordHash: hash, isMaster: !!isMaster });
@@ -410,15 +594,16 @@ app.post('/api/accounts/admin/register', authenticateToken, async (req, res) => 
     }
 });
 
-app.post('/api/accounts/login', async (req, res) => {
+app.post('/api/accounts/login', authRateLimit, async (req, res) => {
     try {
-        const { username, password } = req.body;
+        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
+        const password = typeof req.body.password === 'string' ? req.body.password : '';
         if (!username || !password) return res.status(400).json({ error: 'Missing' });
-        const acc = await Account.findOne({ username: { $regex: new RegExp(`^${username}$`, 'i') } });
-        if (!acc) return res.status(401).json({ error: 'Invalid' });
-        const ok = await bcrypt.compare(password, acc.passwordHash);
-        if (!ok) return res.status(401).json({ error: 'Invalid' });
-        const token = jwt.sign({ id: acc._id, username: acc.username, isMaster: acc.isMaster }, JWT_SECRET, { expiresIn: '30d' });
+        const acc = await Account.findOne({ username: { $regex: exactRegex(username) } });
+        // Compara mesmo sem conta, para o tempo de resposta nao revelar usuario.
+        const ok = await bcrypt.compare(password, acc ? acc.passwordHash : '$2a$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinv');
+        if (!acc || !ok) return res.status(401).json({ error: 'Invalid' });
+        const token = jwt.sign({ id: acc._id, username: acc.username, isMaster: acc.isMaster }, JWT_SECRET, { expiresIn: '7d' });
         res.json({ token });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
@@ -428,7 +613,7 @@ app.get('/api/accounts/me', authenticateToken, async (req, res) => {
         const acc = await Account.findById(req.account.id).lean();
         if (!acc) return res.status(404).json({ error: 'Not found' });
 
-        const chars = await Ficha.find({ accountUsername: { $regex: new RegExp(`^${acc.username}$`, 'i') } }, 'nome fotoPerfil').lean();
+        const chars = await Ficha.find({ accountUsername: { $regex: exactRegex(acc.username) } }, 'nome fotoPerfil').lean();
         const linkedCharacters = [...new Set(chars.map(c => c.nome))].sort((a, b) => a.localeCompare(b));
 
         if (!acc.characters || acc.characters.length !== linkedCharacters.length || !linkedCharacters.every((nome, index) => acc.characters[index] === nome)) {
@@ -444,7 +629,10 @@ app.get('/api/accounts/me', authenticateToken, async (req, res) => {
 
 app.put('/api/accounts/preferences', authenticateToken, async (req, res) => {
     try {
-        const prefs = req.body.preferences || {};
+        const prefs = req.body.preferences;
+        if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) {
+            return res.status(400).json({ error: 'Invalid preferences' });
+        }
         await Account.findByIdAndUpdate(req.account.id, { $set: { preferences: prefs } });
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
@@ -474,7 +662,7 @@ app.post('/api/accounts/admin/update', authenticateToken, async (req, res) => {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
         const { username, isMaster } = req.body;
         if (!username) return res.status(400).json({ error: 'Missing' });
-        await Account.findOneAndUpdate({ username: { $regex: new RegExp(`^${username}$`, 'i') } }, { $set: { isMaster: !!isMaster } });
+        await Account.findOneAndUpdate({ username: { $regex: exactRegex(username) } }, { $set: { isMaster: !!isMaster } });
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
@@ -485,11 +673,11 @@ app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
         const { username, newUsername, newPassword } = req.body;
         if (!username) return res.status(400).json({ error: 'Missing username' });
-        const acc = await Account.findOne({ username: { $regex: new RegExp(`^${username}$`, 'i') } });
+        const acc = await Account.findOne({ username: { $regex: exactRegex(username) } });
         if (!acc) return res.status(404).json({ error: 'Account not found' });
         // If changing username, ensure uniqueness
         if (newUsername && newUsername.toLowerCase() !== acc.username.toLowerCase()) {
-            const exists = await Account.findOne({ username: { $regex: new RegExp(`^${newUsername}$`, 'i') } });
+            const exists = await Account.findOne({ username: { $regex: exactRegex(newUsername) } });
             if (exists) return res.status(400).json({ error: 'Username already exists' });
         }
         const prevUsername = acc.username;
@@ -501,9 +689,9 @@ app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
         await acc.save();
         // If username changed, update all fichas.accountUsername and account.characters sets
         if (newUsername && newUsername.toLowerCase() !== prevUsername.toLowerCase()) {
-            await Ficha.updateMany({ accountUsername: { $regex: new RegExp(`^${prevUsername}$`, 'i') } }, { $set: { accountUsername: newUsername } });
+            await Ficha.updateMany({ accountUsername: { $regex: exactRegex(prevUsername) } }, { $set: { accountUsername: newUsername } });
             // Move characters array if needed
-            await Account.updateMany({ username: { $regex: new RegExp(`^${prevUsername}$`, 'i') } }, { $unset: { characters: 1 } });
+            await Account.updateMany({ username: { $regex: exactRegex(prevUsername) } }, { $unset: { characters: 1 } });
             // Ensure target account has character refs (recompute from fichas)
             const chars = await Ficha.find({ accountUsername: newUsername }, 'nome').lean();
             await Account.findOneAndUpdate({ username: newUsername }, { $set: { characters: chars.map(c => c.nome) } });
@@ -518,9 +706,9 @@ app.post('/api/accounts/admin/delete', authenticateToken, async (req, res) => {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
         const { username } = req.body;
         if (!username) return res.status(400).json({ error: 'Missing' });
-        await Account.findOneAndDelete({ username: { $regex: new RegExp(`^${username}$`, 'i') } });
+        await Account.findOneAndDelete({ username: { $regex: exactRegex(username) } });
         // Optionally, you may also orphan linked fichas or remove accountUsername
-        await Ficha.updateMany({ accountUsername: { $regex: new RegExp(`^${username}$`, 'i') } }, { $unset: { accountUsername: 1 } });
+        await Ficha.updateMany({ accountUsername: { $regex: exactRegex(username) } }, { $unset: { accountUsername: 1 } });
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
@@ -528,18 +716,36 @@ app.post('/api/accounts/admin/delete', authenticateToken, async (req, res) => {
 app.post('/api/load-ficha-mestre', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
-        const ficha = await Ficha.findOne({ nome: { $regex: new RegExp(`^${req.body.nome}$`, 'i') } });
+        const ficha = await Ficha.findOne({ nome: { $regex: exactRegex(req.body.nome) } });
         if (!ficha) return res.status(404).json({ error: "Não encontrado" });
-        res.json(ficha);
+        res.json(sanitizeFicha(ficha));
     } catch (error) { res.status(500).json({ error: "Erro interno" }); }
 });
 
-app.post('/api/load-ficha', async (req, res) => {
+// Acesso legado por nome e senha da ficha. Sem senha definida, nao abre:
+// ficha assim so entra pela conta vinculada ou pelo mestre.
+app.post('/api/load-ficha', authRateLimit, async (req, res) => {
     try {
-        const ficha = await Ficha.findOne({ nome: { $regex: new RegExp(`^${req.body.nome}$`, 'i') } });
+        const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
+        const senha = typeof req.body.senha === 'string' ? req.body.senha : '';
+        if (!nome || !senha) return res.status(401).send();
+        const ficha = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (!ficha) return res.status(404).send();
-        if (ficha.senha !== req.body.senha) return res.status(401).send();
-        res.json(ficha);
+
+        let ok = false;
+        if (typeof ficha.senhaHash === 'string' && ficha.senhaHash) {
+            ok = await bcrypt.compare(senha, ficha.senhaHash);
+        } else if (typeof ficha.senha === 'string' && ficha.senha) {
+            ok = ficha.senha === senha;
+            if (ok) {
+                // Migra a senha antiga em texto puro para hash, uma unica vez.
+                ficha.senhaHash = await bcrypt.hash(senha, 10);
+                ficha.senha = undefined;
+                await ficha.save();
+            }
+        }
+        if (!ok) return res.status(401).send();
+        res.json(sanitizeFicha(ficha));
     } catch (error) { res.status(500).send(); }
 });
 
@@ -548,9 +754,9 @@ app.post('/api/load-ficha-account', authenticateToken, async (req, res) => {
     try {
         const nome = req.body.nome;
         if (!nome) return res.status(400).json({ error: 'Missing name' });
-        const ficha = await Ficha.findOne({ nome: { $regex: new RegExp(`^${nome}$`, 'i') }, accountUsername: req.account.username });
+        const ficha = await Ficha.findOne({ nome: { $regex: exactRegex(nome) }, accountUsername: req.account.username });
         if (!ficha) return res.status(404).json({ error: 'Not found' });
-        res.json(ficha);
+        res.json(sanitizeFicha(ficha));
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
 
@@ -560,6 +766,12 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
         if (!nome) return res.status(400).json({ error: 'Missing name' });
         const fichaData = { ...req.body };
         delete fichaData.collapsedSections;
+        // Campos de controle nunca vem do cliente.
+        ['_id', '__v', 'senha', 'senhaHash', 'passwordHash', 'isMaster', 'createdAt', 'updatedAt']
+            .forEach(campo => delete fichaData[campo]);
+        const requestedAccount = typeof fichaData.accountUsername === 'string'
+            ? fichaData.accountUsername.trim() : undefined;
+        delete fichaData.accountUsername;
         ['inventory', 'spells', 'abilities'].forEach(collection => {
             if (Array.isArray(fichaData[collection])) {
                 fichaData[collection] = fichaData[collection].map(item => {
@@ -569,21 +781,32 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
                 });
             }
         });
-        // Ensure the requester owns this ficha or is master
-        const existing = await Ficha.findOne({ nome: { $regex: new RegExp(`^${nome}$`, 'i') } });
+        const existing = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (existing && existing.accountUsername && existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase() && !req.account.isMaster) {
             return res.status(403).json({ error: 'Forbidden' });
         }
-        // If no existing and attempting to upsert without proper ownership, prevent unless master
-        if (!existing && fichaData.accountUsername && fichaData.accountUsername.toLowerCase() !== req.account.username.toLowerCase() && !req.account.isMaster) {
-            return res.status(403).json({ error: 'Forbidden' });
+        if (existing && !existing.accountUsername && !req.account.isMaster) {
+            // Ficha sem dono: jogador so salva vinculando a propria conta.
+            if (!requestedAccount || requestedAccount.toLowerCase() !== req.account.username.toLowerCase()) {
+                return res.status(403).json({ error: 'Forbidden' });
+            }
+            fichaData.accountUsername = req.account.username;
+        } else if (existing && req.account.isMaster && requestedAccount !== undefined) {
+            // Mestre pode vincular, trocar de dono ou desvincular ('' limpa).
+            fichaData.accountUsername = requestedAccount;
+        } else if (existing) {
+            fichaData.accountUsername = existing.accountUsername;
+        } else {
+            // Ficha nova nasce vinculada a quem cria, ou a quem o mestre indicar.
+            fichaData.accountUsername = req.account.isMaster && requestedAccount
+                ? requestedAccount : req.account.username;
         }
         const savedFicha = await Ficha.findOneAndUpdate(
-            { nome: { $regex: new RegExp(`^${nome}$`, 'i') } },
+            { nome: { $regex: exactRegex(nome) } },
             fichaData,
             { upsert: true, new: true, lean: true, runValidators: true }
         );
-        io.emit('ficha_atualizada', { ...savedFicha, conditions: undefined });
+        emitFichaAtualizada({ ...savedFicha, conditions: undefined });
         void syncFichaToPlanarAlly(savedFicha);
         await auditLog(req.account, { ip: req.ip }, 'save_ficha', nome, { size: JSON.stringify(req.body).length });
         res.json({ ok: true });
@@ -685,7 +908,7 @@ app.post('/api/sync-notes', async (req, res) => {
         await ficha.save();
 
         const updatedFicha = ficha.toObject();
-        io.to(characterRoom(String(ficha._id))).emit('ficha_atualizada', { ...updatedFicha, conditions: undefined });
+        emitFichaAtualizada({ ...updatedFicha, conditions: undefined });
         res.json({ ok: true });
     } catch (error) {
         console.error('Falha ao sincronizar anotações do PlanarAlly:', error.message);
@@ -828,12 +1051,12 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
     }
 
     try {
-        const account = await Account.findOne({ username: { $regex: new RegExp(`^${accountUsername.trim()}$`, 'i') } });
+        const account = await Account.findOne({ username: { $regex: exactRegex(accountUsername.trim()) } });
         if (!account) return res.status(404).json({ error: 'Conta não encontrada.' });
 
         const ficha = await Ficha.findOne({
             nome: fichaNome.trim(),
-            accountUsername: { $regex: new RegExp(`^${account.username}$`, 'i') }
+            accountUsername: { $regex: exactRegex(account.username) }
         });
         if (!ficha) return res.status(404).json({ error: 'Ficha não pertence à conta selecionada.' });
 
@@ -922,12 +1145,12 @@ app.post('/api/mapas/revogar', authenticateToken, async (req, res) => {
 
     let remoteRevoked = false;
     try {
-        const account = await Account.findOne({ username: { $regex: new RegExp(`^${accountUsername.trim()}$`, 'i') } });
+        const account = await Account.findOne({ username: { $regex: exactRegex(accountUsername.trim()) } });
         if (!account) return res.status(404).json({ error: 'Conta não encontrada.' });
 
         const ficha = await Ficha.findOne({
             nome: fichaNome.trim(),
-            accountUsername: { $regex: new RegExp(`^${account.username}$`, 'i') }
+            accountUsername: { $regex: exactRegex(account.username) }
         });
         if (!ficha) return res.status(404).json({ error: 'Ficha não pertence à conta selecionada.' });
 
@@ -1030,12 +1253,12 @@ app.post('/api/deletar-ficha', authenticateToken, async (req, res) => {
     try {
         const nome = req.body.nome;
         if (!nome) return res.status(400).json({ error: 'Missing name' });
-        const existing = await Ficha.findOne({ nome: { $regex: new RegExp(`^${nome}$`, 'i') } });
+        const existing = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (!existing) return res.status(404).json({ error: 'Not found' });
-        if (existing.accountUsername && existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase() && !req.account.isMaster) {
+        if (!req.account.isMaster && (!existing.accountUsername || existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase())) {
             return res.status(403).json({ error: 'Forbidden' });
         }
-        await Ficha.findOneAndDelete({ nome: { $regex: new RegExp(`^${nome}$`, 'i') } });
+        await Ficha.findOneAndDelete({ nome: { $regex: exactRegex(nome) } });
         await auditLog(req.account, { ip: req.ip }, 'delete_ficha', nome, {});
         res.json({ ok: true });
     } catch (error) { res.status(500).json({ error: "Erro ao deletar" }); }
@@ -1044,17 +1267,23 @@ app.post('/api/deletar-ficha', authenticateToken, async (req, res) => {
 app.post('/api/editar-credenciais', authenticateToken, async (req, res) => {
     try {
         const { nomeAntigo, novoNome, novaSenha } = req.body;
-        const existing = await Ficha.findOne({ nome: { $regex: new RegExp(`^${nomeAntigo}$`, 'i') } });
+        const existing = await Ficha.findOne({ nome: { $regex: exactRegex(nomeAntigo) } });
         if (!existing) return res.status(404).json({ error: 'Not found' });
         // Only owner or master can change credentials
-        if (existing.accountUsername && existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase() && !req.account.isMaster) {
+        if (!req.account.isMaster && (!existing.accountUsername || existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase())) {
             return res.status(403).json({ error: 'Forbidden' });
         }
+        if (!novoNome || typeof novoNome !== 'string') return res.status(400).json({ error: 'Missing name' });
         if (nomeAntigo.toLowerCase() !== novoNome.toLowerCase()) {
-            const existe = await Ficha.findOne({ nome: { $regex: new RegExp(`^${novoNome}$`, 'i') } });
+            const existe = await Ficha.findOne({ nome: { $regex: exactRegex(novoNome) } });
             if (existe) return res.status(400).json({ error: "Nome já existe!" });
         }
-        await Ficha.findOneAndUpdate({ nome: { $regex: new RegExp(`^${nomeAntigo}$`, 'i') } }, { $set: { nome: novoNome, senha: novaSenha } });
+        const update = { $set: { nome: novoNome } };
+        if (typeof novaSenha === 'string' && novaSenha.length > 0) {
+            update.$set.senhaHash = await bcrypt.hash(novaSenha, 10);
+            update.$unset = { senha: 1 };
+        }
+        await Ficha.findOneAndUpdate({ nome: { $regex: exactRegex(nomeAntigo) } }, update);
         await auditLog(req.account, { ip: req.ip }, 'edit_credentials', novoNome, { previous: nomeAntigo });
         res.json({ ok: true });
     } catch (error) { res.status(500).json({ error: "Erro ao editar." }); }
@@ -1068,12 +1297,12 @@ app.post('/api/ficha/unlink-account', authenticateToken, async (req, res) => {
         if (!nome || !accountUsername) return res.status(400).json({ error: 'Missing name or account' });
         
         await Ficha.findOneAndUpdate(
-            { nome: { $regex: new RegExp(`^${nome}$`, 'i') } },
+            { nome: { $regex: exactRegex(nome) } },
             { $unset: { accountUsername: 1 } }
         );
         
         await Account.findOneAndUpdate(
-            { username: { $regex: new RegExp(`^${accountUsername}$`, 'i') } },
+            { username: { $regex: exactRegex(accountUsername) } },
             { $pull: { characters: nome } }
         );
         
@@ -1089,10 +1318,13 @@ app.get('/api/mapa-pins', async (req, res) => {
     } catch (error) { res.status(500).json({ error: 'Erro ao buscar pins' }); }
 });
 
-app.post('/api/mapa-pins', async (req, res) => {
+app.post('/api/mapa-pins', authenticateToken, async (req, res) => {
     try {
         // Verifica se o frontend está mandando uma lista completa (Array)
         if (Array.isArray(req.body)) {
+            if (req.body.length > 500 || req.body.some(pin => !pin || typeof pin !== 'object' || !Number.isFinite(Number(pin.id)))) {
+                return res.status(400).json({ error: 'Invalid pins' });
+            }
             // Limpa o banco e reinsere os dados novos
             // Isso garante que os pins apagados no mapa também sumam do banco
             await Pin.deleteMany({});
@@ -1111,7 +1343,7 @@ app.post('/api/mapa-pins', async (req, res) => {
     }
 });
 
-app.delete('/api/mapa-pins/:id', async (req, res) => {
+app.delete('/api/mapa-pins/:id', authenticateToken, async (req, res) => {
     try {
         await Pin.findOneAndDelete({ id: req.params.id });
         res.json({ ok: true });

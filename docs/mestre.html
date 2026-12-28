@@ -720,7 +720,7 @@
 
     <script>
         const API_URL = window.APP_CONFIG.apiUrl;
-        window.socket = io(window.APP_CONFIG.serverUrl);
+        window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
         let nomeDelecaoPendente = '';
         let nomeEdicaoPendente = '';
         let pastaIdDelecaoPendente = '';
@@ -916,7 +916,7 @@
             const val = parseInt(document.getElementById('manual-init-val').value) || 0;
             
             if (nome) {
-                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl);
+                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
 
                 window.socket.emit('add_to_tracker', {
                     id: Date.now(),
@@ -1556,7 +1556,7 @@
         async function carregarLista() {
             const container = document.getElementById('area-trabalho');
             try {
-                const resChars = await fetch(`${API_URL}/lista-personagens`);
+                const resChars = await fetchComAuth(`${API_URL}/lista-personagens`);
                 todosPersonagens = await resChars.json();
 
                 const resLayout = await fetch(`${API_URL}/layout`);
@@ -1673,7 +1673,7 @@
             btnClear.title = "Limpar Iniciativa de Todos";
             btnClear.style.cssText = "width: 30px; background: #3a1a1a; border: 1px solid #b71c1c; color: #ff9999; padding: 4px; font-size: 10px; cursor: pointer; border-radius: 4px;";
             btnClear.onclick = () => {
-                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl);
+                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
                 window.socket.emit('update_tracker', []);
             };
 
@@ -1766,7 +1766,7 @@
 
             layoutAtual = novoLayout;
 
-            await fetch(`${API_URL}/save-layout`, {
+            await fetchComAuth(`${API_URL}/save-layout`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(novoLayout)

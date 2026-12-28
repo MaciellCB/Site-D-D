@@ -1448,7 +1448,8 @@
             });
             const todosDados = [...dadosParaSalvarPinos, ...rotasSalvas];
             try {
-                const res = await fetch(`${API_URL}/mapa-pins`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(todosDados) });
+                const token = localStorage.getItem('authToken');
+                const res = await fetch(`${API_URL}/mapa-pins`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) }, body: JSON.stringify(todosDados) });
                 if(!res.ok) throw new Error("Falha ao salvar");
                 return true;
             } catch(e) { 

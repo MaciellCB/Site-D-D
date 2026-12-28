@@ -3658,7 +3658,7 @@ if (socketGlobal && !window.socket) {
     window.socket = socketGlobal;
 }
 if (typeof io !== 'undefined' && !window.socket) {
-    window.socket = io(window.APP_CONFIG.serverUrl);
+    window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
 }
 
 if (window.socket) {

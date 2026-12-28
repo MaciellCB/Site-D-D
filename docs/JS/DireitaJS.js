@@ -1543,9 +1543,9 @@ async function carregarDadosIniciais(nome, senha) {
       const data = await response.json();
       // If ficha is not linked to an account, offer to link/create
       if (!data.accountUsername) {
-        const wants = confirm('Esta ficha não está vinculada a uma conta. Deseja criar/vincular uma conta agora?');
+        const wants = confirm('Esta ficha não está vinculada a uma conta. Deseja vincular a uma conta existente agora? Se ainda não tem conta, peça uma ao mestre.');
         if (wants) {
-          const user = prompt('Nome de usuário para a nova conta (ou existente):', nome);
+          const user = prompt('Nome de usuário da conta:', nome);
           const pass = prompt('Senha para a conta:');
           if (user && pass) {
             try {
