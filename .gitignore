@@ -1,3 +1,16 @@
+# Segredos locais (os .env.example ficam no repositorio)
 .env
+.env.*
+!.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Dependencias instaladas
 node_modules/
+
+# Sistema operacional e temporarios
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

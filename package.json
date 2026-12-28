@@ -1,9 +1,10 @@
 {
   "name": "site-d-d",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "Herdeiros do Caos: ficha, painel do mestre, mapa e VTT do RPG",
+  "private": true,
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --check backend/server.js && node --check docs/config.js && node --check docs/JS/DireitaJS.js && node --check docs/JS/EsquerdaJS.js && node --check docs/JS/HeaderJS.js && node --check docs/JS/MeioJS.js && node --check docs/JS/MagicSystem.js",
     "dev:frontend": "serve docs -l 5500 --no-clipboard --no-port-switching",
     "dev:backend": "npm --prefix backend run dev",
     "dev:mongo": "docker compose up -d mongo"
@@ -19,12 +20,6 @@
     "url": "https://github.com/MaciellCB/Site-D-D/issues"
   },
   "homepage": "https://github.com/MaciellCB/Site-D-D#readme",
-  "description": "",
-  "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^17.2.3",
-    "express": "^5.2.1"
-  },
   "devDependencies": {
     "serve": "^14.2.8"
   }

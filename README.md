@@ -1,5 +1,16 @@
 # Herdeiros do Caos
 
+## Estrutura
+
+- `docs/`: frontend do site (ficha, painel do mestre, mapa e iniciativa).
+- `backend/`: API em Express com MongoDB e Socket.io. Os catálogos do jogo
+  ficam em `backend/data/*.json`, que é a única fonte dos dados.
+- `vtt/`: PlanarAlly com as integrações do site (SSO, sincronização de ficha
+  e condições).
+
+Dependências instaladas (`node_modules/`) não vão para o Git: rode
+`npm install` na raiz e `npm install --prefix backend` depois de clonar.
+
 ## Executar com Docker Compose
 
 Na raiz do projeto, crie o arquivo local de configuração e defina dois segredos
