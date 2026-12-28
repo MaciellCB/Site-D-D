@@ -1553,7 +1553,7 @@
       "resistencia": "-"
     },
     "description": "<p>Pela duração, você sabe se existe uma aberração, celestial, corruptor, elemental, fada ou morto-vivo a até 9 metros de você, bem como onde a criatura está localizada.</p><p>Você também sabe se existe um local ou objeto que tenha sido consagrado ou profanado magicamente num raio de 9 metros.</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Detectar o Bem e o Mal.png"
   },
   {
     "id": "s_detectar_magia",
@@ -2284,7 +2284,7 @@
       "resistencia": "-"
     },
     "description": "<p>Até a magia acabar, uma criatura voluntária que você tocar é protegida contra certos tipos de criaturas: aberrações, celestiais, corruptores, elementais, fadas e mortos-vivos.</p><p>A proteção concede vários benefícios: as criaturas desses tipos têm <strong>desvantagem</strong> nas jogadas de ataque contra o alvo; o alvo não pode ser amedrontado, enfeitiçado ou possuído por elas.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Proteção contra o Bem e o Mal.png"
   },
   {
     "id": "s_purificar_alimentos",
@@ -2503,7 +2503,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Uma criatura à sua escolha deve passar em resistência de <strong>Sabedoria</strong> ou achará tudo hilário e cairá na gargalhada.</p><p>O alvo fica <strong>caído</strong> e <strong>incapacitado</strong>, incapaz de levantar-se. Uma criatura com Inteligência 4 ou menor não é afetada. Ao final de cada turno e cada vez que sofrer dano, o alvo pode repetir o teste (com vantagem se for por dano) para encerrar o efeito.</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Riso Histórico de Tasha.png"
   },
   {
     "id": "s_salto",
@@ -6496,7 +6496,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Energia necromântica drena a umidade e vitalidade de uma criatura que você possa ver. O alvo deve fazer uma resistência de <strong>Constituição</strong>. Sofre <strong>8d8</strong> de dano necrótico se falhar, ou metade se passar.</p><p>A magia não afeta mortos-vivos ou construtos. Plantas mágicas têm desvantagem no teste e o dano é máximo contra elas. Plantas não mágicas morrem instantaneamente.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada nível de slot acima do 4º.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Malogro.png"
   },
   {
     "id": "s_metamorfose",
@@ -7532,7 +7532,7 @@
       "resistencia": "Carisma"
     },
     "description": "<p>Energia cintilante envolve você. Celestiais, elementais, fadas, corruptores e mortos-vivos têm desvantagem nas jogadas de ataque contra você.</p><p>Você pode encerrar a magia prematuramente usando uma das seguintes funções especiais:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Quebrar Encantamento:</strong> Toque uma criatura para livrá-la de estar enfeitiçada, amedrontada ou possuída.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Banimento:</strong> Faça um ataque de toque contra uma criatura extraplanar. Se acertar, ela deve passar em resistência de Carisma ou ser banida para o plano natal dela.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Dissipar o Bem e o Mal.png"
   },
   {
     "id": "s_dominar_pessoa",
@@ -7648,7 +7648,7 @@
       "resistencia": "-"
     },
     "description": "<p>Sua magia aprofunda o entendimento do alvo sobre seu próprio talento. Você toca uma criatura voluntária e concede a ela perícia em uma habilidade na qual ela já seja proficiente.</p><p>Até a magia acabar, a criatura dobra seu bônus de proficiência para quaisquer testes de habilidade que fizer usando a perícia escolhida. Você deve escolher uma perícia na qual o alvo seja proficiente e que não esteja já se beneficiando de um efeito que dobre seu bônus de proficiência.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Inundação de Energia Mágica.png"
   },
   {
     "id": "s_invocacao_sagrada",
@@ -7671,7 +7671,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Você imbui uma arma que você toca com poder sagrado. Até a magia acabar, a arma emite luz plena num raio de 9 metros e penumbra num raio adicional de 9 metros.</p><p>Ataques feitos com essa arma causam <strong>2d8</strong> de dano radiante extra num acerto.</p><p>Como uma ação bônus no seu turno, você pode dispensar essa magia e causar uma explosão no alvo. Cada criatura à sua escolha a até 9 metros da arma deve fazer um teste de resistência de <strong>Constituição</strong>. Numa falha, a criatura sofre <strong>4d8</strong> de dano radiante e fica cega por 1 minuto. Num sucesso, sofre metade do dano e não fica cega.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Invocação Sagrada.png"
   },
   {
     "id": "s_ira_natureza",
@@ -7766,7 +7766,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você se teleporta a até 18 metros para um espaço desocupado que você possa ver.</p><p>Em cada um dos seus turnos, antes da magia acabar, você pode usar uma ação bônus para se teleportar dessa forma novamente.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Mão de Longe.png"
   },
   {
     "id": "s_missao",
@@ -7788,7 +7788,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Você impõe um comando mágico numa criatura, forçando-a a realizar algum serviço ou abster-se de alguma ação ou atividade. Se a criatura puder te entender, deve passar em resistência de <strong>Sabedoria</strong> ou ficará enfeitiçada.</p><p>Enquanto enfeitiçada, a criatura sofre <strong>5d10</strong> de dano psíquico cada vez que agir de maneira contrária às suas instruções (máximo uma vez por dia). Você pode emitir um comando suicida, o que encerra a magia.</p><p><strong>Níveis Superiores:</strong> Duração de 1 ano (7º) ou permanente (9º).</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Missão.png"
   },
   {
     "id": "s_modificar_memoria",
@@ -7909,7 +7909,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Você cria uma esfera de 6 metros de raio de névoa venenosa, verde-amarelada. A névoa contorna esquinas e é <strong>escuridão densa</strong>.</p><p>Quando uma criatura entra na área pela primeira vez ou começa seu turno nela, deve fazer resistência de <strong>Constituição</strong>. Sofre <strong>5d8</strong> de dano de veneno se falhar, ou metade se passar. A névoa se afasta 3 metros de você no início de cada turno seu.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada nível de slot acima do 5º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Névoa Mortal.png"
   },
   {
     "id": "s_onda_destrutiva",
@@ -7954,7 +7954,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Seu toque inflige doença. Faça um ataque corpo-a-corpo com magia. Se acertar, o alvo fica <strong>envenenado</strong>.</p><p>No final de cada turno do alvo envenenado, ele deve fazer uma resistência de <strong>Constituição</strong>. Se acumular 3 falhas, a condição de envenenado acaba e ele contrai uma doença (cegueira, febre, tremedeira, etc) por 7 dias. Se acumular 3 sucessos, a magia acaba.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Praga.png"
   },
   {
     "id": "s_praga_insetos",
@@ -8520,7 +8520,7 @@
       "resistencia": "-"
     },
     "description": "<p>Escolha uma criatura que você possa ver dentro do alcance. Uma onda de energia positiva inunda a criatura, fazendo-a recuperar <strong>70 pontos de vida</strong>.</p><p>A magia também encerra cegueira, surdez e quaisquer doenças que estejam afetando o alvo. Não afeta construtos ou mortos-vivos.</p><p><strong>Níveis Superiores:</strong> A cura aumenta em <strong>10</strong> pontos para cada nível de slot acima do 6º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Cura Completa.png"
   },
   {
     "id": "s_danca_otto",
@@ -8589,7 +8589,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>O ar tremeluz ao redor de até cinco criaturas à sua escolha que você possa ver a até 9 metros de você. Uma criatura não disposta deve passar em um teste de resistência de <strong>Sabedoria</strong> para não ser afetada.</p><p>Você teleporta cada alvo afetado para um espaço desocupado que você possa ver no chão ou em um piso a até 36 metros de você. Os destinos podem ser diferentes ou o mesmo para alvos múltiplos.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Dispersar.png"
   },
   {
     "id": "s_doenca_plena",
@@ -8613,7 +8613,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Você libera uma doença virulenta numa criatura. O alvo deve fazer resistência de <strong>Constituição</strong>. Sofre <strong>14d6</strong> de dano necrótico se falhar, ou metade se passar.</p><p>O dano não pode reduzir os pontos de vida do alvo para menos de 1. Se falhar na resistência, o máximo de pontos de vida do alvo é reduzido numa quantidade igual ao dano sofrido por 1 hora.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Doença Plena.png"
   },
   {
     "id": "s_encontrar_caminho",
@@ -9143,7 +9143,7 @@
       "resistencia": "Carisma"
     },
     "description": "<p>Seu corpo entra em estado catatônico e sua alma entra no recipiente. Enquanto sua alma estiver no recipiente, você pode perceber o ambiente através dele.</p><p>Você pode tentar possuir um corpo de humanoide a até 30 metros (Resistência de <strong>Carisma</strong>). Se bem-sucedido, sua alma entra no corpo dele e a alma dele vai para o recipiente. Se o recipiente for destruído ou a magia acabar, as almas tentam retornar aos corpos originais (se estiverem a até 30m), ou morrem.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Recipiente Arcano.png"
   },
   {
     "id": "s_sugestao_massa",
@@ -9482,7 +9482,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você faz um terreno numa área de até 1,5km quadrados parecer, soar, cheirar e até parecer tátil como outro tipo de terreno.</p><p>A ilusão inclui elementos audíveis, visuais, táteis e olfativos. Você pode transformar um campo aberto em um pântano ou criar uma colina onde não há. A ilusão pode ser interagida fisicamente. Criaturas com Visão Verdadeira veem a ilusão como uma imagem vaga sobreposta ao terreno real.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Miragem.png"
   },
   {
     "id": "s_palavra_poder_dor",
@@ -10709,7 +10709,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você conjura um portal conectando um espaço desocupado a um local preciso em outro plano de existência. O portal dura pela duração e é transponível apenas pela frente.</p><p>Ao conjurar, você pode falar o nome de uma criatura específica (pseudônimos não funcionam). O portal abre nas imediações da criatura e a puxa através dele para o espaço mais próximo do seu lado (sem teste de resistência). Divindades podem impedir isso.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Portal.png"
   },
   {
     "id": "s_projecao_astral",
@@ -10784,7 +10784,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você toca uma criatura voluntária e concede a ela a habilidade de ver o futuro imediato. Pela duração, o alvo não pode ser surpreendido.</p><p>O alvo tem <strong>vantagem</strong> em jogadas de ataque, testes de habilidade e testes de resistência. Além disso, outras criaturas têm <strong>desvantagem</strong> nas jogadas de ataque contra o alvo.</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Sexto Sentido.png"
   },
   {
     "id": "s_tempestade_vinganca",
