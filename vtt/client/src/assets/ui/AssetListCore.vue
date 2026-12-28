@@ -25,12 +25,14 @@ const props = withDefaults(
         extraContextSections?: Section[];
         fontSize: string;
         searchResults?: ApiAssetEntry[];
+        hiddenFolderIds?: AssetEntryId[];
         onlyFiles?: boolean;
         disableMulti?: boolean;
     }>(),
     {
         extraContextSections: () => [],
         searchResults: () => [],
+        hiddenFolderIds: () => [],
         onlyFiles: false,
         disableMulti: false,
     },
@@ -47,9 +49,13 @@ const currentRenameAsset = ref<AssetEntryId | null>(null);
 type FolderEntry = ApiAssetEntry & { asset: null };
 const folders = computed<DeepReadonly<FolderEntry>[]>(() => {
     if (props.searchResults.length > 0) {
-        return props.searchResults.filter((r): r is FolderEntry => r.asset === null);
+        return props.searchResults.filter(
+            (r): r is FolderEntry => r.asset === null && !props.hiddenFolderIds.includes(r.id),
+        );
     }
-    return assetState.reactive.folders.map((f) => assetState.reactive.entryIdMap.get(f)! as FolderEntry);
+    return assetState.reactive.folders
+        .filter((id) => !props.hiddenFolderIds.includes(id))
+        .map((f) => assetState.reactive.entryIdMap.get(f)! as FolderEntry);
 });
 type FileEntry = ApiAssetEntry & { asset: NonNullable<ApiAssetEntry["asset"]> };
 const files = computed<DeepReadonly<FileEntry>[]>(() => {

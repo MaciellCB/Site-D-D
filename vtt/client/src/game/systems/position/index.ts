@@ -31,6 +31,7 @@ class PositionSystem implements System {
     clear(): void {
         mutable.gridOffset = { x: 0, y: 0 };
         mutable.zoom = 0.5;
+        $.viewRevision++;
     }
 
     get screenTopLeft(): GlobalPoint {
@@ -47,6 +48,7 @@ class PositionSystem implements System {
     setPan(x: number, y: number, options: { updateSectors: boolean }): void {
         mutable.panX = x + readonly.gridOffset.x;
         mutable.panY = y + readonly.gridOffset.y;
+        $.viewRevision++;
         if (options.updateSectors) {
             floorSystem.invalidateSectors();
             mutable.performOobCheck = true;
@@ -57,6 +59,7 @@ class PositionSystem implements System {
     increasePan(x: number, y: number): void {
         mutable.panX += x;
         mutable.panY += y;
+        $.viewRevision++;
         floorSystem.invalidateSectors();
         floorSystem.updateIteration();
         mutable.performOobCheck = true;
@@ -86,6 +89,7 @@ class PositionSystem implements System {
             mutable.zoom = zoomDisplayToFactor(zoomDisplay);
             floorSystem.updateIteration();
         }
+        $.viewRevision++;
     }
 
     setZoomDisplay(zoom: number, options: { invalidate: boolean; updateSectors: boolean; sync: boolean }): void {

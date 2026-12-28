@@ -6,6 +6,7 @@ const state = buildState(
     {
         outOfBounds: false,
         zoomDisplay: 0.5,
+        viewRevision: 0,
         tokenDirections: new Map<LocalId, LocalPoint | undefined>(),
     },
     {

@@ -12,7 +12,7 @@ from ...db.models.shape import Shape
 from ...logs import logger
 from ...models.access import has_ownership
 from ...state.game import game_state
-from ..http.auth import sync_condition_to_site
+from ..http.auth import normalize_character_notes, sync_condition_to_site, sync_notes_to_site
 from ..helpers import _send_game
 from ..models.character import CONDITION_IDS, CharacterConditionToggle, CharacterCreate
 
@@ -148,5 +148,63 @@ async def toggle_character_condition(sid: str, raw_data: Any):
         "condition": data.condition,
         "active": data.active,
         "tokenId": data.shape,
+    })
+    return {"ok": True, "siteSynced": site_synced}
+
+
+@sio.on("Character.Notes.Update", namespace=GAME_NS)
+@auth.login_required(app, sio, "game")
+async def update_character_notes(sid: str, raw_data: Any):
+    if not isinstance(raw_data, dict):
+        return {"ok": False, "error": "invalid_request"}
+
+    character_id = raw_data.get("characterId")
+    shape_id = raw_data.get("shape")
+    topics = normalize_character_notes(raw_data.get("topics"))
+    if (
+        not isinstance(character_id, str)
+        or not character_id.strip()
+        or len(character_id) > 64
+        or not isinstance(shape_id, str)
+        or not shape_id.strip()
+        or len(shape_id) > 128
+        or topics is None
+    ):
+        return {"ok": False, "error": "invalid_request"}
+
+    pr: PlayerRoom = game_state.get(sid)
+    shape = Shape.get_or_none(Shape.uuid == shape_id)
+    if shape is None or shape.layer is None:
+        return {"ok": False, "error": "token_not_found"}
+    if not has_ownership(shape, pr, edit=True):
+        logger.warning("Attempt to update character notes without edit access")
+        return {"ok": False, "error": "forbidden"}
+
+    try:
+        options = shape.get_options()
+    except (TypeError, ValueError):
+        logger.exception("Could not read token options for character notes")
+        return {"ok": False, "error": "invalid_token_options"}
+    if options.get("dndchanCharacterId") != character_id:
+        return {"ok": False, "error": "character_mismatch"}
+
+    ficha = options.get("dndchanFicha")
+    if not isinstance(ficha, dict):
+        ficha = {}
+    ficha["anotacoesTopicos"] = topics
+    ficha["anotacoes"] = next((topic["text"] for topic in topics if topic["id"] == "base"), "")
+    options["dndchanFicha"] = ficha
+    shape.set_options(options)
+    shape.save()
+
+    update = {
+        "shape": shape.uuid,
+        "characterId": character_id,
+        "topics": topics,
+    }
+    await _send_game("Character.Notes.Sync", update, room=shape.layer.floor.location.get_path())
+    site_synced = await sync_notes_to_site({
+        "characterId": character_id,
+        "topics": topics,
     })
     return {"ok": True, "siteSynced": site_synced}

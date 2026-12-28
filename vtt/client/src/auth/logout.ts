@@ -14,6 +14,6 @@ export const Logout = defineComponent({
         coreStore.setUsername("");
         clearSystems("logging-out");
         socket.disconnect();
-        return { path: "/auth/login" };
+        return false;
     },
 });

@@ -107,6 +107,55 @@
             font-size: 13px;
         }
 
+        .map-heading-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .map-group-filter {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 40px 16px;
+            color: #aaa;
+            font-size: 12px;
+        }
+
+        .map-group-filter select {
+            min-width: 220px;
+            padding: 8px 10px;
+            background: #090909;
+            border: 1px solid #393939;
+            border-radius: 5px;
+            color: #eee;
+        }
+
+        .map-create-form {
+            display: flex;
+            gap: 8px;
+            padding: 0 40px 20px;
+        }
+
+        .map-create-form[hidden] {
+            display: none;
+        }
+
+        .map-create-form input {
+            flex: 1;
+            min-width: 0;
+            padding: 10px 12px;
+            background: #090909;
+            border: 1px solid #393939;
+            border-radius: 5px;
+            color: #eee;
+        }
+
+        .map-create-form input:focus {
+            outline: none;
+            border-color: #9c27b0;
+        }
+
         .map-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; padding: 20px 40px 36px; }
         .map-card { min-width: 0; background: #141414; border: 1px solid #303030; border-radius: 9px; overflow: hidden; }
         .map-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px; border-bottom: 1px solid #303030; }
@@ -116,6 +165,10 @@
         .map-location { padding: 14px 16px; border-bottom: 1px solid #242424; }
         .map-location:last-child { border-bottom: 0; }
         .map-location-title { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 9px; color: #eee; font-size: 13px; font-weight: 700; }
+        .map-location-actions { display: flex; align-items: center; gap: 8px; }
+        .map-open-location { padding: 6px 10px; border: 1px solid #8e2ca4; border-radius: 5px; background: #702184; color: #fff; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .map-open-location:hover { background: #8a2ba0; }
+        .map-open-location:disabled { cursor: wait; opacity: .65; }
         .map-token-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
         .map-token { padding: 4px 8px; background: #252525; border: 1px solid #393939; border-radius: 20px; color: #c9c9c9; font-size: 11px; }
         .map-ficha-list { display: grid; gap: 8px; }
@@ -418,6 +471,9 @@
             #area-trabalho { padding:18px 16px; }
             .map-association-form { grid-template-columns:1fr; }
             .map-association-form button { grid-column:auto; }
+            .map-create-form { padding: 0 20px 20px; flex-direction: column; }
+            .map-group-filter { padding: 0 20px 16px; align-items: stretch; flex-direction: column; }
+            .map-group-filter select { width: 100%; min-width: 0; }
             .admin-modal-layout { grid-template-columns:1fr; }
             .admin-list-toolbar { align-items:stretch; flex-direction:column; }
             .admin-search { width:100%; }
@@ -476,10 +532,24 @@
             <div class="dashboard-panel-heading">
                 <div>
                     <h1>Painel de Mapas</h1>
-                    <p>Atualiza automaticamente a cada 10 segundos enquanto este painel estiver aberto.</p>
+                    <p>Crie grids e escolha quais fichas terão acesso a cada localização.</p>
                 </div>
-                <button class="btn-modal btn-confirmar" onclick="carregarMapasPlanarAlly()">Atualizar mapas</button>
+                <div class="map-heading-actions">
+                    <button class="btn-modal btn-confirmar" onclick="toggleCriarMapa()">Criar grid</button>
+                </div>
             </div>
+            <form id="map-create-form" class="map-create-form" hidden onsubmit="criarMapa(event)">
+                <input id="map-create-name" type="text" maxlength="80" placeholder="Nome do grid" required>
+                <button class="btn-modal btn-confirmar" type="submit">Criar</button>
+                <button class="btn-modal btn-cancelar" type="button" onclick="toggleCriarMapa(false)">Cancelar</button>
+            </form>
+            <label class="map-group-filter" for="map-group-filter">
+                <span>Filtrar fichas por grupo:</span>
+                <select id="map-group-filter" onchange="renderizarMapasPlanarAlly()">
+                    <option value="">Todos os grupos</option>
+                    <option value="uncategorized">Sem Grupo</option>
+                </select>
+            </label>
             <div id="mapas-status" class="map-list">
                 <div class="map-empty">Abra este painel para carregar os grids disponíveis.</div>
             </div>
@@ -885,6 +955,46 @@
             return Boolean(document.querySelector('#mapas-lista .map-access-details:not([hidden])'));
         }
 
+        function toggleCriarMapa(force) {
+            const form = document.getElementById('map-create-form');
+            const shouldOpen = typeof force === 'boolean' ? force : form.hidden;
+            form.hidden = !shouldOpen;
+            if (shouldOpen) {
+                document.getElementById('map-create-name').focus();
+            }
+        }
+
+        async function criarMapa(event) {
+            event.preventDefault();
+            const input = document.getElementById('map-create-name');
+            const submit = event.currentTarget.querySelector('button[type="submit"]');
+            const roomName = input.value.trim();
+            if (!roomName) return;
+
+            submit.disabled = true;
+            try {
+                const response = await fetchComAuth(`${API_URL}/mapas/criar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ room_name: roomName })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    mostrarAviso(result.error || 'Não foi possível criar o grid.');
+                    return;
+                }
+                input.value = '';
+                toggleCriarMapa(false);
+                mostrarAviso(`Grid "${roomName}" criado.`);
+                await carregarMapasPlanarAlly(false, true);
+            } catch (error) {
+                if (error && error.message === 'AUTH_EXPIRED') return;
+                mostrarAviso('Erro de conexão ao criar o grid.');
+            } finally {
+                submit.disabled = false;
+            }
+        }
+
         async function carregarMapasPlanarAlly(silenciosa = false, forcar = false) {
             if (carregamentoMapasEmAndamento) {
                 await carregamentoMapasEmAndamento;
@@ -966,17 +1076,6 @@
             }
         }
 
-        function sincronizarMapasQuandoVisiveis() {
-            const painelMapas = document.getElementById('painel-mapas');
-            if (document.visibilityState === 'visible' && painelMapas && painelMapas.classList.contains('active')) {
-                carregarMapasPlanarAlly(true);
-            }
-        }
-
-        setInterval(sincronizarMapasQuandoVisiveis, 10000);
-        window.addEventListener('focus', sincronizarMapasQuandoVisiveis);
-        document.addEventListener('visibilitychange', sincronizarMapasQuandoVisiveis);
-
         function criarOpcaoSelect(select, value, label) {
             const option = document.createElement('option');
             option.value = value;
@@ -984,7 +1083,37 @@
             select.appendChild(option);
         }
 
+        function atualizarFiltroGruposMapa() {
+            const select = document.getElementById('map-group-filter');
+            if (!select) return;
+            const selectedValue = select.value;
+            const options = [
+                { value: '', label: 'Todos os grupos' },
+                { value: 'uncategorized', label: 'Sem Grupo' },
+                ...(layoutAtual.folders || []).map(folder => ({
+                    value: String(folder.id),
+                    label: folder.name || 'Grupo sem nome'
+                }))
+            ];
+            select.replaceChildren();
+            options.forEach(optionData => criarOpcaoSelect(select, optionData.value, optionData.label));
+            if (options.some(optionData => optionData.value === selectedValue)) {
+                select.value = selectedValue;
+            }
+        }
+
+        function fichasDoGrupoSelecionado() {
+            const select = document.getElementById('map-group-filter');
+            if (!select || !select.value) return null;
+            if (select.value === 'uncategorized') {
+                return new Set(layoutAtual.uncategorized || []);
+            }
+            const folder = (layoutAtual.folders || []).find(item => String(item.id) === select.value);
+            return new Set(folder ? folder.items || [] : []);
+        }
+
         function renderizarMapasPlanarAlly() {
+            atualizarFiltroGruposMapa();
             const list = document.getElementById('mapas-lista');
             list.innerHTML = '';
             if (!mapasPlanarAlly.length) {
@@ -1004,25 +1133,6 @@
                 creator.textContent = `Criado por ${mapa.creator || 'desconhecido'}`;
                 title.append(name, creator);
                 heading.appendChild(title);
-                if (mapa.redirect_path) {
-                    const actions = document.createElement('div');
-                    actions.className = 'map-card-actions';
-                    const openButton = document.createElement('button');
-                    openButton.className = 'account-btn';
-                    openButton.textContent = 'Abrir grid';
-                    const initiativeLinks = associacoesPlanarAlly
-                        .filter(link => link.creator === mapa.creator && link.room_name === mapa.room_name)
-                        .map(link => ({ ficha: link.ficha, personagem: link.personagem }))
-                        .filter(link => typeof link.ficha === 'string' && typeof link.personagem === 'string');
-                    openButton.onclick = () => abrirMapaPlanarAlly(mapa.redirect_path, false, initiativeLinks);
-                    const presentationButton = document.createElement('button');
-                    presentationButton.className = 'account-btn';
-                    presentationButton.textContent = 'Modo OBS';
-                    presentationButton.title = 'Abrir o grid sem os controles do PlanarAlly';
-                    presentationButton.onclick = () => abrirMapaPlanarAlly(mapa.redirect_path, true, initiativeLinks);
-                    actions.append(openButton, presentationButton);
-                    heading.appendChild(actions);
-                }
                 card.appendChild(heading);
 
                 const locations = Array.isArray(mapa.locations) ? mapa.locations : [];
@@ -1045,10 +1155,18 @@
             const locationName = document.createElement('span');
             locationName.textContent = location.name || `Localização ${location.id}`;
             const tokenList = Array.isArray(location.tokens) ? location.tokens : [];
+            const actions = document.createElement('div');
+            actions.className = 'map-location-actions';
             const tokenCount = document.createElement('span');
             tokenCount.style.color = '#999';
             tokenCount.textContent = `${tokenList.length} token(s)`;
-            title.append(locationName, tokenCount);
+            const openButton = document.createElement('button');
+            openButton.type = 'button';
+            openButton.className = 'map-open-location';
+            openButton.textContent = 'Entrar no mapa';
+            openButton.addEventListener('click', () => abrirMapaPlanarAlly(mapa, location, openButton));
+            actions.append(tokenCount, openButton);
+            title.append(locationName, actions);
             section.appendChild(title);
 
             const tokens = document.createElement('div');
@@ -1076,7 +1194,9 @@
             const fichaList = document.createElement('div');
             fichaList.className = 'map-ficha-list';
             const contasComFichas = contasPlanarAlly.filter(account =>
-                Array.isArray(account.characters) && account.characters.length
+                !account.isMaster
+                && Array.isArray(account.characters)
+                && account.characters.length
             );
             if (!contasComFichas.length) {
                 const empty = document.createElement('p');
@@ -1085,8 +1205,19 @@
                 fichaList.appendChild(empty);
             }
 
-            contasComFichas.forEach(account => {
-                account.characters.forEach(fichaNome => {
+            const fichasSelecionadas = fichasDoGrupoSelecionado();
+            const fichasVisiveis = contasComFichas.flatMap(account =>
+                account.characters
+                    .filter(fichaNome => !fichasSelecionadas || fichasSelecionadas.has(fichaNome))
+                    .map(fichaNome => ({ account, fichaNome }))
+            );
+            if (!fichasVisiveis.length && fichasSelecionadas) {
+                const empty = document.createElement('p');
+                empty.className = 'map-access-note';
+                empty.textContent = 'Nenhuma ficha deste grupo está vinculada a uma conta jogadora.';
+                fichaList.appendChild(empty);
+            }
+            fichasVisiveis.forEach(({ account, fichaNome }) => {
                     const link = associations.find(item => item.ficha === fichaNome);
                     const linkTokenExists = Boolean(link && tokenList.some(token =>
                         token && typeof token.name === 'string' && token.name.trim() === link.personagem
@@ -1171,21 +1302,27 @@
 
                     const form = document.createElement('div');
                     form.className = 'map-association-form';
+                    const characterDetail = (account.characterDetails || []).find(detail =>
+                        detail.ficha === fichaNome
+                    );
+                    const personagemNome = characterDetail?.personagem || fichaNome;
                     const playerInput = document.createElement('input');
                     playerInput.type = 'text';
                     playerInput.placeholder = 'Usuário no PlanarAlly';
-                    playerInput.value = link ? link.username : '';
+                    playerInput.value = link ? link.username : personagemNome;
+                    playerInput.readOnly = true;
                     const playerLabel = document.createElement('label');
-                    playerLabel.textContent = 'Conta no PlanarAlly';
+                    playerLabel.textContent = 'Conta no PlanarAlly (automática)';
                     playerLabel.appendChild(playerInput);
 
                     const tokenSelect = document.createElement('select');
-                    criarOpcaoSelect(tokenSelect, '', 'Selecione um token');
+                    criarOpcaoSelect(tokenSelect, '__create__', `Criar token "${personagemNome}"`);
                     const availableTokenNames = tokenList
                         .map(token => token && typeof token.name === 'string' ? token.name.trim() : '')
                         .filter((name, index, names) => name && names.indexOf(name) === index);
                     availableTokenNames.forEach(tokenName => criarOpcaoSelect(tokenSelect, tokenName, tokenName));
                     if (linkTokenExists) tokenSelect.value = link.personagem;
+                    else if (!availableTokenNames.length) tokenSelect.value = '__create__';
                     const tokenLabel = document.createElement('label');
                     tokenLabel.textContent = 'Token desta localização';
                     tokenLabel.appendChild(tokenSelect);
@@ -1193,7 +1330,6 @@
                     const submit = document.createElement('button');
                     submit.type = 'button';
                     submit.textContent = link ? 'Salvar alterações' : 'Vincular ficha a este grid';
-                    submit.disabled = !availableTokenNames.length;
                     submit.onclick = async () => {
                         if (!playerInput.value.trim() || !tokenSelect.value) {
                             mostrarAviso('Informe a conta no PlanarAlly e selecione um token desta localização.');
@@ -1208,10 +1344,11 @@
                                     ficha: fichaNome,
                                     accountUsername: account.username,
                                     username: playerInput.value.trim(),
-                                    personagem: tokenSelect.value,
+                                    personagem: personagemNome,
                                     creator: mapa.creator,
                                     room_name: mapa.room_name,
-                                    location_id: location.id
+                                    location_id: location.id,
+                                    create_token: tokenSelect.value === '__create__'
                                 })
                             });
                             const result = await response.json().catch(() => ({}));
@@ -1249,10 +1386,52 @@
                     if (editButton) item.appendChild(editButton);
                     item.appendChild(details);
                     fichaList.appendChild(item);
-                });
             });
             section.appendChild(fichaList);
             return section;
+        }
+
+        async function abrirMapaPlanarAlly(mapa, location, button) {
+            const redirectPath = typeof mapa.redirect_path === 'string' ? mapa.redirect_path : '';
+            if (!redirectPath.startsWith('/') || redirectPath.startsWith('//')) {
+                mostrarAviso('Este grid não possui um caminho válido para o VTT.');
+                return;
+            }
+
+            const vttWindow = window.open('', '_blank');
+            button.disabled = true;
+            try {
+                const targetUrl = new URL(redirectPath, window.location.origin);
+                const locationId = Number(location.id);
+                if (Number.isSafeInteger(locationId) && locationId > 0) {
+                    targetUrl.searchParams.set('locationId', String(locationId));
+                }
+                const response = await fetchComAuth(
+                    `${API_URL}/mapa-sso?redirect=${encodeURIComponent(`${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`)}`
+                );
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || !result.url) {
+                    if (vttWindow) vttWindow.close();
+                    mostrarAviso(result.error || 'Não foi possível abrir o mapa.');
+                    return;
+                }
+
+                const vttUrl = new URL(result.url, API_URL);
+                if (
+                    vttUrl.protocol !== 'https:'
+                    && !(vttUrl.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(vttUrl.hostname))
+                ) {
+                    throw new Error('URL do VTT não segura.');
+                }
+                if (vttWindow) vttWindow.location = vttUrl.toString();
+                else window.location.href = vttUrl.toString();
+            } catch (error) {
+                if (vttWindow) vttWindow.close();
+                if (error && error.message === 'AUTH_EXPIRED') return;
+                mostrarAviso('Erro de conexão ao abrir o mapa.');
+            } finally {
+                button.disabled = false;
+            }
         }
 
         async function revogarVinculoMapa(ficha, accountUsername, link, locationName) {
@@ -1293,34 +1472,6 @@
             }
         }
 
-        async function abrirMapaPlanarAlly(redirectPath, presentationMode = false, initiativeLinks = []) {
-            const mapWindow = window.open('', '_blank');
-            try {
-                const targetUrl = new URL(redirectPath, window.location.origin);
-                targetUrl.searchParams.set('initiativeSocket', window.APP_CONFIG.serverUrl);
-                if (initiativeLinks.length > 0) {
-                    targetUrl.searchParams.set('initiativeLinks', JSON.stringify(initiativeLinks));
-                }
-                if (presentationMode) {
-                    targetUrl.searchParams.set('presentation', '1');
-                }
-                const targetPath = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
-                const res = await fetchComAuth(`${API_URL}/mapa-sso?redirect=${encodeURIComponent(targetPath)}`);
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data.url) {
-                    if (mapWindow) mapWindow.close();
-                    mostrarAviso(data.error || 'Não foi possível abrir o mapa.');
-                    return;
-                }
-                if (mapWindow) mapWindow.location = data.url;
-                else window.location.href = data.url;
-            } catch (error) {
-                if (mapWindow) mapWindow.close();
-                if (error && error.message === 'AUTH_EXPIRED') return;
-                mostrarAviso('Erro de conexão ao abrir o mapa.');
-            }
-        }
-
         const PERICIAS_PADRAO = {
             "Atletismo": { "atributo": "FOR", "treinado": false, "outros": 0 },
             "Acrobacia": { "atributo": "DEX", "treinado": false, "outros": 0 },
@@ -1356,6 +1507,7 @@
             if (!currentToken) {
                 fecharModalEditar();
                 fecharModalCriar();
+                returnToLogin();
                 return;
             }
             localStorage.removeItem('authToken');
@@ -2031,25 +2183,24 @@
                 const password = document.getElementById('admin-create-password').value.trim();
                 const isMaster = document.getElementById('admin-create-ismaster').checked;
                 if (!username || !password) return mostrarAviso('Preencha usuário e senha.');
+                const currentToken = localStorage.getItem('authToken');
+                if (!currentToken) return mostrarAviso('Autenticação necessária.');
                 try {
-                    const res = await fetch(`${API_URL}/accounts/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password, isMaster }) });
+                    const res = await fetch(`${API_URL}/accounts/admin/register`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + currentToken }, body: JSON.stringify({ username, password, isMaster }) });
                     if (res.ok) {
                         document.getElementById('admin-create-username').value=''; document.getElementById('admin-create-password').value='';
 
-                        const currentToken = localStorage.getItem('authToken');
-                        if (currentToken) {
-                            try {
-                                const meRes = await fetchComAuth(`${API_URL}/accounts/me`, { headers: { 'Content-Type': 'application/json' } });
-                                if (meRes.ok) {
-                                    const me = await meRes.json();
-                                    if (me.isMaster) {
-                                        mostrarAviso('Conta criada com sucesso.');
-                                        await loadAccountsRefresh();
-                                        return;
-                                    }
+                        try {
+                            const meRes = await fetchComAuth(`${API_URL}/accounts/me`, { headers: { 'Content-Type': 'application/json' } });
+                            if (meRes.ok) {
+                                const me = await meRes.json();
+                                if (me.isMaster) {
+                                    mostrarAviso('Conta criada com sucesso.');
+                                    await loadAccountsRefresh();
+                                    return;
                                 }
-                            } catch (e) {}
-                        }
+                            }
+                        } catch (e) {}
 
                         // If the current session is not master, do not trigger the admin list refresh
                         mostrarAviso('Conta criada com sucesso. Faça login com ela para entrar.');

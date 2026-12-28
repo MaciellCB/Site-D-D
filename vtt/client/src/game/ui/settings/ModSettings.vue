@@ -59,7 +59,7 @@ function addMod(): void {
                     version: mod.version,
                     hash: mod.hash,
                 });
-                toast.success("Mod added successfully.");
+                toast.success(t("game.ui.settings.dm.ModSettings.add_success"));
             } else {
                 toast.error(await response.text(), { timeout: false });
             }
@@ -137,15 +137,19 @@ function setEnabled(mod: ApiRoomMod, enabled: boolean): void {
             </Modal>
             <component v-else :is="settingsComponent" @close="closeSettings" />
         </teleport>
-        <em style="max-width: 40vw; grid-column: span 2">Mods are in an experimental phase. Use at your own risk.</em>
-        <div class="spanrow header">Add new mod</div>
+        <em style="max-width: 40vw; grid-column: span 2">
+            {{ t("game.ui.settings.dm.ModSettings.experimental_warning") }}
+        </em>
+        <div class="spanrow header">{{ t("game.ui.settings.dm.ModSettings.add_new_mod") }}</div>
         <div class="row">
-            <label>Mod file (.pam):</label>
+            <label>{{ t("game.ui.settings.dm.ModSettings.file_label") }}</label>
             <div class="actions">
                 <span class="filename" :class="{ empty: selectedName === undefined }">
-                    {{ selectedName ?? "No file chosen" }}
+                    {{ selectedName ?? t("game.ui.settings.dm.ModSettings.no_file") }}
                 </span>
-                <button type="button" @click="uploadInput?.click()">Choose file</button>
+                <button type="button" @click="uploadInput?.click()">
+                    {{ t("game.ui.settings.dm.ModSettings.choose_file") }}
+                </button>
                 <button type="button" :disabled="selectedName === undefined" @click="addMod">
                     {{ t("common.submit") }}
                 </button>
@@ -153,23 +157,27 @@ function setEnabled(mod: ApiRoomMod, enabled: boolean): void {
             </div>
         </div>
         <div v-if="devModsActive" class="row">
-            <label>Development mods</label>
+            <label>{{ t("game.ui.settings.dm.ModSettings.development_mods") }}</label>
             <div class="actions dev-actions">
-                <button type="button" title="Reload dev mods from disk" @click="sendReloadDevMods">
-                    Reload dev mods
+                <button
+                    type="button"
+                    :title="t('game.ui.settings.dm.ModSettings.reload_dev_mods_description')"
+                    @click="sendReloadDevMods"
+                >
+                    {{ t("game.ui.settings.dm.ModSettings.reload_dev_mods") }}
                 </button>
                 <button
                     type="button"
-                    title="Sync enabled dev mods with other connected clients"
+                    :title="t('game.ui.settings.dm.ModSettings.sync_dev_mods_description')"
                     @click="syncDevModState"
                 >
-                    Sync active state
+                    {{ t("game.ui.settings.dm.ModSettings.sync_dev_mods") }}
                 </button>
             </div>
         </div>
-        <div class="spanrow header">List of added mods</div>
+        <div class="spanrow header">{{ t("game.ui.settings.dm.ModSettings.added_mods") }}</div>
         <template v-for="mod in roomMods" :key="loadedModId(mod)">
-            <div class="row">
+            <div class="row" :title="mod.shortDescription">
                 <label :for="`mod-enabled-${loadedModId(mod)}`" :class="{ inactive: !mod.enabled }">
                     {{ mod.tag }} {{ mod.version }}<template v-if="mod.dev"> (dev)</template>
                 </label>
@@ -189,12 +197,19 @@ function setEnabled(mod: ApiRoomMod, enabled: boolean): void {
                         :aria-label="t('common.enabled')"
                         @change="setEnabled(mod, ($event.currentTarget as HTMLInputElement).checked)"
                     />
-                    <font-awesome-icon v-if="!mod.dev" icon="trash-alt" @click="removeMod(mod)" />
+                    <font-awesome-icon
+                        v-if="!mod.dev"
+                        icon="trash-alt"
+                        :title="t('common.remove')"
+                        @click="removeMod(mod)"
+                    />
                 </div>
             </div>
             <div class="description" :class="{ inactive: !mod.enabled }">{{ mod.shortDescription }}</div>
         </template>
-        <div v-if="roomMods.length === 0" class="spanrow">No mods added yet.</div>
+        <div v-if="roomMods.length === 0" class="spanrow">
+            {{ t("game.ui.settings.dm.ModSettings.no_mods") }}
+        </div>
     </div>
 </template>
 

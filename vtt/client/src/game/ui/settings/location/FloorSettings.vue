@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import ColourPicker from "../../../../core/components/ColourPicker.vue";
-import { BackgroundType, getBackgroundTypeFromString, getBackgroundTypes } from "../../../../game/models/floor";
+import { BackgroundType, getBackgroundTypeFromString } from "../../../../game/models/floor";
 import { uiState } from "../../../systems/ui/state";
 import PatternSettings from "../floor/PatternSettings.vue";
 
@@ -16,7 +16,20 @@ const { t } = useI18n();
 
 const location = computed(() => (props.global ? undefined : uiState.reactive.openedLocationSettings));
 
-const backgroundTypes = getBackgroundTypes();
+const backgroundTypes = computed(() => [
+    {
+        label: t("game.ui.settings.FloorSettings.background_none"),
+        description: t("game.ui.settings.FloorSettings.background_none_description"),
+    },
+    {
+        label: t("game.ui.settings.FloorSettings.background_simple"),
+        description: t("game.ui.settings.FloorSettings.background_simple_description"),
+    },
+    {
+        label: t("game.ui.settings.FloorSettings.pattern"),
+        description: t("game.ui.settings.FloorSettings.pattern_description"),
+    },
+]);
 
 function getBackgroundValueFromType(type: BackgroundType): string {
     switch (type) {
@@ -84,11 +97,16 @@ function setUndergroundBackgroundFromEvent(event: Event): void {
         <div class="spanrow header">{{ t("game.ui.settings.FloorSettings.backgrounds") }}</div>
 
         <ResetWrapper :global="global" :location="location" setting="airMapBackground">
-            <label :for="'airBackground-' + location">{{ t("game.ui.settings.FloorSettings.air_background") }}</label>
+            <label
+                :for="'airBackground-' + location"
+                :title="t('game.ui.settings.FloorSettings.air_background_description')"
+            >
+                {{ t("game.ui.settings.FloorSettings.air_background") }}
+            </label>
             <div>
                 <select :value="airBackgroundType" @change="setAirBackgroundFromEvent">
-                    <option v-for="[i, type] of backgroundTypes.entries()" :key="'air-' + i" :value="i">
-                        {{ type }}
+                    <option v-for="[i, type] of backgroundTypes.entries()" :key="'air-' + i" :value="i" :title="type.description">
+                        {{ type.label }}
                     </option>
                 </select>
             </div>
@@ -105,13 +123,16 @@ function setUndergroundBackgroundFromEvent(event: Event): void {
         </div>
 
         <ResetWrapper :global="global" :location="location" setting="groundMapBackground">
-            <label :for="'groundBackground-' + location">
+            <label
+                :for="'groundBackground-' + location"
+                :title="t('game.ui.settings.FloorSettings.ground_background_description')"
+            >
                 {{ t("game.ui.settings.FloorSettings.ground_background") }}
             </label>
             <div>
                 <select :value="groundBackgroundType" @change="setGroundBackgroundFromEvent">
-                    <option v-for="[i, type] of backgroundTypes.entries()" :key="'ground-' + i" :value="i">
-                        {{ type }}
+                    <option v-for="[i, type] of backgroundTypes.entries()" :key="'ground-' + i" :value="i" :title="type.description">
+                        {{ type.label }}
                     </option>
                 </select>
             </div>
@@ -128,7 +149,10 @@ function setUndergroundBackgroundFromEvent(event: Event): void {
         </div>
 
         <ResetWrapper :global="global" :location="location" setting="undergroundMapBackground">
-            <label :for="'undergroundBackground-' + location">
+            <label
+                :for="'undergroundBackground-' + location"
+                :title="t('game.ui.settings.FloorSettings.underground_background_description')"
+            >
                 {{ t("game.ui.settings.FloorSettings.underground_background") }}
             </label>
             <div>
@@ -137,8 +161,8 @@ function setUndergroundBackgroundFromEvent(event: Event): void {
                     :value="undergroundBackgroundType"
                     @change="setUndergroundBackgroundFromEvent"
                 >
-                    <option v-for="[i, type] of backgroundTypes.entries()" :key="'underground-' + i" :value="i">
-                        {{ type }}
+                    <option v-for="[i, type] of backgroundTypes.entries()" :key="'underground-' + i" :value="i" :title="type.description">
+                        {{ type.label }}
                     </option>
                 </select>
             </div>

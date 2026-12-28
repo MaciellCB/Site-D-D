@@ -6,6 +6,11 @@ function openAssetManager(): void {
     assetGameState.mutableReactive.managerOpen = true;
 }
 
+export function openAssetManagerSearch(): void {
+    assetGameState.mutableReactive.focusSearch = true;
+    openAssetManager();
+}
+
 export function closeAssetManager(): void {
     if (assetGameState.raw.managerOpen) {
         assetGameState.mutableReactive.managerOpen = false;

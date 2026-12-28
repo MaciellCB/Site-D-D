@@ -13,6 +13,8 @@ import type { SHAPE_TYPE } from "../types";
 import { BoundingRect } from "./simple/boundingRect";
 
 export class Circle extends Shape implements IShape {
+    private static readonly FULL_CIRCLE = Math.PI * 2;
+
     type: SHAPE_TYPE = "circle";
     private _r: number;
     // circle if 360 otherwise a cone
@@ -62,6 +64,41 @@ export class Circle extends Shape implements IShape {
     getBoundingBox(): BoundingRect {
         const r = this.ignoreZoomSize ? l2gz(this.r) : this.r;
         return new BoundingRect(toGP(this.refPoint.x - r, this.refPoint.y - r), r * 2, r * 2);
+    }
+
+    getSelectionBounds(): BoundingRect {
+        if (this.viewingAngle === null || this.viewingAngle >= Circle.FULL_CIRCLE) return this.getBoundingBox();
+
+        const sweep = this.viewingAngle;
+        const radius = this.ignoreZoomSize ? l2gz(this.r) : this.r;
+        const startAngle = this.angle - sweep / 2;
+        const angles = [startAngle, startAngle + sweep];
+
+        for (const cardinalAngle of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+            const offset =
+                (((cardinalAngle - startAngle) % Circle.FULL_CIRCLE) + Circle.FULL_CIRCLE) % Circle.FULL_CIRCLE;
+            if (offset <= sweep) angles.push(cardinalAngle);
+        }
+
+        const points = [
+            this.center,
+            ...angles.map((angle) =>
+                toGP(this.center.x + radius * Math.cos(angle), this.center.y + radius * Math.sin(angle)),
+            ),
+        ];
+        const xValues = points.map(({ x }) => x);
+        const yValues = points.map(({ y }) => y);
+        const minX = Math.min(...xValues);
+        const maxX = Math.max(...xValues);
+        const minY = Math.min(...yValues);
+        const maxY = Math.max(...yValues);
+
+        return new BoundingRect(toGP(minX, minY), maxX - minX, maxY - minY);
+    }
+
+    override drawSelection(ctx: CanvasRenderingContext2D): void {
+        const isSector = this.viewingAngle !== null && this.viewingAngle < Circle.FULL_CIRCLE;
+        super.drawSelection(ctx, !isSector);
     }
 
     updatePoints(): void {
@@ -127,7 +164,14 @@ export class Circle extends Shape implements IShape {
 
     contains(point: GlobalPoint): boolean {
         const r = this.ignoreZoomSize ? l2gz(this.r) : this.r;
-        return (point.x - this.refPoint.x) ** 2 + (point.y - this.refPoint.y) ** 2 < r ** 2;
+        const dx = point.x - this.refPoint.x;
+        const dy = point.y - this.refPoint.y;
+        if (dx ** 2 + dy ** 2 >= r ** 2) return false;
+        if (this.viewingAngle === null || this.viewingAngle >= Math.PI * 2 || (dx === 0 && dy === 0)) return true;
+
+        const pointAngle = Math.atan2(dy, dx);
+        const angleDifference = Math.atan2(Math.sin(pointAngle - this.angle), Math.cos(pointAngle - this.angle));
+        return Math.abs(angleDifference) <= this.viewingAngle / 2;
     }
 
     __center(): GlobalPoint {

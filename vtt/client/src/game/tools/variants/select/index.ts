@@ -13,6 +13,7 @@ import {
     getDistanceToSegment,
     getAngleBetween,
     getHalfPoints,
+    subtractP,
 } from "../../../../core/geometry";
 import type { GlobalPoint, LocalPoint } from "../../../../core/geometry";
 import { DEFAULT_GRID_SIZE } from "../../../../core/grid";
@@ -37,6 +38,7 @@ import { moveShapes } from "../../../operations/movement";
 import { resizeShape } from "../../../operations/resize";
 import { rotateShapes } from "../../../operations/rotation";
 import { addOperation } from "../../../operations/undo";
+import { getCircleResizeTargetPoint, getSelectionBounds } from "../../../shapes/selectionBounds";
 import { Circle } from "../../../shapes/variants/circle";
 import { Line } from "../../../shapes/variants/line";
 import type { Polygon } from "../../../shapes/variants/polygon";
@@ -65,7 +67,14 @@ import { Tool } from "../../tool";
 import { activeToolMode, getFeatures } from "../../tools";
 import { RulerFeatures, rulerTool } from "../ruler";
 
-import { selectToolState } from "./state";
+import {
+    canStartGroupSelection,
+    getSelectionLayers,
+    getRotationAngle,
+    isGroupSelectionDrag,
+    selectToolState,
+    shouldResetSelectionBeforeGroupSelect,
+} from "./state";
 
 enum SelectOperations {
     Noop,
@@ -77,6 +86,7 @@ enum SelectOperations {
 }
 
 const toast = useToast();
+const SELECTION_UI_COLOR = "rgba(226, 232, 240, 0.9)";
 
 // Calculate 45 degrees in radians just once
 const ANGLE_SNAP = (45 * Math.PI) / 180;
@@ -106,6 +116,8 @@ class SelectTool extends Tool implements ISelectTool {
     currentSelection: IShape[] = [];
 
     angle = 0;
+    rotationStartPointerAngle = 0;
+    rotationStartShapeAngle = 0;
     rotationUiActive = false;
     rotationAnchor?: Line;
     rotationBox?: Rect;
@@ -113,6 +125,13 @@ class SelectTool extends Tool implements ISelectTool {
 
     resizePoint = 0;
     originalResizePoints: [number, number][] = [];
+    private resizeStartPointer = toGP(0, 0);
+    private resizePointerOffset = new Vector(0, 0);
+    private resizeMoved = false;
+    private externalSelectionControl?:
+        | { type: "resize"; shapeId: IShape["id"]; resizePoint: number; radiusDirection?: GlobalPoint }
+        | { type: "rotate"; shapeId: IShape["id"] };
+    private circleResizeControl?: { cornerPoint: GlobalPoint; direction: GlobalPoint; startRadius: number };
 
     deltaChanged = false;
     snappedToPoint = false;
@@ -174,6 +193,23 @@ class SelectTool extends Tool implements ISelectTool {
                 this.removePolygonEditUi();
             }
         });
+
+        watch(
+            () => Array.from(selectedState.reactive.selected),
+            (selection) => {
+                this.removeRotationUi();
+                if (selection.length > 0) this.createRotationUi(getFeatures(this.toolName));
+            },
+            { flush: "post" },
+        );
+    }
+
+    setSelectionResizeHandle(shapeId: IShape["id"], resizePoint: number, radiusDirection?: GlobalPoint): void {
+        this.externalSelectionControl = { type: "resize", shapeId, resizePoint, radiusDirection };
+    }
+
+    setSelectionRotationHandle(shapeId: IShape["id"]): void {
+        this.externalSelectionControl = { type: "rotate", shapeId };
     }
 
     checkRuler(): boolean {
@@ -190,17 +226,16 @@ class SelectTool extends Tool implements ISelectTool {
     }
 
     onToolsModeChange(mode: ToolMode, features: ToolFeatures<SelectFeatures>): void {
-        if (mode === ToolMode.Play) {
+        if (mode === ToolMode.Play && !(gameState.raw.isDm && !gameState.raw.isFakePlayer)) {
             document.body.style.cursor = "default";
             this.removeRotationUi();
             this.removePolygonEditUi();
         } else {
-            if (this.hasFeature(SelectFeatures.Rotate, features)) {
-                this.createRotationUi(features);
-            }
+            if (this.hasFeature(SelectFeatures.Rotate, features)) this.createRotationUi(features);
+            else this.removeRotationUi();
             if (this.hasFeature(SelectFeatures.PolygonEdit, features)) {
                 this.createPolygonEditUi();
-            }
+            } else this.removePolygonEditUi();
         }
     }
 
@@ -240,6 +275,7 @@ class SelectTool extends Tool implements ISelectTool {
         } else {
             selectedSystem.set(...this.currentSelection.map((s) => s.id));
         }
+        _$.selectionPositionRevision++;
         if (resetCurrentSelection) {
             this.currentSelection = [];
         }
@@ -256,16 +292,12 @@ class SelectTool extends Tool implements ISelectTool {
         if (features.enabled?.length === 1 && features.enabled[0] === SelectFeatures.Context) return;
 
         const gp = l2g(lp);
-        const layer = floorState.currentLayer.value;
+        let layer = floorState.currentLayer.value;
         if (layer === undefined) {
             console.log("No active layer!");
             return;
         }
         const drawLayer = floorSystem.getLayer(floorState.currentFloor.value!, LayerName.Draw);
-        if (drawLayer === undefined) {
-            console.log("No draw layer!");
-            return;
-        }
 
         // Logic Door Check
         if (_.hoveredDoor !== undefined && activeToolMode.value === ToolMode.Play) {
@@ -286,6 +318,10 @@ class SelectTool extends Tool implements ISelectTool {
 
         this.operationReady = false;
         this.operationList = undefined;
+        this.circleResizeControl = undefined;
+        this.resizePointerOffset = new Vector(0, 0);
+        const externalControl = this.externalSelectionControl;
+        this.externalSelectionControl = undefined;
 
         let hit = false;
 
@@ -293,11 +329,20 @@ class SelectTool extends Tool implements ISelectTool {
         this.currentSelection = [...selectedSystem.get()];
         let selectionStack: readonly IShape[];
         if (this.hasFeature(SelectFeatures.ChangeSelection, features)) {
-            const shapes = layer.getShapes({ onlyInView: true });
-            if (!this.currentSelection.length) selectionStack = shapes;
+            const shapes = getSelectionLayers(
+                gameState.raw.isDm,
+                layer.name,
+                floorSystem.getLayers(floorState.currentFloor.value!),
+            ).flatMap((selectionLayer) => selectionLayer.getShapes({ onlyInView: true }));
+            if (externalControl !== undefined)
+                selectionStack = this.currentSelection.filter((shape) => shape.id === externalControl.shapeId);
+            else if (!this.currentSelection.length) selectionStack = shapes;
             else selectionStack = shapes.concat(this.currentSelection);
         } else {
-            selectionStack = this.currentSelection;
+            selectionStack =
+                externalControl === undefined
+                    ? this.currentSelection
+                    : this.currentSelection.filter((shape) => shape.id === externalControl.shapeId);
         }
 
         for (let i = selectionStack.length - 1; i >= 0; i--) {
@@ -310,11 +355,21 @@ class SelectTool extends Tool implements ISelectTool {
             const props = getProperties(shape.id)!;
             if (props.isInvisible && !accessSystem.hasAccessTo(shape.id, "movement")) continue;
 
-            if (this.rotationUiActive && this.hasFeature(SelectFeatures.Rotate, features)) {
+            if (
+                this.rotationUiActive &&
+                this.hasFeature(SelectFeatures.Rotate, features) &&
+                (externalControl?.type === "rotate" || externalControl === undefined)
+            ) {
                 const anchor = this.rotationAnchor!.points[1];
-                if (anchor && equalPoints(anchor, toArrayP(gp), 10)) {
+                if (
+                    externalControl?.type === "rotate" ||
+                    (anchor !== undefined && equalPoints(anchor, toArrayP(gp), l2gz(16)))
+                ) {
                     this.mode = SelectOperations.Rotate;
                     hit = true;
+                    const center = this.rotationBox!.center;
+                    this.rotationStartPointerAngle = Math.atan2(gp.y - center.y, gp.x - center.x);
+                    this.rotationStartShapeAngle = this.angle;
 
                     this.operationList = { type: "rotation", center: toGP(0, 0), shapes: [] };
                     for (const selectionShape of this.currentSelection)
@@ -324,10 +379,17 @@ class SelectTool extends Tool implements ISelectTool {
                 }
             }
             if (this.hasFeature(SelectFeatures.Resize, features)) {
-                this.resizePoint = shape.getPointIndex(gp, l2gz(5));
+                const isExternalResizeHandle =
+                    externalControl?.type === "resize" && externalControl.shapeId === shape.id;
+                this.resizePoint = isExternalResizeHandle
+                    ? externalControl.resizePoint
+                    : shape.getPointIndex(gp, l2gz(5));
                 if (this.resizePoint >= 0) {
                     // Resize case, a corner is selected
                     this.currentSelection = [shape];
+                    this.circleResizeControl = undefined;
+                    this.resizeStartPointer = gp;
+                    this.resizeMoved = false;
                     this.removeRotationUi();
                     this.createRotationUi(features);
                     const points = shape.points;
@@ -338,6 +400,20 @@ class SelectTool extends Tool implements ISelectTool {
 
                     const targetPoint = points[this.resizePoint];
                     if (targetPoint !== undefined) {
+                        if (
+                            isExternalResizeHandle &&
+                            externalControl?.type === "resize" &&
+                            shape instanceof Circle &&
+                            externalControl.radiusDirection !== undefined
+                        ) {
+                            this.circleResizeControl = {
+                                cornerPoint: toGP(targetPoint),
+                                direction: externalControl.radiusDirection,
+                                startRadius: shape.r,
+                            };
+                        } else if (isExternalResizeHandle) {
+                            this.resizePointerOffset = subtractP(toGP(targetPoint), gp);
+                        }
                         this.operationList = {
                             type: "resize",
                             uuid: shape.id,
@@ -354,6 +430,12 @@ class SelectTool extends Tool implements ISelectTool {
             if (shape.contains(gp)) {
                 if (!accessSystem.hasAccessTo(shape.id, "vision", !gameState.raw.isDm) && !visionState.isInVision(lp)) {
                     continue;
+                }
+                const shapeLayerName = shape.layerName;
+                if (shapeLayerName === undefined) continue;
+                if (shapeLayerName !== layer.name) {
+                    floorSystem.selectLayer(shapeLayerName, false);
+                    layer = floorState.currentLayer.value!;
                 }
                 const shapeSelectionIndex = this.currentSelection.findIndex((s) => s.id === shape.id);
                 if (shapeSelectionIndex === -1) {
@@ -406,12 +488,18 @@ class SelectTool extends Tool implements ISelectTool {
             }
         }
 
-        _$.hasSelection = hit;
+        _$.hasSelection = hit || this.currentSelection.length > 0;
 
         // GroupSelect case, draw a selection box to select multiple shapes
         if (!hit) {
             if (!this.hasFeature(SelectFeatures.ChangeSelection, features)) return;
-            if (!this.hasFeature(SelectFeatures.GroupSelect, features)) return;
+            if (!canStartGroupSelection(this.hasFeature(SelectFeatures.GroupSelect, features), drawLayer)) {
+                this.currentSelection = [];
+                this.removeRotationUi();
+                this.syncSelection();
+                this.mode = SelectOperations.Noop;
+                return;
+            }
             this.mode = SelectOperations.GroupSelect;
 
             this.selectionStartPoint = gp;
@@ -424,19 +512,15 @@ class SelectTool extends Tool implements ISelectTool {
                     {
                         isSnappable: false,
                     },
-                    { fillColour: "rgba(0, 0, 0, 0)", strokeColour: ["#7c253e"] },
+                    { fillColour: "rgba(0, 0, 0, 0)", strokeColour: [SELECTION_UI_COLOR] },
                 );
-                this.selectionHelper.strokeWidth = 2;
+                this.selectionHelper.strokeWidth = 1.5;
                 this.selectionHelper.options.UiHelper = true;
                 drawLayer.addShape(this.selectionHelper, SyncMode.NO_SYNC, InvalidationMode.NO);
             } else {
                 this.selectionHelper.refPoint = this.selectionStartPoint;
                 this.selectionHelper.w = 0;
                 this.selectionHelper.h = 0;
-            }
-
-            if (!(event && ctrlOrCmdPressed(event))) {
-                this.currentSelection = [];
             }
 
             if (this.rotationUiActive) {
@@ -556,16 +640,26 @@ class SelectTool extends Tool implements ISelectTool {
                 layer.invalidate(false);
             } else if (this.mode === SelectOperations.Resize) {
                 const shape = this.currentSelection[0]!;
+                this.resizeMoved = gp.x !== this.resizeStartPointer.x || gp.y !== this.resizeStartPointer.y;
 
                 if (!accessSystem.hasAccessTo(shape.id, "movement")) return;
 
-                let targetPoint = gp;
+                let targetPoint = addP(gp, this.resizePointerOffset);
+                if (this.circleResizeControl && shape instanceof Circle) {
+                    targetPoint = getCircleResizeTargetPoint(
+                        shape,
+                        this.circleResizeControl.cornerPoint,
+                        this.circleResizeControl.startRadius,
+                        subtractP(gp, this.resizeStartPointer),
+                        this.circleResizeControl.direction,
+                    );
+                }
                 if (
                     event &&
                     playerSettingsState.useSnapping(event) &&
                     this.hasFeature(SelectFeatures.Snapping, features)
                 )
-                    [targetPoint, this.snappedToPoint] = snapToPoint(floorState.currentLayer.value!, gp, {
+                    [targetPoint, this.snappedToPoint] = snapToPoint(floorState.currentLayer.value!, targetPoint, {
                         shape,
                         pointIndex: this.resizePoint,
                     });
@@ -580,7 +674,12 @@ class SelectTool extends Tool implements ISelectTool {
                 );
             } else if (this.mode === SelectOperations.Rotate) {
                 const center = this.rotationBox!.center;
-                const newAngle = -Math.atan2(center.y - gp.y, gp.x - center.x) + Math.PI / 2;
+                const pointerAngle = Math.atan2(gp.y - center.y, gp.x - center.x);
+                const newAngle = getRotationAngle(
+                    this.rotationStartShapeAngle,
+                    this.rotationStartPointerAngle,
+                    pointerAngle,
+                );
                 this.rotateSelection(newAngle, center, true);
             }
             // We also sync in onUp, which always runs,
@@ -613,72 +712,84 @@ class SelectTool extends Tool implements ISelectTool {
         }
         const layer = floorState.currentLayer.value;
         const drawLayer = floorSystem.getLayer(floorState.currentFloor.value!, LayerName.Draw);
-        if (drawLayer === undefined) {
-            console.log("No draw layer!");
-            return;
+        if (
+            this.mode === SelectOperations.GroupSelect &&
+            (drawLayer === undefined || this.selectionHelper === undefined)
+        ) {
+            this.mode = SelectOperations.Noop;
+            this.selectionHelper = undefined;
         }
 
-        if (this.currentSelection.some((s) => getProperties(s.id)!.isLocked)) {
+        if (
+            this.mode !== SelectOperations.GroupSelect &&
+            this.currentSelection.some((s) => getProperties(s.id)!.isLocked)
+        ) {
             // no-op - don't return because we need to run common logic afterwards
-        } else if (this.mode === SelectOperations.GroupSelect) {
-            if (event && ctrlOrCmdPressed(event)) {
-                // If either control or shift are pressed, do not remove selection
-            } else {
+        } else if (this.mode === SelectOperations.GroupSelect && drawLayer !== undefined) {
+            const selectionHelper = this.selectionHelper!;
+            const hasGroupSelectionDrag = isGroupSelectionDrag(selectionHelper.w, selectionHelper.h, l2gz(4));
+            if (
+                shouldResetSelectionBeforeGroupSelect(
+                    hasGroupSelectionDrag,
+                    event !== undefined && ctrlOrCmdPressed(event),
+                )
+            )
                 this.currentSelection = [];
-            }
-            const cbbox = this.selectionHelper!.getBoundingBox();
-            const fowCtx = floorSystem.getLayer(floorState.currentFloor.value!, LayerName.Lighting)?.ctx;
-            for (const shape of layer.getShapes({ onlyInView: true })) {
-                if (shape.id === this.selectionHelper?.id) continue;
-                if (this.currentSelection.some((s) => s.id === shape.id)) continue;
-                if (!(shape.options.preFogShape ?? false) && (shape.options.skipDraw ?? false)) continue;
-                if (!accessSystem.hasAccessTo(shape.id, "movement")) continue;
-                if (!shape.visibleInCanvas({ w: layer.width, h: layer.height }, { includeAuras: false })) continue;
+            if (hasGroupSelectionDrag) {
+                const cbbox = selectionHelper.getBoundingBox();
+                const fowCtx = floorSystem.getLayer(floorState.currentFloor.value!, LayerName.Lighting)?.ctx;
+                for (const shape of layer.getShapes({ onlyInView: true })) {
+                    if (shape.id === this.selectionHelper?.id) continue;
+                    if (this.currentSelection.some((s) => s.id === shape.id)) continue;
+                    if (!(shape.options.preFogShape ?? false) && (shape.options.skipDraw ?? false)) continue;
+                    if (!accessSystem.hasAccessTo(shape.id, "movement")) continue;
+                    if (!shape.visibleInCanvas({ w: layer.width, h: layer.height }, { includeAuras: false })) continue;
 
-                const points = shape.points;
-                let pendingAdd = false;
-                if (points.length > 1) {
-                    for (let i = 0; i < points.length; i++) {
-                        const ray = Ray.fromPoints(toGP(points[i]!), toGP(points[(i + 1) % points.length]!));
-                        if (cbbox.containsRay(ray).hit) {
-                            i = points.length; // break out of the inner loop
+                    const points = shape.points;
+                    let pendingAdd = false;
+                    if (points.length > 1) {
+                        for (let i = 0; i < points.length; i++) {
+                            const ray = Ray.fromPoints(toGP(points[i]!), toGP(points[(i + 1) % points.length]!));
+                            if (cbbox.containsRay(ray).hit) {
+                                i = points.length; // break out of the inner loop
+                                pendingAdd = true;
+                            }
+                        }
+                    } else if (points.length === 1) {
+                        if (cbbox.contains(toGP(points[0]!))) {
                             pendingAdd = true;
                         }
                     }
-                } else if (points.length === 1) {
-                    if (cbbox.contains(toGP(points[0]!))) {
-                        pendingAdd = true;
-                    }
-                }
-                // Before adding the shape to the selection, check if it is in vision
-                // This is done to ensure we're not adding shapes hidden in vision
-                // and thus revealing some information that players shouldn't be aware of
-                // We check the 4 corners of the shape's AABB as well as the midpoints
-                // If at least 4 are in vision, we consider enough of the shape to be visible
-                if (pendingAdd) {
-                    let checksOk = accessSystem.hasAccessTo(shape.id, "vision", !gameState.raw.isDm);
-                    if (!checksOk) {
-                        let successChecks = 0;
-                        for (const p of getHalfPoints(map(shape.getAABB().points, (p) => g2l(toGP(p))))) {
-                            if (visionState.isInVision(p, fowCtx)) successChecks++;
-                            if (successChecks >= 4) {
-                                checksOk = true;
-                                break;
+                    // Before adding the shape to the selection, check if it is in vision
+                    // This is done to ensure we're not adding shapes hidden in vision
+                    // and thus revealing some information that players shouldn't be aware of
+                    // We check the 4 corners of the shape's AABB as well as the midpoints
+                    // If at least 4 are in vision, we consider enough of the shape to be visible
+                    if (pendingAdd) {
+                        let checksOk = accessSystem.hasAccessTo(shape.id, "vision", !gameState.raw.isDm);
+                        if (!checksOk) {
+                            let successChecks = 0;
+                            for (const p of getHalfPoints(map(shape.getAABB().points, (p) => g2l(toGP(p))))) {
+                                if (visionState.isInVision(p, fowCtx)) successChecks++;
+                                if (successChecks >= 4) {
+                                    checksOk = true;
+                                    break;
+                                }
                             }
                         }
+                        if (checksOk) this.currentSelection.push(shape);
                     }
-                    if (checksOk) this.currentSelection.push(shape);
                 }
             }
 
-            drawLayer.removeShape(this.selectionHelper!, {
+            drawLayer.removeShape(selectionHelper, {
                 sync: SyncMode.NO_SYNC,
                 recalculate: true,
                 dropShapeId: true,
             });
             this.selectionHelper = undefined;
 
-            if (this.currentSelection.some((s) => !getProperties(s.id)!.isLocked)) {
+            if (hasGroupSelectionDrag && this.currentSelection.some((s) => !getProperties(s.id)!.isLocked)) {
                 this.currentSelection = this.currentSelection.filter((s) => !getProperties(s.id)!.isLocked);
             }
 
@@ -769,7 +880,7 @@ class SelectTool extends Tool implements ISelectTool {
 
                 await teleportZoneSystem.checkTeleport(selectedSystem.get());
             }
-            if (this.mode === SelectOperations.Resize) {
+            if (this.mode === SelectOperations.Resize && this.resizeMoved) {
                 for (const sel of this.currentSelection) {
                     if (!accessSystem.hasAccessTo(sel.id, "movement")) continue;
 
@@ -852,10 +963,8 @@ class SelectTool extends Tool implements ISelectTool {
                 if (recalcMovement) visionState.recalculateMovement(floorId);
             }
 
-            if (this.mode !== SelectOperations.Rotate) {
-                this.removeRotationUi();
-                this.createRotationUi(features);
-            }
+            this.removeRotationUi();
+            this.createRotationUi(features);
         }
 
         layer.invalidate(false);
@@ -866,6 +975,10 @@ class SelectTool extends Tool implements ISelectTool {
         this.syncSelection(true);
 
         this.mode = SelectOperations.Noop;
+        this.circleResizeControl = undefined;
+        this.resizePointerOffset = new Vector(0, 0);
+        this.resizeMoved = false;
+        this.externalSelectionControl = undefined;
     }
 
     onContextMenu(event: MouseEvent, features: ToolFeatures<SelectFeatures>): Promise<boolean> {
@@ -948,7 +1061,7 @@ class SelectTool extends Tool implements ISelectTool {
 
         let bbox: BoundingRect;
         if (layerSelection.length === 1) {
-            bbox = layerSelection[0]!.getBoundingBox();
+            bbox = getSelectionBounds(layerSelection[0]!);
         } else {
             bbox = layerSelection
                 .map((s) => s.getAABB())
@@ -964,41 +1077,37 @@ class SelectTool extends Tool implements ISelectTool {
             topCenter,
             topCenterPlus,
             {
-                lineWidth: l2gz(1.5),
+                lineWidth: l2gz(1.25),
                 isSnappable: false,
             },
-            { strokeColour: ["#7c253e"] },
+            { strokeColour: ["rgba(0,0,0,0)"] },
         );
         this.rotationBox = new Rect(
-            bbox.topLeft,
+            toGP(bbox.center.x - bbox.w / 2, bbox.center.y - bbox.h / 2),
             bbox.w,
             bbox.h,
             {
                 isSnappable: false,
             },
-            { fillColour: "rgba(0,0,0,0)", strokeColour: ["#7c253e"] },
+            { fillColour: "rgba(0,0,0,0)", strokeColour: ["rgba(0,0,0,0)"] },
         );
-        this.rotationBox.strokeWidth = 1.5;
+        this.rotationBox.strokeWidth = 0;
+        if (layerSelection.length === 1) this.rotationBox.center = layerSelection[0]!.getBoundingBox().center;
         this.rotationEnd = new Circle(
             topCenterPlus,
-            l2gz(4),
+            l2gz(14),
             {
                 isSnappable: false,
             },
-            { fillColour: "#7c253e", strokeColour: ["rgba(0,0,0,0)"] },
+            { fillColour: "rgba(0,0,0,0)", strokeColour: ["rgba(0,0,0,0)"] },
         );
+        this.rotationEnd.strokeWidth = l2gz(1.5);
 
         for (const rotationShape of [this.rotationAnchor, this.rotationBox, this.rotationEnd]) {
             layer.addShape(rotationShape, SyncMode.NO_SYNC, InvalidationMode.NO);
         }
 
-        if (layerSelection.length === 1) {
-            const angle = layerSelection[0]!.angle;
-            this.angle = angle;
-            this.rotationBox.angle = angle;
-            this.rotationAnchor.rotateAround(bbox.center, angle);
-            this.rotationEnd.rotateAround(bbox.center, angle);
-        }
+        if (layerSelection.length === 1) this.angle = layerSelection[0]!.angle;
 
         this.rotationUiActive = true;
         layer.invalidate(true);
@@ -1033,9 +1142,7 @@ class SelectTool extends Tool implements ISelectTool {
 
     resetRotationHelper(): void {
         selectTool.removeRotationUi();
-        if (activeToolMode.value === ToolMode.Build) {
-            selectTool.createRotationUi({});
-        }
+        selectTool.createRotationUi(getFeatures(this.toolName));
     }
 
     rotateSelection(newAngle: number, center: GlobalPoint, temporary: boolean): void {
@@ -1153,7 +1260,7 @@ class SelectTool extends Tool implements ISelectTool {
                 // test rotate case
                 if (this.rotationUiActive) {
                     const anchor = this.rotationAnchor!.points[1];
-                    if (anchor && equalPoints(anchor, toArrayP(globalMouse), 10)) {
+                    if (anchor && equalPoints(anchor, toArrayP(globalMouse), l2gz(16))) {
                         cursorStyle = "ew-resize";
                         break;
                     }

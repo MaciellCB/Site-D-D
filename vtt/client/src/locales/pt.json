@@ -15,9 +15,15 @@
         "add": "Adicionar",
         "players": "Jogadores",
         "exit": "Sair",
+        "assets": "Recursos",
         "notes": "Anotações",
+        "admin": "Administração",
+        "features": "Funcionalidades",
+        "floor": "Andar",
         "grid": "Grade",
         "vision": "Visão",
+        "mods": "Complementos",
+        "varia": "Diversos",
         "tokens": "Tokens",
         "shape": "Forma",
         "border_color": "Cor da borda",
@@ -43,6 +49,27 @@
         "cancel": "Cancelar",
         "select": "Selecionar"
     },
+    "assets": {
+        "add_shortcut": "Adicionar atalho",
+        "all_assets": "Todos os recursos",
+        "clear_search": "Limpar busca",
+        "drag_to_map": "Arraste os recursos para fora desta janela para colocá-los no mapa.",
+        "include_shared": "Incluir recursos compartilhados",
+        "remove_shortcut": "Remover atalho",
+        "move_to_category": "Mover para {category}",
+        "search": "Buscar recursos",
+        "search_placeholder": "Buscar recursos...",
+        "no_search_results": "Nenhum resultado para \"{query}\".",
+        "recent_in_category": "Imagens usadas recentemente",
+        "no_recent_in_category": "Nenhuma imagem usada nesta categoria.",
+        "categories": {
+            "map": "Mapa",
+            "scenarios": "Cenários",
+            "mounts": "Montarias",
+            "characters": "Personagens",
+            "items": "Itens"
+        }
+    },
     "tool": {
         "Build": "Construção",
         "Play": "Jogar",
@@ -64,6 +91,11 @@
             "site_initiative_invalid_url": "O endereço do tracker de iniciativa do site é inválido.",
             "site_initiative_connection_error": "Não foi possível conectar a iniciativa do site ao grid.",
             "site_initiative_no_matches": "Nenhum participante da iniciativa foi associado a um token desta localização.",
+            "FloorSelect": {
+                "title": "Seleção de andar",
+                "collapse_layers": "Recolher camadas do mapa",
+                "expand_layers": "Expandir camadas do mapa"
+            },
             "selection": {
                 "edit_dialog": {
                     "access": {
@@ -204,6 +236,103 @@
                 }
             },
             "settings": {
+                "dm": {
+                    "AdminSettings": {
+                        "delete_session_msg_CREATOR_ROOM": "Digite {creator}/{room} para confirmar a remoção da campanha.",
+                        "deleting_session": "Removendo campanha",
+                        "unlock_NBSP_Session_NBSP": "Desbloquear campanha",
+                        "lock_NBSP_Session_NBSP": "Bloquear campanha",
+                        "unlock_this_session": "Desbloquear esta campanha",
+                        "lock_this_session": "Bloquear esta campanha",
+                        "kick": "Remover",
+                        "no_players_invite_msg": "Ainda não há jogadores. Convide alguém pelo link abaixo.",
+                        "invite_code": "Convite",
+                        "invitation_url": "Link de convite:",
+                        "refresh_invitation_code": "Gerar novo link de convite",
+                        "danger_NBSP_zone": "Ações perigosas",
+                        "dm_access_only": "(somente o mestre)",
+                        "remove_session": "Remover campanha",
+                        "delete_session": "Excluir esta campanha",
+                        "player_role_description": "Define as permissões deste jogador na campanha.",
+                        "role_player": "Jogador",
+                        "role_dm": "Mestre",
+                        "kick_title": "Remover jogador",
+                        "kick_description": "Remove {name} desta campanha.",
+                        "invitation_description": "Compartilhe este link para convidar jogadores.",
+                        "refresh_invitation_description": "Invalida o link atual e gera outro.",
+                        "lock_description": "Impede que novos jogadores entrem na campanha.",
+                        "delete_description": "Exclui permanentemente esta campanha."
+                    },
+                    "DmSettings": {
+                        "dm_settings": "Configurações do mestre"
+                    },
+                    "FeatureSettings": {
+                        "chat": "Ativar bate-papo",
+                        "dice": "Ativar dados",
+                        "chat_description": "Permite que os participantes enviem mensagens no bate-papo da campanha.",
+                        "dice_description": "Permite que os participantes façam rolagens de dados."
+                    },
+                    "ModSettings": {
+                        "experimental_warning": "Os complementos estão em fase experimental. Use por sua conta e risco.",
+                        "add_new_mod": "Adicionar complemento",
+                        "file_label": "Arquivo do complemento (.pam):",
+                        "no_file": "Nenhum arquivo selecionado",
+                        "choose_file": "Escolher arquivo",
+                        "development_mods": "Complementos em desenvolvimento",
+                        "reload_dev_mods": "Recarregar complementos",
+                        "reload_dev_mods_description": "Recarrega do disco os complementos em desenvolvimento.",
+                        "sync_dev_mods": "Sincronizar estado",
+                        "sync_dev_mods_description": "Sincroniza os complementos ativos com os outros clientes conectados.",
+                        "added_mods": "Complementos adicionados",
+                        "no_mods": "Nenhum complemento adicionado.",
+                        "add_success": "Complemento adicionado."
+                    }
+                },
+                "common": {
+                    "overridden_msg": "Algumas configurações podem ser substituídas por configurações específicas de cada localização.",
+                    "overridden_highlight": "destacadas",
+                    "reset_default": "Restaurar o padrão",
+                    "sync_default": "Usar como novo padrão",
+                    "overridden_highlight_path": "As configurações que substituem os padrões da campanha estão {0}"
+                },
+                "GridSettings": {
+                    "unit_size_in_UNIT": "Tamanho da unidade (em {unit})",
+                    "use_grid": "Usar grade",
+                    "size_unit": "Unidade de medida",
+                    "grid_type": "Tipo de grade",
+                    "SQUARE": "Quadrados",
+                    "POINTY_HEX": "Hexágonos pontudos",
+                    "FLAT_HEX": "Hexágonos planos",
+                    "drop_ratio": "Proporção ao inserir",
+                    "drop_ratio_title": "Define a escala aplicada ao tamanho informado no nome de recursos inseridos no mapa.",
+                    "use_grid_description": "Ativa ou desativa a grade nesta campanha.",
+                    "grid_type_description": "Escolhe o formato das células da grade.",
+                    "size_unit_description": "Nome da unidade usada para exibir distâncias.",
+                    "unit_size_description": "Distância representada por cada célula da grade."
+                },
+                "FloorSettings": {
+                    "backgrounds": "Fundos do mapa",
+                    "air_background": "Andares aéreos",
+                    "ground_background": "Andares térreos",
+                    "underground_background": "Andares subterrâneos",
+                    "pattern": "Padrão",
+                    "offset": "Deslocamento",
+                    "scale": "Escala",
+                    "background_none": "Sem fundo",
+                    "background_simple": "Cor sólida",
+                    "background_simple_description": "Define uma cor uniforme como fundo do andar.",
+                    "background_none_description": "Deixa o fundo do andar transparente.",
+                    "pattern_description": "Usa uma imagem repetida como fundo do andar.",
+                    "air_background_description": "Define o fundo padrão para andares aéreos.",
+                    "ground_background_description": "Define o fundo padrão para andares térreos.",
+                    "underground_background_description": "Define o fundo padrão para andares subterrâneos."
+                },
+                "VariaSettings": {
+                    "movePlayerOnTokenChange": "Mover jogadores quando um token deles mudar de localização",
+                    "limitMovementDuringInitiative": "Limitar o movimento ao token ativo durante a iniciativa",
+                    "movePlayerOnTokenChange_description": "Centraliza o mapa no novo local quando um token controlado pelo jogador muda de localização.",
+                    "limitMovementDuringInitiative_description": "Durante a iniciativa, permite mover apenas o token cujo turno está ativo."
+                },
                 "VisionSettings": {
                     "min_full_vision_UNIT": "Visão plena mínima ({unit}):",
                     "max_vision_UNIT": "Alcance máximo de visão ({unit}):",
@@ -216,7 +345,43 @@
                     "advanced": "Avançado",
                     "vision_mode": "Modo de visão:",
                     "default": "Padrão",
-                    "experimental": "Experimental"
+                    "experimental": "Experimental",
+                    "fake_player_description": "Alterna a visualização simulada de jogador para conferir o que os jogadores conseguem ver.",
+                    "fill_fow_description": "Cobre o mapa com névoa de guerra até que as áreas sejam reveladas.",
+                    "ambient_light_description": "Aplica iluminação ambiente ao mapa quando a névoa de guerra está ativa.",
+                    "only_show_lights_los_description": "Exibe fontes de luz apenas quando estiverem na linha de visão.",
+                    "fow_opacity_description": "Ajusta a opacidade das áreas ainda não reveladas.",
+                    "vision_mode_description": "Escolhe o algoritmo usado para calcular a visão dos tokens.",
+                    "min_full_vision_description": "Define o alcance mínimo de visão plena dos tokens.",
+                    "max_vision_description": "Define o alcance máximo de visão dos tokens."
+                }
+            },
+            "notes": {
+                "NoteWorkspace": {
+                    "tabs": "Seções de anotações",
+                    "character_notes": "Anotações da ficha",
+                    "map_notes": "Anotações do mapa"
+                },
+                "CharacterSheetPanel": {
+                    "notes": "Anotações",
+                    "quick_sheet": "Ficha rápida",
+                    "base": "Base",
+                    "select_linked_token": "Selecione um token vinculado a uma ficha para ver e editar os dados.",
+                    "new_topic_prompt": "Nome do novo tópico:",
+                    "add_topic": "Criar tópico",
+                    "remove_topic": "Remover tópico",
+                    "note_placeholder": "Escreva as anotações deste tópico...",
+                    "saving": "Salvando...",
+                    "saved": "Salvo na ficha e no site.",
+                    "site_sync_warning": "Salvo no mapa; não foi possível sincronizar com o site.",
+                    "save_error": "Não foi possível salvar. Tente novamente.",
+                    "collapse": "Recolher seção",
+                    "expand": "Expandir seção",
+                    "hit_points": "Pontos de vida",
+                    "temporary_hit_points": "Vida temporária",
+                    "armor_class": "Classe de Armadura",
+                    "quick_inventory": "Inventário rápido",
+                    "inventory_placeholder": "Espaço reservado para o inventário rápido."
                 }
             },
             "tools": {

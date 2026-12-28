@@ -22,12 +22,12 @@ const shapes = computed(() => [
 ]);
 
 const sizeInFeet = computed({
-    get: () => spellTool.getSizeInFeet(),
+    get: () => Number(spellTool.getSizeInFeet().toFixed(1)),
     set: (value: number) => spellTool.setSizeInFeet(value),
 });
 
 const sizeInMeters = computed({
-    get: () => spellTool.getSizeInMeters(),
+    get: () => Number(spellTool.getSizeInMeters().toFixed(1)),
     set: (value: number) => spellTool.setSizeInMeters(value),
 });
 
@@ -54,38 +54,30 @@ function shapeLabel(shape: SpellShape): string {
 </script>
 
 <template>
-    <div v-if="selected" class="tool-detail">
+    <div v-if="selected" class="tool-detail spell-tool-detail">
         <div class="spell-tool">
             <div class="spell-mode-toggle" role="group" :aria-label="t('game.ui.tools.SpellTool.mode')">
                 <button
                     type="button"
+                    :title="t('game.ui.tools.SpellTool.create_area')"
+                    :aria-label="t('game.ui.tools.SpellTool.create_area')"
                     :class="{ 'mode-active': spellTool.state.interactionMode === 'create' }"
                     :aria-pressed="spellTool.state.interactionMode === 'create'"
                     @click="setInteractionMode('create')"
                 >
                     <font-awesome-icon icon="plus" />
-                    {{ t("game.ui.tools.SpellTool.create_area") }}
                 </button>
                 <button
                     type="button"
+                    :title="t('game.ui.tools.SpellTool.edit_area')"
+                    :aria-label="t('game.ui.tools.SpellTool.edit_area')"
                     :class="{ 'mode-active': spellTool.state.interactionMode === 'edit' }"
                     :aria-pressed="spellTool.state.interactionMode === 'edit'"
                     @click="setInteractionMode('edit')"
                 >
                     <font-awesome-icon icon="pencil-alt" />
-                    {{ t("game.ui.tools.SpellTool.edit_area") }}
                 </button>
             </div>
-            <header class="spell-tool-header">
-                <strong>{{ t("game.ui.tools.SpellTool.area_title") }}</strong>
-                <span>
-                    {{
-                        spellTool.state.interactionMode === "edit"
-                            ? t("game.ui.tools.SpellTool.edit_instructions")
-                            : t("game.ui.tools.SpellTool.instructions")
-                    }}
-                </span>
-            </header>
             <div class="selectgroup" role="group" :aria-label="t('game.ui.tools.SpellTool.shape')">
                 <button
                     v-for="shape in shapes"
@@ -94,47 +86,64 @@ function shapeLabel(shape: SpellShape): string {
                     class="option"
                     :class="{ 'option-selected': spellTool.state.selectedSpellShape === shape }"
                     :aria-pressed="spellTool.state.selectedSpellShape === shape"
+                    :aria-label="shapeLabel(shape)"
                     :title="shapeLabel(shape)"
                     @click="selectShape(shape)"
                 >
                     <font-awesome-icon v-if="shape !== SpellShape.Cone && shape !== SpellShape.Hex" :icon="shape" />
                     <img v-else-if="shape === SpellShape.Cone" :src="baseAdjust('static/img/cone.svg')" alt="" />
                     <span v-else class="shape-hex-icon" aria-hidden="true"></span>
-                    <span>{{ shapeLabel(shape) }}</span>
                 </button>
             </div>
-            <div id="grid">
-                <label for="size-ft">{{ t("game.ui.tools.SpellTool.size_ft") }}</label>
+            <div class="spell-size-inputs">
                 <div class="spell-input-with-unit">
-                    <input id="size-ft" v-model.number="sizeInFeet" type="number" min="0.1" step="1" />
+                    <input
+                        id="size-ft"
+                        v-model.number="sizeInFeet"
+                        type="number"
+                        min="0.1"
+                        step="1"
+                        :aria-label="t('game.ui.tools.SpellTool.size_ft')"
+                        :title="t('game.ui.tools.SpellTool.size_ft')"
+                    />
                     <span>ft</span>
                 </div>
-                <label for="size-meters">{{ t("game.ui.tools.SpellTool.size_meters") }}</label>
                 <div class="spell-input-with-unit">
-                    <input id="size-meters" v-model.number="sizeInMeters" type="number" min="0.1" step="0.1" />
+                    <input
+                        id="size-meters"
+                        v-model.number="sizeInMeters"
+                        type="number"
+                        min="0.1"
+                        step="0.1"
+                        :aria-label="t('game.ui.tools.SpellTool.size_meters')"
+                        :title="t('game.ui.tools.SpellTool.size_meters')"
+                    />
                     <span>m</span>
                 </div>
+            </div>
+            <div class="spell-appearance">
                 <template v-if="isHexGrid">
-                    <label for="oddHexOrientation">{{ t("game.ui.tools.SpellTool.alternate_hexes") }}</label>
                     <input
                         id="oddHexOrientation"
                         v-model="spellTool.state.oddHexOrientation"
                         type="checkbox"
+                        :aria-label="t('game.ui.tools.SpellTool.alternate_hexes')"
+                        :title="t('game.ui.tools.SpellTool.alternate_hexes')"
                         :disabled="spellTool.state.isEditing"
                     />
                 </template>
-                <label for="colour">{{ t("common.fill_color") }}</label>
                 <ColourPicker
                     id="colour"
                     v-model:colour="spellTool.state.colour"
                     class="colour-option"
                     :title="t('game.ui.tools.DrawTool.background_color')"
                 />
-                <label for="public">{{ t("game.ui.tools.SpellTool.show_publicly") }}</label>
                 <button
                     id="public"
                     type="button"
                     class="slider-checkbox"
+                    :title="t('game.ui.tools.SpellTool.show_publicly')"
+                    :aria-label="t('game.ui.tools.SpellTool.show_publicly')"
                     :aria-pressed="spellTool.state.showPublic"
                     @click="spellTool.state.showPublic = !spellTool.state.showPublic"
                 ></button>
@@ -145,76 +154,63 @@ function shapeLabel(shape: SpellShape): string {
 
 <style scoped lang="scss">
 .spell-tool {
-    display: grid;
-    gap: 0.85rem;
-    min-width: 17rem;
-}
-
-.spell-tool-header {
-    display: grid;
-    gap: 0.25rem;
-
-    strong {
-        color: #f5eafa;
-        font-size: 0.95rem;
-    }
-
-    span {
-        color: #b6a8bb;
-        font-size: 0.78rem;
-        line-height: 1.4;
-    }
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 0;
 }
 
 .spell-mode-toggle {
     display: flex;
-    gap: 0.35rem;
+    gap: 0.2rem;
 
     button {
         display: flex;
-        min-width: 0;
-        flex: 1;
+        width: 1.85rem;
+        min-width: 1.85rem;
         align-items: center;
         justify-content: center;
-        gap: 0.35rem;
-        padding: 0.4rem 0.5rem;
-        border: 1px solid rgba(192, 132, 212, 0.25);
-        border-radius: 0.5rem;
-        background: rgba(255, 255, 255, 0.025);
-        color: #cfc2d5;
+        min-height: 1.85rem;
+        padding: 0.25rem;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 0.45rem;
+        background: rgba(255, 255, 255, 0.035);
+        color: #cbd1df;
         cursor: pointer;
         font: inherit;
-        font-size: 0.72rem;
+        font-size: 0.8rem;
     }
 
     button:hover,
     button.mode-active {
-        border-color: rgba(224, 170, 255, 0.65);
-        background: rgba(126, 35, 148, 0.42);
+        border-color: rgba(167, 139, 250, 0.55);
+        background: rgba(99, 102, 241, 0.28);
         color: #fff;
     }
 }
 
 .option {
     display: flex;
-    min-height: 2.5rem;
-    flex: 1 1 0;
-    flex-direction: column;
-    gap: 0.35rem;
-    padding: 0.5rem 0.35rem;
-    border: 1px solid rgba(192, 132, 212, 0.25);
-    border-radius: 0.55rem;
-    background: rgba(255, 255, 255, 0.025);
-    color: #cfc2d5;
+    width: 1.85rem;
+    min-height: 1.85rem;
+    flex: 0 0 1.85rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.3rem;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 0.45rem;
+    background: rgba(255, 255, 255, 0.035);
+    color: #cbd1df;
     cursor: pointer;
     font: inherit;
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     line-height: 1;
     text-align: center;
 
     &:hover {
-        border-color: #c879dc;
-        background: rgba(156, 39, 176, 0.16);
+        border-color: rgba(167, 139, 250, 0.55);
+        background: rgba(99, 102, 241, 0.2);
         color: #fff;
     }
 
@@ -234,8 +230,8 @@ function shapeLabel(shape: SpellShape): string {
 }
 
 .option-selected {
-    border-color: rgba(224, 170, 255, 0.68);
-    background: linear-gradient(145deg, rgba(126, 35, 148, 0.55), rgba(61, 29, 74, 0.68));
+    border-color: rgba(167, 139, 250, 0.65);
+    background: rgba(99, 102, 241, 0.3);
     color: #fff;
     box-shadow: inset 0 -2px #c9ad6a;
 }
@@ -247,45 +243,57 @@ function shapeLabel(shape: SpellShape): string {
 
 .selectgroup {
     display: flex;
-    gap: 0.3rem;
+    gap: 0.2rem;
 }
 
-#grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(5rem, auto);
-    row-gap: 0.65rem;
-    column-gap: 0.8rem;
-    align-items: center;
-
-    label {
-        color: #d7cbdc;
-        font-size: 0.8rem;
-    }
-
-    input[type="checkbox"] {
-        width: 1rem;
-        justify-self: end;
-        accent-color: #9c27b0;
-    }
+.spell-size-inputs {
+    display: flex;
+    gap: 0.2rem;
 }
 
 .spell-input-with-unit {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.25rem;
+    width: 4.6rem;
+    min-width: 0;
+    padding: 0.2rem 0.3rem;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 0.45rem;
+    background: rgba(255, 255, 255, 0.035);
 
     input {
-        width: 5rem;
+        width: 100%;
+        min-width: 0;
+        padding: 0.2rem 0;
+        border: 0;
+        background: transparent;
+        text-align: right;
+        font-size: 0.72rem;
     }
 
     span {
-        color: #aa99b1;
-        font-size: 0.75rem;
+        color: #aab2c3;
+        font-size: 0.65rem;
+    }
+}
+
+.spell-appearance {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+
+    input[type="checkbox"] {
+        width: 0.95rem;
+        height: 0.95rem;
+        flex: 0 0 auto;
+        margin: 0;
+        accent-color: #9c27b0;
     }
 }
 
 .colour-option {
-    justify-self: end;
+    margin-left: auto;
 }
 
 @media (max-width: 520px) {

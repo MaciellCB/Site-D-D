@@ -2,6 +2,7 @@ import { computed, ref, watch } from "vue";
 
 import { ToolMode, ToolName } from "../models/tools";
 import type { ITool, ToolFeatures } from "../models/tools";
+import { gameState } from "../systems/game/state";
 
 import { SelectFeatures } from "./models/select";
 import { diceTool } from "./variants/dice";
@@ -45,19 +46,27 @@ const buildTools: [ToolName, ToolFeatures][] = [
     [ToolName.Light, {}],
     [ToolName.Vision, {}],
 ];
-const playTools: [ToolName, ToolFeatures][] = [
-    [ToolName.Select, { disabled: [SelectFeatures.Resize, SelectFeatures.Rotate, SelectFeatures.PolygonEdit] }],
+const playTools = computed<[ToolName, ToolFeatures][]>(() => [
+    [
+        ToolName.Select,
+        {
+            disabled:
+                gameState.reactive.isDm && !gameState.reactive.isFakePlayer
+                    ? [SelectFeatures.PolygonEdit]
+                    : [SelectFeatures.Resize, SelectFeatures.Rotate, SelectFeatures.PolygonEdit],
+        },
+    ],
     [ToolName.Pan, {}],
     [ToolName.Spell, {}],
     [ToolName.Ruler, {}],
     [ToolName.Ping, {}],
     [ToolName.Vision, {}],
     [ToolName.Dice, {}],
-];
+]);
 
 export const dmTools = [ToolName.Map, ToolName.Light];
 
-export const activeModeTools = computed(() => (activeToolMode.value === ToolMode.Build ? buildTools : playTools));
+export const activeModeTools = computed(() => (activeToolMode.value === ToolMode.Build ? buildTools : playTools.value));
 
 watch(activeTool, async (newTool, oldTool) => {
     toolMap[oldTool].onDeselect();
@@ -71,7 +80,7 @@ export function getActiveTool(): ITool {
 export function toggleActiveMode(): void {
     activeToolMode.value = activeToolMode.value === ToolMode.Build ? ToolMode.Play : ToolMode.Build;
 
-    if (!buildTools.some((t) => t[0] === activeTool.value) || !playTools.some((t) => t[0] === activeTool.value)) {
+    if (!buildTools.some((t) => t[0] === activeTool.value) || !playTools.value.some((t) => t[0] === activeTool.value)) {
         activeTool.value = ToolName.Select;
     }
 

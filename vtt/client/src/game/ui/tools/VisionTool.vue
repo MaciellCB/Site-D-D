@@ -108,59 +108,56 @@ watch(
 
 <template>
     <div v-if="selected" class="tool-detail vision-tool">
-        <header class="vision-header">
-            <strong>{{ t("game.ui.tools.VisionTool.title") }}</strong>
-            <span>{{ t("game.ui.tools.VisionTool.description") }}</span>
-        </header>
         <button
             v-if="gameState.reactive.isDm"
             type="button"
             class="fog-toggle"
             :class="{ active: locationSettingsState.reactive.fullFow.value }"
+            :title="t('game.ui.tools.VisionTool.fog')"
+            :aria-label="t('game.ui.tools.VisionTool.fog')"
             :aria-pressed="locationSettingsState.reactive.fullFow.value"
             @click="toggleFog"
         >
-            <span>{{ t("game.ui.tools.VisionTool.fog") }}</span>
-            <span>{{
-                locationSettingsState.reactive.fullFow.value
-                    ? t("game.ui.tools.VisionTool.fog_enabled")
-                    : t("game.ui.tools.VisionTool.fog_disabled")
-            }}</span>
+            <font-awesome-icon icon="eye" />
         </button>
         <section v-if="gameState.reactive.isDm" class="fog-zone-panel">
-            <header>{{ t("game.ui.tools.VisionTool.zones_title") }}</header>
-            <p>{{ t("game.ui.tools.VisionTool.zones_description") }}</p>
-            <label class="fog-opacity">
-                <span>{{ t("game.ui.tools.VisionTool.dm_opacity") }}</span>
+            <label class="fog-opacity" :title="t('game.ui.tools.VisionTool.dm_opacity')">
                 <input
                     type="range"
                     min="0"
                     max="1"
                     step="0.05"
                     :value="locationSettingsState.reactive.fowOpacity.value"
+                    :aria-label="t('game.ui.tools.VisionTool.dm_opacity')"
                     @input="setFogOpacity"
                 />
             </label>
-            <button type="button" class="fog-edit-button" @click="openFogPainter">
-                {{ t("game.ui.tools.VisionTool.paint_zones") }}
+            <button
+                type="button"
+                class="fog-edit-button"
+                :title="t('game.ui.tools.VisionTool.paint_zones')"
+                :aria-label="t('game.ui.tools.VisionTool.paint_zones')"
+                @click="openFogPainter"
+            >
+                <font-awesome-icon icon="paint-brush" />
             </button>
         </section>
-        <p v-else class="fog-hint">{{ t("game.ui.tools.VisionTool.fog_dm_only") }}</p>
         <button
             v-for="token in tokens"
             :key="token.id"
             type="button"
             class="token"
             :class="{ selected: selection.has(token.id) }"
+            :aria-label="`${getTokenName(token)}: ${
+                selection.has(token.id) ? t('game.ui.tools.VisionTool.active') : t('game.ui.tools.VisionTool.inactive')
+            }`"
             :aria-pressed="selection.has(token.id)"
             @click="toggle(token.id)"
         >
             <img v-if="getImageSrc(token) !== ''" :src="getImageSrc(token)" width="30px" height="30px" alt="" />
             <span v-else class="token-placeholder">{{ getTokenName(token).slice(0, 1).toUpperCase() }}</span>
             <span class="token-name">{{ getTokenName(token) }}</span>
-            <span class="token-state">{{
-                selection.has(token.id) ? t("game.ui.tools.VisionTool.active") : t("game.ui.tools.VisionTool.inactive")
-            }}</span>
+            <span class="token-state" :class="{ active: selection.has(token.id) }" aria-hidden="true"></span>
         </button>
         <p v-if="tokens.length === 0" class="vision-empty">
             {{ t("game.ui.tools.VisionTool.empty") }}
@@ -170,93 +167,43 @@ watch(
 
 <style scoped lang="scss">
 .vision-tool {
-    display: block;
-    width: 17rem;
-    min-width: 0;
-    padding: 0.7rem;
-}
-
-.vision-header {
     display: grid;
-    gap: 0.2rem;
-    margin-bottom: 0.5rem;
-
-    strong {
-        color: #f5eafa;
-        font-size: 0.88rem;
-    }
-
-    span {
-        color: #b6a8bb;
-        font-size: 0.7rem;
-        line-height: 1.3;
-    }
+    width: 13rem;
+    min-width: 0;
+    gap: 0.35rem;
+    padding: 0.7rem;
 }
 
 .fog-toggle {
     display: flex;
-    width: 100%;
-    min-height: 2.2rem;
+    width: 2.2rem;
+    height: 2.2rem;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.45rem;
-    padding: 0.4rem 0.5rem;
+    justify-content: center;
+    padding: 0.4rem;
     border: 1px solid rgba(139, 92, 246, 0.32);
     border-radius: 0.5rem;
     background: rgba(99, 102, 241, 0.1);
     color: #e5e7eb;
     cursor: pointer;
     font: inherit;
-    font-size: 0.72rem;
-    text-align: left;
+    font-size: 0.9rem;
 
     &:hover,
     &.active {
         border-color: rgba(196, 181, 253, 0.65);
         background: rgba(139, 92, 246, 0.22);
     }
-
-    > span:last-child {
-        color: #c4b5fd;
-        font-size: 0.66rem;
-    }
-}
-
-.fog-hint {
-    margin: 0 0 0.45rem;
-    color: #a5a3b8;
-    font-size: 0.66rem;
 }
 
 .fog-zone-panel {
-    display: grid;
-    gap: 0.35rem;
-    margin-bottom: 0.45rem;
-    padding: 0.55rem;
-    border: 1px solid rgba(139, 92, 246, 0.25);
-    border-radius: 0.5rem;
-    background: rgba(99, 102, 241, 0.07);
-
-    header {
-        color: #eee3f3;
-        font-size: 0.74rem;
-        font-weight: 650;
-    }
-
-    p {
-        margin: 0;
-        color: #b6a8bb;
-        font-size: 0.66rem;
-        line-height: 1.3;
-    }
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
 }
 
 .fog-opacity {
-    display: grid;
-    gap: 0.15rem;
-    color: #d7cbdc;
-    font-size: 0.66rem;
+    flex: 1 1 auto;
 
     input {
         width: 100%;
@@ -265,15 +212,19 @@ watch(
 }
 
 .fog-edit-button {
-    min-height: 1.9rem;
-    padding: 0.3rem 0.5rem;
+    display: grid;
+    width: 2.2rem;
+    height: 2.2rem;
+    flex: 0 0 2.2rem;
+    place-items: center;
+    padding: 0;
     border: 1px solid rgba(192, 132, 212, 0.3);
     border-radius: 0.4rem;
     background: rgba(156, 39, 176, 0.16);
     color: #f5eafa;
     cursor: pointer;
     font: inherit;
-    font-size: 0.68rem;
+    font-size: 0.9rem;
 
     &:hover {
         border-color: rgba(224, 170, 255, 0.65);
@@ -329,9 +280,16 @@ watch(
     }
 
     .token-state {
-        flex: 0 0 auto;
-        color: #aa99b1;
-        font-size: 0.65rem;
+        width: 0.45rem;
+        height: 0.45rem;
+        flex: 0 0 0.45rem;
+        border-radius: 50%;
+        background: rgba(170, 153, 177, 0.55);
+    }
+
+    .token-state.active {
+        background: #e0aaff;
+        box-shadow: 0 0 0.5rem rgba(224, 170, 255, 0.65);
     }
 }
 
@@ -349,10 +307,6 @@ watch(
     border-color: rgba(224, 170, 255, 0.64);
     background: linear-gradient(105deg, rgba(126, 35, 148, 0.4), rgba(73, 34, 88, 0.3));
     color: #fff;
-
-    .token-state {
-        color: #e0aaff;
-    }
 }
 
 .vision-empty {

@@ -9,6 +9,26 @@ if not exist ".env" (
     exit /b 1
 )
 
+set "DOCKER_DESKTOP="
+if exist "%ProgramFiles%\Docker\Docker\Docker Desktop.exe" (
+    set "DOCKER_DESKTOP=%ProgramFiles%\Docker\Docker\Docker Desktop.exe"
+)
+if not defined DOCKER_DESKTOP if exist "%ProgramFiles(x86)%\Docker\Docker\Docker Desktop.exe" (
+    set "DOCKER_DESKTOP=%ProgramFiles(x86)%\Docker\Docker\Docker Desktop.exe"
+)
+if not defined DOCKER_DESKTOP if exist "%LocalAppData%\Docker\Docker Desktop.exe" (
+    set "DOCKER_DESKTOP=%LocalAppData%\Docker\Docker Desktop.exe"
+)
+if not defined DOCKER_DESKTOP if exist "%LocalAppData%\Programs\Docker\Docker\Docker Desktop.exe" (
+    set "DOCKER_DESKTOP=%LocalAppData%\Programs\Docker\Docker\Docker Desktop.exe"
+)
+
+if exist "%ProgramFiles%\Docker\Docker\resources\bin\docker.exe" (
+    set "PATH=%ProgramFiles%\Docker\Docker\resources\bin;%PATH%"
+) else if exist "%ProgramFiles(x86)%\Docker\Docker\resources\bin\docker.exe" (
+    set "PATH=%ProgramFiles(x86)%\Docker\Docker\resources\bin;%PATH%"
+)
+
 where docker >nul 2>&1
 if errorlevel 1 (
     echo Docker nao foi encontrado. Instale o Docker Desktop e tente novamente.
@@ -18,16 +38,17 @@ if errorlevel 1 (
 
 docker info >nul 2>&1
 if errorlevel 1 (
-    if not exist "C:\Program Files\Docker\Docker\Docker Desktop.exe" (
+    if not defined DOCKER_DESKTOP (
         echo O Docker Desktop nao esta instalado ou nao pode ser iniciado.
         pause
         exit /b 1
     )
-    echo Iniciando Docker Desktop...
-    start "" "C:\Program Files\Docker\Docker\Docker Desktop.exe"
+    echo Iniciando Docker Desktop automaticamente...
+    start "" "%DOCKER_DESKTOP%"
     call :wait_for_docker
     if errorlevel 1 (
-        echo O Docker Engine nao iniciou em ate 2 minutos.
+        echo O Docker Engine nao iniciou em ate 5 minutos.
+        echo Verifique o Docker Desktop e tente novamente.
         pause
         exit /b 1
     )
@@ -45,7 +66,16 @@ if errorlevel 1 goto failed
 
 echo Iniciando frontend local...
 start "Site D-D Frontend" /D "%~dp0" cmd /k "npm run dev:frontend"
-timeout /t 5 /nobreak >nul
+
+curl.exe --fail --silent --show-error --retry 30 --retry-delay 1 --retry-all-errors ^
+    http://localhost:5500/ >nul
+if errorlevel 1 (
+    echo O frontend nao ficou disponivel em http://localhost:5500.
+    echo Confira a janela "Site D-D Frontend".
+    pause
+    exit /b 1
+)
+
 start "" "http://localhost:5500"
 
 echo.
@@ -60,7 +90,7 @@ pause
 exit /b 0
 
 :wait_for_docker
-for /L %%i in (1,1,24) do (
+for /L %%i in (1,1,60) do (
     docker info >nul 2>&1
     if not errorlevel 1 exit /b 0
     timeout /t 5 /nobreak >nul

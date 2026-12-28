@@ -18,7 +18,6 @@ import DataSettings from "./DataSettings.vue";
 import ExtraSettings from "./ExtraSettings.vue";
 import GridSettings from "./GridSettings.vue";
 import GroupSettings from "./GroupSettings.vue";
-import LogicSettings from "./LogicSettings.vue";
 import PropertySettings from "./PropertySettings.vue";
 import TrackerSettings from "./TrackerSettings.vue";
 import VariantSettings from "./VariantSettings.vue";
@@ -68,11 +67,6 @@ const fixedTabs: PanelTab[] = [
         id: ShapeSettingCategory.Access,
         label: t("game.ui.selection.edit_dialog.access.access"),
         component: AccessSettings,
-    },
-    {
-        id: ShapeSettingCategory.Logic,
-        label: t("game.ui.selection.edit_dialog.logic.logic"),
-        component: LogicSettings,
     },
 ];
 

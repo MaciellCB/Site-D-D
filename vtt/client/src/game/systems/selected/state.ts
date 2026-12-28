@@ -14,3 +14,12 @@ const state = buildState<ReactiveSelectedState>({
 export const selectedState = {
     ...state,
 };
+
+export function getSingleSelectedShapeId(
+    selected: ReadonlySet<LocalId>,
+    focus: LocalId | undefined,
+): LocalId | undefined {
+    if (selected.size !== 1) return undefined;
+    if (focus !== undefined && selected.has(focus)) return focus;
+    return selected.values().next().value;
+}

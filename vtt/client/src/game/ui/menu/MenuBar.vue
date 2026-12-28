@@ -3,21 +3,16 @@ import { computed, toRef } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
 
-import type { LocalId } from "../../../core/id";
 import { coreStore } from "../../../store/core";
 import { clearGame } from "../../clear";
 import { setCenterPosition } from "../../position";
-import { toggleAssetManager } from "../../systems/assets/ui";
 import { clientSystem } from "../../systems/client";
 import type { ClientId } from "../../systems/client/models";
 import { compendiumSystem } from "../../systems/compendium";
 import { compendiumState } from "../../systems/compendium/state";
 import { gameState } from "../../systems/game/state";
-import { markerSystem } from "../../systems/markers";
-import { markerState } from "../../systems/markers/state";
 import { toggleNoteManager } from "../../systems/notes/ui";
 import { playerState } from "../../systems/players/state";
-import { getProperties } from "../../systems/properties/state";
 import { uiSystem } from "../../systems/ui";
 import { uiState } from "../../systems/ui/state";
 
@@ -43,23 +38,6 @@ function settingsClick(event: MouseEvent): void {
     }
 }
 
-function delMarker(marker: LocalId): void {
-    markerSystem.removeMarker(marker, true);
-}
-
-function jumpToMarker(marker: LocalId): void {
-    markerSystem.jumpToMarker(marker);
-}
-
-function nameMarker(marker: LocalId): string {
-    const props = getProperties(marker);
-    if (props !== undefined) {
-        return props.name;
-    } else {
-        return "";
-    }
-}
-
 const clientInfo = computed(() => {
     const info = [];
     for (const [playerId, player] of playerState.reactive.players) {
@@ -68,6 +46,8 @@ const clientInfo = computed(() => {
     }
     return info;
 });
+
+const otherClientInfo = computed(() => clientInfo.value.filter((info) => info.player.name !== username.value));
 
 function jumpToClient(client: ClientId): void {
     const location = clientSystem.getClientLocation(client);
@@ -86,10 +66,6 @@ const openClientSettings = (): void => uiSystem.showClientSettings(!uiState.raw.
         <div style="width: 12.5rem; overflow-y: auto; overflow-x: hidden">
             <!-- CHARACTERS -->
             <Characters />
-            <!-- ASSETS -->
-            <template v-if="gameState.isDmOrFake.value">
-                <button class="menu-accordion" @click="toggleAssetManager">{{ t("common.assets") }}</button>
-            </template>
             <!-- NOTES -->
             <button class="menu-accordion" @click="toggleNoteManager">
                 {{ t("common.notes") }}
@@ -110,34 +86,17 @@ const openClientSettings = (): void => uiSystem.showClientSettings(!uiState.raw.
                 <button class="menu-accordion">{{ t("common.players") }}</button>
                 <div class="menu-accordion-panel">
                     <div id="menu-players" class="menu-accordion-subpanel">
-                        <template v-for="info of clientInfo" :key="info.client">
-                            <div v-if="info.player.name !== username" style="cursor: pointer">
+                        <template v-for="info of otherClientInfo" :key="info.client">
+                            <div style="cursor: pointer">
                                 <div class="menu-accordion-subpanel-text" @click="jumpToClient(info.client)">
                                     {{ info.player.name }}
                                 </div>
                             </div>
                         </template>
-                        <div v-if="clientInfo.length === 0">{{ t("game.ui.menu.MenuBar.no_players") }}</div>
+                        <div v-if="otherClientInfo.length === 0">{{ t("game.ui.menu.MenuBar.no_players") }}</div>
                     </div>
                 </div>
             </template>
-            <!-- MARKERS -->
-            <button class="menu-accordion">{{ t("common.markers") }}</button>
-            <div class="menu-accordion-panel">
-                <div id="menu-markers" class="menu-accordion-subpanel">
-                    <div v-for="marker of markerState.reactive.markers.values()" :key="marker" style="cursor: pointer">
-                        <div class="menu-accordion-subpanel-text" @click="jumpToMarker(marker)">
-                            {{ nameMarker(marker) || "[?]" }}
-                        </div>
-                        <div :title="t('game.ui.menu.MenuBar.delete_marker')" @click="delMarker(marker)">
-                            <font-awesome-icon icon="minus-square" />
-                        </div>
-                    </div>
-                    <div v-if="markerState.reactive.markers.size === 0">
-                        {{ t("game.ui.menu.MenuBar.no_markers") }}
-                    </div>
-                </div>
-            </div>
             <!-- CLIENT SETTINGS -->
             <button class="menu-accordion" @click="openClientSettings">
                 {{ t("game.ui.menu.MenuBar.client_settings") }}

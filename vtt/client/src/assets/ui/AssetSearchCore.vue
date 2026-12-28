@@ -1,37 +1,43 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { useAssetSearch } from "../search";
 
 const searchBar = useTemplateRef("searchBar");
 const search = useAssetSearch(searchBar);
+const { t } = useI18n();
 
-defineExpose({ search });
+function focus(): void {
+    searchBar.value?.focus();
+}
+
+defineExpose({ search, focus });
 </script>
 
 <template>
     <div id="assets-search">
         <div>
-            <font-awesome-icon icon="magnifying-glass" @click="searchBar?.focus()" />
+            <font-awesome-icon icon="magnifying-glass" :title="t('assets.search')" @click="focus" />
             <div id="search-field">
                 <input
                     ref="searchBar"
                     v-model="search.filter.value"
                     type="text"
-                    placeholder="search through your assets.."
+                    :placeholder="t('assets.search_placeholder')"
                 />
                 <font-awesome-icon
                     v-show="search.filter.value.length > 0"
                     id="clear-button"
                     icon="circle-xmark"
-                    title="Clear Search"
+                    :title="t('assets.clear_search')"
                     @click.stop="search.clear"
                 />
             </div>
         </div>
         <div v-if="search.filter.value.length >= 3" id="search-options">
             <input id="include-shared-assets" v-model="search.includeSharedAssets.value" type="checkbox" />
-            <label for="include-shared-assets">Include shared assets</label>
+            <label for="include-shared-assets">{{ t("assets.include_shared") }}</label>
         </div>
     </div>
 </template>
@@ -68,6 +74,8 @@ defineExpose({ search });
 
         > svg:first-of-type {
             margin-left: 1rem;
+            color: #64748b;
+            cursor: text;
         }
 
         > .shape-name {

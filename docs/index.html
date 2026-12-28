@@ -10,7 +10,7 @@
 
   <link rel="stylesheet" href="CSS/style.css" />
   <link rel="stylesheet" href="CSS/esquerdaCS.css">
-  <link rel="stylesheet" href="CSS/direitaCS.css">
+  <link rel="stylesheet" href="CSS/direitaCS.css?v=20261215-inventory-v3">
   <link rel="stylesheet" href="CSS/meioCS.css">
   <link rel="stylesheet" href="CSS/headerCS.css">
 
@@ -578,12 +578,16 @@
 
     <section class="lado-direito">
       <div class="abas">
-        <button class="ativa">Combate</button>
-        <button>Mag. Preparadas</button>
-        <button>Habilidades</button>
-        <button>Inventário</button>
-        <button>Magias</button>
-        <button>Descrição</button>
+        <button class="ativa" data-tab="Combate">Rápido</button>
+        <button data-tab="Magias">Magias</button>
+        <button data-tab="Habilidades">Habilidades</button>
+        <button data-tab="Inventário">Inventário</button>
+        <details class="abas-more">
+          <summary aria-label="Mais opções">•••</summary>
+          <div class="abas-more-menu">
+            <button type="button" data-tab="Descrição">Descrição</button>
+          </div>
+        </details>
       </div>
       <div class="conteudo">
         <p>Carregando...</p>
@@ -682,6 +686,12 @@
       </div>
 
       <div style="display:flex; gap:10px; justify-content:center;">
+        <button id="btn-zoom-out-crop"
+          style="background:#333; color:#fff; border:1px solid #555; padding:10px 14px; cursor:pointer; border-radius:4px;"
+          title="Diminuir zoom">−</button>
+        <button id="btn-zoom-in-crop"
+          style="background:#333; color:#fff; border:1px solid #555; padding:10px 14px; cursor:pointer; border-radius:4px;"
+          title="Aumentar zoom">+</button>
         <button id="btn-cancelar-crop"
           style="background:#333; color:#fff; border:1px solid #555; padding:10px 20px; cursor:pointer; border-radius:4px;">Cancelar</button>
         <button id="btn-confirmar-crop"
@@ -739,7 +749,7 @@
       <span>Perícias</span>
     </button>
 
-    <button class="mobile-nav-btn" onclick="setMobileView('inventario')">
+    <button class="mobile-nav-btn" onclick="setMobileView('inventario'); if (typeof setActiveTab === 'function') setActiveTab('Inventário');">
       <svg viewBox="0 0 24 24" fill="currentColor">
         <path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z" />
       </svg>
@@ -747,7 +757,7 @@
     </button>
   </div>
 
-  <script src="JS/DireitaJS.js"></script>
+  <script src="JS/DireitaJS.js?v=20261215-inventory-v3"></script>
   <script src="JS/EsquerdaJS.js"></script>
   <script src="JS/MeioJS.js"></script>
   <script src="JS/HeaderJS.js"></script>
@@ -908,6 +918,7 @@
             spellDCConfig: { selectedAttr: '', extraMod: 0, lastKnownLevel: 0 },
             dtMagias: 'Selecione',
             inventory: [],
+            inventarioRapido: [],
             abilities: [],
             conditions: [],
             description: { anotacoes: '', aparencia: '', personalidade: '', objetivo: '', ideais: '', vinculos: '', fraquezas: '', historia: '' }
@@ -922,6 +933,7 @@
           spellDCConfig: { selectedAttr: '', extraMod: 0, lastKnownLevel: 0 },
           dtMagias: 'Selecione',
           inventory: [],
+          inventarioRapido: [],
           abilities: [],
           conditions: [],
           description: { anotacoes: '', aparencia: '', personalidade: '', objetivo: '', ideais: '', vinculos: '', fraquezas: '', historia: '' }
@@ -1651,11 +1663,20 @@
         abrirSeletorMapa(mapas);
         return;
       }
+      const legacyMap = typeof state !== 'undefined' && state.planarAllyMap;
+      const mapaDisponivel = caminhoCampanha
+        || (mapas.length === 1 && mapas[0].redirect_path)
+        || (legacyMap && legacyMap.redirect_path);
+      if (!mapaDisponivel) {
+        exibirAvisoTemporario(
+          'Nenhum grid foi vinculado a esta ficha.\nPeça ao Mestre para criar o grid e liberar seu acesso no Painel de Mapas.'
+        );
+        return;
+      }
       const vttWindow = window.open('', '_blank');
       const selectedMap = mapas.length === 1 ? mapas[0] : undefined;
-      const legacyMap = typeof state !== 'undefined' && state.planarAllyMap;
       const targetUrl = new URL(
-        caminhoCampanha || (selectedMap && selectedMap.redirect_path) || (legacyMap && legacyMap.redirect_path) || '/',
+        mapaDisponivel,
         window.location.origin
       );
       targetUrl.searchParams.set('sheetOrigin', window.location.origin);
@@ -1704,6 +1725,8 @@
     const imgParaCrop = document.getElementById('imagem-para-crop');
     const btnConfirmarCrop = document.getElementById('btn-confirmar-crop');
     const btnCancelarCrop = document.getElementById('btn-cancelar-crop');
+    const btnZoomOutCrop = document.getElementById('btn-zoom-out-crop');
+    const btnZoomInCrop = document.getElementById('btn-zoom-in-crop');
     const imgVisual = document.getElementById('img-personagem-visual');
 
     let cropper = null;
@@ -1761,6 +1784,14 @@
             cropper = null;
         }
         callbackCorteFinal = null;
+    };
+
+    btnZoomOutCrop.onclick = function () {
+      if (cropper) cropper.zoom(-0.1);
+    };
+
+    btnZoomInCrop.onclick = function () {
+      if (cropper) cropper.zoom(0.1);
     };
 
     // 3. CONFIRMAR CORTE

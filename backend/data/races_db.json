@@ -2766,5 +2766,122 @@
       }
     ],
     "variations": []
+  },
+  {
+    "name": "Draconato: Draconblood (Wildemount)",
+    "type": "Humanoide",
+    "size": "Médio",
+    "speed": 9,
+    "flySpeed": 0,
+    "swimSpeed": 0,
+    "climbSpeed": 0,
+    "description": "Variante de draconato de Wildemount dotada de cauda longa e aptidão para manipulação social (Explorer's Guide to Wildemount).",
+    "image": "img/races/Draconatos.png",
+    "languages": [
+      "Comum",
+      "Dracônico"
+    ],
+    "traits": [
+      {
+        "name": "Aumento de Atributo",
+        "desc": "+2 em Inteligência e +1 em Carisma (substitui os bônus padrão)."
+      },
+      {
+        "name": "Visão no Escuro",
+        "desc": "Enxerga na penumbra a até 18m como luz plena e na escuridão como penumbra."
+      },
+      {
+        "name": "Presença Imponente (Forceful Presence)",
+        "desc": "Vantagem em um teste de Carisma (Intimidação ou Persuasão). Recarga em descanso curto ou longo."
+      }
+    ],
+    "variations": []
+  },
+  {
+    "name": "Draconato: Ravenite (Wildemount)",
+    "type": "Humanoide",
+    "size": "Médio",
+    "speed": 9,
+    "flySpeed": 0,
+    "swimSpeed": 0,
+    "climbSpeed": 0,
+    "description": "Variante de draconato de Wildemount sem cauda, de físico robusto e passado de rebeldia (Explorer's Guide to Wildemount).",
+    "image": "img/races/Draconatos.png",
+    "languages": [
+      "Comum",
+      "Dracônico"
+    ],
+    "traits": [
+      {
+        "name": "Traços de Ravenite",
+        "desc": "Substitui o Aumento de Atributo e Resistência a Dano do draconato padrão por traços físicos robustos e Visão no Escuro."
+      }
+    ],
+    "variations": []
+  },
+  {
+    "name": "Elfo Pálido (Pallid Elf - Wildemount)",
+    "type": "Humanoide",
+    "size": "Médio",
+    "speed": 9,
+    "flySpeed": 0,
+    "swimSpeed": 0,
+    "climbSpeed": 0,
+    "description": "Sub-raça élfica de Wildemount ligada à lua e à introspecção (Explorer's Guide to Wildemount).",
+    "image": "img/races/Elfos.png",
+    "languages": [
+      "Comum",
+      "Élfico"
+    ],
+    "traits": [
+      {
+        "name": "Benção da Lua",
+        "desc": "Vantagem em testes de Inteligência (Investigação) e Sabedoria (Intuição); magia inata associada à luz lunar."
+      }
+    ],
+    "variations": []
+  },
+  {
+    "name": "Halfling de Lotusden (Lotusden Halfling - Wildemount)",
+    "type": "Humanoide",
+    "size": "Pequeno",
+    "speed": 7.5,
+    "flySpeed": 0,
+    "swimSpeed": 0,
+    "climbSpeed": 0,
+    "description": "Sub-raça de halfling adaptada às florestas selvagens de Lotusden Greenwood (Explorer's Guide to Wildemount).",
+    "image": "img/races/Pequeninos.png",
+    "languages": [
+      "Comum",
+      "Halfling"
+    ],
+    "traits": [
+      {
+        "name": "Filho da Floresta",
+        "desc": "Magias naturais ligadas à floresta e facilidade de movimento em terreno selvagem."
+      }
+    ],
+    "variations": []
+  },
+  {
+    "name": "Hollow One (Wildemount)",
+    "type": "Humanoide (Sobrenatural)",
+    "size": "Médio ou Pequeno",
+    "speed": 9,
+    "flySpeed": 0,
+    "swimSpeed": 0,
+    "climbSpeed": 0,
+    "description": "Dádiva sobrenatural de Wildemount para personagens cuja alma deixou o corpo, mas a carcaça retornou animada por magia residual (Explorer's Guide to Wildemount).",
+    "image": "img/races/Renascido.png",
+    "languages": [
+      "Comum"
+    ],
+    "traits": [
+      {
+        "name": "Natureza Sem Alma",
+        "desc": "Mantém seus traços raciais originais com características sobrenaturais associadas à morte e resistência a efeitos de detecção de vida."
+      }
+    ],
+    "variations": []
   }
 ]

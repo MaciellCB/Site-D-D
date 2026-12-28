@@ -43,14 +43,23 @@ const gridTypes = computed(() => [
             </template>
         </div>
         <ResetWrapper :global="global" :location="location" setting="useGrid">
-            <label :for="'useGridInput-' + location">{{ t("game.ui.settings.GridSettings.use_grid") }}</label>
+            <label
+                :for="'useGridInput-' + location"
+                :title="t('game.ui.settings.GridSettings.use_grid_description')"
+            >
+                {{ t("game.ui.settings.GridSettings.use_grid") }}
+            </label>
             <div>
                 <input :id="'useGridInput-' + location" v-model="useGrid" type="checkbox" />
             </div>
         </ResetWrapper>
         <ResetWrapper :global="global" :location="location" setting="gridType">
             <div class="grid-type-field">
-                <label :id="'gridTypeLabel-' + location" class="grid-type-label">
+                <label
+                    :id="'gridTypeLabel-' + location"
+                    class="grid-type-label"
+                    :title="t('game.ui.settings.GridSettings.grid_type_description')"
+                >
                     {{ t("game.ui.settings.GridSettings.grid_type") }}
                 </label>
                 <div class="grid-type-picker" role="radiogroup" :aria-labelledby="'gridTypeLabel-' + location">
@@ -59,6 +68,7 @@ const gridTypes = computed(() => [
                         :key="option.value"
                         class="grid-type-card"
                         :class="{ selected: gridType === option.value }"
+                        :title="t('game.ui.settings.GridSettings.grid_type_description')"
                     >
                         <input v-model="gridType" type="radio" :name="'gridType-' + location" :value="option.value" />
                         <svg
@@ -91,7 +101,12 @@ const gridTypes = computed(() => [
         </ResetWrapper>
         <ResetWrapper :global="global" :location="location" setting="unitSizeUnit">
             <div>
-                <label :for="'unitSizeUnit-' + location">{{ t("game.ui.settings.GridSettings.size_unit") }}</label>
+                <label
+                    :for="'unitSizeUnit-' + location"
+                    :title="t('game.ui.settings.GridSettings.size_unit_description')"
+                >
+                    {{ t("game.ui.settings.GridSettings.size_unit") }}
+                </label>
             </div>
             <div>
                 <input :id="'unitSizeUnit-' + location" v-model="unitSizeUnit" type="text" />
@@ -99,7 +114,10 @@ const gridTypes = computed(() => [
         </ResetWrapper>
         <ResetWrapper :global="global" :location="location" setting="unitSize">
             <div>
-                <label :for="'unitSizeInput-' + location">
+                <label
+                    :for="'unitSizeInput-' + location"
+                    :title="t('game.ui.settings.GridSettings.unit_size_description')"
+                >
                     {{ t("game.ui.settings.GridSettings.unit_size_in_UNIT", { unit: unitSizeUnit }) }}
                 </label>
             </div>

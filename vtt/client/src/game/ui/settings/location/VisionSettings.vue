@@ -68,20 +68,35 @@ function changeVisionMode(event: Event): void {
         </div>
         <div class="spanrow header">{{ t("game.ui.settings.VisionSettings.core") }}</div>
         <div v-if="global" class="row">
-            <label for="fakePlayerInput">{{ t("game.ui.settings.VisionSettings.fake_player") }}</label>
+            <label
+                for="fakePlayerInput"
+                :title="t('game.ui.settings.VisionSettings.fake_player_description')"
+            >
+                {{ t("game.ui.settings.VisionSettings.fake_player") }}
+            </label>
             <div>
                 <input id="fakePlayerInput" v-model="fakePlayer" type="checkbox" />
             </div>
             <div></div>
         </div>
         <ResetWrapper :global="global" :location="location" setting="fullFow">
-            <label :for="'useFOWInput-' + location">{{ t("game.ui.settings.VisionSettings.fill_fow") }}</label>
+            <label
+                :for="'useFOWInput-' + location"
+                :title="t('game.ui.settings.VisionSettings.fill_fow_description')"
+            >
+                {{ t("game.ui.settings.VisionSettings.fill_fow") }}
+            </label>
             <div>
                 <input :id="'useFOWInput-' + location" v-model="fullFow" type="checkbox" />
             </div>
         </ResetWrapper>
         <ResetWrapper :global="global" :location="location" setting="ambientLight">
-            <label :for="'ambientLight-' + location">{{ t("game.ui.settings.VisionSettings.ambient_light") }}</label>
+            <label
+                :for="'ambientLight-' + location"
+                :title="t('game.ui.settings.VisionSettings.ambient_light_description')"
+            >
+                {{ t("game.ui.settings.VisionSettings.ambient_light") }}
+            </label>
             <div>
                 <input
                     :id="'ambientLight-' + location"
@@ -92,13 +107,23 @@ function changeVisionMode(event: Event): void {
             </div>
         </ResetWrapper>
         <ResetWrapper :global="global" :location="location" setting="fowLos">
-            <label :for="'fowLos-' + location">{{ t("game.ui.settings.VisionSettings.only_show_lights_los") }}</label>
+            <label
+                :for="'fowLos-' + location"
+                :title="t('game.ui.settings.VisionSettings.only_show_lights_los_description')"
+            >
+                {{ t("game.ui.settings.VisionSettings.only_show_lights_los") }}
+            </label>
             <div>
                 <input :id="'fowLos-' + location" v-model="fowLos" type="checkbox" />
             </div>
         </ResetWrapper>
         <ResetWrapper :global="global" :location="location" setting="fowOpacity">
-            <label :for="'fowOpacity-' + location">{{ t("game.ui.settings.VisionSettings.fow_opacity") }}</label>
+            <label
+                :for="'fowOpacity-' + location"
+                :title="t('game.ui.settings.VisionSettings.fow_opacity_description')"
+            >
+                {{ t("game.ui.settings.VisionSettings.fow_opacity") }}
+            </label>
             <div>
                 <input
                     :id="'fowOpacity-' + location"
@@ -112,7 +137,12 @@ function changeVisionMode(event: Event): void {
         </ResetWrapper>
         <div class="spanrow header">{{ t("game.ui.settings.VisionSettings.advanced") }}</div>
         <div v-if="global" class="row">
-            <label :for="'visionMode-' + location">{{ t("game.ui.settings.VisionSettings.vision_mode") }}</label>
+            <label
+                :for="'visionMode-' + location"
+                :title="t('game.ui.settings.VisionSettings.vision_mode_description')"
+            >
+                {{ t("game.ui.settings.VisionSettings.vision_mode") }}
+            </label>
             <div>
                 <select :id="'visionMode-' + location" @change="changeVisionMode">
                     <option :selected="visionMode === 0">
@@ -126,7 +156,10 @@ function changeVisionMode(event: Event): void {
             <div></div>
         </div>
         <ResetWrapper :global="global" :location="location" setting="visionMinRange">
-            <label :for="'vmininp-' + location">
+            <label
+                :for="'vmininp-' + location"
+                :title="t('game.ui.settings.VisionSettings.min_full_vision_description')"
+            >
                 {{ t("game.ui.settings.VisionSettings.min_full_vision_UNIT", { unit: $.unitSizeUnit.value }) }}
             </label>
             <div>
@@ -140,7 +173,10 @@ function changeVisionMode(event: Event): void {
             </div>
         </ResetWrapper>
         <ResetWrapper :global="global" :location="location" setting="visionMaxRange">
-            <label :for="'vmaxinp-' + location">
+            <label
+                :for="'vmaxinp-' + location"
+                :title="t('game.ui.settings.VisionSettings.max_vision_description')"
+            >
                 {{ t("game.ui.settings.VisionSettings.max_vision_UNIT", { unit: $.unitSizeUnit.value }) }}
             </label>
             <div>

@@ -27,8 +27,23 @@
   ],
 
   "abilities": [
-
-   
+    {
+      "id": "blood-curse-ansiosos",
+      "title": "Maldição de Sangue dos Ansiosos",
+      "description": "Ação Bônus (9m). Vantagem em Intimidação contra o alvo. Ampliar: O alvo tem Desvantagem no próximo teste de resistência de Sabedoria.",
+      "expanded": false,
+      "active": true,
+      "category": "Classe",
+      "class": "Blood Hunter",
+      "subclass": "Maldições de Sangue",
+      "isBloodCurse": true,
+      "damage": "1d4",
+      "damageType": "Hemomancia",
+      "damageAttribute": "",
+      "attackBonus": "",
+      "attackAttribute": "",
+      "useStandardAttack": false
+    }
 
   ],
 

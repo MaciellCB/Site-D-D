@@ -19,7 +19,14 @@ const modals = useModal();
 const route = useRoute();
 const router = useRouter();
 
-const roles = getRoles();
+const roleValues = getRoles();
+const roles = computed(() =>
+    roleValues.map((role) =>
+        role === "Player"
+            ? t("game.ui.settings.dm.AdminSettings.role_player")
+            : t("game.ui.settings.dm.AdminSettings.role_dm"),
+    ),
+);
 const refreshState = ref("pending");
 const showRefreshState = ref(false);
 
@@ -43,14 +50,18 @@ function refreshInviteCode(): void {
 }
 
 async function kickPlayer(playerId: PlayerId): Promise<void> {
-    const value = await modals.confirm("Kicking player", "Are you sure you wish to kick this player?");
+    const player = players.value.get(playerId);
+    const value = await modals.confirm(
+        t("game.ui.settings.dm.AdminSettings.kick_title"),
+        t("game.ui.settings.dm.AdminSettings.kick_description", { name: player?.name ?? "" }),
+    );
     if (value === true) playerSystem.kickPlayer(playerId);
 }
 
 function changePlayerRole(event: Event, player: PlayerId): void {
     const value = (event.target as HTMLSelectElement).value;
     const role = parseInt(value);
-    if (isNaN(role) || role < 0 || role >= roles.length) return;
+    if (isNaN(role) || role < 0 || role >= roleValues.length) return;
 
     playerSystem.setPlayerRole(player, role, true);
 }
@@ -75,9 +86,13 @@ const toggleLock = (): void => gameSystem.setIsLocked(!gameState.raw.isLocked, t
     <div class="panel">
         <div class="spanrow header">{{ t("common.players") }}</div>
         <div v-for="player of players.values()" :key="player.id" class="row smallrow">
-            <div>{{ player.name }}</div>
+            <div :title="player.name">{{ player.name }}</div>
             <div class="player-actions">
-                <select :disabled="player.name === creator" @change="changePlayerRole($event, player.id)">
+                <select
+                    :disabled="player.name === creator"
+                    :title="t('game.ui.settings.dm.AdminSettings.player_role_description')"
+                    @change="changePlayerRole($event, player.id)"
+                >
                     <option
                         v-for="[i, role] of roles.entries()"
                         :key="'role-' + i + '-' + player.id"
@@ -87,7 +102,11 @@ const toggleLock = (): void => gameSystem.setIsLocked(!gameState.raw.isLocked, t
                         {{ role }}
                     </option>
                 </select>
-                <div :style="{ opacity: player.name === creator ? 0.3 : 1.0 }" @click="kickPlayer(player.id)">
+                <div
+                    :style="{ opacity: player.name === creator ? 0.3 : 1.0 }"
+                    :title="t('game.ui.settings.dm.AdminSettings.kick_description', { name: player.name })"
+                    @click="kickPlayer(player.id)"
+                >
                     {{ t("game.ui.settings.dm.AdminSettings.kick") }}
                 </div>
             </div>
@@ -96,7 +115,7 @@ const toggleLock = (): void => gameSystem.setIsLocked(!gameState.raw.isLocked, t
             <div class="spanrow">{{ t("game.ui.settings.dm.AdminSettings.no_players_invite_msg") }}</div>
         </div>
         <div class="spanrow header">{{ t("game.ui.settings.dm.AdminSettings.invite_code") }}</div>
-        <div class="row">
+        <div class="row" :title="t('game.ui.settings.dm.AdminSettings.invitation_description')">
             <div>{{ t("game.ui.settings.dm.AdminSettings.invitation_url") }}</div>
             <template v-if="showRefreshState">
                 <InputCopyElement :value="refreshState" />
@@ -105,7 +124,11 @@ const toggleLock = (): void => gameSystem.setIsLocked(!gameState.raw.isLocked, t
                 <InputCopyElement :value="invitationUrl" />
             </template>
         </div>
-        <div class="row" @click="refreshInviteCode">
+        <div
+            class="row"
+            :title="t('game.ui.settings.dm.AdminSettings.refresh_invitation_description')"
+            @click="refreshInviteCode"
+        >
             <div></div>
             <div>
                 <button>{{ t("game.ui.settings.dm.AdminSettings.refresh_invitation_code") }}</button>
@@ -113,7 +136,7 @@ const toggleLock = (): void => gameSystem.setIsLocked(!gameState.raw.isLocked, t
         </div>
         <div class="spanrow header">{{ t("game.ui.settings.dm.AdminSettings.danger_NBSP_zone") }}</div>
         <div class="row">
-            <div style="margin-right: 0.5em">
+            <div style="margin-right: 0.5em" :title="t('game.ui.settings.dm.AdminSettings.lock_description')">
                 <template v-if="gameState.reactive.isLocked">
                     {{ t("game.ui.settings.dm.AdminSettings.unlock_NBSP_Session_NBSP") }}
                 </template>
@@ -129,7 +152,7 @@ const toggleLock = (): void => gameSystem.setIsLocked(!gameState.raw.isLocked, t
                 </button>
             </div>
         </div>
-        <div class="row">
+        <div class="row" :title="t('game.ui.settings.dm.AdminSettings.delete_description')">
             <div>{{ t("game.ui.settings.dm.AdminSettings.remove_session") }}</div>
             <div>
                 <button class="danger" @click="deleteSession">

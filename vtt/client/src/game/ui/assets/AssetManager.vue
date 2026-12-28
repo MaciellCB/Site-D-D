@@ -40,11 +40,13 @@ function close(): void {
 #asset-container {
     position: absolute;
     display: grid;
-    justify-items: center;
-    padding-top: 10vh;
+    justify-items: end;
+    padding: 1rem 0 1rem 1rem;
     align-items: start;
     width: 100vw;
     height: 100vh;
+    box-sizing: border-box;
+    pointer-events: none;
 }
 
 #assets-dialog {
@@ -52,12 +54,15 @@ function close(): void {
     display: flex;
     flex-direction: column;
 
-    padding: 1.5rem 2rem;
-    border-radius: 1rem;
-    max-height: 80vh;
-    width: 60vw;
+    padding: 1.25rem 1.5rem;
+    border-radius: 1rem 0 0 1rem;
+    height: calc(100vh - 2rem);
+    max-height: none;
+    width: min(36rem, 38vw);
+    box-sizing: border-box;
 
-    background-color: white;
+    background-color: #0f172a;
+    color: #e2e8f0;
 
     pointer-events: all;
 
@@ -75,6 +80,19 @@ function close(): void {
         right: 0.75rem;
 
         font-size: 1.25rem;
+        color: #cbd5e1;
+    }
+}
+
+@media (max-width: 700px) {
+    #asset-container {
+        padding: 0;
+    }
+
+    #assets-dialog {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
     }
 }
 </style>

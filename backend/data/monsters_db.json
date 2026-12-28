@@ -1,0 +1,3421 @@
+{
+  "observacao": "Compilado de monstros expandido com as fontes originais e os novos livros do notebook (Mordenkainen's Tome of Foes, Explorer's Guide to Wildemount, Planescape: Morte's Planar Parade, Acquisitions Incorporated, Bigby Presents: Glory of the Giants, Strixhaven, Eberron, The Book of Many Things, Fizban's Treasury of Dragons e Mythic Odysseys of Theros).",
+  "estatisticas_completas": [
+    {
+      "id": "m_abocanhador_matraqueante",
+      "name": "Abocanhador Matraqueante",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Aberração",
+      "alignment": "Neutro",
+      "ac": "9",
+      "hp": "67 (9d8 + 27)",
+      "speed": "3 m, natação 3 m",
+      "abilities": {
+        "FOR": "10 (+0)",
+        "DES": "8 (-1)",
+        "CON": "16 (+3)",
+        "INT": "3 (-4)",
+        "SAB": "10 (+0)",
+        "CAR": "6 (-2)"
+      },
+      "conditionImmunities": [
+        "Caído"
+      ],
+      "senses": "Visão no escuro 18 m, Percepção passiva 10",
+      "languages": "-",
+      "cr": "2 (450 XP)",
+      "traits": [
+        {
+          "name": "Solo Aberrante",
+          "desc": "O solo num raio de 3 metros do abocanhador é similar a uma massa de terreno difícil. Cada criatura que comece seu turno nessa área deve ser bem-sucedida num teste de resistência de Força CD 10 ou terá seu deslocamento reduzido a 0 até o início do próximo turno dela."
+        }
+      ]
+    },
+    {
+      "id": "m_allip",
+      "name": "Allip",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Médio",
+      "type": "Morto-vivo",
+      "alignment": "Normalmente neutro e mau",
+      "ac": "-",
+      "hp": "-",
+      "speed": "-",
+      "cr": "5 (1.800 XP)",
+      "proficiencyBonus": "+3",
+      "traits": [
+        {
+          "name": "Movimento Incorpóreo",
+          "desc": "Pode se mover através de outras criaturas e objetos como se fossem terreno difícil. Sofre 5 (1d10) de dano energético se terminar o turno dentro de um objeto."
+        },
+        {
+          "name": "Natureza Incomum",
+          "desc": "Não precisa comer, beber, dormir ou respirar."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Toque Enlouquecedor",
+          "desc": "Ataque Mágico Corpo a Corpo: +6 para acertar, alcance 1,5 m, um alvo. Dano: 17 (4d6 + 3) psíquico."
+        },
+        {
+          "name": "Grito Balbuciante (Recarga 6)",
+          "desc": "Cada criatura a até 9 m que possa ouvi-lo faz salvaguarda de Sabedoria CD 14. Falha: 12 (2d8 + 3) psíquico e fica atordoado até o fim do próximo turno. Sucesso: metade do dano e não fica atordoado (Constructos e mortos-vivos imunes)."
+        }
+      ]
+    },
+    {
+      "id": "m_aparicao",
+      "name": "Aparição",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Morto-vivo",
+      "hp": "67 (9d8 + 27)",
+      "speed": "0 m, voo 18 m (planar)",
+      "abilities": {
+        "FOR": "6 (-2)",
+        "DES": "16 (+3)",
+        "CON": "16 (+3)",
+        "INT": "12 (+1)",
+        "SAB": "14 (+2)",
+        "CAR": "15 (+2)"
+      },
+      "damageResistances": "ácido, elétrico, fogo, frio, trovejante; concussão, perfurante e cortante de armas não-mágicas que não sejam de prata",
+      "damageImmunities": "necrótico, veneno",
+      "conditionImmunities": [
+        "agarrado",
+        "caído",
+        "enfeitiçado",
+        "envenenado",
+        "exausto",
+        "impedido",
+        "inconsciente",
+        "paralisado",
+        "petrificado"
+      ],
+      "senses": "Visão no escuro 18 m, Percepção passiva 12",
+      "languages": "Os idiomas que conhecia em vida",
+      "cr": "5 (1.800 XP)",
+      "traits": [
+        {
+          "name": "Movimento Incorpóreo",
+          "desc": "Pode se mover através de criaturas e objetos como terreno difícil; sofre 5 (1d10) de dano de energia se terminar o turno dentro de um objeto."
+        },
+        {
+          "name": "Sensibilidade à Luz Solar",
+          "desc": "Desvantagem em jogadas de ataque e testes de Percepção relacionados à visão sob luz solar."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Drenar Vida",
+          "desc": "Ataque Corpo-a-Corpo com Magia: +6 para atingir, alcance 1,5 m, uma criatura. Acerto: 21 (4d8 + 3) de dano necrótico; salvaguarda de Constituição CD 14 ou o máximo de PV é reduzido pelo dano sofrido até o próximo descanso longo."
+        }
+      ]
+    },
+    {
+      "id": "m_aranha_lobo_gigante",
+      "name": "Aranha-Lobo Gigante",
+      "source": "Manual dos Monstros",
+      "size": "Média",
+      "type": "Besta",
+      "alignment": "Imparcial",
+      "hp": "11 (2d8 + 2)",
+      "speed": "12 m, escalada 12 m",
+      "abilities": {
+        "FOR": "12 (+1)",
+        "DES": "16 (+3)",
+        "CON": "13 (+1)",
+        "INT": "3 (-4)",
+        "SAB": "12 (+1)",
+        "CAR": "4 (-3)"
+      },
+      "skills": "Furtividade +7, Percepção +3",
+      "senses": "Percepção às cegas 3 m, visão no escuro 18 m"
+    },
+    {
+      "id": "m_auril_primeira_forma",
+      "name": "Auril (Primeira Forma)",
+      "source": "Icewind Dale: Rime of the Frostmaiden",
+      "skills": "Enganação +13, Intuição +12, Intimidação +13, Percepção +16",
+      "damageVulnerabilities": "trovejante",
+      "damageImmunities": "gélido, veneno",
+      "conditionImmunities": [
+        "amedrontado",
+        "contido",
+        "enfeitiçado",
+        "envenenado",
+        "exausto",
+        "paralisado",
+        "petrificado"
+      ],
+      "senses": "Visão no escuro 36 m, visão verdadeira 36 m, Percepção passiva 26",
+      "languages": "Todos, telepatia 300 m",
+      "cr": "11 (7.200 XP)",
+      "traits": [
+        {
+          "name": "Ser Divino",
+          "desc": "Auril não pode ser surpreendida e não pode ser transformada em outra forma contra sua vontade."
+        },
+        {
+          "name": "Ressurreição Divina",
+          "desc": "Ao cair a 0 PV, sua forma cristalina se estilhaça e ela permanece morta até o próximo solstício de inverno."
+        }
+      ]
+    },
+    {
+      "id": "m_avatar_da_morte",
+      "name": "Avatar da Morte",
+      "source": "Guia do Mestre",
+      "size": "Médio",
+      "type": "Morto-vivo",
+      "alignment": "Neutro e mau",
+      "ac": "20",
+      "hp": "Metade do máximo de PV do invocador",
+      "speed": "18 m, voo 18 m (planar)",
+      "abilities": {
+        "FOR": "16 (+3)",
+        "DES": "16 (+3)",
+        "CON": "16 (+3)",
+        "INT": "16 (+3)",
+        "SAB": "16 (+3)",
+        "CAR": "16 (+3)"
+      },
+      "damageImmunities": "necrótico, veneno",
+      "conditionImmunities": [
+        "amedrontado",
+        "enfeitiçado",
+        "envenenado"
+      ]
+    },
+    {
+      "id": "m_berbalang",
+      "name": "Berbalang",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Médio",
+      "type": "Aberração",
+      "alignment": "Normalmente neutro e mau",
+      "ac": "14 (armadura natural)",
+      "hp": "49 (14d8 - 14)",
+      "speed": "9 m, voo 12 m",
+      "abilities": {
+        "FOR": "9 (-1)",
+        "DES": "16 (+3)",
+        "CON": "9 (-1)",
+        "INT": "17 (+3)",
+        "SAB": "11 (+0)",
+        "CAR": "10 (+0)"
+      },
+      "savingThrows": "Des +5, Int +5",
+      "skills": "Arcanismo +5, História +5, Intuição +2, Percepção +2, Religião +5",
+      "senses": "Visão verdadeira 36 m, Percepção passiva 12",
+      "languages": "Todos",
+      "cr": "2 (450 XP)",
+      "proficiencyBonus": "+2",
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz um ataque com mordida e um ataque com garra."
+        },
+        {
+          "name": "Mordida",
+          "desc": "Arma de Combate Corpo a Corpo: +5 para acertar, alcance 1,5 m, um alvo. Dano: 8 (1d10 + 3) perfurante mais 4 (1d8) psíquico."
+        },
+        {
+          "name": "Garra",
+          "desc": "Arma de Combate Corpo a Corpo: +5 para acertar, alcance 1,5 m, um alvo. Dano: 8 (2d4 + 3) cortante."
+        },
+        {
+          "name": "Conjuração",
+          "desc": "Inteligência como atributo de conjuração. À vontade: falar com mortos. 1/dia: transição planar (somente pessoal)."
+        }
+      ],
+      "bonusActions": [
+        {
+          "name": "Duplicata Espectral (Recarga após Descanso Curto ou Longo)",
+          "desc": "Cria uma duplicata espectral de si mesmo em até 18 m; enquanto existir, o berbalang fica inconsciente. Todo dano causado pelos ataques da duplicata é psíquico."
+        }
+      ]
+    },
+    {
+      "id": "m_buscador",
+      "name": "Buscador (Retriever)",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Grande",
+      "type": "Constructo",
+      "alignment": "Normalmente ordeiro e mau",
+      "ac": "19 (armadura natural)",
+      "hp": "210 (20d10 + 100)",
+      "speed": "12 m, escalada 12 m",
+      "abilities": {
+        "FOR": "22 (+6)",
+        "DES": "16 (+3)",
+        "CON": "20 (+5)",
+        "INT": "3 (-4)",
+        "SAB": "11 (+0)",
+        "CAR": "4 (-3)"
+      },
+      "savingThrows": "Des +8, Con +10, Sab +5",
+      "skills": "Furtividade +8, Percepção +5",
+      "damageImmunities": "necrótico, psíquico, venenoso; contundente, cortante e perfurante de ataques não mágicos que não sejam com adamantina",
+      "conditionImmunities": [
+        "amedrontado",
+        "enfeitiçado",
+        "envenenado",
+        "exaustão",
+        "paralisado"
+      ],
+      "senses": "Visão às cegas 9 m, visão no escuro 18 m, Percepção passiva 15",
+      "languages": "Entende Abissal, Élfico e Subcomum, mas não consegue falar",
+      "cr": "14 (11.500 XP)",
+      "proficiencyBonus": "+5",
+      "traits": [
+        {
+          "name": "Rastreador Implacável",
+          "desc": "O mestre do buscador lhe designa uma presa; o buscador sabe a direção e distância até a presa no mesmo plano de existência."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz dois ataques de Perna Dianteira e usa Raio de Força ou Raio Paralisante, se disponível."
+        },
+        {
+          "name": "Perna Dianteira",
+          "desc": "Arma Corpo a Corpo: +11 para acertar, alcance 3 m, um alvo. Dano: 15 (2d8 + 6) cortante."
+        },
+        {
+          "name": "Raio de Força",
+          "desc": "Alvo a até 18 m faz salvaguarda de Destreza CD 16, sofrendo 27 (5d10) de dano energético se falhar ou metade em sucesso."
+        },
+        {
+          "name": "Raio Paralisante (Recarga 5-6)",
+          "desc": "Alvo a até 18 m faz salvaguarda de Constituição CD 18 ou fica paralisado por 1 minuto (repete ao fim de cada turno)."
+        },
+        {
+          "name": "Conjuração",
+          "desc": "Sabedoria (CD 13). 3/dia cada: teia, transição planar (somente em si e até uma criatura incapacitada)."
+        }
+      ]
+    },
+    {
+      "id": "m_cachalote",
+      "name": "Cachalote",
+      "source": "Icewind Dale: Rime of the Frostmaiden",
+      "size": "Colossal",
+      "type": "Fera",
+      "alignment": "Sem alinhamento",
+      "ac": "13 (armadura natural)",
+      "hp": "189 (14d20 + 42)",
+      "speed": "0 m, natação 18 m",
+      "abilities": {
+        "FOR": "26 (+8)",
+        "DES": "8 (-1)",
+        "CON": "17 (+3)",
+        "INT": "3 (-4)",
+        "SAB": "12 (+1)",
+        "CAR": "5 (-3)"
+      },
+      "senses": "Percepção às cegas (blindsight) 36 m, Percepção passiva 11",
+      "languages": "-",
+      "cr": "8 (3.900 XP)"
+    },
+    {
+      "id": "m_cao_da_morte",
+      "name": "Cão da Morte",
+      "source": "Manual dos Monstros",
+      "size": "Média",
+      "type": "Monstruosidade",
+      "alignment": "Neutro e mau",
+      "hp": "39 (6d8 + 12)",
+      "speed": "12 m",
+      "abilities": {
+        "FOR": "15 (+2)",
+        "DES": "14 (+2)",
+        "CON": "14 (+2)",
+        "INT": "3 (-4)",
+        "SAB": "13 (+1)",
+        "CAR": "6 (-2)"
+      },
+      "skills": "Furtividade +4, Percepção +5",
+      "senses": "Visão no escuro 36 m, Percepção passiva 15",
+      "languages": "-",
+      "cr": "1 (200 XP)",
+      "traits": [
+        {
+          "name": "Duas Cabeças",
+          "desc": "Vantagem em testes de Sabedoria (Percepção) e salvaguardas contra cego, enfeitiçado, ensurdecido, amedrontado, atordoado ou inconsciente."
+        }
+      ]
+    },
+    {
+      "id": "m_catoblepas",
+      "name": "Catoblepas",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Grande",
+      "type": "Monstruosidade",
+      "alignment": "Sem alinhamento",
+      "ac": "14 (armadura natural)",
+      "hp": "84 (8d10 + 40)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "19 (+4)",
+        "DES": "12 (+1)",
+        "CON": "21 (+5)",
+        "INT": "3 (-4)",
+        "SAB": "14 (+2)",
+        "CAR": "8 (-1)"
+      },
+      "skills": "Percepção +5",
+      "senses": "Visão no escuro 18 m, Percepção passiva 15",
+      "languages": "-",
+      "cr": "5 (1.800 XP)",
+      "proficiencyBonus": "+3"
+    },
+    {
+      "id": "m_caveira_flamejante",
+      "name": "Caveira Flamejante",
+      "source": "Manual dos Monstros",
+      "size": "Miúdo",
+      "type": "Morto-vivo",
+      "alignment": "Neutro e mau",
+      "hp": "40 (9d4 + 18)",
+      "speed": "0 m, voo 12 m",
+      "abilities": {
+        "FOR": "1 (-5)",
+        "DES": "17 (+3)",
+        "CON": "14 (+2)",
+        "INT": "16 (+3)",
+        "SAB": "10 (+0)",
+        "CAR": "11 (+0)"
+      },
+      "skills": "Arcanismo +5, Percepção +2",
+      "damageResistances": "elétrico, necrótico, perfurante",
+      "damageImmunities": "fogo, frio, veneno",
+      "conditionImmunities": [
+        "amedrontado",
+        "enfeitiçado",
+        "envenenado"
+      ],
+      "traits": [
+        {
+          "name": "Mortalha de Chamas",
+          "desc": "Emite luz plena e dispara raios ardentes."
+        },
+        {
+          "name": "Rejuvenescimento Místico",
+          "desc": "Fragmentos se juntam a menos que sejam salpicados com água benta ou alvo de dissipar magia/remover maldição."
+        }
+      ]
+    },
+    {
+      "id": "m_cerebro_no_jarro",
+      "name": "Cérebro no Jarro",
+      "source": "Icewind Dale: Rime of the Frostmaiden",
+      "traits": [
+        {
+          "name": "Natureza Incomum",
+          "desc": "Não necessita de ar, comida, bebida ou sono."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Toque Necrótico (Truque)",
+          "desc": "Ataque mágico à distância: +6 para acertar, alcance 36 m, uma criatura. Dano: 13 (3d8) necrótico e o alvo não pode recuperar PV até o início do próximo turno do cérebro."
+        },
+        {
+          "name": "Explosão Mental (Recarga 5-6)",
+          "desc": "Cone de 18 m; salvaguarda de Inteligência CD 14 ou sofre 17 (3d8 + 4) psíquico e fica atordoada por 1 minuto."
+        }
+      ]
+    },
+    {
+      "id": "m_changeling_npc",
+      "name": "Changeling (Duplicante)",
+      "source": "Eberron: Rising from the Last War",
+      "size": "Médio",
+      "type": "Humanoide (changeling, metamorfo)",
+      "alignment": "Qualquer alinhamento",
+      "ac": "13 (armadura de couro)",
+      "hp": "22 (4d8 + 4)",
+      "speed": "9 m (30 ft.)",
+      "abilities": {
+        "FOR": "8 (-1)",
+        "DES": "15 (+2)",
+        "CON": "12 (+1)",
+        "INT": "14 (+2)",
+        "SAB": "10 (+0)",
+        "CAR": "16 (+3)"
+      }
+    },
+    {
+      "id": "m_cocatriz",
+      "name": "Cocatriz",
+      "source": "Manual dos Monstros",
+      "size": "Pequena",
+      "type": "Monstruosidade",
+      "alignment": "Imparcial",
+      "ac": "11",
+      "hp": "27 (6d6 + 6)",
+      "speed": "6 m, voo 12 m",
+      "abilities": {
+        "FOR": "6 (-2)",
+        "DES": "12 (+1)",
+        "CON": "12 (+1)",
+        "INT": "2 (-4)",
+        "SAB": "13 (+1)",
+        "CAR": "5 (-3)"
+      },
+      "senses": "Visão no escuro 18 m, Percepção passiva 11",
+      "languages": "-",
+      "cr": "1/2 (100 XP)",
+      "actions": [
+        {
+          "name": "Bicada",
+          "desc": "Ataque Corpo-a-Corpo com Arma: +3 para atingir, alcance 1,5 m. Acerto: 3 (1d4 + 1) perfurante e salvaguarda de Constituição CD 11 para não ser magicamente petrificado."
+        }
+      ]
+    },
+    {
+      "id": "m_demilich",
+      "name": "Demilich",
+      "source": "Manual dos Monstros",
+      "size": "Miúdo",
+      "type": "Morto-vivo",
+      "alignment": "Neutro e mau",
+      "ac": "20 (armadura natural)",
+      "hp": "80 (20d4)",
+      "speed": "0 m, voo 9 m (planar)",
+      "abilities": {
+        "FOR": "1 (-5)",
+        "DES": "20 (+5)",
+        "CON": "10 (+0)",
+        "INT": "20 (+5)",
+        "SAB": "17 (+3)",
+        "CAR": "20 (+5)"
+      },
+      "savingThrows": "Con +6, Int +11, Sab +9, Car +11",
+      "damageResistances": "concussão, cortante e perfurante de armas mágicas",
+      "damageImmunities": "necrótico, psíquico, veneno; concussão, cortante e perfurante de armas não-mágicas",
+      "conditionImmunities": [
+        "amedrontado",
+        "atordoado",
+        "caído",
+        "enfeitiçado",
+        "envenenado",
+        "exausto",
+        "paralisado",
+        "petrificado"
+      ]
+    },
+    {
+      "id": "m_deva",
+      "name": "Deva",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Celestial",
+      "alignment": "Leal e bom",
+      "ac": "17 (armadura natural)",
+      "hp": "136 (16d8 + 64)",
+      "speed": "9 m, voo 27 m",
+      "abilities": {
+        "FOR": "18 (+4)",
+        "DES": "18 (+4)",
+        "CON": "18 (+4)",
+        "INT": "17 (+3)",
+        "SAB": "20 (+5)",
+        "CAR": "20 (+5)"
+      },
+      "savingThrows": "Sab +9, Car +9",
+      "skills": "Intuição +7, Percepção +9",
+      "damageResistances": "radiante; concussão, perfurante e cortante de armas não-mágicas",
+      "conditionImmunities": [
+        "enfeitiçado",
+        "exausto",
+        "amedrontado"
+      ],
+      "senses": "Visão no escuro 36 m, Percepção passiva 19",
+      "languages": "Todos, telepatia 36 m",
+      "traits": [
+        {
+          "name": "Conjuração Inata",
+          "desc": "À vontade: detectar bem e mal. 1/dia cada: comunhão, reviver os mortos."
+        }
+      ]
+    },
+    {
+      "id": "m_dilacerador_cinzento",
+      "name": "Dilacerador Cinzento",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Grande",
+      "type": "Monstruosidade",
+      "alignment": "Normalmente caótico e neutro",
+      "ac": "19 (armadura natural)",
+      "hp": "189 (18d10 + 90)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "19 (+4)",
+        "DES": "13 (+1)",
+        "CON": "20 (+5)",
+        "INT": "3 (-4)",
+        "SAB": "6 (-2)",
+        "CAR": "8 (-1)"
+      },
+      "savingThrows": "For +8, Con +9",
+      "skills": "Percepção +2",
+      "senses": "Visão no escuro 18 m, Percepção passiva 12",
+      "languages": "-",
+      "cr": "12 (8.400 XP)",
+      "proficiencyBonus": "+4",
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz um ataque com mordida e dois com garra."
+        }
+      ]
+    },
+    {
+      "id": "m_duergar_kavalaracni",
+      "name": "Duergar Kavalaracni",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Médio",
+      "type": "Humanoide (anão)",
+      "alignment": "Qualquer alinhamento",
+      "ac": "16 (lórica de escamas, escudo)",
+      "hp": "26 (4d8 + 8)",
+      "speed": "7,5 m",
+      "abilities": {
+        "FOR": "14 (+2)",
+        "DES": "11 (+0)",
+        "CON": "14 (+2)",
+        "INT": "11 (+0)",
+        "SAB": "10 (+0)",
+        "CAR": "9 (-1)"
+      },
+      "damageResistances": "venenoso",
+      "senses": "Visão no escuro 36 m, Percepção passiva 10",
+      "languages": "Anão, Subcomum",
+      "cr": "2 (450 XP)",
+      "proficiencyBonus": "+2",
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz dois ataques com picareta de guerra."
+        },
+        {
+          "name": "Picareta de Guerra",
+          "desc": "+4 para acertar, dano 6 (1d8 + 2) perfurante + 5 (2d4) venenoso."
+        },
+        {
+          "name": "Besta Pesada",
+          "desc": "+2 para acertar, dano 5 (1d10) perfurante."
+        },
+        {
+          "name": "Invisibilidade Compartilhada (Recarga Descanso Curto/Longo)",
+          "desc": "Torna-se invisível junto com sua montaria."
+        }
+      ]
+    },
+    {
+      "id": "m_elemental_do_ar",
+      "name": "Elemental do Ar",
+      "source": "Manual dos Monstros",
+      "size": "Grande",
+      "type": "Elemental",
+      "alignment": "Neutro",
+      "hp": "90 (12d10 + 24)",
+      "speed": "0 m, voo 27 m (planar)",
+      "abilities": {
+        "FOR": "14 (+2)",
+        "DES": "20 (+5)",
+        "CON": "14 (+2)",
+        "INT": "6 (-2)",
+        "SAB": "10 (+0)",
+        "CAR": "6 (-2)"
+      },
+      "damageResistances": "elétrico, trovejante; concussão, cortante e perfurante de armas não-mágicas"
+    },
+    {
+      "id": "m_equipamento_carregamento",
+      "name": "Equipamento de Carregamento",
+      "source": "Guia do Mestre de Guildas para Ravnica",
+      "size": "Grande",
+      "type": "Constructo",
+      "alignment": "Sem alinhamento",
+      "ac": "18 (armadura natural)",
+      "hp": "39 (6d10 + 6)",
+      "speed": "7,5 m",
+      "abilities": {
+        "FOR": "18 (+4)",
+        "DES": "11 (+0)",
+        "CON": "13 (+1)",
+        "INT": "3 (-4)",
+        "SAB": "1 (-5)",
+        "CAR": "1 (-5)"
+      },
+      "damageImmunities": "venenoso, psíquico",
+      "conditionImmunities": [
+        "cego",
+        "encantado",
+        "surdo",
+        "exaustão",
+        "assustado",
+        "paralisado",
+        "petrificado",
+        "envenenado"
+      ],
+      "senses": "Visão às cegas 18 m (cego além deste raio)"
+    },
+    {
+      "id": "m_escurideo",
+      "name": "Escurídeo",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Pequeno",
+      "type": "Feérico",
+      "alignment": "Normalmente caótico e neutro",
+      "ac": "14 (armadura de couro)",
+      "hp": "13 (3d6 + 3)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "9 (-1)",
+        "DES": "16 (+3)",
+        "CON": "12 (+1)",
+        "INT": "10 (+0)",
+        "SAB": "12 (+1)",
+        "CAR": "10 (+0)"
+      },
+      "skills": "Acrobacia +5, Enganação +2, Furtividade +7, Percepção +5",
+      "senses": "Visão às cegas 9 m, visão no escuro 36 m, Percepção passiva 15",
+      "languages": "Élfico, Silvestre",
+      "cr": "1/2 (100 XP)",
+      "proficiencyBonus": "+2",
+      "traits": [
+        {
+          "name": "Morte Luminosa",
+          "desc": "Ao morrer, emite luz mágica em raio de 3 m; salvaguarda de Constituição CD 10 ou fica cega até o fim do próximo turno."
+        }
+      ]
+    },
+    {
+      "id": "m_espectador",
+      "name": "Espectador",
+      "source": "Manual dos Monstros",
+      "size": "Média",
+      "type": "Aberração",
+      "alignment": "Leal e neutro",
+      "ac": "14 (armadura natural)",
+      "hp": "39 (6d8 + 12)",
+      "speed": "0 m, voo 9 m (planar)",
+      "abilities": {
+        "FOR": "8 (-1)",
+        "DES": "14 (+2)",
+        "CON": "14 (+2)",
+        "INT": "13 (+1)",
+        "SAB": "14 (+2)",
+        "CAR": "11 (+0)"
+      },
+      "skills": "Percepção +6",
+      "conditionImmunities": [
+        "caído"
+      ],
+      "senses": "Visão no escuro 36 m, Percepção passiva 16",
+      "languages": "Dialeto Subterrâneo, Subcomum, telepatia 36 m",
+      "cr": "3 (700 XP)"
+    },
+    {
+      "id": "m_espreitador_invisivel",
+      "name": "Espreitador Invisível",
+      "source": "Icewind Dale: Rime of the Frostmaiden",
+      "size": "Médio",
+      "type": "Elemental",
+      "alignment": "Neutro",
+      "ac": "14",
+      "hp": "104 (16d8 + 32)",
+      "speed": "15 m, voo 15 m (planar)",
+      "abilities": {
+        "FOR": "16 (+3)",
+        "DES": "19 (+4)",
+        "CON": "14 (+2)",
+        "INT": "10 (+0)",
+        "SAB": "15 (+2)",
+        "CAR": "11 (+0)"
+      },
+      "skills": "Furtividade +10, Percepção +8",
+      "damageResistances": "contundente, cortante e perfurante de ataques não-mágicos",
+      "damageImmunities": "venenoso",
+      "conditionImmunities": [
+        "agarrado",
+        "caído",
+        "contido",
+        "envenenado",
+        "exausto",
+        "inconsciente",
+        "paralisado",
+        "petrificado"
+      ]
+    },
+    {
+      "id": "m_fantasma",
+      "name": "Fantasma",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Morto-vivo",
+      "alignment": "Qualquer tendência",
+      "speed": "0 m, voo 12 m (planar)",
+      "abilities": {
+        "FOR": "7 (-2)",
+        "DES": "13 (+1)",
+        "CON": "10 (+0)",
+        "INT": "10 (+0)",
+        "SAB": "12 (+1)",
+        "CAR": "17 (+3)"
+      },
+      "damageResistances": "ácido, elétrico, fogo, trovejante; concussão, perfurante e cortante de armas não-mágicas",
+      "damageImmunities": "frio, necrótico, veneno",
+      "conditionImmunities": [
+        "agarrado",
+        "caído",
+        "enfeitiçado",
+        "envenenado",
+        "exausto",
+        "impedido",
+        "inconsciente",
+        "paralisado",
+        "petrificado"
+      ],
+      "senses": "Visão no escuro 18 m, Percepção passiva 11",
+      "languages": "Todos os idiomas que conhecia em vida",
+      "cr": "4 (1.100 XP)",
+      "traits": [
+        {
+          "name": "Movimento Incorpóreo",
+          "desc": "Move-se através de criaturas e objetos como terreno difícil; sofre 5 (1d10) de energia se terminar o turno dentro de objeto."
+        },
+        {
+          "name": "Aspecto Horripilante",
+          "desc": "Criaturas a até 18 m fazem salvaguarda de Sabedoria CD 13 ou ficam amedrontadas por 1 minuto (falha por 5 ou mais envelhece 1d4 x 10 anos)."
+        }
+      ]
+    },
+    {
+      "id": "m_fogo_fatuo",
+      "name": "Fogo-Fátuo",
+      "source": "Manual dos Monstros",
+      "size": "Miúdo",
+      "type": "Morto-vivo",
+      "alignment": "Caótico e mau",
+      "hp": "22 (9d4)",
+      "speed": "0 m, voo 15 m (planar)",
+      "abilities": {
+        "FOR": "1 (-5)",
+        "DES": "28 (+9)",
+        "CON": "10 (+0)",
+        "INT": "13 (+1)",
+        "SAB": "14 (+2)",
+        "CAR": "11 (+0)"
+      },
+      "damageImmunities": "elétrico, veneno",
+      "damageResistances": "ácido, fogo, frio, necrótico, trovejante; concussão, perfurante e cortante de armas não-mágicas"
+    },
+    {
+      "id": "m_githyanki_comandante_supremo",
+      "name": "Githyanki Comandante Supremo",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Médio",
+      "type": "Humanoide (gith)",
+      "alignment": "Qualquer alinhamento",
+      "ac": "18 (placas)",
+      "hp": "187 (22d8 + 88)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "19 (+4)",
+        "DES": "17 (+3)",
+        "CON": "18 (+4)",
+        "INT": "16 (+3)",
+        "SAB": "16 (+3)",
+        "CAR": "18 (+4)"
+      },
+      "savingThrows": "Con +9, Int +8, Sab +8",
+      "skills": "Intimidação +9, Intuição +8, Percepção +8",
+      "senses": "Percepção passiva 18",
+      "languages": "Gith",
+      "cr": "14 (11.500 XP)",
+      "proficiencyBonus": "+5",
+      "traits": [
+        {
+          "name": "Resistência Lendária (3/dia)",
+          "desc": "Pode escolher ter sucesso em uma salvaguarda que falhou."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz dois ataques com Espada Grande de Prata."
+        },
+        {
+          "name": "Espada Grande de Prata",
+          "desc": "+12 para acertar; dano 14 (2d6 + 7) cortante + 17 (5d6) psíquico."
+        },
+        {
+          "name": "Conjuração Inata",
+          "desc": "CD 16."
+        }
+      ],
+      "bonusActions": [
+        {
+          "name": "Passo Astral",
+          "desc": "Teleporte curto."
+        }
+      ],
+      "reactions": [
+        {
+          "name": "Aparar",
+          "desc": "+5 na CA contra um ataque corpo a corpo."
+        }
+      ]
+    },
+    {
+      "id": "m_githzerai_anarquista",
+      "name": "Githzerai Anarquista",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Médio",
+      "type": "Humanoide (gith)",
+      "alignment": "Qualquer alinhamento",
+      "ac": "20 (Defesa Psíquica)",
+      "hp": "144 (17d8 + 68)",
+      "speed": "9 m, voo 12 m (pairar)",
+      "abilities": {
+        "FOR": "16 (+3)",
+        "DES": "21 (+5)",
+        "CON": "18 (+4)",
+        "INT": "18 (+4)",
+        "SAB": "20 (+5)",
+        "CAR": "14 (+2)"
+      },
+      "savingThrows": "For +8, Des +10, Int +9, Sab +10",
+      "skills": "Arcanismo +9, Intuição +10, Percepção +10",
+      "senses": "Percepção passiva 20",
+      "languages": "Gith",
+      "cr": "16 (15.000 XP)",
+      "proficiencyBonus": "+5",
+      "traits": [
+        {
+          "name": "Resistência Lendária (3/dia)",
+          "desc": "Sucesso automático em salvaguarda."
+        },
+        {
+          "name": "Defesa Psíquica",
+          "desc": "Soma Sabedoria à CA sem armadura."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz três ataques desarmados."
+        },
+        {
+          "name": "Ataque Desarmado",
+          "desc": "+10 para acertar; dano 9 (1d8 + 5) contundente + 18 (4d8) psíquico."
+        },
+        {
+          "name": "Conjuração Inata",
+          "desc": "CD 18."
+        }
+      ]
+    },
+    {
+      "id": "m_hobgoblin_devastador",
+      "name": "Hobgoblin Devastador",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Médio",
+      "type": "Feérico (goblinoide)",
+      "alignment": "Normalmente ordeiro e neutro",
+      "ac": "13 (couro batido)",
+      "hp": "45 (7d8 + 14)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "13 (+1)",
+        "DES": "12 (+1)",
+        "CON": "14 (+2)",
+        "INT": "16 (+3)",
+        "SAB": "13 (+1)",
+        "CAR": "11 (+0)"
+      },
+      "skills": "Arcanismo +5",
+      "senses": "Visão no escuro 18 m, Percepção passiva 11",
+      "languages": "Comum, Goblin",
+      "cr": "4 (1.100 XP)",
+      "proficiencyBonus": "+2",
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz dois ataques de bastão ou Raio Devastador."
+        },
+        {
+          "name": "Bastão",
+          "desc": "+3 para acertar; dano 4 (1d6 + 1) ou 5 (1d8 + 1) + 13 (3d8) energético."
+        },
+        {
+          "name": "Raio Devastador",
+          "desc": "+5 para acertar; dano 21 (4d8 + 3) energético e alvo fica caído."
+        }
+      ]
+    },
+    {
+      "id": "m_homem_tigre",
+      "name": "Homem-Tigre",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Humanoide (humano, metamorfo)",
+      "alignment": "Neutro",
+      "ac": "12",
+      "hp": "120 (16d8 + 48)",
+      "speed": "9 m (12 m em forma de tigre)",
+      "abilities": {
+        "FOR": "17 (+3)",
+        "DES": "15 (+2)",
+        "CON": "16 (+3)",
+        "INT": "10 (+0)",
+        "SAB": "13 (+1)",
+        "CAR": "11 (+0)"
+      },
+      "skills": "Furtividade +4, Percepção +5",
+      "damageImmunities": "concussão, cortante e perfurante de armas não-mágicas que não sejam de prata"
+    },
+    {
+      "id": "m_inumano",
+      "name": "Inumano (Wight)",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Morto-vivo",
+      "alignment": "Neutro e mau",
+      "ac": "14 (couro batido)",
+      "hp": "45 (6d8 + 18)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "15 (+2)",
+        "DES": "14 (+2)",
+        "CON": "16 (+3)",
+        "INT": "10 (+0)",
+        "SAB": "13 (+1)",
+        "CAR": "15 (+2)"
+      },
+      "skills": "Furtividade +4, Percepção +3",
+      "damageResistances": "necrótico; concussão, cortante e perfurante de armas não-mágicas que não sejam de prata",
+      "damageImmunities": "veneno",
+      "conditionImmunities": [
+        "envenenado",
+        "exaustão"
+      ],
+      "senses": "Visão no escuro 18 m, Percepção passiva 13",
+      "languages": "Os idiomas que conhecia em vida",
+      "cr": "3 (700 XP)"
+    },
+    {
+      "id": "m_lagarto_gigante",
+      "name": "Lagarto Gigante",
+      "source": "Manual dos Monstros",
+      "size": "Grande",
+      "type": "Besta",
+      "alignment": "Imparcial",
+      "ac": "12 (armadura natural)",
+      "hp": "19 (3d10 + 3)",
+      "speed": "9 m, escalada 9 m",
+      "abilities": {
+        "FOR": "15 (+2)",
+        "DES": "12 (+1)",
+        "CON": "13 (+1)",
+        "INT": "2 (-4)",
+        "SAB": "10 (+0)",
+        "CAR": "5 (-3)"
+      },
+      "senses": "Visão no escuro 9 m, Percepção passiva 10",
+      "languages": "-",
+      "cr": "1/4 (50 XP)",
+      "actions": [
+        {
+          "name": "Mordida",
+          "desc": "+4 para atingir, alcance 1,5 m. Acerto: 6 (1d8 + 2) perfurante."
+        }
+      ]
+    },
+    {
+      "id": "m_livido",
+      "name": "Lívido (Ghast)",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Morto-vivo",
+      "alignment": "Caótico e mau",
+      "ac": "13",
+      "hp": "36 (8d8)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "16 (+3)",
+        "DES": "17 (+3)",
+        "CON": "10 (+0)",
+        "INT": "11 (+0)",
+        "SAB": "10 (+0)",
+        "CAR": "8 (-1)"
+      },
+      "damageResistances": "necrótico",
+      "damageImmunities": "veneno",
+      "conditionImmunities": [
+        "enfeitiçado",
+        "envenenado",
+        "exaustão"
+      ],
+      "senses": "Visão no escuro 18 m, Percepção passiva 10",
+      "languages": "Comum",
+      "cr": "2 (450 XP)",
+      "traits": [
+        {
+          "name": "Fedor",
+          "desc": "Criatura que comece o turno a até 1,5 m faz salvaguarda de Constituição CD 10 ou fica envenenada até o início do próximo turno."
+        }
+      ]
+    },
+    {
+      "id": "m_manto_negro",
+      "name": "Manto Negro",
+      "source": "Manual dos Monstros",
+      "size": "Pequena",
+      "type": "Monstruosidade",
+      "alignment": "Imparcial",
+      "hp": "22 (5d6 + 5)",
+      "speed": "3 m, voo 9 m",
+      "abilities": {
+        "FOR": "16 (+3)",
+        "DES": "12 (+1)",
+        "CON": "13 (+1)",
+        "INT": "2 (-4)",
+        "SAB": "10 (+0)",
+        "CAR": "5 (-3)"
+      },
+      "skills": "Furtividade +3",
+      "senses": "Percepção às cegas 18 m, Percepção passiva 10",
+      "languages": "-",
+      "cr": "1/2 (100 XP)"
+    },
+    {
+      "id": "m_mantor",
+      "name": "Mantor",
+      "source": "Manual dos Monstros",
+      "size": "Grande",
+      "type": "Aberração",
+      "alignment": "Caótico e neutro",
+      "ac": "14 (armadura natural)",
+      "hp": "78 (12d10 + 12)",
+      "speed": "3 m, voo 12 m",
+      "abilities": {
+        "FOR": "17 (+3)",
+        "DES": "15 (+2)",
+        "CON": "12 (+1)",
+        "INT": "13 (+1)",
+        "SAB": "12 (+1)",
+        "CAR": "14 (+2)"
+      },
+      "skills": "Furtividade +5",
+      "senses": "Visão no escuro 18 m, Percepção passiva 11",
+      "languages": "Dialeto Subterrâneo, Subcomum",
+      "cr": "8 (3.900 XP)"
+    },
+    {
+      "id": "m_meazel",
+      "name": "Meazel",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Médio",
+      "type": "Monstruosidade",
+      "alignment": "Normalmente neutro e mau",
+      "ac": "13",
+      "hp": "35 (10d8 - 10)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "8 (-1)",
+        "DES": "17 (+3)",
+        "CON": "9 (-1)",
+        "INT": "14 (+2)",
+        "SAB": "13 (+1)",
+        "CAR": "10 (+0)"
+      },
+      "skills": "Furtividade +5, Percepção +3",
+      "senses": "Visão no escuro 36 m, Percepção passiva 13",
+      "languages": "Comum",
+      "cr": "1 (200 XP)",
+      "proficiencyBonus": "+2",
+      "actions": [
+        {
+          "name": "Garrote",
+          "desc": "+5 para acertar, alcance 1,5 m. Dano: 6 (1d6 + 3) contundente e agarrado (CD 13 para escapar com desvantagem; 10 / 2d6 + 3 contundente no início de cada turno)."
+        }
+      ]
+    },
+    {
+      "id": "m_meenlock",
+      "name": "Meenlock",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Pequeno",
+      "type": "Feérico",
+      "alignment": "Normalmente neutro e mau",
+      "ac": "15 (armadura natural)",
+      "hp": "31 (7d6 + 7)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "7 (-2)",
+        "DES": "15 (+2)",
+        "CON": "12 (+1)",
+        "INT": "11 (+0)",
+        "SAB": "10 (+0)",
+        "CAR": "8 (-1)"
+      },
+      "skills": "Furtividade +4, Percepção +6, Sobrevivência +2",
+      "conditionImmunities": [
+        "amedrontado"
+      ],
+      "senses": "Visão no escuro 36 m, Percepção passiva 14",
+      "languages": "Telepatia 36 m",
+      "cr": "2 (450 XP)",
+      "proficiencyBonus": "+2"
+    },
+    {
+      "id": "m_molydeus",
+      "name": "Molydeus",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "type": "Corruptor (demônio)",
+      "cr": "21 (33.000 XP)",
+      "proficiencyBonus": "+7",
+      "traits": [
+        {
+          "name": "Resistência Lendária (3/dia)",
+          "desc": "Sucesso automático em salvaguarda."
+        },
+        {
+          "name": "Resistência a Magia",
+          "desc": "Vantagem em salvaguardas contra magias e efeitos mágicos."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz um ataque com Arma Demoníaca, um de Picada de Cobra e um de Mordida de Lobo."
+        },
+        {
+          "name": "Arma Demoníaca",
+          "desc": "+16 para acertar, alcance 4,5 m. Dano: 35 (4d12 + 9) energético."
+        }
+      ]
+    },
+    {
+      "id": "m_monodrone",
+      "name": "Monodrone",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Constructo",
+      "alignment": "Leal e neutro",
+      "ac": "15 (armadura natural)",
+      "hp": "5 (1d8 + 1)",
+      "speed": "9 m, voo 9 m",
+      "abilities": {
+        "FOR": "10 (+0)",
+        "DES": "13 (+1)",
+        "CON": "12 (+1)",
+        "INT": "4 (-3)",
+        "SAB": "10 (+0)",
+        "CAR": "5 (-3)"
+      },
+      "senses": "Visão verdadeira 36 m, Percepção passiva 10",
+      "languages": "Modron",
+      "cr": "1/8 (25 XP)"
+    },
+    {
+      "id": "m_morcego_gigante",
+      "name": "Morcego Gigante",
+      "source": "Manual dos Monstros",
+      "size": "Grande",
+      "type": "Besta",
+      "alignment": "Imparcial",
+      "hp": "22 (4d10)",
+      "speed": "3 m, voo 18 m",
+      "abilities": {
+        "FOR": "15 (+2)",
+        "DES": "16 (+3)",
+        "CON": "11 (+0)",
+        "INT": "2 (-4)",
+        "SAB": "12 (+1)",
+        "CAR": "6 (-2)"
+      },
+      "senses": "Percepção às cegas 18 m, Percepção passiva 11",
+      "languages": "-",
+      "cr": "1/4 (50 XP)"
+    },
+    {
+      "id": "m_morkoth",
+      "name": "Morkoth",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Grande",
+      "type": "Aberração",
+      "alignment": "Normalmente caótico e mau",
+      "ac": "17 (armadura natural)",
+      "hp": "165 (22d10 + 44)",
+      "speed": "7,5 m, natação 15 m",
+      "abilities": {
+        "FOR": "14 (+2)",
+        "DES": "14 (+2)",
+        "CON": "14 (+2)",
+        "INT": "20 (+5)",
+        "SAB": "15 (+2)",
+        "CAR": "13 (+1)"
+      },
+      "savingThrows": "Des +6, Int +9, Sab +6",
+      "skills": "Arcanismo +9, Furtividade +6, História +9, Percepção +10",
+      "senses": "Visão às cegas 9 m, visão no escuro 36 m, Percepção passiva 20",
+      "languages": "Telepatia 36 m",
+      "cr": "11 (7.200 XP)",
+      "proficiencyBonus": "+4",
+      "traits": [
+        {
+          "name": "Anfíbio",
+          "desc": "Pode respirar ar e água."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz dois ataques de mordida e um de tentáculos, ou três de mordida."
+        },
+        {
+          "name": "Mordida",
+          "desc": "Dano: 9 (2d6 + 2) cortante + 10 (3d6) psíquico."
+        },
+        {
+          "name": "Tentáculos",
+          "desc": "Dano: 15 (3d8 + 2) contundente e alvo agarrado (CD 14 para escapar)."
+        }
+      ]
+    },
+    {
+      "id": "m_morsa",
+      "name": "Morsa",
+      "source": "Icewind Dale: Rime of the Frostmaiden",
+      "size": "Grande",
+      "type": "Fera",
+      "alignment": "Sem alinhamento",
+      "hp": "22 (3d10 + 6)",
+      "speed": "6 m, natação 12 m",
+      "abilities": {
+        "FOR": "15 (+2)",
+        "DES": "9 (-1)",
+        "CON": "14 (+2)",
+        "INT": "3 (-4)",
+        "SAB": "11 (+0)",
+        "CAR": "4 (-3)"
+      },
+      "senses": "Percepção passiva 10",
+      "languages": "-",
+      "cr": "1/4 (50 XP)",
+      "traits": [
+        {
+          "name": "Prender a Respiração",
+          "desc": "Pode segurar a respiração por 10 minutos."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Presas",
+          "desc": "+4 para acertar, alcance 1,5 m. Dano: 7 (2d4 + 2) perfurante."
+        }
+      ]
+    },
+    {
+      "id": "m_observador_zumbi",
+      "name": "Observador Zumbi",
+      "source": "Manual dos Monstros",
+      "size": "Grande",
+      "type": "Morto-vivo",
+      "alignment": "Neutro e mau",
+      "ac": "15 (armadura natural)",
+      "hp": "93 (11d10 + 33)",
+      "speed": "0 m, voo 6 m (planar)",
+      "abilities": {
+        "FOR": "10 (+0)",
+        "DES": "8 (-1)",
+        "CON": "16 (+3)",
+        "INT": "3 (-4)",
+        "SAB": "8 (-1)",
+        "CAR": "5 (-3)"
+      },
+      "savingThrows": "Sab +2",
+      "damageImmunities": "veneno",
+      "conditionImmunities": [
+        "envenenado"
+      ],
+      "senses": "Visão no escuro 18 m, Percepção passiva 9",
+      "languages": "Compreende Dialeto Subterrâneo e Subcomum, mas não fala"
+    },
+    {
+      "id": "m_ponei",
+      "name": "Pônei",
+      "source": "Manual dos Monstros",
+      "size": "Média",
+      "type": "Besta",
+      "alignment": "Imparcial",
+      "hp": "11 (2d8 + 2)",
+      "speed": "12 m",
+      "abilities": {
+        "FOR": "15 (+2)",
+        "DES": "10 (+0)",
+        "CON": "13 (+1)",
+        "INT": "2 (-4)",
+        "SAB": "11 (+0)",
+        "CAR": "7 (-2)"
+      },
+      "languages": "-",
+      "cr": "1/8 (25 XP)",
+      "actions": [
+        {
+          "name": "Cascos",
+          "desc": "Acerto: 7 (2d4 + 2) concussão."
+        }
+      ]
+    },
+    {
+      "id": "m_prole_estelar_mutiladora",
+      "name": "Prole Estelar Mutiladora",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Média",
+      "type": "Aberração",
+      "alignment": "Normalmente caótico e mau",
+      "ac": "14",
+      "hp": "71 (13d8 + 13)",
+      "speed": "12 m, escalada 12 m",
+      "abilities": {
+        "FOR": "8 (-1)",
+        "DES": "18 (+4)",
+        "CON": "12 (+1)",
+        "INT": "11 (+0)",
+        "SAB": "12 (+1)",
+        "CAR": "7 (-2)"
+      },
+      "savingThrows": "Des +7, Con +4",
+      "skills": "Furtividade +7",
+      "damageResistances": "gélido",
+      "damageImmunities": "psíquico",
+      "conditionImmunities": [
+        "amedrontado",
+        "caído",
+        "enfeitiçado"
+      ],
+      "senses": "Visão no escuro 18 m, Percepção passiva 11",
+      "languages": "Dialeto Obscuro",
+      "cr": "5 (1.800 XP)",
+      "proficiencyBonus": "+3",
+      "traits": [
+        {
+          "name": "Emboscador",
+          "desc": "Vantagem nas jogadas de iniciativa."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Faz dois ataques de garra."
+        },
+        {
+          "name": "Garra",
+          "desc": "+7 para acertar, alcance 1,5 m. Dano: 8 (1d8 + 4) cortante; se com vantagem, +7 (2d6) psíquico."
+        },
+        {
+          "name": "Saraivada de Garras (Recarga 5-6)",
+          "desc": "Faz seis ataques de garra e pode mover-se sem provocar ataques de oportunidade."
+        }
+      ],
+      "bonusActions": [
+        {
+          "name": "Furtividade nas Sombras",
+          "desc": "Sob meia-luz ou escuridão, executa a ação Esconder-se."
+        }
+      ]
+    },
+    {
+      "id": "m_ra_gigante",
+      "name": "Rã Gigante",
+      "source": "Manual dos Monstros",
+      "size": "Média",
+      "type": "Besta",
+      "alignment": "Imparcial",
+      "hp": "18 (4d8)",
+      "speed": "9 m, natação 9 m",
+      "abilities": {
+        "FOR": "12 (+1)",
+        "DES": "13 (+1)",
+        "CON": "11 (+0)",
+        "INT": "2 (-4)",
+        "SAB": "10 (+0)",
+        "CAR": "3 (-4)"
+      },
+      "skills": "Furtividade +3, Percepção +2",
+      "senses": "Visão no escuro 9 m, Percepção passiva 12",
+      "languages": "-",
+      "cr": "1/4 (50 XP)"
+    },
+    {
+      "id": "m_ressurgido",
+      "name": "Ressurgido",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Morto-vivo",
+      "alignment": "Neutro",
+      "ac": "13 (armadura de couro)",
+      "hp": "136 (16d8 + 64)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "18 (+4)",
+        "DES": "14 (+2)",
+        "CON": "18 (+4)",
+        "INT": "13 (+1)",
+        "SAB": "16 (+3)",
+        "CAR": "18 (+4)"
+      }
+    },
+    {
+      "id": "m_sonambulo",
+      "name": "Sonâmbulo (Nightwalker)",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Enorme",
+      "type": "Morto-vivo",
+      "alignment": "Normalmente caótico e mau",
+      "hp": "337 (25d12 + 175)",
+      "speed": "12 m, voo 12 m",
+      "abilities": {
+        "FOR": "22 (+6)",
+        "DES": "19 (+4)",
+        "CON": "24 (+7)",
+        "INT": "6 (-2)",
+        "SAB": "9 (-1)",
+        "CAR": "8 (-1)"
+      },
+      "savingThrows": "Con +13",
+      "damageResistances": "ácido, elétrico, gélido, ígneo, trovejante; contundente, cortante e perfurante de ataques não mágicos",
+      "damageImmunities": "necrótico, venenoso",
+      "conditionImmunities": [
+        "agarrado",
+        "amedrontado",
+        "caído",
+        "contido",
+        "envenenado",
+        "exaustão",
+        "paralisado",
+        "petrificado"
+      ],
+      "senses": "Visão no escuro 36 m, Percepção passiva 9",
+      "languages": "-",
+      "cr": "20 (25.000 XP)",
+      "proficiencyBonus": "+6",
+      "traits": [
+        {
+          "name": "Aura Aniquiladora",
+          "desc": "Criatura que comece o turno a até 9 m faz salvaguarda de Constituição CD 21 ou sofre 21 (6d6) necrótico."
+        },
+        {
+          "name": "Devorador de Vida",
+          "desc": "Criatura reduzida a 0 PV pelo sonâmbulo morre e só pode ser revivida por desejo."
+        }
+      ]
+    },
+    {
+      "id": "m_tanarukk",
+      "name": "Tanarukk",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Médio",
+      "type": "Corruptor (demônio)",
+      "alignment": "Normalmente caótico e mau",
+      "ac": "14 (armadura natural)",
+      "hp": "95 (10d8 + 50)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "18 (+4)",
+        "DES": "13 (+1)",
+        "CON": "20 (+5)",
+        "INT": "9 (-1)",
+        "SAB": "9 (-1)",
+        "CAR": "9 (-1)"
+      },
+      "skills": "Intimidação +2, Percepção +2",
+      "damageResistances": "ígneo, venenoso",
+      "senses": "Visão no escuro 18 m, Percepção passiva 12",
+      "languages": "Abissal, Comum, um outro idioma",
+      "cr": "5 (1.800 XP)",
+      "proficiencyBonus": "+3",
+      "traits": [
+        {
+          "name": "Resistência a Magia",
+          "desc": "Vantagem em salvaguardas contra magias e efeitos mágicos."
+        }
+      ]
+    },
+    {
+      "id": "m_tapete_sufocante",
+      "name": "Tapete Sufocante",
+      "source": "Manual dos Monstros",
+      "size": "Grande",
+      "type": "Constructo",
+      "alignment": "Sem alinhamento",
+      "hp": "33 (6d10)",
+      "speed": "3 m",
+      "abilities": {
+        "FOR": "17 (+3)",
+        "DES": "14 (+2)",
+        "CON": "10 (+0)",
+        "INT": "1 (-5)",
+        "SAB": "3 (-4)",
+        "CAR": "1 (-5)"
+      },
+      "damageImmunities": "psíquico, veneno",
+      "conditionImmunities": [
+        "amedrontado",
+        "cego",
+        "enfeitiçado",
+        "envenenado",
+        "exausto",
+        "paralisado",
+        "petrificado",
+        "surdo"
+      ],
+      "senses": "Percepção às cegas 18 m (cego além desse raio), Percepção passiva 6",
+      "languages": "-",
+      "cr": "2 (450 XP)"
+    },
+    {
+      "id": "m_testemunha_mental",
+      "name": "Testemunha Mental",
+      "source": "Mordenkainen Apresenta: Monstros do Multiverso",
+      "size": "Grande",
+      "type": "Aberração",
+      "alignment": "Normalmente ordeiro e neutro",
+      "ac": "15 (armadura natural)",
+      "hp": "75 (10d10 + 20)",
+      "speed": "0 m, voo 6 m (pairar)",
+      "abilities": {
+        "FOR": "10 (+0)",
+        "DES": "14 (+2)",
+        "CON": "14 (+2)",
+        "INT": "15 (+2)",
+        "SAB": "15 (+2)"
+      }
+    },
+    {
+      "id": "m_urso_coruja_da_neve",
+      "name": "Urso-Coruja da Neve",
+      "source": "Icewind Dale: Rime of the Frostmaiden",
+      "size": "Grande",
+      "type": "Monstruosidade",
+      "alignment": "Sem alinhamento",
+      "ac": "13 (armadura natural)",
+      "hp": "59 (7d10 + 21)",
+      "speed": "12 m, natação 9 m",
+      "abilities": {
+        "FOR": "20 (+5)",
+        "DES": "12 (+1)",
+        "CON": "17 (+3)",
+        "INT": "3 (-4)",
+        "SAB": "12 (+1)",
+        "CAR": "7 (-2)"
+      },
+      "skills": "Percepção +3",
+      "senses": "Visão no escuro 18 m, Percepção passiva 13",
+      "languages": "-",
+      "cr": "3 (700 XP)"
+    },
+    {
+      "id": "m_vampiro",
+      "name": "Vampiro",
+      "source": "Manual dos Monstros",
+      "size": "Médio",
+      "type": "Morto-vivo (metamorfo)",
+      "alignment": "Leal e mau",
+      "ac": "16 (armadura natural)",
+      "hp": "144 (17d8 + 68)",
+      "speed": "9 m",
+      "traits": [
+        {
+          "name": "Regeneração",
+          "desc": "Recupera 20 PV no início de cada turno se tiver pelo menos 1 PV e não estiver sob luz solar ou água corrente."
+        },
+        {
+          "name": "Resistência Lendária (3/Dia)",
+          "desc": "Sucesso automático em salvaguarda."
+        }
+      ]
+    },
+    {
+      "id": "m_veado",
+      "name": "Veado",
+      "source": "Manual dos Monstros",
+      "size": "Média",
+      "type": "Besta",
+      "alignment": "Imparcial",
+      "hp": "4 (1d8)",
+      "speed": "15 m",
+      "abilities": {
+        "FOR": "11 (+0)",
+        "DES": "16 (+3)",
+        "CON": "11 (+0)",
+        "INT": "2 (-4)",
+        "SAB": "14 (+2)",
+        "CAR": "5 (-3)"
+      },
+      "languages": "-",
+      "cr": "0 (10 XP)",
+      "actions": [
+        {
+          "name": "Mordida",
+          "desc": "Acerto: 2 (1d4) perfurante."
+        }
+      ]
+    },
+    {
+      "id": "m_vespa_gigante",
+      "name": "Vespa Gigante",
+      "source": "Manual dos Monstros",
+      "size": "Média",
+      "type": "Besta",
+      "alignment": "Imparcial",
+      "hp": "13 (3d8)",
+      "speed": "3 m, voo 15 m",
+      "abilities": {
+        "FOR": "10 (+0)",
+        "DES": "14 (+2)",
+        "CON": "10 (+0)",
+        "INT": "1 (-5)",
+        "SAB": "10 (+0)",
+        "CAR": "3 (-4)"
+      },
+      "languages": "-",
+      "cr": "1/2 (100 XP)"
+    },
+    {
+      "id": "m_witherbloom_apprentice",
+      "name": "Witherbloom Apprentice (Aprendiz de Witherbloom)",
+      "source": "Strixhaven: A Curriculum of Chaos",
+      "size": "Médio ou Pequeno",
+      "type": "Humanoide (Druida)",
+      "alignment": "Qualquer alinhamento",
+      "ac": "13 (armadura de couro)",
+      "hp": "44 (8d8 + 8)",
+      "speed": "9 m (30 ft.)",
+      "abilities": {
+        "FOR": "10 (+0)",
+        "DES": "14 (+2)",
+        "CON": "13 (+1)",
+        "INT": "12 (+1)",
+        "SAB": "15 (+2)",
+        "CAR": "11 (+0)"
+      },
+      "savingThrows": "Con +3, Sab +4",
+      "skills": "Medicina +4, Natureza +5, Percepção +6",
+      "languages": "Comum mais dois idiomas",
+      "cr": "2 (450 XP)",
+      "proficiencyBonus": "+2"
+    },
+    {
+      "id": "m_witherbloom_pledgemage",
+      "name": "Witherbloom Pledgemage",
+      "source": "Strixhaven: A Curriculum of Chaos",
+      "size": "Médio ou Pequeno",
+      "type": "Humanoide (Druida)",
+      "alignment": "Qualquer alinhamento",
+      "hp": "66 (12d8 + 12)",
+      "speed": "9 m (30 ft.)",
+      "abilities": {
+        "FOR": "10 (+0)",
+        "DES": "15 (+2)",
+        "CON": "13 (+1)",
+        "INT": "14 (+2)",
+        "SAB": "17 (+3)",
+        "CAR": "11 (+0)"
+      },
+      "savingThrows": "Con +3, Sab +5",
+      "skills": "Medicina +5, Natureza +6, Percepção +7",
+      "damageImmunities": "veneno",
+      "conditionImmunities": [
+        "envenenado"
+      ],
+      "languages": "Comum mais dois idiomas",
+      "cr": "4 (1.100 XP)",
+      "proficiencyBonus": "+2",
+      "traits": [
+        {
+          "name": "Regeneração",
+          "desc": "Enquanto tiver pelo menos 1 PV, recupera 5 PV no início do seu turno."
+        }
+      ]
+    },
+    {
+      "id": "m_wastrilith",
+      "name": "Wastrilith",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Grande",
+      "type": "Corruptor (Demônio)",
+      "alignment": "Caótico e Mau",
+      "ac": "18 (armadura natural)",
+      "hp": "157 (15d10 + 75)",
+      "speed": "9 m, natação 24 m",
+      "abilities": {
+        "FOR": "19 (+4)",
+        "DES": "18 (+4)",
+        "CON": "21 (+5)",
+        "INT": "19 (+4)",
+        "SAB": "12 (+1)",
+        "CAR": "14 (+2)"
+      },
+      "senses": "Visão no escuro 36 m, Percepção passiva 11",
+      "languages": "Abissal, telepatia 36 m",
+      "cr": "13 (10.000 XP)",
+      "traits": [
+        {
+          "name": "Anfíbio",
+          "desc": "Respira ar e água."
+        },
+        {
+          "name": "Corrupt Water",
+          "desc": "Contamina água a até 9m no início de cada turno."
+        },
+        {
+          "name": "Resistência à Magia",
+          "desc": "Vantagem em salvaguardas contra magias."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Usa Grasping Spout e faz 3 ataques (1 mordida, 2 garras)."
+        },
+        {
+          "name": "Mordida",
+          "desc": "+9 para acertar, 30 (4d12 + 4) perfurante."
+        },
+        {
+          "name": "Garras",
+          "desc": "+9 para acertar, 18 (4d6 + 4) cortante."
+        }
+      ]
+    },
+    {
+      "id": "m_astral_dreadnought",
+      "name": "Astral Dreadnought",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Imenso (Gargantuan)",
+      "type": "Monstruosidade (Titã)",
+      "alignment": "Imparcial",
+      "ac": "20 (armadura natural)",
+      "hp": "297 (17d20 + 119)",
+      "speed": "4,5 m, voo 24 m (pairar)",
+      "abilities": {
+        "FOR": "28 (+9)",
+        "DES": "7 (-2)",
+        "CON": "25 (+7)",
+        "INT": "5 (-3)",
+        "SAB": "14 (+2)",
+        "CAR": "18 (+4)"
+      },
+      "senses": "Visão no escuro 36 m, Percepção passiva 19",
+      "languages": "-",
+      "cr": "21 (33.000 XP)",
+      "traits": [
+        {
+          "name": "Cone Antimagia",
+          "desc": "Seu olho aberto cria uma área de Campo Antimagia em cone de 45m."
+        },
+        {
+          "name": "Resistência Lendária (3/Dia)",
+          "desc": "Pode escolher ter sucesso em salvaguardas falhas."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "1 mordida e 2 garras."
+        },
+        {
+          "name": "Mordida",
+          "desc": "+16 para acertar, 36 (5d10 + 9) perfurante; pode engolir para seu Demiplanar Donjon."
+        }
+      ]
+    },
+    {
+      "id": "m_armanite",
+      "name": "Armanite",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Grande",
+      "type": "Corruptor (Demônio)",
+      "alignment": "Caótico e Mau",
+      "ac": "16 (armadura natural)",
+      "hp": "84 (8d10 + 40)",
+      "speed": "18 m",
+      "abilities": {
+        "FOR": "21 (+5)",
+        "DES": "18 (+4)",
+        "CON": "21 (+5)",
+        "INT": "8 (-1)",
+        "SAB": "12 (+1)",
+        "CAR": "13 (+1)"
+      },
+      "senses": "Visão no escuro 36 m, Percepção passiva 11",
+      "languages": "Abissal, telepatia 36 m",
+      "cr": "7 (2.900 XP)",
+      "traits": [
+        {
+          "name": "Resistência à Magia",
+          "desc": "Vantagem em salvaguardas contra magias."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Cascos, Garras e Cauda Serrilhada."
+        },
+        {
+          "name": "Lança Elétrica (Recarga 5-6)",
+          "desc": "Linha de 18m x 3m, CD 15 Destreza, 27 (6d8) elétrico."
+        }
+      ]
+    },
+    {
+      "id": "m_bulezau",
+      "name": "Bulezau",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Médio",
+      "type": "Corruptor (Demônio)",
+      "alignment": "Caótico e Mau",
+      "ac": "14 (armadura natural)",
+      "hp": "52 (7d8 + 21)",
+      "speed": "12 m",
+      "abilities": {
+        "FOR": "15 (+2)",
+        "DES": "14 (+2)",
+        "CON": "17 (+3)",
+        "INT": "8 (-1)",
+        "SAB": "9 (-1)",
+        "CAR": "6 (-2)"
+      },
+      "senses": "Visão no escuro 36 m, Percepção passiva 9",
+      "languages": "Abissal, telepatia 18 m",
+      "cr": "3 (700 XP)",
+      "traits": [
+        {
+          "name": "Presença Putrefata",
+          "desc": "Criaturas a até 9m fazem salvaguarda de CON CD 13 ou sofrem 1d6 necrótico +1 por bulezau."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Cauda Farpada",
+          "desc": "+4 para acertar, 8 (1d12 + 2) perfurante e doença."
+        }
+      ]
+    },
+    {
+      "id": "m_white_abishai",
+      "name": "Abishai Branco (White Abishai)",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Médio",
+      "type": "Corruptor (Diabo)",
+      "alignment": "Leal e Mau",
+      "ac": "15 (armadura natural)",
+      "hp": "68 (8d8 + 32)",
+      "speed": "9 m, voo 12 m",
+      "abilities": {
+        "FOR": "16 (+3)",
+        "DES": "11 (+0)",
+        "CON": "18 (+4)",
+        "INT": "11 (+0)",
+        "SAB": "12 (+1)",
+        "CAR": "13 (+1)"
+      },
+      "senses": "Visão no escuro 36 m, Percepção passiva 11",
+      "languages": "Dracônico, Infernal, telepatia 36 m",
+      "cr": "6 (2.300 XP)",
+      "traits": [
+        {
+          "name": "Visão Diabólica",
+          "desc": "Enxerga na escuridão mágica."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Espada longa e garra."
+        }
+      ]
+    },
+    {
+      "id": "m_moloch",
+      "name": "Moloch",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Grande",
+      "type": "Corruptor (Diabo)",
+      "alignment": "Leal e Mau",
+      "ac": "19 (armadura natural)",
+      "hp": "253 (22d10 + 132)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "26 (+8)",
+        "DES": "19 (+4)",
+        "CON": "22 (+6)",
+        "INT": "21 (+5)",
+        "SAB": "18 (+4)",
+        "CAR": "23 (+6)"
+      },
+      "senses": "Visão no escuro 36 m, Percepção passiva 21",
+      "languages": "Todos, telepatia 36 m",
+      "cr": "21 (33.000 XP)",
+      "traits": [
+        {
+          "name": "Regeneração",
+          "desc": "Recupera 20 PV no início do turno (exceto se sofrer dano radiante)."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Mordida, garra e chicote de múltiplas caudas."
+        }
+      ]
+    },
+    {
+      "id": "m_titivilus",
+      "name": "Titivilus",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Médio",
+      "type": "Corruptor (Diabo)",
+      "alignment": "Leal e Mau",
+      "ac": "20 (armadura natural)",
+      "hp": "127 (17d8 + 51)",
+      "speed": "12 m, voo 18 m",
+      "abilities": {
+        "FOR": "19 (+4)",
+        "DES": "22 (+6)",
+        "CON": "17 (+3)",
+        "INT": "24 (+7)",
+        "SAB": "22 (+6)",
+        "CAR": "26 (+8)"
+      },
+      "senses": "Visão no escuro 36 m, Percepção passiva 16",
+      "languages": "Todos, telepatia 36 m",
+      "cr": "16 (15.000 XP)",
+      "traits": [
+        {
+          "name": "Regeneração",
+          "desc": "Recupera 10 PV no início do turno."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Espada de Prata e Palavra Aterrorizante."
+        }
+      ]
+    },
+    {
+      "id": "m_zaratan",
+      "name": "Zaratan",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Imenso (Gargantuan)",
+      "type": "Elemental",
+      "alignment": "Neutro",
+      "ac": "21 (armadura natural)",
+      "hp": "307 (15d20 + 150)",
+      "speed": "12 m, natação 12 m",
+      "abilities": {
+        "FOR": "30 (+10)",
+        "DES": "10 (+0)",
+        "CON": "30 (+10)",
+        "INT": "2 (-4)",
+        "SAB": "21 (+5)",
+        "CAR": "18 (+4)"
+      },
+      "senses": "Visão no escuro 18 m, Percepção sísmica 18 m",
+      "languages": "-",
+      "cr": "22 (41.000 XP)",
+      "traits": [
+        {
+          "name": "Vulnerabilidade",
+          "desc": "Trovejante."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_gloom_weaver",
+      "name": "Tecelão da Penumbra (Gloom Weaver)",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Médio",
+      "type": "Humanoide (Elfo/Shadar-kai)",
+      "alignment": "Neutro",
+      "ac": "14 (17 com armadura arcana)",
+      "hp": "104 (16d8 + 32)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "11 (+0)",
+        "DES": "18 (+4)",
+        "CON": "14 (+2)",
+        "INT": "15 (+2)",
+        "SAB": "12 (+1)",
+        "CAR": "18 (+4)"
+      },
+      "senses": "Visão no escuro 18 m, Percepção passiva 11",
+      "languages": "Comum, Élfico",
+      "cr": "9 (5.000 XP)",
+      "traits": [
+        {
+          "name": "Fardo do Tempo",
+          "desc": "Bestas e humanoides a até 3m têm desvantagem em salvaguardas."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_drow_arachnomancer",
+      "name": "Drow Aracnomante",
+      "source": "Mordenkainen's Tome of Foes",
+      "size": "Médio",
+      "type": "Humanoide (Elfo)",
+      "alignment": "Caótico e Mau",
+      "ac": "15 (couro batido)",
+      "hp": "162 (25d8 + 50)",
+      "speed": "9 m, escalada 9 m",
+      "abilities": {
+        "FOR": "11 (+0)",
+        "DES": "17 (+3)",
+        "CON": "14 (+2)",
+        "INT": "19 (+4)",
+        "SAB": "14 (+2)",
+        "CAR": "16 (+3)"
+      },
+      "senses": "Visão no escuro 36 m",
+      "languages": "Élfico, Subcomum",
+      "cr": "13 (10.000 XP)",
+      "traits": [
+        {
+          "name": "Conjuração",
+          "desc": "Conjurador de 16º nível (Carisma, CD 16)."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_aeorian_absorber",
+      "name": "Aeorian Absorber",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "Grande",
+      "type": "Monstruosidade",
+      "alignment": "Neutro e Mau",
+      "ac": "-",
+      "hp": "-",
+      "speed": "-",
+      "abilities": {
+        "FOR": "21 (+5)",
+        "DES": "18 (+4)",
+        "CON": "18 (+4)",
+        "INT": "6 (-2)",
+        "SAB": "14 (+2)",
+        "CAR": "8 (-1)"
+      },
+      "senses": "Visão no escuro 36 m, Percepção passiva 16",
+      "languages": "Compreende Dracônico",
+      "cr": "10 (5.900 XP)",
+      "traits": [
+        {
+          "name": "Resistência à Magia",
+          "desc": "Vantagem em salvaguardas contra magias."
+        },
+        {
+          "name": "Imunidades",
+          "desc": "Radiante, necrótico."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_aeorian_reverser",
+      "name": "Aeorian Reverser",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "Grande",
+      "type": "Monstruosidade",
+      "alignment": "Neutro e Mau",
+      "ac": "15 (armadura natural)",
+      "hp": "133 (14d10 + 56)",
+      "speed": "12 m, escalada 12 m",
+      "abilities": {
+        "FOR": "21 (+5)",
+        "DES": "16 (+3)",
+        "CON": "18 (+4)",
+        "INT": "6 (-2)",
+        "SAB": "14 (+2)",
+        "CAR": "8 (-1)"
+      },
+      "senses": "Visão no escuro 36 m, Percepção passiva 15",
+      "languages": "Compreende Dracônico",
+      "cr": "8 (3.900 XP)",
+      "traits": [
+        {
+          "name": "Resistência à Magia",
+          "desc": "Vantagem em salvaguardas contra magias."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_core_spawn_crawler",
+      "name": "Core Spawn Crawler",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "Pequeno",
+      "type": "Aberração",
+      "alignment": "Caótico e Mau",
+      "ac": "12",
+      "hp": "21 (6d6)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "7 (-2)",
+        "DES": "14 (+2)",
+        "CON": "10 (+0)",
+        "INT": "9 (-1)",
+        "SAB": "12 (+1)",
+        "CAR": "6 (-2)"
+      },
+      "senses": "Percepção às cegas 9 m, Percepção sísmica 18 m",
+      "languages": "Compreende Dialeto Subterrâneo",
+      "cr": "1 (200 XP)",
+      "traits": [
+        {
+          "name": "Táticas de Matilha",
+          "desc": "Vantagem em ataques se um aliado estiver a 1,5m."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_core_spawn_emissary",
+      "name": "Core Spawn Emissary",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "Médio",
+      "type": "Aberração",
+      "alignment": "Neutro e Mau",
+      "ac": "15 (armadura natural)",
+      "hp": "102 (12d8 + 48)",
+      "speed": "12 m, voo 18 m (pairar)",
+      "abilities": {
+        "FOR": "17 (+3)",
+        "DES": "15 (+2)",
+        "CON": "18 (+4)",
+        "INT": "8 (-1)",
+        "SAB": "13 (+1)",
+        "CAR": "8 (-1)"
+      },
+      "senses": "Percepção às cegas 9 m, Percepção sísmica 18 m",
+      "languages": "Dialeto Subterrâneo, telepatia 36 m",
+      "cr": "6 (2.300 XP)",
+      "traits": [
+        {
+          "name": "Resistência à Magia",
+          "desc": "Vantagem em salvaguardas contra magias."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_core_spawn_seer",
+      "name": "Core Spawn Seer",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "Médio",
+      "type": "Aberração",
+      "alignment": "Caótico e Mau",
+      "ac": "17 (armadura natural)",
+      "hp": "153 (18d8 + 72)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "14 (+2)",
+        "DES": "12 (+1)",
+        "CON": "18 (+4)",
+        "INT": "22 (+6)",
+        "SAB": "19 (+4)",
+        "CAR": "16 (+3)"
+      },
+      "senses": "Percepção às cegas 18 m, Percepção sísmica 18 m",
+      "languages": "Comum, Dialeto Subterrâneo, Subcomum, telepatia 36 m",
+      "cr": "13 (10.000 XP)",
+      "traits": [
+        {
+          "name": "Deslizar na Terra",
+          "desc": "Atravessa terra e pedra não mágicas sem perturbá-las."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_core_spawn_worm",
+      "name": "Core Spawn Worm",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "Imenso (Gargantuan)",
+      "type": "Aberração",
+      "alignment": "Caótico e Mau",
+      "ac": "18 (armadura natural)",
+      "hp": "279 (18d20 + 90)",
+      "speed": "18 m, escavação 12 m",
+      "abilities": {
+        "FOR": "26 (+8)",
+        "DES": "5 (-3)",
+        "CON": "20 (+5)",
+        "INT": "6 (-2)",
+        "SAB": "8 (-1)",
+        "CAR": "4 (-3)"
+      },
+      "senses": "Percepção às cegas 9 m, Percepção sísmica 18 m",
+      "languages": "Compreende Dialeto Subterrâneo",
+      "cr": "15 (13.000 XP)",
+      "traits": [
+        {
+          "name": "Imunidades",
+          "desc": "Ígneo, psíquico."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_horizonback_tortoise",
+      "name": "Horizonback Tortoise",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "Imenso (Gargantuan)",
+      "type": "Monstruosidade",
+      "alignment": "Imparcial",
+      "ac": "17 (22 no casco)",
+      "hp": "227 (13d20 + 91)",
+      "speed": "6 m",
+      "abilities": {
+        "FOR": "28 (+9)",
+        "DES": "3 (-4)",
+        "CON": "25 (+7)",
+        "INT": "4 (-3)",
+        "SAB": "10 (+0)",
+        "CAR": "5 (-3)"
+      },
+      "senses": "Visão no escuro 18 m, Percepção passiva 10",
+      "languages": "Compreende Goblin",
+      "cr": "8 (3.900 XP)",
+      "traits": [
+        {
+          "name": "Anfíbio",
+          "desc": "Respira ar e água."
+        },
+        {
+          "name": "Estrutura Maciça",
+          "desc": "Carrega até 9 toneladas sobre o casco."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Mordida",
+          "desc": "+12 para acertar, 28 (3d12 + 9) contundente."
+        }
+      ]
+    },
+    {
+      "id": "m_moorbounder",
+      "name": "Moorbounder",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "Grande",
+      "type": "Besta",
+      "alignment": "Imparcial",
+      "ac": "13 (armadura natural)",
+      "hp": "30 (4d10 + 8)",
+      "speed": "21 m",
+      "abilities": {
+        "FOR": "18 (+4)",
+        "DES": "14 (+2)",
+        "CON": "14 (+2)",
+        "INT": "2 (-4)",
+        "SAB": "13 (+1)",
+        "CAR": "5 (-3)"
+      },
+      "senses": "Visão no escuro 18 m, Percepção passiva 11",
+      "languages": "-",
+      "cr": "1 (200 XP)",
+      "traits": [
+        {
+          "name": "Salto Parado",
+          "desc": "Salto em distância de 12m e em altura de 6m."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Garras",
+          "desc": "+6 para acertar, 14 (4d4 + 4) cortante."
+        }
+      ]
+    },
+    {
+      "id": "m_bristled_moorbounder",
+      "name": "Bristled Moorbounder",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "Grande",
+      "type": "Besta",
+      "alignment": "Imparcial",
+      "ac": "15 (armadura natural)",
+      "hp": "52 (7d10 + 14)",
+      "speed": "21 m",
+      "abilities": {
+        "FOR": "18 (+4)",
+        "DES": "14 (+2)",
+        "CON": "14 (+2)",
+        "INT": "2 (-4)",
+        "SAB": "13 (+1)",
+        "CAR": "5 (-3)"
+      },
+      "senses": "Visão no escuro 18 m, Percepção passiva 11",
+      "languages": "-",
+      "cr": "3 (700 XP)",
+      "traits": [
+        {
+          "name": "Couro Laminado",
+          "desc": "Causa 5 (2d4) perfurante a quem o agarrar."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Lâminas (+6, 2d6+4) e Garras (+6, 4d4+4)."
+        }
+      ]
+    },
+    {
+      "id": "m_udaak",
+      "name": "Udaak",
+      "source": "Explorer's Guide to Wildemount",
+      "size": "-",
+      "type": "-",
+      "alignment": "-",
+      "ac": "-",
+      "hp": "-",
+      "speed": "-",
+      "abilities": {},
+      "senses": "Visão no escuro 36 m",
+      "languages": "-",
+      "cr": "16 (15.000 XP)",
+      "traits": [
+        {
+          "name": "Investida",
+          "desc": "Se mover 6m e acertar Pancada, causa +27 (6d8) contundente e empurra 6m (CD 21 Força)."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_ancient_time_dragon",
+      "name": "Dragão do Tempo Ancião (Ancient Time Dragon)",
+      "source": "Planescape: Morte's Planar Parade",
+      "size": "Imenso (Gargantuan)",
+      "type": "Dragão",
+      "alignment": "Neutro",
+      "ac": "22 (armadura natural)",
+      "hp": "536 (29d20 + 232)",
+      "speed": "12 m, escalada 12 m, voo 24 m",
+      "abilities": {
+        "FOR": "28 (+9)",
+        "DES": "14 (+2)",
+        "CON": "26 (+8)",
+        "INT": "27 (+8)",
+        "SAB": "18 (+4)",
+        "CAR": "23 (+6)"
+      },
+      "senses": "Percepção às cegas 18 m, Visão no escuro 36 m, Percepção passiva 30",
+      "languages": "Todos",
+      "cr": "26 (90.000 XP)",
+      "traits": [
+        {
+          "name": "Ciclo de Renascimento",
+          "desc": "Ao morrer, sua alma forma um ovo de aço imune a dano que eclode após 1d100 anos mantendo suas memórias."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_adult_time_dragon",
+      "name": "Dragão do Tempo Adulto (Adult Time Dragon)",
+      "source": "Planescape: Morte's Planar Parade",
+      "size": "Enorme",
+      "type": "Dragão",
+      "alignment": "Neutro",
+      "ac": "19 (armadura natural)",
+      "hp": "250 (20d12 + 120)",
+      "speed": "12 m, escalada 12 m, voo 24 m",
+      "abilities": {
+        "FOR": "25 (+7)",
+        "DES": "14 (+2)",
+        "CON": "23 (+6)",
+        "INT": "23 (+6)",
+        "SAB": "16 (+3)",
+        "CAR": "20 (+5)"
+      },
+      "senses": "Percepção às cegas 18 m, Visão no escuro 36 m, Percepção passiva 25",
+      "languages": "Todos",
+      "cr": "18 (20.000 XP)",
+      "traits": [
+        {
+          "name": "Resistência Lendária (3/Dia)",
+          "desc": "Pode escolher ter sucesso em salvaguardas falhas."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_young_time_dragon",
+      "name": "Dragão do Tempo Jovem (Young Time Dragon)",
+      "source": "Planescape: Morte's Planar Parade",
+      "size": "Grande",
+      "type": "Dragão",
+      "alignment": "Neutro",
+      "ac": "18 (armadura natural)",
+      "hp": "210 (20d10 + 100)",
+      "speed": "12 m, escalada 12 m, voo 24 m",
+      "abilities": {
+        "FOR": "20 (+5)",
+        "DES": "12 (+1)",
+        "CON": "20 (+5)",
+        "INT": "20 (+5)",
+        "SAB": "15 (+2)",
+        "CAR": "17 (+3)"
+      },
+      "senses": "Percepção às cegas 9 m, Visão no escuro 36 m, Percepção passiva 20",
+      "languages": "Dracônico + 4 idiomas",
+      "cr": "11 (7.200 XP)",
+      "traits": [],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Três ataques de Dilacerar (+9, 2d6+5 cortante + 2d6 energia)."
+        },
+        {
+          "name": "Sopro Temporal (Recarga 5-6)",
+          "desc": "Cone de 9m, CD 17 Constituição, 31 (7d8) energia e enfraquecimento temporal."
+        }
+      ]
+    },
+    {
+      "id": "m_bariaur_wanderer",
+      "name": "Bariaur Wanderer",
+      "source": "Planescape: Morte's Planar Parade",
+      "size": "Médio",
+      "type": "Celestial",
+      "alignment": "Caótico e Bom",
+      "ac": "14 (couro batido)",
+      "hp": "71 (11d8 + 22)",
+      "speed": "12 m",
+      "abilities": {
+        "FOR": "18 (+4)",
+        "DES": "14 (+2)",
+        "CON": "15 (+2)",
+        "INT": "11 (+0)",
+        "SAB": "15 (+2)",
+        "CAR": "10 (+0)"
+      },
+      "senses": "Visão no escuro 18 m, Percepção passiva 14",
+      "languages": "Celestial, Comum",
+      "cr": "3 (700 XP)",
+      "traits": [
+        {
+          "name": "Sentir Portais",
+          "desc": "Detecta portais a até 9m, inclusive inativos."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_warden_archon",
+      "name": "Warden Archon",
+      "source": "Planescape: Morte's Planar Parade",
+      "size": "Grande",
+      "type": "Celestial",
+      "alignment": "Leal e Bom",
+      "ac": "18 (armadura de placas)",
+      "hp": "136 (16d10 + 48)",
+      "speed": "9 m, escalada 9 m",
+      "abilities": {
+        "FOR": "20 (+5)",
+        "DES": "10 (+0)",
+        "CON": "17 (+3)",
+        "INT": "15 (+2)",
+        "SAB": "18 (+4)",
+        "CAR": "18 (+4)"
+      },
+      "senses": "Visão no escuro 36 m, Visão verdadeira 9 m, Percepção passiva 20",
+      "languages": "Todos",
+      "cr": "8 (3.900 XP)",
+      "traits": [
+        {
+          "name": "Imunidade",
+          "desc": "Elétrico."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_kolyarut",
+      "name": "Kolyarut",
+      "source": "Planescape: Morte's Planar Parade",
+      "size": "Médio",
+      "type": "Constructo (Inevitável)",
+      "alignment": "Leal e Neutro",
+      "ac": "18 (armadura natural)",
+      "hp": "297 (35d8 + 140)",
+      "speed": "15 m, voo 10,5 m (pairar)",
+      "abilities": {
+        "FOR": "25 (+7)",
+        "DES": "12 (+1)",
+        "CON": "19 (+4)",
+        "INT": "20 (+5)",
+        "SAB": "18 (+4)",
+        "CAR": "14 (+2)"
+      },
+      "senses": "Visão no escuro 18 m, Percepção passiva 22",
+      "languages": "Todos",
+      "cr": "20 (estimado)",
+      "traits": [
+        {
+          "name": "Imunidade",
+          "desc": "Veneno."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_donaar_blitzen",
+      "name": "Donaar Blit'zen",
+      "source": "Acquisitions Incorporated",
+      "size": "Médio",
+      "type": "Humanoide (Draconato)",
+      "alignment": "Caótico e Bom",
+      "ac": "18 (placas)",
+      "hp": "45 (7d8 + 14)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "17 (+3)",
+        "DES": "8 (-1)",
+        "CON": "14 (+2)",
+        "INT": "10 (+0)",
+        "SAB": "10 (+0)",
+        "CAR": "16 (+3)"
+      },
+      "senses": "Percepção passiva 10",
+      "languages": "Comum, Dracônico, Orc",
+      "cr": "3 (700 XP)",
+      "traits": [
+        {
+          "name": "Conjuração",
+          "desc": "Paladino de 5º nível (Carisma, CD 13)."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Dois ataques de espada grande ou chicote."
+        },
+        {
+          "name": "Vômito Ácido",
+          "desc": "Linha de 9m x 1,5m, CD 12 Destreza, 7 (2d6) ácido."
+        }
+      ]
+    },
+    {
+      "id": "m_viari",
+      "name": "Viari",
+      "source": "Acquisitions Incorporated",
+      "size": "Médio",
+      "type": "Humanoide (Humano)",
+      "alignment": "Caótico e Bom",
+      "ac": "18 (couro batido +1; 19 com duas armas)",
+      "hp": "65 (10d8 + 20)",
+      "speed": "9 m",
+      "abilities": {
+        "FOR": "12 (+1)",
+        "DES": "20 (+5)",
+        "CON": "14 (+2)",
+        "INT": "10 (+0)",
+        "SAB": "8 (-1)",
+        "CAR": "14 (+2)"
+      },
+      "senses": "Percepção passiva 15",
+      "languages": "Comum, Dracônico, Gíria de Ladrão",
+      "cr": "5 (1.800 XP)",
+      "traits": [
+        {
+          "name": "Evasão",
+          "desc": "Não sofre dano em sucesso de Destreza."
+        },
+        {
+          "name": "Ataque Furtivo (1/Turno)",
+          "desc": "+14 (4d6) de dano extra."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Ataques Múltiplos",
+          "desc": "Dois ataques de espada curta +1 e dois de rapieira."
+        }
+      ]
+    },
+    {
+      "id": "m_cradle_storm_scion",
+      "name": "Cradle of the Storm Scion",
+      "source": "Bigby Presents: Glory of the Giants",
+      "size": "Imenso (Gargantuan)",
+      "type": "Elemental",
+      "alignment": "Caótico e Bom",
+      "ac": "19 (armadura natural)",
+      "hp": "682 (35d20 + 315)",
+      "speed": "12 m, voo 18 m (pairar), natação 18 m",
+      "abilities": {
+        "FOR": "30 (+10)",
+        "DES": "14 (+2)",
+        "CON": "29 (+9)",
+        "INT": "16 (+3)",
+        "SAB": "23 (+6)",
+        "CAR": "18 (+4)"
+      },
+      "senses": "Percepção passiva 16",
+      "languages": "Gigante, Primordial",
+      "cr": "27 (105.000 XP)",
+      "traits": [
+        {
+          "name": "Despertar do Rebento",
+          "desc": "Ao chegar a 0 PV, liberta o Scion of Stronmaus."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_scion_surtur",
+      "name": "Scion of Surtur",
+      "source": "Bigby Presents: Glory of the Giants",
+      "size": "Imenso (Gargantuan)",
+      "type": "Gigante (Titã)",
+      "alignment": "Leal e Mau",
+      "ac": "20 (armadura natural)",
+      "hp": "546 (28d20 + 252)",
+      "speed": "18 m",
+      "abilities": {
+        "FOR": "30 (+10)",
+        "DES": "17 (+3)",
+        "CON": "28 (+9)",
+        "INT": "21 (+5)",
+        "SAB": "24 (+7)",
+        "CAR": "20 (+5)"
+      },
+      "senses": "Visão verdadeira 36 m, Percepção passiva 25",
+      "languages": "Gigante, Primordial",
+      "cr": "25 (75.000 XP)",
+      "traits": [
+        {
+          "name": "Resistência Lendária (6/Dia)",
+          "desc": "Pode escolher ter sucesso em salvaguardas falhas."
+        }
+      ],
+      "actions": []
+    },
+    {
+      "id": "m_archaic",
+      "name": "Archaic",
+      "source": "Strixhaven: A Curriculum of Chaos",
+      "size": "Imenso (Gargantuan)",
+      "type": "Celestial",
+      "alignment": "Neutro",
+      "ac": "20 (armadura natural)",
+      "hp": "245 (14d20 + 98)",
+      "speed": "12 m",
+      "abilities": {
+        "FOR": "25 (+7)",
+        "DES": "10 (+0)",
+        "CON": "24 (+7)",
+        "INT": "27 (+8)",
+        "SAB": "24 (+7)",
+        "CAR": "20 (+5)"
+      },
+      "senses": "Visão verdadeira 36 m, Percepção passiva 23",
+      "languages": "Todos",
+      "cr": "18 (18.000 XP)",
+      "traits": [
+        {
+          "name": "Mente Enigmática",
+          "desc": "Sua mente não pode ser lida."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Golpe de Energia",
+          "desc": "+14 para acertar, 19 (2d10 + 8) energia e puxa/empurra 3m."
+        }
+      ]
+    },
+    {
+      "id": "m_velomachus_lorehold",
+      "name": "Velomachus Lorehold",
+      "source": "Strixhaven: A Curriculum of Chaos",
+      "size": "Imenso (Gargantuan)",
+      "type": "Dragão (Mago)",
+      "alignment": "Leal e Neutro",
+      "ac": "21 (armadura natural)",
+      "hp": "487 (25d20 + 225)",
+      "speed": "12 m, escalada 12 m, voo 24 m",
+      "abilities": {
+        "FOR": "30 (+10)",
+        "DES": "14 (+2)",
+        "CON": "29 (+9)",
+        "INT": "30 (+10)",
+        "SAB": "20 (+5)",
+        "CAR": "18 (+4)"
+      },
+      "senses": "Percepção às cegas 36 m, Percepção passiva 23",
+      "languages": "Todos",
+      "cr": "25 (75.000 XP)",
+      "traits": [
+        {
+          "name": "Resistência Lendária (3/Dia)",
+          "desc": "Pode escolher ter sucesso em salvaguardas falhas."
+        }
+      ],
+      "actions": [
+        {
+          "name": "Sopro Maré de Batalha (Recarga 5-6)",
+          "desc": "Cone de 27m, CD 25 Constituição, 45 (7d12) energia + 45 (7d12) trovejante."
+        }
+      ]
+    },
+    {
+      "id": "m_belashyrra",
+      "name": "Belashyrra",
+      "source": "Eberron: Rising from the Last War",
+      "size": "Médio",
+      "type": "Aberração",
+      "alignment": "Caótico e Mau",
+      "ac": "19 (armadura natural)",
+      "hp": "304 (32d8 + 160)",
+      "speed": "12 m, voo 12 m (pairar)",
+      "abilities": {
+        "FOR": "24 (+7)",
+        "DES": "21 (+5)",
+        "CON": "20 (+5)",
+        "INT": "25 (+7)",
+        "SAB": "22 (+6)",
+        "CAR": "23 (+6)"
+      },
+      "senses": "Visão verdadeira 36 m, Percepção passiva 23",
+      "languages": "Dialeto Subterrâneo, telepatia 36 m",
+      "cr": "22 (41.000 XP)",
+      "traits": [
+        {
+          "name": "Resistências",
+          "desc": "Veneno, psíquico."
+        }
+      ],
+      "actions": []
+    }
+  ],
+  "indice_completo_por_fonte": {
+    "Icewind_Dale_Rime_of_the_Frostmaiden": [
+      "Auril (Primeira Forma)",
+      "Auril (Segunda Forma)",
+      "Auril (Terceira Forma)",
+      "Avarice",
+      "Berserker Chardalyn",
+      "Bjornhild Solvigsdottir",
+      "Cabra Montesa",
+      "Cérebro no Jarro",
+      "Chwinga",
+      "Coldlight Walker",
+      "Demos Magen",
+      "Dragão de Chardalyn",
+      "Duergar Martelador",
+      "Fantasma Semiplano Vivo",
+      "Galvan Magen",
+      "Gato do Penhasco",
+      "Gnomo Ceremorfo",
+      "Gnomo Squidling",
+      "Gunvald Halraggson",
+      "Hypnos Magen",
+      "Isarr Kronenstrom",
+      "Jarund Elkhardt",
+      "Lâmina do Desastre Viva",
+      "Mão de Bigby Viva",
+      "Mímico Cuspidor",
+      "Nass Lantomir",
+      "Simulacro de Dzaan",
+      "Vellynne Harpell"
+    ],
+    "Dragonlance_Shadow_of_the_Dragon_Queen": {
+      "Constructo": [
+        "Drone Istariano"
+      ],
+      "Dragao": [
+        "Dragão do Exército do Dragão",
+        "Dragonnel Wasteland"
+      ],
+      "Humanoide": [
+        "Oficial do Exército do Dragão",
+        "Soldado do Exército do Dragão",
+        "Soldado Kalaman",
+        "Kansaldi Olhos de Fogo",
+        "Escaramuçador Kender",
+        "Lohezet",
+        "Ruína Vermelha"
+      ],
+      "Monstruosidade": [
+        "Aurak Draconiano",
+        "Baaz Draconiano",
+        "Bozak Draconiano",
+        "Kapak Draconiano",
+        "Sivak Draconiano"
+      ],
+      "Morto_vivo": [
+        "Anhkolox",
+        "Caradoc",
+        "Dragão da Morte Maior",
+        "Dragão da Morte Menor",
+        "Senhor Soth",
+        "Cavaleiro Esquelético",
+        "Wersten Kern"
+      ]
+    },
+    "Manual_dos_Monstros_Aberracoes_Amostra_ND": [
+      {
+        "nome": "Abocanhador matraqueante",
+        "nd": "2"
+      },
+      {
+        "nome": "Abolete",
+        "nd": "10"
+      },
+      {
+        "nome": "Chuul",
+        "nd": "4"
+      },
+      {
+        "nome": "Devorador de intelecto",
+        "nd": "2"
+      },
+      {
+        "nome": "Devorador de mentes",
+        "nd": "7"
+      },
+      {
+        "nome": "Devorador de mentes arcanista",
+        "nd": "8"
+      },
+      {
+        "nome": "Espectador",
+        "nd": "3"
+      },
+      {
+        "nome": "Flumph",
+        "nd": "1/8"
+      },
+      {
+        "nome": "Grell",
+        "nd": "3"
+      },
+      {
+        "nome": "Larva slaad",
+        "nd": "1/8"
+      },
+      {
+        "nome": "Mantor",
+        "nd": "8"
+      },
+      {
+        "nome": "Nótico",
+        "nd": "2"
+      },
+      {
+        "nome": "Observador (fora do covil)",
+        "nd": "13"
+      },
+      {
+        "nome": "Observador (no covil)",
+        "nd": "14"
+      },
+      {
+        "nome": "Otyugh",
+        "nd": "5"
+      },
+      {
+        "nome": "Slaad azul",
+        "nd": "7"
+      },
+      {
+        "nome": "Slaad cinza (metamorfo)",
+        "nd": "9"
+      },
+      {
+        "nome": "Slaad da morte (metamorfo)",
+        "nd": "10"
+      },
+      {
+        "nome": "Slaad verde (metamorfo)",
+        "nd": "8"
+      },
+      {
+        "nome": "Slaad vermelho",
+        "nd": "5"
+      }
+    ],
+    "Mordenkainen_Tome_of_Foes_CR": {
+      "1/8": [
+        "Young Kruthik"
+      ],
+      "1/4": [
+        "Abyssal Wretch",
+        "Derro",
+        "Male Steeder",
+        "Oblex Spawn",
+        "Star Spawn Grue",
+        "The Wretched",
+        "Tortle"
+      ],
+      "1/2": [
+        "Nupperibo",
+        "Skulk"
+      ],
+      "1": [
+        "Bronze Scout",
+        "Choker",
+        "Duergar Soulblade",
+        "Female Steeder",
+        "Meazel",
+        "Stone Cursed"
+      ],
+      "2": [
+        "Adult Kruthik",
+        "Berbalang",
+        "Duergar Hammerer",
+        "Duergar Kavalrachni",
+        "Duergar Mind Master",
+        "Duergar Stone Guard",
+        "Duergar Xarrorn",
+        "Ogre Bolt Launcher",
+        "Ogre Howdah",
+        "Rutterkin",
+        "Tortle Druid"
+      ],
+      "3": [
+        "Bulezau",
+        "Deathlock Wight",
+        "Derro Savant",
+        "Duergar Screamer",
+        "Giff",
+        "Merrenoloth",
+        "Ogre Chain Brute",
+        "Sword Wraith Warrior",
+        "Vampiric Mist"
+      ],
+      "4": [
+        "Deathlock",
+        "Dybbuk",
+        "Iron Cobra",
+        "Merregon",
+        "Ogre Battering Ram",
+        "Stone Defender"
+      ],
+      "5": [
+        "Adult Oblex",
+        "Allip",
+        "Kruthik Hive Lord",
+        "Oaken Bolter",
+        "Star Spawn Mangler"
+      ],
+      "6": [
+        "Duergar Warlord",
+        "White Abishai"
+      ],
+      "7": [
+        "Air Elemental Myrmidon",
+        "Armanite",
+        "Black Abishai",
+        "Dhergoloth",
+        "Earth Elemental Myrmidon",
+        "Fire Elemental Myrmidon",
+        "Maurezhi",
+        "Shadow Dancer",
+        "The Lost",
+        "Venom Troll",
+        "Water Elemental Myrmidon"
+      ],
+      "8": [
+        "Canoloth",
+        "Corpse Flower",
+        "Deathlock Mastermind",
+        "Howler",
+        "Sword Wraith Commander"
+      ],
+      "9": [
+        "Drow House Captain",
+        "Frost Salamander",
+        "Gloom Weaver",
+        "Hydroloth",
+        "Rot Troll",
+        "The Lonely"
+      ],
+      "10": [
+        "Autumn Eladrin",
+        "Elder Oblex",
+        "Githyanki Gish",
+        "Githzerai Enlightened",
+        "Orthon",
+        "Spring Eladrin",
+        "Star Spawn Hulk",
+        "Summer Eladrin",
+        "Winter Eladrin"
+      ],
+      "11": [
+        "Alkilith",
+        "Balhannoth",
+        "Drow Shadowblade",
+        "Soul Monger",
+        "Spirit Troll",
+        "The Hungry",
+        "Yagnoloth"
+      ],
+      "12": [
+        "Boneclaw",
+        "Duergar Despot",
+        "Eidolon",
+        "Githyanki Kith'rak",
+        "Gray Render",
+        "Oinoloth"
+      ],
+      "13": [
+        "Dire Troll",
+        "Drow Arachnomancer",
+        "Narzugon",
+        "Star Spawn Seer",
+        "The Angry",
+        "Wastrilith"
+      ],
+      "14": [
+        "Cadaver Collector",
+        "Drow Inquisitor",
+        "Githyanki Supreme Commander",
+        "Retriever"
+      ],
+      "15": [
+        "Green Abishai",
+        "Nabassu",
+        "Skull Lord"
+      ],
+      "16": [
+        "Githzerai Anarch",
+        "Hellfire Engine",
+        "Phoenix",
+        "Star Spawn Larva Mage",
+        "Steel Predator",
+        "Titivilus"
+      ],
+      "17": [
+        "Blue Abishai",
+        "Nagpa"
+      ],
+      "18": [
+        "Amnizu",
+        "Drow Favored Consort",
+        "Sibriex"
+      ],
+      "19": [
+        "Bael",
+        "Red Abishai"
+      ],
+      "20": [
+        "Drow Matron Mother",
+        "Leviathan",
+        "Nightwalker"
+      ],
+      "21": [
+        "Astral Dreadnought",
+        "Hutijin",
+        "Moloch",
+        "Molydeus"
+      ],
+      "22": [
+        "Geryon",
+        "Zaratan"
+      ],
+      "23": [
+        "Baphomet",
+        "Elder Tempest",
+        "Fraz-Urb'luu",
+        "Juiblex",
+        "Zuggtmoy"
+      ],
+      "24": [
+        "Graz'zt",
+        "Yeenoghu"
+      ],
+      "25": [
+        "Marut"
+      ],
+      "26": [
+        "Demogorgon",
+        "Orcus",
+        "Zariel"
+      ]
+    },
+    "The_Book_of_Many_Things_CR": {
+      "1/4": [
+        "Minotaur archaeologist"
+      ],
+      "1/2": [
+        "Aspirant of the Comet"
+      ],
+      "1": [
+        "Harrow hawk"
+      ],
+      "2": [
+        "Minotaur infiltrator",
+        "Oddlewin"
+      ],
+      "3": [
+        "Brusipha",
+        "Harrow hound",
+        "Living portent"
+      ],
+      "4": [
+        "Fate hag",
+        "Initiate of the Comet",
+        "Werevulture"
+      ],
+      "5": [
+        "Ambitious assassin",
+        "Riffler",
+        "Ruin spider",
+        "Sir Jared"
+      ],
+      "7": [
+        "Talon beast"
+      ],
+      "9": [
+        "Boss Augustus",
+        "Boss Delour",
+        "Gremorly's ghost",
+        "Solar Bastion knight"
+      ],
+      "11": [
+        "Enchanting infiltrator",
+        "Hierophant of the Comet"
+      ],
+      "14": [
+        "Breath drinker",
+        "Hulgaz"
+      ],
+      "15": [
+        "Grim Champion of Pestilence"
+      ],
+      "17": [
+        "Hierophant medusa",
+        "Otherworldly corrupter"
+      ],
+      "18": [
+        "Asteria",
+        "Euryale",
+        "Malaxxix"
+      ],
+      "20": [
+        "Grim Champion of Bloodshed"
+      ],
+      "21": [
+        "Pazrodine",
+        "Veiled presence"
+      ],
+      "22": [
+        "Aurnozci"
+      ],
+      "25": [
+        "Grim Champion of Desolation"
+      ]
+    },
+    "Strixhaven_Creatures_CR": {
+      "1/4": [
+        "Art Elemental Mascot",
+        "Fractal Mascot",
+        "Inkling Mascot",
+        "Pest Mascot",
+        "Spirit Statue Mascot"
+      ],
+      "1/2": [
+        "First-Year Student"
+      ],
+      "1": [
+        "Strixhaven Campus Guide"
+      ],
+      "2": [
+        "Lorehold Apprentice",
+        "Prismari Apprentice",
+        "Quandrix Apprentice",
+        "Relic Sloth",
+        "Silverquill Apprentice",
+        "Witherbloom Apprentice"
+      ],
+      "3": [
+        "Brackish Trudge"
+      ],
+      "4": [
+        "Cogwork Archivist",
+        "Groff",
+        "Lorehold Pledgemage",
+        "Oriq Recruiter",
+        "Prismari Pledgemage",
+        "Quandrix Pledgemage",
+        "Silverquill Pledgemage",
+        "Witherbloom Pledgemage"
+      ],
+      "5": [
+        "Mage Hunter",
+        "Ruin Grinder"
+      ],
+      "7": [
+        "Lorehold Prof. of Chaos",
+        "Lorehold Prof. of Order",
+        "Prismari Prof. of Expression",
+        "Prismari Prof. of Perfection",
+        "Quandrix Prof. of Substance",
+        "Quandrix Prof. of Theory",
+        "Silverquill Prof. of Radiance",
+        "Silverquill Prof. of Shadow",
+        "Witherbloom Prof. of Decay",
+        "Witherbloom Prof. of Growth"
+      ],
+      "9": [
+        "Oriq Blood Mage"
+      ],
+      "10": [
+        "Daemogoth"
+      ],
+      "15": [
+        "Oracle of Strixhaven"
+      ],
+      "16": [
+        "Daemogoth Titan"
+      ],
+      "18": [
+        "Archaic"
+      ],
+      "22": [
+        "Shadrix Silverquill"
+      ],
+      "23": [
+        "Galazeth Prismari"
+      ],
+      "24": [
+        "Beledros Witherbloom",
+        "Tanazir Quandrix"
+      ],
+      "25": [
+        "Velomachus Lorehold"
+      ]
+    },
+    "Bigby_Glory_of_the_Giants_CR": {
+      "5": [
+        "Titanothere"
+      ],
+      "6": [
+        "Echo of Demogorgon",
+        "Fensir skirmisher",
+        "Mist hulk"
+      ],
+      "7": [
+        "Barrowghast",
+        "Cinder hulk",
+        "Troll mutate"
+      ],
+      "8": [
+        "Ettin ceremorph",
+        "Fensir devourer"
+      ],
+      "9": [
+        "Cairnwight",
+        "Ceratops (dinosaur)",
+        "Lightning hulk",
+        "Stone giant of Evil Earth"
+      ],
+      "10": [
+        "Aerosaur (dinosaur)",
+        "Fire giant of Evil Fire",
+        "Fomorian deep crawler",
+        "Frostmourn",
+        "Maw of Yeenoghu"
+      ],
+      "11": [
+        "Firegaunt",
+        "Fire hellion",
+        "Frost giant of Evil Water",
+        "Storm crab"
+      ],
+      "12": [
+        "Cloud giant of Evil Air",
+        "Death giant reaper",
+        "Fomorian warlock of the dark",
+        "Hill giant avalancher",
+        "Stalker of Baphomet"
+      ],
+      "13": [
+        "Altisaur (dinosaur)",
+        "Spectral cloud"
+      ],
+      "14": [
+        "Fury of Kostchtchie",
+        "Regisaur (dinosaur)"
+      ],
+      "15": [
+        "Death giant shrouded one",
+        "Fomorian noble",
+        "Tempest spirit"
+      ],
+      "16": [
+        "Stone giant rockspeaker"
+      ],
+      "17": [
+        "Frost giant ice shaper",
+        "Storm herald",
+        "Troll amalgam"
+      ],
+      "18": [
+        "Fire giant forgecaller"
+      ],
+      "19": [
+        "Cloud giant destiny gambler"
+      ],
+      "20": [
+        "Flesh colossus",
+        "Gigant",
+        "Storm giant tempest caller"
+      ],
+      "21": [
+        "Gargantua",
+        "Runic colossus"
+      ],
+      "22": [
+        "Scion of Grolantor"
+      ],
+      "23": [
+        "Scion of Skoraeus"
+      ],
+      "24": [
+        "Scion of Thrym"
+      ],
+      "25": [
+        "Scion of Surtur"
+      ],
+      "26": [
+        "Scion of Memnor"
+      ],
+      "27": [
+        "Scion of Stronmaus"
+      ]
+    }
+  }
+}

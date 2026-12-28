@@ -128,7 +128,7 @@ class SpellTool extends Tool implements ITool {
                 name: ToolName.Select,
                 features: {
                     enabled: this.state.isEditing
-                        ? [SelectFeatures.Context, SelectFeatures.Drag, SelectFeatures.Resize]
+                        ? [SelectFeatures.Context, SelectFeatures.Drag, SelectFeatures.Resize, SelectFeatures.Rotate]
                         : [SelectFeatures.Context],
                 },
             },
@@ -330,6 +330,17 @@ class SpellTool extends Tool implements ITool {
         if (this.state.selectedSpellShape === SpellShape.Cone) {
             const center = g2l(this.shape.center);
             this.shape.angle = -Math.atan2(lp.y - center.y, center.x - lp.x) + Math.PI;
+            if (this.shape instanceof Circle) {
+                this.shape.r = Math.max(
+                    Math.hypot(endPoint.x - this.shape.center.x, endPoint.y - this.shape.center.y),
+                    getUnitDistance(0.1),
+                );
+                const spellArea = this.shape.options.spellArea;
+                if (spellArea !== undefined) {
+                    spellArea.size = (this.shape.r / DEFAULT_GRID_SIZE) * locationSettingsState.raw.unitSize.value;
+                }
+                if (this.state.showPublic) sendShapeSizeUpdate({ shape: this.shape, temporary: true });
+            }
         } else {
             this.shape.center = endPoint;
         }

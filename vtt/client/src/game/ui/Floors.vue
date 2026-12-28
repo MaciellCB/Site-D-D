@@ -1,158 +1,132 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from "vue";
-import { VueDraggable } from "vue-draggable-plus";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
-import { baseAdjust } from "../../core/http";
-import { useModal } from "../../core/plugins/modals/plugin";
-import { sendCreateFloor } from "../api/emits/floor";
-import type { Floor } from "../models/floor";
+import { getImageSrcFromHash } from "../../assets/utils";
+import type { DropAssetInfo } from "../dropAsset";
+import { getAllShapes } from "../id";
+import type { IAsset } from "../interfaces/shapes/asset";
+import { assetGameState } from "../systems/assets/state";
+import { openAssetManagerSearch } from "../systems/assets/ui";
 import { floorSystem } from "../systems/floors";
-import { floorState } from "../systems/floors/state";
 import { gameState } from "../systems/game/state";
-import { playerSettingsState } from "../systems/settings/players/state";
-import { uiSystem } from "../systems/ui";
 
-import { layerTranslationMapping } from "./translations";
+import { assetCategoryDefinitions } from "./assets/categories";
 
 const { t } = useI18n();
-const modals = useModal();
+const toolbarCollapsed = ref(false);
 
-const selectFloor = floorSystem.selectFloor.bind(floorSystem);
-const selectLayer = floorSystem.selectLayer.bind(floorSystem);
+const activeCategory = computed(() => assetGameState.reactive.activeCategory);
 
-const visible = computed(() => floorState.reactive.floors.length > 1 || gameState.reactive.isDm);
-const detailsOpen = ref(false);
+const recentAssets = computed(() => {
+    const category = activeCategory.value;
+    if (category === null) return [];
 
-function getStaticFloorImg(img: string): string {
-    return baseAdjust(`/static/img/floors/${img}`);
-}
+    const categoryAssets = assetGameState.reactive.categoryAssets.get(category) ?? [];
+    const assetsById = new Map(categoryAssets.map((asset) => [asset.assetId, asset]));
+    const seen = new Set<number>();
+    const recent = [];
 
-// FLOORS
+    for (const shape of [...getAllShapes()].toReversed()) {
+        if (shape.type !== "assetrect") continue;
+        const assetId = (shape as IAsset).assetId;
+        if (seen.has(assetId) || assetsById.get(assetId) === undefined) continue;
+        seen.add(assetId);
+        recent.push(assetsById.get(assetId)!);
+        if (recent.length === 8) break;
+    }
 
-const floorIndex = toRef(floorState.reactive, "floorIndex");
-
-const floors = computed({
-    get() {
-        return floorState.reactive.floors
-            .toReversed()
-            .filter((f) => f.playerVisible || gameState.reactive.isDm)
-            .map((f) => ({ reverseIndex: floorSystem.getFloorIndex({ id: f.id })!, floor: f }));
-    },
-    set(floors: { reverseIndex: number; floor: Floor }[]) {
-        floorSystem.reorderFloors(floors.map((f) => f.floor.name).toReversed(), true);
-    },
+    return recent;
 });
 
-async function addFloor(): Promise<void> {
-    const value = await modals.prompt(t("game.ui.FloorSelect.new_name"), t("game.ui.FloorSelect.creation"), (value) => {
-        if (floorState.raw.floors.some((f) => f.name === value)) {
-            return { valid: false, reason: "This name is already in use!" };
-        }
-        return { valid: true };
-    });
-    if (value === undefined || floorSystem.getFloor({ name: value }) !== undefined) return;
-    sendCreateFloor(value);
+function toggleCategory(category: string): void {
+    assetGameState.mutableReactive.activeCategory = assetGameState.raw.activeCategory === category ? null : category;
+    floorSystem.invalidateAllFloors();
 }
 
-function toggleVisible(floor: Floor): void {
-    floorSystem.setFloorPlayerVisible({ id: floor.id }, !floor.playerVisible, true);
+function startAssetDrag(event: DragEvent, asset: (typeof recentAssets.value)[number]): void {
+    if (event.dataTransfer === null) return;
+    event.dataTransfer.setData(
+        "text/plain",
+        JSON.stringify({
+            assetHash: asset.hash,
+            assetId: asset.assetId,
+            entryId: asset.entryId,
+        } satisfies DropAssetInfo),
+    );
+    event.dataTransfer.effectAllowed = "move";
 }
-
-// LAYERS
-
-const layers = computed(() => {
-    if (!gameState.reactive.boardInitialized) return [];
-    return floorSystem
-        .getLayers(floorState.currentFloor.value!)
-        .filter((l) => l.selectable && (gameState.reactive.isDm || l.playerEditable))
-        .map((l) => l.name);
-});
-
-const selectedLayer = computed(() => {
-    const floor = floorState.currentFloor.value;
-    if (floor === undefined) return undefined;
-    return floorSystem.getLayers(floor)[floorState.reactive.layerIndex]?.name ?? undefined;
-});
 </script>
 
 <template>
-    <div id="floor-layer">
-        <div
-            v-if="visible"
-            id="floor-selector"
-            :title="t('game.ui.FloorSelect.title')"
-            @click.prevent="detailsOpen = !detailsOpen"
+    <div v-if="gameState.isDmOrFake.value" id="floor-layer" :class="{ collapsed: toolbarCollapsed }">
+        <button
+            type="button"
+            class="layer-toolbar-button collapse-button"
+            :title="t(toolbarCollapsed ? 'game.ui.FloorSelect.expand_layers' : 'game.ui.FloorSelect.collapse_layers')"
+            :aria-label="
+                t(toolbarCollapsed ? 'game.ui.FloorSelect.expand_layers' : 'game.ui.FloorSelect.collapse_layers')
+            "
+            :aria-expanded="!toolbarCollapsed"
+            @click="toolbarCollapsed = !toolbarCollapsed"
         >
-            <a href="#">
-                <template v-if="playerSettingsState.reactive.useToolIcons.value">
-                    <img :src="getStaticFloorImg('floors.svg')" alt="Floor Selection" />
-                </template>
-                <template v-else>{{ floorIndex }}</template>
-            </a>
-        </div>
-        <div v-if="detailsOpen" id="floor-detail">
-            <VueDraggable v-model="floors" :disabled="!gameState.reactive.isDm">
-                <div
-                    v-for="f of floors"
-                    :key="f.reverseIndex"
-                    class="floor-row"
-                    @click="selectFloor({ name: f.floor.name }, true)"
-                >
-                    <div
-                        class="floor-index"
-                        :class="f.reverseIndex == floorIndex ? 'floor-index-selected' : 'floor-index-not-selected'"
-                    >
-                        {{ f.reverseIndex }}
-                    </div>
-                    <div class="floor-name">{{ f.floor.name }}</div>
-                    <div v-if="gameState.reactive.isDm" class="floor-actions">
-                        <div
-                            :style="{ opacity: f.floor.playerVisible ? 1.0 : 0.3, marginRight: '5px' }"
-                            :title="t('game.ui.FloorSelect.toggle_visibility')"
-                            @click.stop="toggleVisible(f.floor)"
-                        >
-                            <font-awesome-icon icon="eye" />
-                        </div>
-                        <div @click="uiSystem.showFloorSettings(f.floor.id)">
-                            <font-awesome-icon icon="cog" />
-                        </div>
-                    </div>
-                </div>
-            </VueDraggable>
-            <div v-if="gameState.reactive.isDm" class="floor-add" @click="addFloor">
-                {{ t("game.ui.FloorSelect.add_new_floor") }}
+            <font-awesome-icon :icon="toolbarCollapsed ? 'chevron-right' : 'chevron-left'" />
+        </button>
+        <button
+            v-show="!toolbarCollapsed"
+            type="button"
+            class="layer-toolbar-button"
+            :title="t('assets.search')"
+            :aria-label="t('assets.search')"
+            @click="openAssetManagerSearch"
+        >
+            <font-awesome-icon icon="magnifying-glass" />
+        </button>
+        <button
+            v-for="category in assetCategoryDefinitions"
+            v-show="!toolbarCollapsed"
+            :key="category.folderName"
+            type="button"
+            class="layer-toolbar-button"
+            :title="t(category.label)"
+            :aria-label="t(category.label)"
+            :aria-pressed="activeCategory === category.folderName"
+            :class="{ active: activeCategory === category.folderName }"
+            @click="toggleCategory(category.folderName)"
+        >
+            <font-awesome-icon :icon="category.icon" />
+        </button>
+        <div v-if="activeCategory !== null && !toolbarCollapsed" class="recent-assets" @click.stop>
+            <div class="recent-assets-title">{{ t("assets.recent_in_category") }}</div>
+            <div v-if="recentAssets.length > 0" class="recent-assets-grid">
+                <img
+                    v-for="asset in recentAssets"
+                    :key="asset.assetId"
+                    :src="getImageSrcFromHash(asset.hash, { thumbnailFormat: 'webp' })"
+                    :alt="asset.name"
+                    :title="asset.name"
+                    draggable="true"
+                    @dragstart="startAssetDrag($event, asset)"
+                />
             </div>
-        </div>
-        <div v-show="layers.length > 1" style="display: contents">
-            <div
-                v-for="layer in layers"
-                :key="layer"
-                class="layer"
-                :class="{ 'layer-selected': layer === selectedLayer }"
-                @click.prevent="selectLayer(layer)"
-            >
-                <a href="#" :title="layerTranslationMapping[layer]">
-                    <template v-if="playerSettingsState.reactive.useToolIcons.value">
-                        <img
-                            :src="getStaticFloorImg(`${layer.toLowerCase()}.svg`)"
-                            :alt="layerTranslationMapping[layer]"
-                        />
-                    </template>
-                    <template v-else>{{ layerTranslationMapping[layer] }}</template>
-                </a>
-            </div>
+            <div v-else class="recent-assets-empty">{{ t("assets.no_recent_in_category") }}</div>
         </div>
     </div>
 </template>
 
 <style scoped lang="scss">
 #floor-layer {
+    position: relative;
     display: flex;
-    list-style: none;
     margin-top: 1rem;
     margin-left: 1.5rem;
     margin-bottom: 1.5rem;
+    padding: 0.35rem;
+    gap: 0.2rem;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 0.65rem;
+    background: rgba(15, 23, 42, 0.92);
+    box-shadow: 0 0.35rem 1.1rem rgba(0, 0, 0, 0.35);
     -webkit-user-drag: none !important;
 
     * {
@@ -160,133 +134,89 @@ const selectedLayer = computed(() => {
     }
 }
 
-#floor-selector {
-    margin-right: 3.125rem;
-    border-radius: 4px;
-}
-
-#floor-selector,
-.layer {
+.layer-toolbar-button {
     pointer-events: auto;
-    background-color: #eee;
-    border-right: solid 1px #82c8a0;
-}
-
-#floor-selector:hover,
-.layer:hover,
-.layer-selected {
-    background-color: #82c8a0;
-}
-
-a {
-    padding: 0.625rem;
-    text-decoration: none;
     display: flex;
-    justify-content: center;
     align-items: center;
-
-    > img {
-        height: 2.5rem;
-        width: 2.5rem;
-    }
-}
-
-.layer {
-    border: solid 1px #82c8a0;
-    border-left: none;
-
-    &:first-of-type {
-        border-radius: 4px 0 0 4px;
-    }
-
-    &:last-of-type {
-        border-radius: 0 4px 4px 0;
-    }
-}
-
-#floor-detail {
-    pointer-events: auto;
-    position: absolute;
-    bottom: 4.75rem;
-    border: solid 1px #2b2b2b;
-    background-color: white;
-    padding: 0.625rem;
-
-    &:after {
-        content: "";
-        position: absolute;
-        left: 1.75rem;
-        bottom: 0;
-        width: 0;
-        height: 0;
-        border: 14px solid transparent;
-        border-top-color: black;
-        border-bottom: 0;
-        margin-left: -0.875rem;
-        margin-bottom: -0.875rem;
-    }
-
-    input {
-        width: 100%;
-        box-sizing: border-box;
-    }
-}
-
-.floor-row {
-    display: flex;
-
-    > * {
-        border: solid 1px rgba(0, 0, 0, 0);
-        border-left: 0;
-        border-right: 0;
-    }
-
-    &:hover > * {
-        cursor: pointer;
-        border: solid 1px #82c8a0;
-        border-left: 0;
-        border-right: 0;
-    }
-}
-
-.floor-index {
-    grid-column-start: 1;
-    padding-right: 0.3rem;
-    border-right: 1px solid black;
-    justify-self: end;
-    /* width: 25px; */
-    text-align: right;
-}
-
-.floor-index-selected:before {
-    content: ">";
-    white-space: pre;
-}
-
-.floor-index-not-selected:before {
-    content: ">";
-    visibility: hidden;
-}
-
-.floor-name {
-    padding: 0 0.625rem;
-    flex-grow: 2;
-}
-
-.floor-actions {
-    display: flex;
     justify-content: center;
+    width: 2.65rem;
+    height: 2.65rem;
+    border: 1px solid transparent;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    font-size: 1.1rem;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
+
+    &:hover,
+    &:focus-visible {
+        border-color: rgba(167, 139, 250, 0.45);
+        background: rgba(139, 92, 246, 0.22);
+        color: #fff;
+        outline: none;
+    }
 }
 
-.floor-add {
-    grid-column: 1 / span 3;
-    margin-top: 1em;
+.layer-toolbar-button.active {
+    border-color: rgba(167, 139, 250, 0.65);
+    background: rgba(139, 92, 246, 0.34);
+    color: #fff;
+}
 
-    &:hover {
-        cursor: pointer;
-        border: solid 1px #82c8a0;
-        border-left: 0;
-        border-right: 0;
+.recent-assets {
+    position: absolute;
+    bottom: calc(100% + 0.75rem);
+    left: 0;
+    width: min(22rem, calc(100vw - 3rem));
+    box-sizing: border-box;
+    padding: 0.75rem;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 0.65rem;
+    background: rgba(15, 23, 42, 0.96);
+    box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.45);
+    pointer-events: auto;
+}
+
+.recent-assets-title {
+    margin-bottom: 0.65rem;
+    color: #e2e8f0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.recent-assets-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+
+    img {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        border: 1px solid rgba(148, 163, 184, 0.32);
+        border-radius: 0.45rem;
+        background: #020617;
+        cursor: grab;
+
+        &:hover {
+            border-color: #a78bfa;
+            transform: translateY(-1px);
+        }
     }
+}
+
+.recent-assets-empty {
+    color: #94a3b8;
+    font-size: 0.82rem;
+}
+
+.collapse-button {
+    color: #c4b5fd;
 }
 </style>

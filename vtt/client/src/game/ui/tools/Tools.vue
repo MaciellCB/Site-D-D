@@ -11,13 +11,11 @@ import { gameState } from "../../systems/game/state";
 import { initiativeSystem } from "../../systems/initiative";
 import { initiativeState } from "../../systems/initiative/state";
 import { locationSettingsState } from "../../systems/settings/location/state";
-import { playerSettingsState } from "../../systems/settings/players/state";
 import { activeModeTools, activeTool, activeToolMode, dmTools, toggleActiveMode, toolMap } from "../../tools/tools";
 
 import DrawTool from "./DrawTool.vue";
 import LightTool from "./LightTool.vue";
 import MapTool from "./MapTool.vue";
-import RulerTool from "./RulerTool.vue";
 import SelectTool from "./SelectTool.vue";
 import SpellTool from "./SpellTool.vue";
 import VisionTool from "./VisionTool.vue";
@@ -75,7 +73,7 @@ function toggleLoS(): void {
 
 <template>
     <div id="tools">
-        <div id="toolselect" :class="{ 'text-tools': !playerSettingsState.reactive.useToolIcons.value }">
+        <div id="toolselect">
             <ul>
                 <li
                     v-for="tool in visibleTools"
@@ -91,11 +89,8 @@ function toggleLoS(): void {
                         :aria-pressed="activeTool === tool.name"
                         @click="activeTool = tool.name"
                     >
-                        <template v-if="playerSettingsState.reactive.useToolIcons.value">
-                            <img :src="getStaticToolImg(`${tool.name.toLowerCase()}.svg`)" alt="" />
-                            <span class="tool-label">{{ tool.translation }}</span>
-                        </template>
-                        <span v-else class="tool-label">{{ tool.translation }}</span>
+                        <img :src="getStaticToolImg(`${tool.name.toLowerCase()}.svg`)" alt="" />
+                        <span class="tool-label">{{ tool.translation }}</span>
                     </button>
                 </li>
             </ul>
@@ -163,7 +158,6 @@ function toggleLoS(): void {
             <SelectTool v-lazy-show="activeTool === ToolName.Select" />
             <SpellTool v-lazy-show="activeTool === ToolName.Spell" />
             <DrawTool v-lazy-show="activeTool === ToolName.Draw" />
-            <RulerTool v-lazy-show="activeTool === ToolName.Ruler" />
             <MapTool v-lazy-show="activeTool === ToolName.Map" />
             <LightTool v-lazy-show="activeTool === ToolName.Light" />
             <VisionTool v-lazy-show="activeTool === ToolName.Vision" />

@@ -74,7 +74,7 @@ async function deleteAccount(): Promise<void> {
         const response = await http.postJson("/api/users/delete");
         if (response.ok) {
             coreStore.setAuthenticated(false);
-            await router.push("/auth/login");
+            await router.push("/");
         } else {
             toast.error(t("settings.AccountSettings.delete_request_error"));
         }

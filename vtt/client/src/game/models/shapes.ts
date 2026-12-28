@@ -35,6 +35,15 @@ export interface ShapeOptions {
     // D&D sheet integration
     dndchanCharacterId?: string;
     dndchanConditions?: string[];
+    dndchanFicha?: {
+        vidaAtual?: number;
+        vidaTotalCalculada?: number;
+        vidaTempAtual?: number;
+        classeArmadura?: number | string | null;
+        inventarioRapido?: string[];
+        anotacoes?: string;
+        anotacoesTopicos?: { id: string; title: string; text: string }[];
+    };
     spellArea?: {
         shape: "square" | "circle" | "cone" | "hex";
         size: number;

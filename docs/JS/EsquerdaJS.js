@@ -885,7 +885,7 @@ function atualizarPassiva() {
     let bonusProf = 0;
     if (dados.treinado) {
         const nivelTotal = Object.values(state.niveisClasses || {}).reduce((a, b) => a + (parseInt(b) || 0), 0) || 1;
-        bonusProf = Math.floor((nivelTotal - 1) / 4) + 2;
+        bonusProf = (Math.floor((nivelTotal - 1) / 4) + 2) * (dados.especializacao ? 2 : 1);
     }
     const outros = parseInt(dados.outros) || 0;
     const valorPassiva = 10 + modAtributo + bonusProf + outros;

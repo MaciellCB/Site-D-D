@@ -219,7 +219,7 @@
 }
 
 #ui #toolselect > ul > li .tool-button:hover {
-    transform: translateX(2px);
+    transform: translateX(-2px);
     border-color: rgba(139, 92, 246, 0.24);
     background: rgba(139, 92, 246, 0.15);
     color: #fff;
@@ -241,7 +241,7 @@
     border-color: rgba(224, 170, 255, 0.44);
     background: linear-gradient(105deg, rgba(99, 102, 241, 0.35), rgba(45, 43, 74, 0.32));
     color: #fff;
-    box-shadow: inset 3px 0 var(--dnd-purple-light);
+    box-shadow: inset -3px 0 var(--dnd-purple-light);
 }
 
 #ui #toolselect > ul > li.tool-alert .tool-button {
@@ -375,10 +375,10 @@
 }
 
 #ui .tool-detail {
-    right: calc(15.5rem + 1.5rem);
+    right: calc(3.7rem + 1.5rem);
     bottom: 1rem;
     box-sizing: border-box;
-    max-width: min(23rem, calc(100vw - 18rem));
+    max-width: min(23rem, calc(100vw - 6rem));
     max-height: min(48vh, 30rem);
     overflow: auto;
     padding: 0.65rem;
@@ -398,6 +398,11 @@
     border-radius: 0.45rem;
     background: #100d14;
     color: #f4f1fb;
+}
+
+#ui .tool-detail .spell-input-with-unit input {
+    border: 0;
+    background: transparent;
 }
 
 #ui .tool-detail input:focus,
@@ -695,9 +700,9 @@
 #ui #toolselect {
     position: fixed;
     top: 50%;
-    right: auto;
+    right: 0.75rem;
     bottom: auto;
-    left: 0.75rem;
+    left: auto;
     z-index: 25;
     width: 3.7rem;
     max-height: min(82vh, 46rem);
@@ -747,7 +752,7 @@
 #ui #toolselect > ul > li .tool-label {
     position: absolute;
     top: 50%;
-    left: calc(100% + 0.55rem);
+    right: calc(100% + 0.55rem);
     z-index: 60;
     width: max-content;
     max-width: min(20rem, calc(100vw - 5.5rem));
@@ -758,7 +763,7 @@
     color: #f1f5f9;
     opacity: 0;
     pointer-events: none;
-    transform: translate(-0.25rem, -50%);
+    transform: translate(0.25rem, -50%);
     transition:
         opacity 120ms ease,
         transform 120ms ease,
@@ -773,32 +778,6 @@
     opacity: 1;
     transform: translate(0, -50%);
     visibility: visible;
-}
-
-#ui #toolselect.text-tools {
-    width: 13.5rem;
-}
-
-#ui #toolselect.text-tools > ul > li .tool-button {
-    width: 100%;
-    justify-content: flex-start;
-    padding: 0.5rem 0.65rem;
-}
-
-#ui #toolselect.text-tools > ul > li .tool-label {
-    position: static;
-    width: auto;
-    max-width: none;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    opacity: 1;
-    pointer-events: auto;
-    transform: none;
-    visibility: visible;
-    white-space: normal;
-    box-shadow: none;
 }
 
 #ui #tool-status {
@@ -938,7 +917,9 @@
 }
 
 #ui #floor-selector {
+    gap: 0.12rem;
     margin-right: 0.2rem;
+    padding: 0.12rem;
 }
 
 #ui #floor-selector,
@@ -966,6 +947,39 @@
     height: 1.6rem;
 }
 
+#ui #floor-selector .layers-collapse,
+#ui #floor-selector .floor-selector-button {
+    min-width: 2rem;
+    min-height: 2.45rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    color: #cbd5e1;
+}
+
+#ui #floor-selector .layers-collapse:hover,
+#ui #floor-selector .floor-selector-button:hover {
+    border-color: rgba(167, 139, 250, 0.4);
+    background: rgba(139, 92, 246, 0.2);
+    color: #fff;
+}
+
+#ui #floor-selector .layers-collapse {
+    color: #c4b5fd;
+}
+
+#ui #asset-manager-toggle {
+    border-color: transparent;
+    border-radius: 0.55rem;
+    background: transparent;
+    color: #c4b5fd;
+}
+
+#ui #asset-manager-toggle:hover {
+    border-color: rgba(167, 139, 250, 0.4);
+    background: rgba(139, 92, 246, 0.2);
+    color: #fff;
+}
+
 #ui #floor-detail {
     bottom: 3.9rem;
     border: 1px solid var(--dnd-border);
@@ -976,27 +990,210 @@
     backdrop-filter: blur(14px);
 }
 
+#ui #asset-container {
+    z-index: 60;
+    box-sizing: border-box;
+    padding: 5vh 1rem 1rem;
+    background: rgba(3, 5, 12, 0.62);
+    backdrop-filter: blur(5px);
+}
+
+#ui #assets-dialog {
+    width: min(78rem, 94vw);
+    height: min(82vh, 54rem);
+    max-height: 82vh;
+    box-sizing: border-box;
+    padding: 1.35rem 1.5rem 1.25rem;
+    border: 1px solid rgba(167, 139, 250, 0.3);
+    border-radius: 1rem;
+    background: linear-gradient(155deg, rgba(25, 28, 43, 0.98), rgba(11, 14, 23, 0.98));
+    color: #e5e7eb;
+    box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.6),
+        inset 0 1px rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(18px);
+}
+
+#ui #close-assets {
+    z-index: 2;
+    color: #aab4c4;
+    cursor: pointer;
+}
+
+#ui #close-assets:hover {
+    color: #fff;
+}
+
+#ui #assets-dialog #assets-search {
+    flex: 0 0 auto;
+    margin: 0.85rem 0 1rem;
+}
+
+#ui #assets-dialog #assets-search > div:first-of-type {
+    height: 2.8rem;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 0.75rem;
+    background: rgba(7, 10, 18, 0.72);
+    color: #c4b5fd;
+}
+
+#ui #assets-dialog #assets-search > div:first-of-type > svg:first-of-type {
+    color: #c4b5fd;
+}
+
+#ui #assets-dialog #assets-search input {
+    background: transparent;
+    color: #f1f5f9;
+    font: inherit;
+}
+
+#ui #assets-dialog #assets-search input::placeholder {
+    color: #94a3b8;
+}
+
+#ui #assets-dialog-body {
+    position: relative;
+}
+
+#ui #assets-shortcuts .asset-search-shortcut {
+    margin-top: 0.2rem;
+}
+
+#ui #assets-list #path {
+    min-height: 2.4rem;
+    align-items: center;
+    gap: 0.3rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+#ui #assets-list #path > div {
+    padding: 0.35rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.45rem;
+    background: transparent;
+    color: #aeb8c8;
+    clip-path: none;
+}
+
+#ui #assets-list #path > div:hover {
+    border-color: rgba(167, 139, 250, 0.24);
+    background: rgba(139, 92, 246, 0.12);
+    color: #fff;
+}
+
+#ui #assets-list #assets {
+    grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+    align-content: start;
+    gap: 1rem;
+    margin-top: 0.5rem;
+    padding: 0.75rem 0.25rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    color: #e2e8f0;
+}
+
+#ui #assets-list #assets > .inode {
+    min-width: 0;
+    gap: 0.5rem;
+    padding: 0.7rem 0.4rem;
+    border: 1px solid transparent;
+    border-radius: 0.7rem;
+    color: #e2e8f0;
+    transition:
+        background-color 140ms ease,
+        border-color 140ms ease,
+        transform 140ms ease;
+}
+
+#ui #assets-list #assets > .inode:hover {
+    transform: translateY(-2px);
+    border-color: rgba(167, 139, 250, 0.32);
+    background: rgba(139, 92, 246, 0.12);
+}
+
+#ui #assets-list #assets > .inode > svg {
+    color: #c4b5fd;
+}
+
+#ui #assets-list #assets > .inode > img,
+#ui #assets-list #assets > .inode > picture > img {
+    width: 5rem;
+    height: 5rem;
+    border-radius: 0.55rem;
+    object-fit: cover;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+#ui #assets-list #assets > .inode > .title {
+    max-width: 100%;
+    color: #e2e8f0;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+#ui #assets-dialog .asset-footer {
+    padding: 0.9rem 1rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(11, 14, 23, 0.96);
+    color: #e2e8f0;
+    font-size: 0.95rem;
+}
+
+#ui #assets-dialog #assets-loading,
+#ui #assets-dialog #assets-loading-overlay {
+    background: rgba(11, 14, 23, 0.9);
+    color: #e2e8f0;
+}
+
+#ui #assets-dialog #assets-loading .loader,
+#ui #assets-dialog #assets-loading-overlay .loader {
+    border-color: #c4b5fd;
+    border-bottom-color: transparent;
+}
+
+@media (max-width: 700px) {
+    #ui #asset-container {
+        padding: 0.5rem;
+    }
+
+    #ui #assets-dialog {
+        width: 100%;
+        height: 92vh;
+        max-height: 92vh;
+        padding: 1rem;
+    }
+}
+
 #ui #selection-menu {
     position: fixed;
-    top: auto;
-    right: 4.25rem;
-    bottom: 0.75rem;
-    left: auto;
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: 0;
     z-index: 30;
     width: max-content;
-    max-width: calc(100vw - 5.5rem);
+    max-width: min(13rem, calc(100vw - 1rem));
     max-height: none;
     overflow: visible;
-    transform: none;
+    transform: translateX(-50%);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 999px;
+    background: rgba(25, 28, 38, 0.96);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+    backdrop-filter: blur(10px);
 }
 
 #ui #selection-menu .selection-card {
-    padding: 0.3rem 0.45rem;
+    padding: 0.2rem 0.3rem;
 }
 
 #ui #selection-menu .selection-actions button {
     width: 1.7rem;
     height: 1.7rem;
+    border-radius: 50%;
+    background: transparent;
 }
 
 #ui #chat {
@@ -1039,9 +1236,9 @@
 
 #ui .tool-detail {
     position: fixed;
-    right: auto;
+    right: 5rem;
     bottom: 1rem;
-    left: 5rem;
+    left: auto;
     z-index: 35;
     max-width: min(23rem, calc(100vw - 6rem));
 }
@@ -1053,6 +1250,17 @@
     color: #f1f5f9;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     backdrop-filter: blur(14px);
+}
+
+#ui .tool-detail.spell-tool-detail,
+#ui .tool-detail.draw-tool-detail {
+    top: 3.85rem;
+    right: 5rem;
+    bottom: auto;
+    left: auto;
+    max-width: min(38rem, calc(100vw - 6rem));
+    padding: 0.35rem;
+    border-radius: 0.85rem;
 }
 
 @media (max-width: 1100px) {
@@ -1077,14 +1285,11 @@
     }
 
     #ui #toolselect {
-        left: 0.5rem;
+        right: 0.5rem;
+        left: auto;
         width: 3.35rem;
         max-height: 54vh;
         padding: 0.3rem;
-    }
-
-    #ui #toolselect.text-tools {
-        width: min(11rem, calc(100vw - 1rem));
     }
 
     #ui #toolselect > ul {
@@ -1129,13 +1334,10 @@
     }
 
     #ui #selection-menu {
-        right: 3.75rem;
-        bottom: 0.5rem;
-        left: auto;
-        width: max-content;
-        max-width: calc(100vw - 5rem);
-        max-height: none;
-        transform: none;
+        right: auto;
+        bottom: auto;
+        max-width: calc(100vw - 1rem);
+        transform: translateX(-50%);
     }
 
     #ui #chat {
@@ -1145,11 +1347,21 @@
     }
 
     #ui .tool-detail {
-        right: 0.5rem;
+        right: 4.25rem;
         bottom: 0.5rem;
-        left: 4.25rem;
+        left: 0.5rem;
         max-width: calc(100vw - 4.75rem);
         max-height: 45vh;
+    }
+
+    #ui .tool-detail.spell-tool-detail,
+    #ui .tool-detail.draw-tool-detail {
+        top: auto;
+        right: 4.25rem;
+        bottom: 0.5rem;
+        left: auto;
+        max-width: calc(100vw - 4.75rem);
+        max-height: min(45vh, 20rem);
     }
 }
 

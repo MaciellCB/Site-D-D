@@ -509,7 +509,7 @@ export abstract class Shape implements IShape {
         }
         if (this.showHighlight) {
             if (bbox === undefined) bbox = this.getBoundingBox();
-            ctx.strokeStyle = "red";
+            ctx.strokeStyle = "rgba(226, 232, 240, 0.9)";
             ctx.strokeRect(g2lx(bbox.topLeft.x) - 5, g2ly(bbox.topLeft.y) - 5, g2lz(bbox.w) + 10, g2lz(bbox.h) + 10);
         }
         if (props.isDefeated) {
@@ -561,13 +561,13 @@ export abstract class Shape implements IShape {
         }
     }
 
-    drawSelection(ctx: CanvasRenderingContext2D): void {
+    drawSelection(ctx: CanvasRenderingContext2D, drawShapeGeometry = true): void {
         const layer = this.layer;
         if (layer === undefined) return;
 
         const ogOp = layer.ctx.globalCompositeOperation;
         if (ogOp !== "source-over") layer.ctx.globalCompositeOperation = "source-over";
-        const bb = this.getBoundingBox();
+        const bb = this.getSelectionBounds();
         ctx.beginPath();
         ctx.moveTo(g2lx(bb.points[0]![0]), g2ly(bb.points[0]![1]));
         for (let i = 1; i <= bb.points.length; i++) {
@@ -576,8 +576,16 @@ export abstract class Shape implements IShape {
         }
         ctx.stroke();
 
+        if (!drawShapeGeometry) {
+            if (ogOp !== "source-over") layer.ctx.globalCompositeOperation = ogOp;
+            return;
+        }
+
         const points = this.points;
-        if (points.length === 0) return; // can trigger mid-floor change
+        if (points.length === 0) {
+            if (ogOp !== "source-over") layer.ctx.globalCompositeOperation = ogOp;
+            return;
+        }
 
         // Draw vertices
         for (const p of points) {
@@ -657,6 +665,10 @@ export abstract class Shape implements IShape {
 
     getBoundingBox(delta = 0): BoundingRect {
         return this.getAABB(delta);
+    }
+
+    getSelectionBounds(): BoundingRect {
+        return this.getBoundingBox();
     }
 
     // STATE

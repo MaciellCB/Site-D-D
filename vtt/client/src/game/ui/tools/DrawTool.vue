@@ -86,7 +86,7 @@ const alerts = computed(() => {
 </script>
 
 <template>
-    <div v-if="selected" class="tool-detail">
+    <div v-if="selected" class="tool-detail draw-tool-detail">
         <div id="draw-tool-categories">
             <div
                 v-for="category in categories"
@@ -329,47 +329,49 @@ const alerts = computed(() => {
 <style lang="scss">
 #draw-tool-categories {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-
-    position: absolute;
-    left: -50px;
-    bottom: 0;
-
-    background-color: white;
-    font-size: 20px;
+    gap: 0.15rem;
+    font-size: 0.85rem;
 
     .draw-category-option {
         display: flex;
         justify-content: center;
-
-        padding: 10px;
-        width: 40px;
+        align-items: center;
+        width: 1.85rem;
+        height: 1.85rem;
+        padding: 0.25rem;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 0.45rem;
+        background: rgba(255, 255, 255, 0.035);
+        color: #cbd1df;
 
         &:hover {
             cursor: pointer;
-            background-color: #82c8a0;
+            border-color: rgba(167, 139, 250, 0.55);
+            background: rgba(99, 102, 241, 0.2);
+            color: #fff;
         }
     }
 
     .draw-category-option-selected {
-        background-color: #82c8a0;
+        border-color: rgba(167, 139, 250, 0.65);
+        background: rgba(99, 102, 241, 0.3);
+        color: #fff;
     }
 
     .draw-category-alert {
-        background-color: orangered;
+        border-color: rgba(255, 112, 82, 0.7);
+        color: #ff9a85;
     }
 }
 
 .draw-center-header {
-    display: flex;
-    justify-content: center;
+    display: none;
 }
 
 #draw-colour-header {
-    margin-top: 5px;
-    display: flex;
-    justify-content: space-around;
+    display: none;
 }
 
 .draw-checkbox-line {
@@ -476,15 +478,19 @@ const alerts = computed(() => {
     }
 
     .draw-select-option {
-        padding: 6px;
-        border: solid 1px #82c8a0;
-        border-radius: 0;
-        flex: 1 1;
+        width: 1.85rem;
+        height: 1.85rem;
+        padding: 0.3rem;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 0.45rem;
+        flex: 0 0 1.85rem;
         display: flex;
         justify-content: center;
         align-items: center;
-        font-size: 13px;
-        min-width: 37px;
+        font-size: 0.8rem;
+        min-width: 0;
+        background: rgba(255, 255, 255, 0.035);
+        color: #cbd1df;
     }
 
     .radius-right {
@@ -494,7 +500,9 @@ const alerts = computed(() => {
 
     .draw-select-option-selected,
     .draw-select-option:hover {
-        background-color: #82c8a0;
+        border-color: rgba(167, 139, 250, 0.65);
+        background: rgba(99, 102, 241, 0.3);
+        color: #fff;
         cursor: pointer;
     }
 }
@@ -548,8 +556,11 @@ const alerts = computed(() => {
 
 <style scoped lang="scss">
 .tool-detail {
-    display: block;
-    min-height: 135px;
+    display: flex;
+    min-height: 0;
+    align-items: center;
+    gap: 0.2rem;
+    flex-wrap: wrap;
 }
 
 .header {

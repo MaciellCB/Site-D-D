@@ -2,6 +2,9 @@ import asyncio
 import os
 import random
 import secrets
+from typing import Any
+from urllib.parse import parse_qs, unquote, urlsplit
+from uuid import uuid4
 
 import aiohttp
 import jwt
@@ -10,12 +13,16 @@ from aiohttp_security import authorized_userid, forget, remember
 
 from ... import stats
 from ...api.helpers import _send_game
+from ...api.common.rooms.create import create_room
 from ...api.models.character import CONDITION_IDS
 from ...logs import logger
 from ...auth import get_authorized_user
 from ...config import cfg
 from ...db.db import db
+from ...db.models.layer import Layer
+from ...db.models.circular_token import CircularToken
 from ...db.models.location import Location
+from ...db.models.location_user_option import LocationUserOption
 from ...db.models.player_room import PlayerRoom
 from ...db.models.room import Room
 from ...db.models.shape import Shape
@@ -23,7 +30,70 @@ from ...db.models.shape_owner import ShapeOwner
 from ...db.models.tracker import Tracker
 from ...db.models.user import User
 from ...mail import send_mail
+from ...models.role import Role
 from ...state.auth import auth_state
+
+
+def ensure_master_room_access(user: User, redirect_to: str) -> None:
+    parsed_redirect = urlsplit(redirect_to)
+    path_parts = [unquote(part) for part in parsed_redirect.path.strip("/").split("/") if part]
+    if len(path_parts) != 3 or path_parts[0] != "game":
+        return
+
+    creator = User.by_name(path_parts[1])
+    if creator is None:
+        raise web.HTTPNotFound(text="Criador do mapa nao encontrado")
+
+    room = Room.get_or_none(creator=creator, name=path_parts[2])
+    if room is None:
+        raise web.HTTPNotFound(text="Mapa nao encontrado")
+
+    location_ids = parse_qs(parsed_redirect.query, keep_blank_values=True).get("locationId", [])
+    if len(location_ids) > 1:
+        raise web.HTTPBadRequest(text="Localizacao do mapa invalida")
+
+    player_room = PlayerRoom.get_or_none(player=user, room=room)
+    if location_ids:
+        try:
+            location_id = int(location_ids[0])
+        except ValueError:
+            raise web.HTTPBadRequest(text="Localizacao do mapa invalida")
+        location = Location.get_or_none(id=location_id, room=room)
+        if location is None:
+            raise web.HTTPNotFound(text="Localizacao do mapa nao encontrada")
+    elif player_room is not None:
+        location = player_room.active_location
+    else:
+        location = Location.select().where(Location.room == room).order_by(Location.index).first()
+
+    if location is None:
+        raise web.HTTPNotFound(text="Mapa sem localizacao")
+
+    try:
+        floor = location.floors[0]
+    except IndexError:
+        raise web.HTTPNotFound(text="Mapa sem andar")
+    try:
+        default_layer = Layer.get_or_none(floor=floor, name="tokens") or floor.layers[0]
+    except IndexError:
+        raise web.HTTPNotFound(text="Andar sem camada")
+
+    with db.atomic():
+        if player_room is None:
+            PlayerRoom.create(player=user, room=room, role=Role.DM, active_location=location)
+        else:
+            player_room.role = Role.DM
+            player_room.active_location = location
+            player_room.save()
+
+        user_option, _ = LocationUserOption.get_or_create(
+            user=user,
+            location=location,
+            defaults={"active_layer": default_layer},
+        )
+        if user_option.active_layer is None:
+            user_option.active_layer = default_layer
+            user_option.save()
 
 
 async def is_authed(request):
@@ -140,6 +210,48 @@ async def reset_password(request):
 
 SSO_SECRET = os.getenv("SSO_SECRET", "chave_secreta_dndchan_2026")
 DNDCHAN_INTERNAL_URL = os.getenv("DNDCHAN_INTERNAL_URL", "").rstrip("/")
+
+
+def normalize_character_notes(raw_topics: Any, legacy_notes: Any = "") -> list[dict[str, str]] | None:
+    if raw_topics is None:
+        raw_topics = []
+    if not isinstance(raw_topics, list) or len(raw_topics) > 50:
+        return None
+    if not isinstance(legacy_notes, str) or len(legacy_notes) > 20000:
+        return None
+
+    topics: list[dict[str, str]] = []
+    topic_ids: set[str] = set()
+    for topic in raw_topics:
+        if not isinstance(topic, dict):
+            return None
+        topic_id = topic.get("id")
+        title = topic.get("title")
+        text = topic.get("text")
+        if (
+            not isinstance(topic_id, str)
+            or not topic_id
+            or len(topic_id) > 64
+            or not isinstance(title, str)
+            or not title.strip()
+            or len(title) > 80
+            or not isinstance(text, str)
+            or len(text) > 20000
+            or topic_id in topic_ids
+        ):
+            return None
+        topic_ids.add(topic_id)
+        topics.append({
+            "id": topic_id,
+            "title": "Base" if topic_id == "base" else title.strip(),
+            "text": text,
+        })
+
+    if "base" not in topic_ids:
+        topics.insert(0, {"id": "base", "title": "Base", "text": legacy_notes})
+    return topics
+
+
 async def sync_condition_to_site(data: dict) -> bool:
     if not DNDCHAN_INTERNAL_URL:
         logger.warning("DNDCHAN_INTERNAL_URL nao configurada; condicao nao sincronizada com a ficha.")
@@ -165,23 +277,63 @@ async def sync_condition_to_site(data: dict) -> bool:
         return False
 
 
+async def sync_notes_to_site(data: dict) -> bool:
+    if not DNDCHAN_INTERNAL_URL:
+        logger.warning("DNDCHAN_INTERNAL_URL nao configurada; anotacoes nao sincronizadas com a ficha.")
+        return False
+
+    try:
+        timeout = aiohttp.ClientTimeout(total=5)
+        async with aiohttp.ClientSession(timeout=timeout) as client:
+            async with client.post(
+                f"{DNDCHAN_INTERNAL_URL}/api/sync-notes",
+                json=data,
+                headers={"Authorization": f"Bearer {SSO_SECRET}"},
+            ) as response:
+                if not response.ok:
+                    logger.warning(
+                        f"Site rejeitou a sincronizacao das anotacoes (HTTP {response.status}): "
+                        f"{await response.text()}"
+                    )
+                    return False
+        return True
+    except (aiohttp.ClientError, asyncio.TimeoutError):
+        logger.exception("Falha ao sincronizar as anotacoes com o site.")
+        return False
+
+
 async def sso_login(request: web.Request) -> web.Response:
     token = request.query.get("token")
     redirect_to = request.query.get("redirect", "/")
     if not token:
         return web.HTTPBadRequest(text="Token SSO ausente")
+    parsed_redirect = urlsplit(redirect_to)
+    if (
+        not redirect_to.startswith("/")
+        or redirect_to.startswith("//")
+        or parsed_redirect.scheme
+        or parsed_redirect.netloc
+        or "\\" in parsed_redirect.path
+        or unquote(parsed_redirect.path).startswith("//")
+    ):
+        return web.HTTPBadRequest(text="Redirecionamento SSO invalido")
 
     try:
         payload = jwt.decode(token, SSO_SECRET, algorithms=["HS256"])
-        username = payload["username"]
+        username = payload.get("username")
     except jwt.InvalidTokenError:
         return web.HTTPUnauthorized(text="Token SSO invalido ou expirado")
+    if not isinstance(username, str) or not username:
+        return web.HTTPUnauthorized(text="Token SSO invalido")
 
     u = User.by_name(username)
     if u is None:
         with db.atomic():
             u = User.create_new(username, secrets.token_urlsafe(32), f"{username}@dndchan.local")
             stats.events.user_created(u.id)
+
+    if payload.get("isMaster") is True:
+        ensure_master_room_access(u, redirect_to)
 
     response = web.HTTPFound(redirect_to)
     u.update_last_login()
@@ -203,27 +355,65 @@ async def sync_ficha(request: web.Request) -> web.Response:
 
     character_id = data.get("characterId")
     conditions = data.get("conditions", [])
+    notes = normalize_character_notes(data.get("anotacoesTopicos"), data.get("anotacoes", ""))
+    armor_class = data.get("classeArmadura")
+    quick_inventory = data.get("inventarioRapido", [])
     if (
         (character_id is not None and (not isinstance(character_id, str) or not character_id.strip()))
         or not isinstance(conditions, list)
         or any(not isinstance(condition, str) or condition not in CONDITION_IDS for condition in conditions)
+        or notes is None
+        or (
+            armor_class is not None
+            and (
+                isinstance(armor_class, bool)
+                or not isinstance(armor_class, (int, float, str))
+                or len(str(armor_class)) > 20
+            )
+        )
+        or not isinstance(quick_inventory, list)
+        or len(quick_inventory) > 30
+        or any(not isinstance(item, str) or len(item) > 120 for item in quick_inventory)
     ):
-        return web.HTTPBadRequest(text="Dados de condicoes invalidos")
+        return web.HTTPBadRequest(text="Dados da ficha invalidos")
 
     conditions = list(dict.fromkeys(conditions))
     vida_atual = int(data.get("vidaAtual", 0))
     vida_max = int(data.get("vidaTotalCalculada", 10))
     vida_temp = int(data.get("vidaTempAtual", 0))
 
-    shapes = Shape.select().where(Shape.name ** personagem)
+    linked_shapes = [
+        shape
+        for shape in Shape.select()
+        if character_id and shape.get_options().get("dndchanCharacterId") == character_id
+    ]
+    shapes = linked_shapes or list(Shape.select().where(Shape.name ** personagem))
     updated_count = 0
 
     for shape in shapes:
+        if shape.name != personagem:
+            shape.name = personagem
+            shape.save()
+            await _send_game(
+                "Shape.Options.Name.Set",
+                {"shape": shape.uuid, "value": personagem},
+                room=shape.layer.floor.location.get_path(),
+            )
         location_room = shape.layer.floor.location.get_path()
         if character_id:
             shape_options = shape.get_options()
             shape_options["dndchanCharacterId"] = character_id
             shape_options["dndchanConditions"] = conditions
+            base_note = next((topic["text"] for topic in notes if topic["id"] == "base"), "")
+            shape_options["dndchanFicha"] = {
+                "vidaAtual": vida_atual,
+                "vidaTotalCalculada": vida_max,
+                "vidaTempAtual": vida_temp,
+                "classeArmadura": armor_class,
+                "inventarioRapido": quick_inventory,
+                "anotacoes": base_note,
+                "anotacoesTopicos": notes,
+            }
             shape.set_options(shape_options)
             shape.save()
             if shape.layer is not None:
@@ -233,6 +423,15 @@ async def sync_ficha(request: web.Request) -> web.Response:
                         "shape": shape.uuid,
                         "characterId": character_id,
                         "conditions": conditions,
+                    },
+                    room=location_room,
+                )
+                await _send_game(
+                    "Character.Ficha.Sync",
+                    {
+                        "shape": shape.uuid,
+                        "characterId": character_id,
+                        "ficha": shape_options["dndchanFicha"],
                     },
                     room=location_room,
                 )
@@ -398,6 +597,47 @@ async def list_mapas(request: web.Request) -> web.Response:
     return web.json_response({"mapas": resultado})
 
 
+async def create_mapa(request: web.Request) -> web.Response:
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header != f"Bearer {SSO_SECRET}":
+        return web.HTTPUnauthorized(text="Nao autorizado")
+
+    data = await request.json()
+    room_name = data.get("room_name")
+    creator_name = data.get("creator")
+    if not isinstance(room_name, str) or not room_name.strip():
+        return web.HTTPBadRequest(text="Nome do grid obrigatorio")
+    if not isinstance(creator_name, str) or not creator_name.strip():
+        return web.HTTPBadRequest(text="Criador do grid obrigatorio")
+
+    creator = User.by_name(creator_name.strip())
+    if creator is None:
+        with db.atomic():
+            creator = User.create_new(
+                creator_name.strip(),
+                secrets.token_urlsafe(32),
+                f"{creator_name.strip()}@dndchan.local",
+            )
+            stats.events.user_created(creator.id)
+
+    room = create_room(room_name.strip(), creator, -1)
+    if room is None:
+        return web.HTTPConflict(text="Ja existe um grid com esse nome")
+
+    return web.json_response(
+        {
+            "ok": True,
+            "mapa": {
+                "room_id": room.id,
+                "creator": creator.name,
+                "room_name": room.name,
+                "redirect_path": f"/game/{creator.name}/{room.name}",
+                "locations": [],
+            },
+        }
+    )
+
+
 async def associar_personagem_mapa(request: web.Request) -> web.Response:
     auth_header = request.headers.get("Authorization", "")
     if auth_header != f"Bearer {SSO_SECRET}":
@@ -409,6 +649,8 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
     creator = data.get("creator")
     room_name = data.get("room_name")
     location_id = data.get("location_id")
+    create_token = data.get("create_token") is True
+    character_id = data.get("character_id")
 
     if not username or not creator or not room_name:
         return web.HTTPBadRequest(text="username, creator e room_name sao obrigatorios")
@@ -451,21 +693,66 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
     )
 
     tokens_vinculados = 0
-    if personagem:
-        for shape in Shape.select().where(Shape.name ** personagem):
-            if shape.layer and shape.layer.floor.location.id == target_loc.id:
-                ShapeOwner.get_or_create(
-                    shape=shape,
-                    user=player,
-                    defaults={"edit_access": True, "movement_access": True, "vision_access": True},
-                )
-                tokens_vinculados += 1
+    matching_shapes = [
+        shape
+        for shape in Shape.select().where(Shape.name ** personagem)
+        if shape.layer and shape.layer.floor.location.id == target_loc.id
+    ]
+    if not matching_shapes and create_token and personagem:
+        token_layer = Layer.get_or_none(floor=target_loc.floors[0], name="tokens")
+        if token_layer is None:
+            return web.HTTPConflict(text="Localizacao sem camada de tokens")
+        shape = Shape.create(
+            uuid=str(uuid4()),
+            layer=token_layer,
+            type_="circular_token",
+            x=0,
+            y=0,
+            name=personagem,
+            name_visible=True,
+            fill_colour="#6a1b9a",
+            stroke_colour="#e0aaff",
+            vision_obstruction=0,
+            movement_obstruction=False,
+            draw_operator="source-over",
+            index=token_layer.shapes.count(),
+            badge=1,
+            show_badge=False,
+            default_edit_access=False,
+            default_vision_access=False,
+            is_invisible=False,
+            is_defeated=False,
+            default_movement_access=False,
+            is_locked=False,
+            angle=0,
+            stroke_width=2,
+            ignore_zoom_size=False,
+        )
+        shape.set_options({"dndchanCharacterId": character_id} if character_id else {})
+        shape.save()
+        CircularToken.create(
+            shape=shape,
+            radius=50,
+            viewing_angle=None,
+            text=personagem,
+            font="Arial",
+        )
+        matching_shapes = [shape]
+
+    for shape in matching_shapes:
+        ShapeOwner.get_or_create(
+            shape=shape,
+            user=player,
+            defaults={"edit_access": True, "movement_access": True, "vision_access": True},
+        )
+        tokens_vinculados += 1
 
     return web.json_response({
         "ok": True,
         "redirect_path": f"/game/{room.creator.name}/{room.name}",
         "location": target_loc.name,
         "tokens_vinculados": tokens_vinculados,
+        "token_created": bool(matching_shapes and create_token),
     })
 
 

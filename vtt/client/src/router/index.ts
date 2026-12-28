@@ -60,7 +60,7 @@ router.beforeEach(async (to) => {
 
 function checkLogin(to: RouteLocationNormalized): NavigationGuardReturn {
     if (to.meta.auth === true && !coreStore.state.authenticated) {
-        return { name: "login", query: { redirect: to.path } };
+        return false;
     }
 }
 

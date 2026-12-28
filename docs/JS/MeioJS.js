@@ -62,7 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const mod = getModificadorDoState(chaveAttr);
             
             // CÁLCULO DO BÔNUS TOTAL
-            const bonusTotal = mod + (dados.treinado ? prof : 0) + (parseInt(dados.outros) || 0);
+            const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : 0) + (parseInt(dados.outros) || 0);
 
             const li = document.createElement("li");
             li.className = "pericia-item";
@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
                 <div class="col-bonus"><span class="bonus-span">(${bonusTotal >= 0 ? '+' : ''}${bonusTotal})</span></div>
                 <div class="col-treino">
-                    <input type="checkbox" class="treino" ${dados.treinado ? 'checked' : ''}>
+                    <input type="checkbox" class="treino" title="${dados.especializacao ? 'Proficiente com especialização (bônus dobrado)' : 'Proficiência'}" ${dados.treinado ? 'checked' : ''}>
                 </div>
                 <div class="col-outros">
                     <input type="number" class="outros" value="${dados.outros || 0}">
@@ -158,7 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const chaveAttr = atributoParaChave[dados.atributo] || "n2";
         const mod = getModificadorDoState(chaveAttr);
         const prof = getProficienciaDoState();
-        const bonusTotal = mod + (dados.treinado ? prof : 0) + (parseInt(dados.outros) || 0);
+        const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : 0) + (parseInt(dados.outros) || 0);
         li.querySelector('.bonus-span').textContent = `(${bonusTotal >= 0 ? '+' : ''}${bonusTotal})`;
     }
 

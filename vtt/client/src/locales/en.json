@@ -108,7 +108,23 @@
     "assets": {
         "add_shortcut": "Add shortcut",
         "all_assets": "All Assets",
-        "remove_shortcut": "Remove shortcut"
+        "clear_search": "Clear search",
+        "drag_to_map": "Drag assets outside this window to place them on the map.",
+        "include_shared": "Include shared assets",
+        "remove_shortcut": "Remove shortcut",
+        "move_to_category": "Move to {category}",
+        "search": "Search assets",
+        "search_placeholder": "Search assets...",
+        "no_search_results": "No results for \"{query}\".",
+        "recent_in_category": "Recently used images",
+        "no_recent_in_category": "No images have been used in this category.",
+        "categories": {
+            "map": "Map",
+            "scenarios": "Scenarios",
+            "mounts": "Mounts",
+            "characters": "Characters",
+            "items": "Items"
+        }
     },
     "auth": {
         "login": {
@@ -162,7 +178,9 @@
                 "toggle_visibility": "Toggle floor visibility for players",
                 "rename_icon_hover": "Rename this floor",
                 "rename_header_title": "Renaming Floor",
-                "title": "Floor selection"
+                "title": "Floor selection",
+                "collapse_layers": "Collapse map layers",
+                "expand_layers": "Expand map layers"
             },
             "initiative": {
                 "new_effect": "New effect",
@@ -477,14 +495,40 @@
                         "danger_NBSP_zone": "Danger Zone",
                         "dm_access_only": "(DM access only)",
                         "remove_session": "Remove Campaign",
-                        "delete_session": "Delete this Campaign"
+                        "delete_session": "Delete this Campaign",
+                        "player_role_description": "Set this player's permissions in the campaign.",
+                        "role_player": "Player",
+                        "role_dm": "DM",
+                        "kick_title": "Remove player",
+                        "kick_description": "Remove {name} from this campaign.",
+                        "invitation_description": "Share this link to invite players.",
+                        "refresh_invitation_description": "Invalidate the current link and create a new one.",
+                        "lock_description": "Prevent new players from joining this campaign.",
+                        "delete_description": "Permanently delete this campaign."
                     },
                     "DmSettings": {
                         "dm_settings": "DM Settings"
                     },
                     "FeatureSettings": {
                         "chat": "Enable chat",
-                        "dice": "Enable dice"
+                        "dice": "Enable dice",
+                        "chat_description": "Allow participants to send messages in the campaign chat.",
+                        "dice_description": "Allow participants to roll dice."
+                    },
+                    "ModSettings": {
+                        "experimental_warning": "Mods are experimental. Use at your own risk.",
+                        "add_new_mod": "Add new mod",
+                        "file_label": "Mod file (.pam):",
+                        "no_file": "No file chosen",
+                        "choose_file": "Choose file",
+                        "development_mods": "Development mods",
+                        "reload_dev_mods": "Reload dev mods",
+                        "reload_dev_mods_description": "Reload development mods from disk.",
+                        "sync_dev_mods": "Sync active state",
+                        "sync_dev_mods_description": "Sync enabled development mods with other connected clients.",
+                        "added_mods": "Added mods",
+                        "no_mods": "No mods added yet.",
+                        "add_success": "Mod added successfully."
                     }
                 },
                 "floor": {
@@ -506,7 +550,11 @@
                     "POINTY_HEX": "Pointy Hexagons",
                     "FLAT_HEX": "Flat Hexagons",
                     "drop_ratio": "Drop Ratio",
-                    "drop_ratio_title": "The drop ratio is used for shapes with size information (e.g. goblin_1x1). The drop ratio is applied to this info to determine the final size."
+                    "drop_ratio_title": "The drop ratio is used for shapes with size information (e.g. goblin_1x1). The drop ratio is applied to this info to determine the final size.",
+                    "use_grid_description": "Enable or disable the grid for this campaign.",
+                    "grid_type_description": "Choose the shape of the grid cells.",
+                    "size_unit_description": "Name of the unit used to display distances.",
+                    "unit_size_description": "Distance represented by each grid cell."
                 },
                 "FloorSettings": {
                     "backgrounds": "Map backgrounds",
@@ -515,11 +563,21 @@
                     "underground_background": "Underground floor(s)",
                     "pattern": "Pattern",
                     "offset": "Offset",
-                    "scale": "Scale"
+                    "scale": "Scale",
+                    "background_none": "None",
+                    "background_simple": "Solid colour",
+                    "background_simple_description": "Set a solid colour as the floor background.",
+                    "background_none_description": "Make the floor background transparent.",
+                    "pattern_description": "Use a repeating image as the floor background.",
+                    "air_background_description": "Set the default background for air floors.",
+                    "ground_background_description": "Set the default background for ground floors.",
+                    "underground_background_description": "Set the default background for underground floors."
                 },
                 "VariaSettings": {
                     "movePlayerOnTokenChange": "Move player(s) when a token they own changes location",
-                    "limitMovementDuringInitiative": "Limit movement during initiative to active shape"
+                    "limitMovementDuringInitiative": "Limit movement during initiative to active shape",
+                    "movePlayerOnTokenChange_description": "Center the map on the new location when a token owned by a player changes location.",
+                    "limitMovementDuringInitiative_description": "During initiative, allow movement only for the shape whose turn is active."
                 },
                 "LocationBar": {
                     "LocationAdminSettings": {
@@ -553,7 +611,15 @@
                     "advanced": "Advanced",
                     "vision_mode": "Vision Mode:",
                     "default": "Default",
-                    "experimental": "Experimental"
+                    "experimental": "Experimental",
+                    "fake_player_description": "Preview the map as a player to check what players can see.",
+                    "fill_fow_description": "Cover the map with fog of war until areas are revealed.",
+                    "ambient_light_description": "Apply ambient lighting to the map while fog of war is active.",
+                    "only_show_lights_los_description": "Show light sources only when they are in line of sight.",
+                    "fow_opacity_description": "Adjust the opacity of unexplored areas.",
+                    "vision_mode_description": "Choose the algorithm used to calculate token vision.",
+                    "min_full_vision_description": "Set the minimum range of full vision for tokens.",
+                    "max_vision_description": "Set the maximum vision range for tokens."
                 }
             },
             "templates": {
@@ -796,6 +862,32 @@
                 "insert_hint": "In notes and chat, type [[ to insert a compendium link."
             },
             "notes": {
+                "NoteWorkspace": {
+                    "tabs": "Notes sections",
+                    "character_notes": "Character notes",
+                    "map_notes": "Map notes"
+                },
+                "CharacterSheetPanel": {
+                    "notes": "Notes",
+                    "quick_sheet": "Quick sheet",
+                    "base": "Base",
+                    "select_linked_token": "Select a token linked to a character sheet to view and edit its data.",
+                    "new_topic_prompt": "New topic name:",
+                    "add_topic": "Create topic",
+                    "remove_topic": "Remove topic",
+                    "note_placeholder": "Write notes for this topic...",
+                    "saving": "Saving...",
+                    "saved": "Saved to the character sheet and the site.",
+                    "site_sync_warning": "Saved to the map, but could not sync with the site.",
+                    "save_error": "Could not save. Try again.",
+                    "collapse": "Collapse section",
+                    "expand": "Expand section",
+                    "hit_points": "Hit points",
+                    "temporary_hit_points": "Temporary hit points",
+                    "armor_class": "Armor class",
+                    "quick_inventory": "Quick inventory",
+                    "inventory_placeholder": "Placeholder for the quick inventory."
+                },
                 "NoteCreate": {
                     "header": "Create a new note",
                     "title": "Title:",

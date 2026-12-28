@@ -11,10 +11,180 @@ function normalizarTipoDano(tipo) {
   }).join('/');
 }
 
+function abreviarTipoDano(tipo) {
+  const abbreviations = {
+    contundente: 'CD',
+    cortante: 'CT',
+    perfurante: 'PF',
+    ácido: 'AC',
+    elétrico: 'EL',
+    gélido: 'GL',
+    ígneo: 'IG',
+    trovejante: 'TR',
+    energético: 'EN',
+    necrótico: 'NC',
+    psíquico: 'PS',
+    radiante: 'RD',
+    venenoso: 'V',
+    veneno: 'V'
+  };
+
+  return String(tipo || '')
+    .split('/')
+    .map(parte => abbreviations[parte.trim().toLocaleLowerCase('pt-BR')] || parte.trim().slice(0, 2).toUpperCase())
+    .join('/');
+}
+
 // --- VARIÁVEIS GLOBAIS DE CATÁLOGO ---
 let spellCatalog = [];
 let abilityCatalog = [];
 let itemCatalog = [];
+
+function normalizeBloodCurseName(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/^\(maldi[cç][aã]o(?:,\s*[^\)]*)?\)\s*/i, '')
+    .replace(/^maldi[cç][aã]o(?:\s+de\s+sangue)?\s*(?:da|dos|do)?\s*/i, '')
+    .trim();
+}
+
+function getBloodCurseDefinition(value) {
+  if (typeof BLOOD_CURSES_DB === 'undefined') return null;
+  const normalized = normalizeBloodCurseName(value);
+  return BLOOD_CURSES_DB.find(curse => normalizeBloodCurseName(curse.name) === normalized) || null;
+}
+
+function isBloodCurseAbility(ability) {
+  if (ability?.isBloodCurse) return true;
+  const subclass = String(ability?.subclass || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (subclass.includes('maldicoes de sangue') || subclass.includes('maldições de sangue')) return true;
+  return !!getBloodCurseDefinition(ability?.title);
+}
+
+function getBloodHunterLevel() {
+  const levels = state?.niveisClasses || {};
+  return Object.entries(levels).reduce((highest, [className, level]) => {
+    const normalized = String(className).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return normalized === 'blood hunter' || normalized === 'cacador de sangue'
+      ? Math.max(highest, parseInt(level) || 0)
+      : highest;
+  }, 0);
+}
+
+function getHemomancyDie() {
+  const level = getBloodHunterLevel();
+  if (level >= 17) return '1d10';
+  if (level >= 11) return '1d8';
+  if (level >= 5) return '1d6';
+  return '1d4';
+}
+
+function getBloodCurseDamage(curse) {
+  const name = normalizeBloodCurseName(curse?.name);
+  if (name.includes('agonia inchada')) return { damage: '1d8', damageType: 'Necrótico' };
+  return { damage: getHemomancyDie(), damageType: name.includes('marcados') ? 'Necrótico' : 'Hemomancia' };
+}
+
+function getBloodCurseSpellViews() {
+  return (state?.abilities || [])
+    .filter(isBloodCurseAbility)
+    .map(ability => {
+      const curse = getBloodCurseDefinition(ability.title);
+      const damage = getBloodCurseDamage(curse);
+      return {
+        ...ability,
+        id: `blood-curse-${ability.id}`,
+        sourceAbilityId: ability.id,
+        isBloodCurse: true,
+        active: true,
+        name: ability.title,
+        school: 'Maldição de Sangue',
+        spellClass: 'Blood Hunter',
+        levelNumber: 0,
+        damage: ability.damage || damage.damage,
+        damageType: ability.damageType || damage.damageType,
+        attrs: { execucao: 'Ação Bônus ou Reação', alcance: '9 metros' },
+        description: ability.description || curse?.desc || ''
+      };
+    });
+}
+
+function getSpellCatalogEntries() {
+  if (typeof BLOOD_CURSES_DB === 'undefined') return spellCatalog;
+  const curseEntries = BLOOD_CURSES_DB.map((curse, index) => {
+    const damage = getBloodCurseDamage(curse);
+    return {
+      id: `blood-curse-catalog-${index}`,
+      name: curse.name,
+      description: curse.desc,
+      school: 'Maldição de Sangue',
+      spellClass: 'Blood Hunter',
+      levelNumber: 0,
+      damage: damage.damage,
+      damageType: damage.damageType,
+      attrs: { execucao: 'Ação Bônus ou Reação', alcance: '9 metros' },
+      isBloodCurse: true
+    };
+  });
+  return [...curseEntries, ...spellCatalog];
+}
+
+function addBloodCurseAbility(curse) {
+  if (!curse) return null;
+  if (!state.abilities) state.abilities = [];
+
+  const existing = state.abilities.find(ability => isBloodCurseAbility(ability) && getBloodCurseDefinition(ability.title)?.name === curse.name);
+  if (existing) return existing;
+
+  const damage = getBloodCurseDamage(curse);
+  const ability = {
+    id: uid(),
+    title: curse.name,
+    description: curse.desc,
+    expanded: false,
+    active: true,
+    category: 'Classe',
+    class: 'Blood Hunter',
+    subclass: 'Maldições de Sangue',
+    isBloodCurse: true,
+    damage: damage.damage,
+    damageType: damage.damageType,
+    damageAttribute: '',
+    attackBonus: '',
+    attackAttribute: '',
+    useStandardAttack: false
+  };
+
+  state.abilities.unshift(ability);
+  return ability;
+}
+
+function consumeBloodCurseUse() {
+  initSpellSlotsState();
+  const resource = calcularRecursosTotais(state.niveisClasses, state.abilities, state.atributos);
+  const max = resource.blood_curse || 0;
+  const status = state.spellSlots.blood_curse.status;
+
+  while (status.length < max) status.push(false);
+  const availableIndex = status.slice(0, max).findIndex(spent => !spent);
+  if (availableIndex < 0) {
+    const message = 'Nenhum uso de Maldição disponível.';
+    if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(message);
+    else alert(message);
+    return false;
+  }
+
+  status[availableIndex] = true;
+  const pip = document.querySelector(`.slot-pip[data-key="blood_curse"][data-idx="${availableIndex}"]`);
+  if (pip) {
+    pip.classList.remove('available');
+    pip.classList.add('used');
+  }
+  saveStateToServer();
+  return true;
+}
 
 // --- CARREGAMENTO IMEDIATO DOS DADOS (Correção do Erro) ---
 async function carregarCatalogosDireita() {
@@ -30,7 +200,10 @@ async function carregarCatalogosDireita() {
 
     if (resSpells.ok) spellCatalog = await resSpells.json();
     if (resAbilities.ok) abilityCatalog = await resAbilities.json();
-    if (resItems.ok) itemCatalog = await resItems.json();
+    if (resItems.ok) {
+      const items = await resItems.json();
+      itemCatalog = items.filter(item => item.disabled !== true);
+    }
 
     console.log("Catálogos carregados:", {
       Magias: spellCatalog.length,
@@ -90,11 +263,608 @@ function saveLocalUiState() {
     inventoryExpanded: Object.fromEntries((state.inventory || []).map(item => [String(item.id), !!item.expanded])),
     spellsExpanded: Object.fromEntries((state.spells || []).map(spell => [String(spell.id), !!spell.expanded])),
     abilitiesExpanded: Object.fromEntries((state.abilities || []).map(ability => [String(ability.id), !!ability.expanded])),
+    favorites: {
+      inventory: Object.fromEntries((state.inventory || []).map(item => [String(item.id), !!item.favorite])),
+      spells: Object.fromEntries((state.spells || []).map(spell => [String(spell.id), !!spell.favorite])),
+      abilities: Object.fromEntries((state.abilities || []).map(ability => [String(ability.id), !!ability.favorite]))
+    },
+    listFilters: getLocalUiState().listFilters || {},
     minimizedPreparedSpells: !!state.minimizedPreparedSpells,
     minimizedPreparedAbilities: !!state.minimizedPreparedAbilities,
     organization: getLocalUiState().organization || {}
   };
   localStorage.setItem(`${LOCAL_UI_PREFIX}${state.nome}`, JSON.stringify(uiState));
+}
+
+function toggleFavorite(collection, id) {
+  const item = (state[collection] || []).find(entry => String(entry.id) === String(id));
+  if (!item) return;
+  item.favorite = !isFavorite(item, collection);
+  saveLocalUiState();
+  renderActiveTab();
+}
+
+function isFavorite(item, collection) {
+  const savedCollection = collection === 'combat' ? 'inventory' : (collection === 'prepared' ? 'spells' : collection);
+  return !!item.favorite || getLocalUiState().favorites?.[savedCollection]?.[String(item.id)] === true;
+}
+
+const ITEM_IMAGE_ALIASES = {
+  'Pistola de Pederneira': 'Pistola',
+  'Mosquete de Pederneira': 'Mosquete'
+};
+
+const ITEM_IMAGE_FOLDERS = {
+  'Armas|Corpo-a-corpo': 'armas/corpo-a-corpo',
+  'Armas|A distancia': 'armas/a-distancia',
+  'Armas|Munição': 'armas/municao',
+  'Armas|Fora de epoca': 'armas/fora-de-epoca',
+  'Armaduras|Armaduras': 'armaduras/armaduras',
+  'Armaduras|Escudos': 'armaduras/escudos',
+  'Utensílios|Utensílios gerais': 'utensilios/utensilios-gerais',
+  'Utensílios|Focos Mágicos': 'utensilios/focos-magicos',
+  'Conjuntos|Kits': 'conjuntos/kits',
+  'Conjuntos|Pacotes': 'conjuntos/pacotes',
+  'Conjuntos|Ferramentas': 'conjuntos/ferramentas',
+  'Provisão|Comida': 'provisao/comida',
+  'Provisão|Transporte/Animais': 'provisao/transporte-animais',
+  'Provisão|Hospedagem': 'provisao/hospedagem'
+};
+
+const ITEM_NAMES_WITHOUT_IMAGE = new Set([
+  'Arcabuz',
+  'Bacamarte',
+  'Canhão de Mão'
+]);
+
+const SPELL_IMAGE_PRESETS = {
+  Abjuração: 'img/icon-escolas/abjuracao.svg',
+  Conjuração: 'img/icon-escolas/conjuracao.svg',
+  Adivinhação: 'img/icon-escolas/adivinhacao.svg',
+  Encantamento: 'img/icon-escolas/encantamento.svg',
+  Evocação: 'img/icon-escolas/evocacao.svg',
+  Ilusão: 'img/icon-escolas/ilusao.svg',
+  Necromancia: 'img/icon-escolas/necromancia.svg',
+  Transmutação: 'img/icon-escolas/transmutacao.svg'
+};
+
+const SPELL_D20_ICON = `
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <polygon points="12,2 21,7.2 21,16.8 12,22 3,16.8 3,7.2" fill="#ffffff" stroke="#18181b" stroke-width="1.3" stroke-linejoin="round"/>
+    <polygon points="12,6.2 17.6,15.5 6.4,15.5" fill="none" stroke="#18181b" stroke-width="1.25" stroke-linejoin="round"/>
+    <line x1="12" y1="2" x2="12" y2="6.2" stroke="#18181b" stroke-width="1.2"/>
+    <line x1="21" y1="7.2" x2="17.6" y2="15.5" stroke="#18181b" stroke-width="1.2"/>
+    <line x1="3" y1="7.2" x2="6.4" y2="15.5" stroke="#18181b" stroke-width="1.2"/>
+    <line x1="21" y1="16.8" x2="17.6" y2="15.5" stroke="#18181b" stroke-width="1.2"/>
+    <line x1="3" y1="16.8" x2="6.4" y2="15.5" stroke="#18181b" stroke-width="1.2"/>
+    <line x1="12" y1="22" x2="17.6" y2="15.5" stroke="#18181b" stroke-width="1.2"/>
+    <line x1="12" y1="22" x2="6.4" y2="15.5" stroke="#18181b" stroke-width="1.2"/>
+  </svg>
+`;
+
+function getItemImage(item) {
+  if (item?.image && /^data:image\/|^(?:\.?\/)?img\//i.test(item.image)) return item.image;
+  return getDefaultItemImage(item);
+}
+
+function getDefaultItemImage(item) {
+  const name = item?.name?.trim();
+  if (!name) return 'img/item-icons/item.png';
+  if (ITEM_NAMES_WITHOUT_IMAGE.has(name)) return 'img/item-icons/item.png';
+
+  const imageName = ITEM_IMAGE_ALIASES[name] || name;
+  const catalogItem = itemCatalog.find(catalogEntry => catalogEntry.name === name);
+  const category = item.category || catalogItem?.category || '';
+  const subcategory = item.subcategory || catalogItem?.subcategory || '';
+  const folder = ITEM_IMAGE_FOLDERS[`${category}|${subcategory}`];
+  const basePath = folder ? `img/item-icons/${folder}` : 'img/item-icons';
+  return `${basePath}/${encodeURIComponent(imageName)}.png`;
+}
+
+function bindEntityImageEditor(root, entity, defaultImage, type) {
+  const editor = root.querySelector('[data-image-editor]');
+  if (!editor) return;
+  const preview = editor.querySelector('.entity-image-preview');
+  const fileInput = editor.querySelector('input[type="file"]');
+  let imageClickArmed = false;
+
+  const setImage = source => {
+    if (!source) return;
+    editor.dataset.customImage = source;
+    preview.src = source;
+  };
+
+  const openCropEditor = source => {
+    if (typeof window.iniciarCorteImagem === 'function') {
+      window.iniciarCorteImagem(source, setImage);
+    } else {
+      setImage(source);
+    }
+  };
+
+  const readFile = file => {
+    if (!file?.type?.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => openCropEditor(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  editor.setAttribute('tabindex', '0');
+  editor.setAttribute('role', 'button');
+  editor.setAttribute('aria-label', 'Selecionar ou colar imagem');
+
+  const activateEditorFocus = () => {
+    editor.classList.add('is-focused');
+    editor.style.borderColor = '#b455e6';
+    editor.style.background = 'rgba(180, 85, 230, .08)';
+    editor.style.boxShadow = '0 0 0 2px rgba(180, 85, 230, .18)';
+  };
+  const deactivateEditorFocus = () => {
+    editor.classList.remove('is-focused');
+    editor.style.removeProperty('border-color');
+    editor.style.removeProperty('background');
+    editor.style.removeProperty('box-shadow');
+  };
+
+  editor.addEventListener('focus', () => {
+    activateEditorFocus();
+  });
+  editor.addEventListener('blur', () => {
+    deactivateEditorFocus();
+    imageClickArmed = false;
+  });
+  editor.addEventListener('keydown', event => {
+    if (event.key !== 'Backspace' && event.key !== 'Delete') return;
+    event.preventDefault();
+    delete editor.dataset.customImage;
+    fileInput.value = '';
+    preview.src = defaultImage;
+  });
+  editor.addEventListener('pointerdown', () => {
+    const wasFocused = document.activeElement === editor;
+    if (!wasFocused) {
+      activateEditorFocus();
+      editor.focus({ preventScroll: true });
+      imageClickArmed = true;
+      return;
+    }
+
+    if (imageClickArmed) {
+      fileInput.click();
+      imageClickArmed = false;
+    }
+  });
+  editor.addEventListener('click', () => {
+    if (document.activeElement !== editor) {
+      editor.focus({ preventScroll: true });
+      imageClickArmed = true;
+    }
+  });
+
+  fileInput.onchange = () => readFile(fileInput.files?.[0]);
+
+  const pasteHandler = event => {
+    const image = [...(event.clipboardData?.items || [])].find(item => item.type.startsWith('image/'))?.getAsFile();
+    if (!image) return;
+    event.preventDefault();
+    readFile(image);
+  };
+  editor.addEventListener('paste', pasteHandler);
+}
+
+function getSpellImage(spell) {
+  const spellSchoolFolders = {
+    'Abjuração': 'abjuracao',
+    'Adivinhação': 'adivinhacao',
+    'Conjuração': 'conjuracao',
+    'Encantamento': 'encantamento',
+    'Evocação': 'evocacao',
+    'Ilusão': 'ilusao',
+    'Necromancia': 'necromancia',
+    'Transmutação': 'transmutacao'
+  };
+
+  if (spell?.id && spellCatalog.length) {
+    const catalogSpell = spellCatalog.find(entry => String(entry.id) === String(spell.id));
+    if (catalogSpell?.image) return catalogSpell.image;
+  }
+
+  const normalizedSchool = String(spell?.school || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const folder = spellSchoolFolders[normalizedSchool];
+  if (folder && spell?.name) {
+    if (!spell.image || /^img\/(?:spells\/|magia-icon\/)/i.test(spell.image)) {
+      return `img/magia-icon/${folder}/${spell.name}.png`;
+    }
+  }
+
+  if (spell?.image) {
+    if (/^data:image\/|^(?:\.?\/)?img\//i.test(spell.image)) return spell.image;
+    if (/\.(png|jpe?g|webp|gif|svg)$/i.test(spell.image)) return `img/spells/${spell.image}`;
+  }
+  return getDefaultSpellImage(spell);
+}
+
+function getDefaultSpellImage(spell) {
+  return SPELL_IMAGE_PRESETS[spell?.school] || 'img/icon-escolas/magia.svg';
+}
+
+function renderItemImage(item, className = 'item-card-image') {
+  return `<img class="${className}" src="${escapeHtml(getItemImage(item))}" alt="" />`;
+}
+
+function renderSpellImage(spell, className = 'spell-card-image') {
+  const fallback = escapeHtml(getDefaultSpellImage(spell));
+  return `<img class="${className}" src="${escapeHtml(getSpellImage(spell))}" alt="" onerror="this.onerror=null;this.src='${fallback}';" />`;
+}
+
+function renderSpellSchoolIcon(spell) {
+  const image = SPELL_IMAGE_PRESETS[spell?.school] || SPELL_IMAGE_PRESETS[spell?.school?.trim()] || 'img/icon-escolas/magia.svg';
+  return `<img class="spell-school-icon" src="${escapeHtml(image)}" alt="" aria-hidden="true" />`;
+}
+
+function favoriteButtonHtml(item, collection) {
+  const favorite = isFavorite(item, collection);
+  return `<button type="button" class="favorite-toggle ${favorite ? 'is-favorite' : ''}" data-collection="${collection}" data-id="${item.id}" aria-pressed="${favorite}" aria-label="${favorite ? 'Remover dos favoritos' : 'Favoritar'}" title="${favorite ? 'Remover dos favoritos' : 'Favoritar'}">${favorite ? '★' : '☆'}</button>`;
+}
+
+function bindFavoriteButtons(root = conteudoEl) {
+  root.querySelectorAll('.favorite-toggle').forEach(button => {
+    button.onclick = event => {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleFavorite(button.dataset.collection, button.dataset.id);
+    };
+  });
+}
+
+const TALENT_ATTRIBUTE_KEYS = {
+  'Força': 'n6',
+  'Destreza': 'n2',
+  'Constituição': 'n1',
+  'Inteligência': 'n5',
+  'Sabedoria': 'n3',
+  'Carisma': 'n4'
+};
+
+function normalizeAbilityMechanicText(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function getAbilityMechanicText(ability) {
+  const description = new DOMParser().parseFromString(ability.description || '', 'text/html').body.textContent || '';
+  const traits = (Array.isArray(ability.traits) ? ability.traits : [])
+    .map(trait => typeof trait === 'string' ? trait : `${trait.label || ''} ${trait.text || ''}`);
+  return [ability.summary, description, ...traits].filter(Boolean).join(' ');
+}
+
+function getAbilityMechanicTextSections(ability) {
+  const descriptionDocument = new DOMParser().parseFromString(ability.description || '', 'text/html');
+  const descriptionSections = Array.from(descriptionDocument.querySelectorAll('p'))
+    .map(paragraph => paragraph.textContent.trim())
+    .filter(Boolean);
+  const listSections = Array.from(descriptionDocument.querySelectorAll('li'))
+    .map(item => item.textContent.trim())
+    .filter(Boolean);
+  const traitSections = (Array.isArray(ability.traits) ? ability.traits : [])
+    .map(trait => typeof trait === 'string' ? trait : trait.text || '')
+    .filter(Boolean);
+  const paragraphSections = [ability.summary, ...descriptionSections, ...listSections]
+    .filter(Boolean)
+    .flatMap(section => String(section).split(/(?:[.!?]\s+)(?=[A-ZÀ-Ú])/));
+  const sections = [...paragraphSections, ...traitSections];
+  const seen = new Set();
+  return sections.filter(section => {
+    const key = normalizeAbilityMechanicText(section).trim();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function getAllSkillNames() {
+  if (typeof ALL_SKILLS_LIST !== 'undefined' && Array.isArray(ALL_SKILLS_LIST)) return ALL_SKILLS_LIST;
+  return [
+    'Acrobacia', 'Lidar com animais', 'Arcanismo', 'Atletismo', 'Atuação', 'Enganação',
+    'Furtividade', 'História', 'Intimidação', 'Intuição', 'Investigação', 'Medicina',
+    'Natureza', 'Percepção', 'Persuasão', 'Prestidigitação', 'Religião', 'Sobrevivência'
+  ];
+}
+
+const SKILL_NAME_ALIASES = {
+  'Lidar com animais': ['Adestrar Animais'],
+  'Atuação': ['Performance']
+};
+
+function getNormalizedSkillNames(skill) {
+  return [skill, ...(SKILL_NAME_ALIASES[skill] || [])].map(normalizeAbilityMechanicText);
+}
+
+function skillNameAppearsInText(text, skill) {
+  return getNormalizedSkillNames(skill).some(name => new RegExp(`\\b${name}\\b`).test(text));
+}
+
+function getAbilityScoreIncreaseConfig(ability) {
+  const text = normalizeAbilityMechanicText(`${ability.title || ''} ${getAbilityMechanicText(ability)}`);
+  if (!text.includes('aumento no valor de atributo') ||
+      !/aumentar um valor de atributo.*em 2.*dois valores.*em 1/.test(text)) return null;
+  return { max: 20 };
+}
+
+function getAbilityAttributeChoiceConfig(ability) {
+  const text = normalizeAbilityMechanicText(getAbilityMechanicText(ability));
+  if (getAbilityScoreIncreaseConfig(ability)) return null;
+
+  const allAttributes = Object.keys(TALENT_ATTRIBUTE_KEYS);
+  const isResilientChoice = /escolha um valor de atributo/.test(text) &&
+    /(?:ganha|recebe|aumenta).{0,50}\+?1.{0,30}nesse atributo/.test(text);
+  const isAnyAttributeChoice = /aumente um atributo.{0,40}\+?1/.test(text) ||
+    /aumente um valor de atributo.{0,40}\+?1/.test(text);
+  const attributeList = allAttributes.filter(attribute =>
+    new RegExp(`\\b${normalizeAbilityMechanicText(attribute)}\\b`).test(text)
+  );
+  const isListedAttributeChoice = attributeList.length > 1 &&
+    /(?:\+\s*1|aumente|aumentar|aumenta)/.test(text) &&
+    /(?:,|\bou\b|\/)/.test(text);
+
+  if (!isResilientChoice && !isAnyAttributeChoice && !isListedAttributeChoice) return null;
+
+  return {
+    options: (isAnyAttributeChoice || isResilientChoice ? allAttributes : attributeList)
+      .map(label => ({ label, text: '' })),
+    count: 1,
+    mechanic: 'attribute-increase',
+    amount: 1,
+    max: 20,
+    grantsSavingThrow: isResilientChoice
+  };
+}
+
+function getConditionalSkillChoiceBaseline(ability) {
+  const fullText = normalizeAbilityMechanicText(getAbilityMechanicText(ability));
+  const conditional = fullText.match(/se ja (?:for proficiente|tiver)[^.!?]*/);
+  if (!conditional) return null;
+
+  const conditionalIndex = fullText.indexOf(conditional[0]);
+  const baseSkill = getAllSkillNames()
+    .map(label => ({
+      label,
+      index: fullText.slice(0, conditionalIndex).lastIndexOf(normalizeAbilityMechanicText(label))
+    }))
+    .filter(skill => skill.index >= 0)
+    .sort((left, right) => left.index - right.index)
+    .pop();
+  return baseSkill
+    ? { skill: baseSkill.label, trained: Boolean(state.pericias?.[baseSkill.label]?.treinado) }
+    : null;
+}
+
+function getSkillChoiceConfigs(ability) {
+  const skillNames = getAllSkillNames();
+  const normalizedSkills = skillNames.map(label => ({ label }));
+  const countWords = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3 };
+  const configs = [];
+  const fullText = normalizeAbilityMechanicText(`${ability.title || ''} ${getAbilityMechanicText(ability)}`);
+  const linkedExpertise = /dobr|especializacao/.test(fullText) &&
+    /essas pericias|qualquer uma (?:das|dessas) pericias|pericias escolhidas/.test(fullText);
+  const conditionalAlternate = fullText.match(/se ja for proficiente[^.!?]*/);
+
+  if (conditionalAlternate) {
+    const conditionalIndex = fullText.indexOf(conditionalAlternate[0]);
+    const baseSkill = normalizedSkills
+      .map(skill => ({
+        ...skill,
+        index: Math.max(...getNormalizedSkillNames(skill.label).map(name =>
+          fullText.slice(0, conditionalIndex).lastIndexOf(name)
+        ))
+      }))
+      .filter(skill => skill.index >= 0)
+      .sort((left, right) => left.index - right.index)
+      .pop();
+    const wasTrained = ability.conditionalSkillChoiceBaseline?.skill === baseSkill?.label
+      ? ability.conditionalSkillChoiceBaseline.trained
+      : Boolean(state.pericias?.[baseSkill?.label]?.treinado);
+    if (baseSkill && wasTrained) {
+      const options = normalizedSkills
+        .filter(skill => skillNameAppearsInText(conditionalAlternate[0], skill.label))
+        .map(skill => ({ label: skill.label, text: '' }));
+      if (options.length) {
+        configs.push({
+          key: `skill-proficiency:conditional:${normalizeAbilityMechanicText(baseSkill.label)}`,
+          options,
+          count: 1,
+          mechanic: 'skill-proficiency'
+        });
+      }
+    }
+  }
+
+  getAbilityMechanicTextSections(ability).forEach(section => {
+    const normalizedText = normalizeAbilityMechanicText(section);
+    if ((!normalizedText.includes('pericia') || !normalizedText.includes('proficien')) &&
+        !/se ja for proficiente/.test(normalizedText)) return;
+    if (/dura por \d+ minutos?|durante \d+ minutos?|por 10 minutos?|dura ate o proximo descanso|ate o proximo descanso/.test(normalizedText)) return;
+
+    const conditionalMatch = normalizedText.match(/se ja (?:for proficiente|tiver)[^.!?]*/);
+    const conditionalSkill = conditionalMatch && normalizedSkills.find(skill =>
+      skillNameAppearsInText(normalizedText.slice(0, normalizedText.indexOf(conditionalMatch[0])), skill.label)
+    );
+    if (conditionalMatch && conditionalSkill) {
+      const wasTrained = ability.conditionalSkillChoiceBaseline?.skill === conditionalSkill.label
+        ? ability.conditionalSkillChoiceBaseline.trained
+        : Boolean(state.pericias?.[conditionalSkill.label]?.treinado);
+      if (!wasTrained) return;
+      const options = normalizedSkills
+        .filter(skill => skillNameAppearsInText(conditionalMatch[0], skill.label))
+        .map(skill => ({ label: skill.label, text: '' }));
+      if (!options.length) return;
+      const mechanic = /dobr|especializacao/.test(conditionalMatch[0])
+        ? 'skill-expertise'
+        : 'skill-proficiency';
+      configs.push({
+        key: `${mechanic}:${normalizeAbilityMechanicText(section).slice(0, 60)}`,
+        options,
+        count: 1,
+        mechanic
+      });
+      return;
+    }
+
+    const existingExpertiseChoice = /escolha\s+(?:um|uma|dois|duas|\d+)\s+de suas? proficiencias em pericias/.test(normalizedText) ||
+      /escolha uma pericia na qual voce tenha proficiencia/.test(normalizedText);
+    const combinedExpertise = linkedExpertise && !existingExpertiseChoice;
+    const isExpertise = /dobr|especializacao/.test(normalizedText) || existingExpertiseChoice ||
+      (/especializacao/.test(normalizeAbilityMechanicText(ability.title)) &&
+        /escolh.*(?:proficiencia|pericia)/.test(normalizedText));
+    const hasChoiceCue = /\b(?:escolha|escolher|escolhe)\b|a sua escolha|qualquer combinacao|pericia adicional|lista de classe|da lista de|entre:|proficiencia em (?:uma )?pericia/.test(normalizedText);
+    if (!hasChoiceCue) return;
+
+    let options;
+    if (isExpertise && !combinedExpertise) {
+      options = normalizedSkills
+        .filter(skill => state.pericias?.[skill.label]?.treinado)
+        .map(skill => ({ label: skill.label, text: '' }));
+    } else {
+      const classListMatch = normalizedText.match(/lista de classe (?:de|do|da) ([a-z ]+?)(?:\s+(?:e |a |para |que )|,|\.|:|$)/);
+      if (classListMatch && typeof CLASSES_DB !== 'undefined') {
+        const className = classListMatch[1].trim();
+        const cls = CLASSES_DB.find(item => normalizeAbilityMechanicText(item.name) === className) ||
+          CLASSES_DB.find(item => normalizeAbilityMechanicText(item.name) === normalizeAbilityMechanicText(ability.class));
+        const classSkills = cls?.skills_list || [];
+        options = classSkills.some(skill => /qualquer|escolha/.test(normalizeAbilityMechanicText(skill)))
+          ? normalizedSkills.map(skill => ({ label: skill.label, text: '' }))
+          : classSkills.map(skill => skillNames.find(name => normalizeAbilityMechanicText(name) === normalizeAbilityMechanicText(skill)))
+            .filter(Boolean)
+            .map(label => ({ label, text: '' }));
+        if (!options.length) options = normalizedSkills.map(skill => ({ label: skill.label, text: '' }));
+      } else {
+        const betweenIndex = normalizedText.lastIndexOf('entre');
+        const colonIndex = normalizedText.lastIndexOf(':');
+        const listStart = Math.max(betweenIndex, colonIndex);
+        const listedText = listStart >= 0 ? normalizedText.slice(listStart) : '';
+        const listedSkills = normalizedSkills
+          .filter(skill => skillNameAppearsInText(listedText, skill.label))
+          .map(skill => ({ label: skill.label, text: '' }));
+        options = listedSkills.length ? listedSkills : normalizedSkills.map(skill => ({ label: skill.label, text: '' }));
+      }
+    }
+
+    const countMatch = normalizedText.match(/\b(um|uma|dois|duas|tres|\d+)\s+(?:de suas? )?(?:proficiencias em )?pericias?\b/);
+    const requestedCount = countMatch
+      ? (countWords[countMatch[1]] || Number(countMatch[1]) || 1)
+      : 1;
+    if (options.length < requestedCount) return;
+
+    configs.push({
+      key: `${isExpertise && !combinedExpertise ? 'skill-expertise' : combinedExpertise ? 'skill-proficiency-expertise' : 'skill-proficiency'}:${normalizeAbilityMechanicText(section).slice(0, 60)}`,
+      options,
+      count: requestedCount,
+      mechanic: isExpertise && !combinedExpertise
+        ? 'skill-expertise'
+        : combinedExpertise
+          ? 'skill-proficiency-expertise'
+          : 'skill-proficiency'
+    });
+  });
+
+  return configs.filter((config, index) => configs.findIndex(item => item.key === config.key) === index);
+}
+
+function getFixedAttributeBonuses(ability) {
+  if (getAbilityScoreIncreaseConfig(ability) || getAbilityAttributeChoiceConfig(ability)) return [];
+
+  const text = normalizeAbilityMechanicText(getAbilityMechanicText(ability));
+  const maxMatch = text.match(/maximo(?: para esses atributos)?(?: agora)?(?: (?:e|de))?\s*(\d+)/);
+  const max = maxMatch ? Number(maxMatch[1]) : 20;
+  const bonuses = [];
+  const groupedIncrease = text.match(/valores? de ([^.!?]+?) aumentam em \+?(\d+)/);
+
+  if (groupedIncrease) {
+    const groupText = groupedIncrease[1];
+    Object.keys(TALENT_ATTRIBUTE_KEYS).forEach(label => {
+      if (new RegExp(`\\b${normalizeAbilityMechanicText(label)}\\b`).test(groupText)) {
+        bonuses.push({ label, attributeKey: TALENT_ATTRIBUTE_KEYS[label], amount: Number(groupedIncrease[2]), max });
+      }
+    });
+  }
+
+  Object.keys(TALENT_ATTRIBUTE_KEYS).forEach(label => {
+    if (bonuses.some(bonus => bonus.label === label)) return;
+    const normalizedLabel = normalizeAbilityMechanicText(label);
+    const patterns = [
+      new RegExp(`(?:aumente|aumentar|aumenta|aumentam|aumentou)\\s+(?:(?:seu|sua|seus|suas)\\s+)?(?:valor de atributo de\\s+|valor de\\s+|atributo de\\s+)?${normalizedLabel}\\s+(?:em\\s*)?\\+?(\\d+)`),
+      new RegExp(`\\+\\s*(\\d+)\\s+em\\s+${normalizedLabel}\\b`)
+    ];
+    const match = patterns.map(pattern => text.match(pattern)).find(Boolean);
+    if (match) bonuses.push({ label, attributeKey: TALENT_ATTRIBUTE_KEYS[label], amount: Number(match[1]), max });
+  });
+
+  return bonuses;
+}
+
+function getTalentAttributeBonus(ability) {
+  const isTalent = String(ability.category || '').toLocaleLowerCase('pt-BR').includes('talento') ||
+    String(ability.class || '').toLocaleLowerCase('pt-BR') === 'talentos';
+  if (!isTalent) return null;
+
+  const bonuses = getFixedAttributeBonuses(ability);
+  return bonuses.length === 1 ? bonuses[0] : null;
+}
+
+function syncTalentAttributeBonus(ability, previousAbility = null) {
+  const previousBonus = previousAbility?.attributeBonusApplied;
+  if (previousBonus && state.atributos) {
+    const previousValue = parseInt(state.atributos[previousBonus.attributeKey]) || 10;
+    state.atributos[previousBonus.attributeKey] = previousValue - previousBonus.amount;
+  }
+
+  const bonus = getTalentAttributeBonus(ability);
+  ability.attributeBonusApplied = bonus;
+  if (bonus) {
+    if (!state.atributos) state.atributos = { n1: 10, n2: 10, n3: 10, n4: 10, n5: 10, n6: 10 };
+    state.atributos[bonus.attributeKey] = (parseInt(state.atributos[bonus.attributeKey]) || 10) + bonus.amount;
+    ability.acquisitionEffects = [
+      ...(ability.acquisitionEffects || []).filter(effect => effect.source !== 'legacy-talent'),
+      {
+        kind: 'attribute',
+        label: bonus.label,
+        attributeKey: bonus.attributeKey,
+        requestedAmount: bonus.amount,
+        appliedAmount: bonus.amount,
+        source: 'legacy-talent'
+      }
+    ];
+  }
+}
+
+function removeTalentAttributeBonus(ability) {
+  if (!ability) return;
+  if (typeof removeAbilityChoiceEffects === 'function') removeAbilityChoiceEffects(ability);
+
+  const bonuses = [
+    ...(ability.attributeBonusApplications || []),
+    ...(ability.attributeBonusApplied ? [{
+      attributeKey: ability.attributeBonusApplied.attributeKey,
+      appliedAmount: ability.attributeBonusApplied.amount
+    }] : [])
+  ];
+  bonuses.forEach(bonus => {
+    if (!state.atributos || !bonus.attributeKey) return;
+    const currentValue = parseInt(state.atributos[bonus.attributeKey], 10) || 10;
+    state.atributos[bonus.attributeKey] = currentValue - (Number(bonus.appliedAmount) || 0);
+  });
+
+  (ability.fixedSkillApplications || []).forEach(application => {
+    const skillState = state.pericias?.[application.skill];
+    if (!skillState) return;
+    if (application.granted && !hasOtherAbilityGrant(ability, 'fixedSkillApplications', application.skill) &&
+        !hasOtherAbilityGrant(ability, 'choiceSkillApplications', application.skill)) {
+      skillState.treinado = false;
+    }
+    if (application.expertiseGranted && !hasOtherAbilityGrant(ability, 'fixedSkillApplications', application.skill) &&
+        !hasOtherAbilityGrant(ability, 'choiceSkillApplications', application.skill)) {
+      skillState.especializacao = false;
+    }
+  });
 }
 
 const ORGANIZATION_OPTIONS = {
@@ -135,7 +905,6 @@ function getOrganizationConfig(listKey) {
   const defaultSort = validSort ? saved.sort : ORGANIZATION_OPTIONS[listKey][0].value;
   return {
     sort: defaultSort,
-    selectedFirst: saved.selectedFirst !== false,
     direction: saved.direction === 'desc' || (!saved.direction && defaultSort === 'damage') ? 'desc' : 'asc'
   };
 }
@@ -147,23 +916,107 @@ function saveOrganizationConfig(listKey, config) {
 }
 
 function renderOrganizationControls(listKey) {
-  const config = getOrganizationConfig(listKey);
-  const options = ORGANIZATION_OPTIONS[listKey].map(option =>
-    `<option value="${option.value}" ${option.value === config.sort ? 'selected' : ''}>${option.label}</option>`
-  ).join('');
-
   return `
     <div class="organization-controls" data-organization="${listKey}" title="Organizar lista">
-      <span class="organization-label">Organizar:</span>
-      <select class="organization-select" aria-label="Critério de organização">${options}</select>
-      <label class="organization-check" title="Manter selecionados no topo">
-        <input class="organization-selected-first" type="checkbox" ${config.selectedFirst ? 'checked' : ''}>
-        <span class="organization-check-box">✓</span>
-        <span>Selecionados</span>
-      </label>
-      <button type="button" class="organization-expand" title="Abrir organizador completo">Expandir lista</button>
+      <button type="button" class="organization-expand" title="Abrir opções de organização">⚙ Organizar</button>
     </div>
   `;
+}
+
+const QUICK_FILTER_OPTIONS = {
+  inventory: [
+    { key: 'favorites', label: 'Favoritos' },
+    { key: 'equipped', label: 'Equipados' }
+  ],
+  combat: [
+    { key: 'favorites', label: 'Favoritos' }
+  ],
+  spells: [
+    { key: 'favorites', label: 'Favoritos' },
+    { key: 'prepared', label: 'Preparadas' }
+  ],
+  abilities: [
+    { key: 'favorites', label: 'Favoritos' },
+    { key: 'active', label: 'Ativas' }
+  ]
+};
+
+function getQuickListFilters(listKey) {
+  return getLocalUiState().listFilters?.[listKey] || {};
+}
+
+function saveQuickListFilters(listKey, filters) {
+  const uiState = getLocalUiState();
+  uiState.listFilters = { ...(uiState.listFilters || {}), [listKey]: filters };
+  if (state.nome) localStorage.setItem(`${LOCAL_UI_PREFIX}${state.nome}`, JSON.stringify(uiState));
+}
+
+function matchesQuickListFilters(item, listKey) {
+  const filters = getQuickListFilters(listKey);
+  const collection = listKey === 'combat'
+    ? (item.title ? 'abilities' : (item.levelNumber !== undefined ? 'spells' : 'inventory'))
+    : (listKey === 'prepared' ? 'spells' : listKey);
+  if (filters.favorites && !isFavorite(item, collection)) return false;
+  if (filters.equipped && !item.equip) return false;
+  if (filters.active && !item.active) return false;
+  if (filters.prepared && !item.active) return false;
+  return true;
+}
+
+function renderListToolbar(listKey, searchId, placeholder, searchValue, addButtonHtml = '') {
+  const filters = getQuickListFilters(listKey);
+  const options = QUICK_FILTER_OPTIONS[listKey] || [];
+  const activeCount = options.filter(option => filters[option.key]).length;
+
+  return `
+    <div class="list-toolbar" data-list-toolbar="${listKey}">
+      <label class="list-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="${searchId}" type="search" placeholder="${placeholder}" value="${escapeHtml(searchValue || '')}" aria-label="${placeholder}" />
+      </label>
+      ${addButtonHtml}
+      <details class="list-filter-menu">
+        <summary aria-label="Filtros rápidos">Filtros${activeCount ? ` <span>${activeCount}</span>` : ''}</summary>
+        <div class="list-filter-popover">
+          <strong>Mostrar apenas</strong>
+          ${options.map(option => `
+            <label>
+              <input type="checkbox" data-filter-key="${option.key}" ${filters[option.key] ? 'checked' : ''} />
+              <span>${option.label}</span>
+            </label>
+          `).join('')}
+          ${listKey === 'spells' ? '<button type="button" class="list-filter-advanced">Escolas e classes</button>' : ''}
+          ${activeCount ? '<button type="button" class="list-filter-clear">Limpar filtros</button>' : ''}
+        </div>
+      </details>
+      ${renderOrganizationControls(listKey)}
+    </div>
+  `;
+}
+
+function bindListToolbar(listKey, rerender) {
+  const toolbar = document.querySelector(`[data-list-toolbar="${listKey}"]`);
+  if (!toolbar) return;
+
+  toolbar.querySelectorAll('[data-filter-key]').forEach(input => {
+    input.onchange = () => {
+      const filters = getQuickListFilters(listKey);
+      filters[input.dataset.filterKey] = input.checked;
+      saveQuickListFilters(listKey, filters);
+      rerender();
+    };
+  });
+
+  toolbar.querySelector('.list-filter-clear')?.addEventListener('click', () => {
+    saveQuickListFilters(listKey, {});
+    rerender();
+  });
+
+  toolbar.querySelector('.list-filter-advanced')?.addEventListener('click', () => {
+    state.spellFilters.isExpanded = !state.spellFilters.isExpanded;
+    const panel = document.getElementById('painelFiltrosMagias');
+    if (panel) panel.style.display = state.spellFilters.isExpanded ? 'block' : 'none';
+  });
 }
 
 function bindOrganizationControls(listKey, rerender) {
@@ -171,36 +1024,16 @@ function bindOrganizationControls(listKey, rerender) {
   if (!controls) return;
 
   controls.addEventListener('click', event => event.stopPropagation());
-  const select = controls.querySelector('.organization-select');
-
-  const update = () => {
-    saveOrganizationConfig(listKey, {
-      sort: select.value,
-      selectedFirst: controls.querySelector('.organization-selected-first').checked,
-      direction: select.dataset.direction || getOrganizationConfig(listKey).direction
-    });
-    rerender();
-  };
-
-  select.onchange = () => {
-    select.dataset.direction = select.value === 'damage' ? 'desc' : 'asc';
-    update();
-  };
-  select.onmousedown = () => {
-    if (document.activeElement === select) {
-      const current = getOrganizationConfig(listKey).direction;
-      select.dataset.direction = current === 'desc' ? 'asc' : 'desc';
-      update();
-    }
-  };
-  controls.querySelector('.organization-selected-first').onchange = update;
   controls.querySelector('.organization-expand').onclick = () => openOrganizationOverlay(listKey);
 }
 
-function sortOrganizedList(items, listKey, selectedProperty) {
+function sortOrganizedList(items, listKey) {
   const config = getOrganizationConfig(listKey);
   const result = [...items];
   const customOrder = getLocalUiState().organization?.[listKey]?.customOrder || [];
+  const favoriteCollection = listKey === 'combat' ? 'inventory' : (listKey === 'prepared' ? 'spells' : listKey);
+  const favorites = getLocalUiState().favorites?.[favoriteCollection] || {};
+  const favorite = item => !!item.favorite || favorites[String(item.id)] === true;
   const text = value => String(value || '').toLowerCase();
   const damageScore = value => {
     const expression = String(value || '').replace(/,/g, '.');
@@ -221,9 +1054,7 @@ function sortOrganizedList(items, listKey, selectedProperty) {
   };
 
   result.sort((a, b) => {
-    if (config.selectedFirst && !!a[selectedProperty] !== !!b[selectedProperty]) {
-      return a[selectedProperty] ? -1 : 1;
-    }
+    if (favorite(a) !== favorite(b)) return favorite(a) ? -1 : 1;
 
     let comparison = 0;
     if (config.sort === 'custom') {
@@ -271,28 +1102,52 @@ function openOrganizationOverlay(listKey) {
     prepared: (state.spells || []).filter(spell => spell.active),
     abilities: state.abilities || []
   };
-  let items = sortOrganizedList(collections[listKey], listKey, listKey === 'abilities' ? 'active' : (listKey === 'spells' || listKey === 'prepared' ? 'active' : 'equip'));
+  let items = sortOrganizedList(collections[listKey], listKey);
+  const isInventory = listKey === 'inventory';
   const overlay = document.createElement('div');
-  overlay.className = 'organization-overlay';
+  overlay.className = 'organization-overlay catalog-overlay-large item-catalog-prototype';
   overlay.innerHTML = `
-    <div class="organization-modal organization-modal-wide">
-      <div class="organization-modal-header">
-        <div><span class="organization-kicker">VISÃO GERAL</span><h2>${listKey === 'combat' ? 'Combate' : listKey === 'inventory' ? 'Inventário' : listKey === 'abilities' ? 'Habilidades' : 'Magias'}</h2></div>
-        <button type="button" class="organization-close" aria-label="Fechar">✖</button>
+    <div class="organization-modal organization-modal-wide item-catalog-modal">
+      <div class="item-catalog-topbar organization-modal-header">
+        <div class="item-catalog-title-area">
+          <h3>Organizar ${listKey === 'combat' ? 'Inventário Rápido' : listKey === 'inventory' ? 'Inventário' : listKey === 'abilities' ? 'Habilidades' : 'Magias'}</h3>
+          <span class="item-catalog-count organization-summary"></span>
+        </div>
+        <div class="item-catalog-header-actions">
+          <button type="button" class="catalog-large-close organization-close" aria-label="Fechar">✖</button>
+        </div>
       </div>
-      <div class="organization-summary"></div>
-      <div class="organization-toolbar">
-        <input class="organization-search" type="search" placeholder="Buscar por nome, tipo ou descrição..." aria-label="Buscar no inventário">
-        <select class="organization-filter" aria-label="Filtrar categoria"><option value="all">Todas as categorias</option></select>
-        <label class="organization-selected-toggle"><input type="checkbox"> Equipados primeiro</label>
+      <div class="item-catalog-tabs organization-toolbar">
+        ${isInventory ? `
+          <div class="item-catalog-subfilters inventory-category-tabs" role="group" aria-label="Filtrar inventário">
+            <button type="button" class="active" data-inventory-filter="all">Todos</button>
+            <button type="button" data-inventory-filter="equipment">Equipamento</button>
+            <button type="button" data-inventory-filter="items">Itens</button>
+            <button type="button" data-inventory-filter="favorites">Favoritos</button>
+          </div>
+        ` : `
+          <select class="organization-filter" aria-label="Filtrar categoria"><option value="all">Todas as categorias</option></select>
+        `}
+        <select class="organization-sort" aria-label="Ordenar itens"></select>
       </div>
-      <div class="organization-workspace">
-        <div class="organization-modal-list"></div>
-        <aside class="organization-details"><span class="organization-details-empty">Selecione um item para ver os detalhes.</span></aside>
+      <div class="item-catalog-filterbar">
+        <div class="item-catalog-subfilters">
+          <span class="organization-modal-help">Arraste os itens para definir uma ordem personalizada.</span>
+        </div>
+        <div class="item-catalog-search">
+          <span aria-hidden="true">⌕</span>
+          <input class="organization-search" type="search" placeholder="Buscar por nome, tipo ou descrição..." aria-label="Buscar itens">
+        </div>
       </div>
-      <div class="organization-modal-actions">
-        <span class="organization-modal-help">Arraste a alça de três linhas para reorganizar.</span>
-        <div><button type="button" class="btn-add organization-use-custom">Usar esta ordem</button><button type="button" class="btn-add organization-close-action">Concluir</button></div>
+      <div class="organization-workspace item-catalog-workspace ${isInventory ? 'inventory-game-workspace' : ''}">
+        <div class="item-catalog-grid-pane">
+          <div class="organization-modal-list item-catalog-grid"></div>
+        </div>
+        <aside class="organization-details item-catalog-inspector"><span class="organization-details-empty">${isInventory ? 'Selecione um item para ver seus detalhes.' : 'Selecione um item para ver os detalhes.'}</span></aside>
+      </div>
+      <div class="organization-modal-actions item-catalog-inspector-actions">
+        <button type="button" class="item-catalog-add-sheet organization-use-custom">Usar esta ordem</button>
+        <button type="button" class="item-catalog-customize organization-close-action">Concluir</button>
       </div>
     </div>
   `;
@@ -302,7 +1157,13 @@ function openOrganizationOverlay(listKey) {
   const detailsElement = overlay.querySelector('.organization-details');
   const searchElement = overlay.querySelector('.organization-search');
   const filterElement = overlay.querySelector('.organization-filter');
-  const selectedElement = overlay.querySelector('.organization-selected-toggle input');
+  const sortElement = overlay.querySelector('.organization-sort');
+  const sortConfig = getOrganizationConfig(listKey);
+  let inventoryFilter = 'all';
+  let selectedItemId = null;
+  sortElement.innerHTML = ORGANIZATION_OPTIONS[listKey].map(option =>
+    `<option value="${option.value}" ${option.value === sortConfig.sort ? 'selected' : ''}>Ordenar: ${option.label}</option>`
+  ).join('');
   let dropPlaceholder = null;
   const clearDropPlaceholder = () => {
     dropPlaceholder?.remove();
@@ -313,6 +1174,7 @@ function openOrganizationOverlay(listKey) {
   const detailValue = (label, value) => value !== undefined && value !== null && String(value) !== '' ? `<div><span>${label}</span><strong>${escapeHtml(String(value))}</strong></div>` : '';
   const renderDetails = item => {
     if (!item) { detailsElement.innerHTML = '<span class="organization-details-empty">Selecione um item para ver os detalhes.</span>'; return; }
+    selectedItemId = String(item.id);
     const damage = item.type === 'Arma' ? getItemDamageDetails(item) : null;
     const isSpell = listKey === 'spells' || listKey === 'prepared';
     const spellAttrs = item.attrs || {};
@@ -325,35 +1187,132 @@ function openOrganizationOverlay(listKey) {
       detailValue('Material', item.material)
     ].join('') : [
       detailValue('Dano', damage?.display), detailValue('Dano detalhado', damage?.explanation), detailValue('Tipo de dano', item.damageTypes?.map(normalizarTipoDano).join(', ') || normalizarTipoDano(item.damageType)),
-      detailValue('Defesa', item.defense ? `CA ${item.defense}` : ''), detailValue('Bônus de acerto', item.acertoBonus || item.attackBonus), detailValue('Bônus de dano', item.damageBonus),
+      detailValue('Defesa', item.defense ? `CA ${item.defense}` : ''), detailValue('Bônus de acerto', item.acertoBonus || item.attackBonus),
       detailValue('Atributo de ataque', item.attackAttribute), detailValue('Atributo de dano', item.damageAttribute), detailValue('Crítico', item.crit), detailValue('Multiplicador', item.multiplicador),
       detailValue('Alcance', item.alcance), detailValue('Empunhadura', item.empunhadura), detailValue('Proficiência', item.proficiency), detailValue('Requisito', item.minStrength ? `FOR ${item.minStrength}` : ''),
       detailValue('Características', item.caracteristicas?.join(', ')), detailValue('Vantagens', item.advantageSkill?.join(', ')), detailValue('Desvantagens', item.disadvantageSkill?.join(', '))
     ].join('');
-    detailsElement.innerHTML = `<span class="organization-kicker">DETALHES</span><h3>${escapeHtml(itemName(item))}</h3><span class="organization-detail-type">${escapeHtml(category(item))}${item.equip ? ' · EQUIPADO' : ''}</span><div class="organization-detail-grid">${details}</div>${item.description ? `<div class="organization-detail-description">${formatRichDescription(item.description)}</div>` : '<p class="organization-detail-description muted">Sem descrição cadastrada.</p>'}`;
+    const detailEntries = [];
+    if (isSpell) {
+      if (item.levelNumber !== undefined) detailEntries.push(['Nível', item.levelNumber === 0 ? 'Truque' : item.levelNumber]);
+      if (item.school) detailEntries.push(['Escola', item.school]);
+      if (item.damage) detailEntries.push(['Dano', item.damage]);
+    } else {
+      if (damage?.display) detailEntries.push(['Dano', damage.display]);
+      if (item.defense) detailEntries.push(['Defesa', `CA ${item.defense}`]);
+      if (item.damageTypes?.length) detailEntries.push(['Tipo', item.damageTypes.map(normalizarTipoDano).join(', ')]);
+      else if (item.damageType) detailEntries.push(['Tipo', normalizarTipoDano(item.damageType)]);
+      if (item.empunhadura) detailEntries.push(['Empunhadura', item.empunhadura]);
+      if (item.alcance) detailEntries.push(['Alcance', item.alcance]);
+    }
+    const statsHtml = detailEntries.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`).join('');
+    const visualImage = isSpell ? getSpellImage(item) : getItemImage(item);
+    detailsElement.innerHTML = `
+      <div class="item-catalog-inspector-scroll">
+        <div class="item-catalog-showcase">
+          <span>${escapeHtml(category(item))}</span>
+          <img class="item-catalog-inspector-image" src="${escapeHtml(visualImage)}" alt="" onerror="this.onerror=null;this.src='img/item-icons/item.png'" />
+        </div>
+        <div class="item-catalog-inspector-title">
+          <h4>${escapeHtml(itemName(item))}</h4>
+          <p>${escapeHtml(category(item))}${item.equip ? ' · Equipado' : ''}</p>
+        </div>
+        ${statsHtml ? `<div class="item-catalog-stats">${statsHtml}</div>` : ''}
+        ${item.description ? `<div class="item-catalog-description">${formatRichDescription(item.description)}</div>` : '<p class="item-catalog-description muted">Sem descrição cadastrada.</p>'}
+        ${isInventory ? `<div class="inventory-detail-actions">
+          <button type="button" class="btn-add organization-detail-equip">${item.equip ? 'Desequipar' : 'Equipar'}</button>
+          <button type="button" class="btn-add organization-detail-edit">Editar item</button>
+        </div>` : ''}
+      </div>
+    `;
+    if (isInventory) {
+      detailsElement.querySelector('.organization-detail-equip').onclick = () => {
+        setInventoryItemEquipped(item, !item.equip);
+        renderDetails(item);
+        renderItems();
+      };
+      detailsElement.querySelector('.organization-detail-edit').onclick = () => {
+        overlay.remove();
+        openItemModal(item);
+      };
+    }
   };
   const renderItems = () => {
     const query = searchElement.value.trim().toLowerCase();
-    const chosenCategory = filterElement.value;
-    const visibleItems = items.filter(item => `${itemName(item)} ${category(item)} ${item.description || ''}`.toLowerCase().includes(query) && (chosenCategory === 'all' || category(item) === chosenCategory));
+    const chosenCategory = filterElement?.value || 'all';
+    const visibleItems = items.filter(item => {
+      const matchesQuery = `${itemName(item)} ${category(item)} ${item.description || ''}`.toLowerCase().includes(query);
+      const itemType = category(item).toLowerCase();
+      const matchesInventoryTab = !isInventory || inventoryFilter === 'all' ||
+        (inventoryFilter === 'equipment' && (item.type === 'Arma' || itemType === 'proteção')) ||
+        (inventoryFilter === 'items' && item.type !== 'Arma' && itemType !== 'proteção') ||
+        (inventoryFilter === 'favorites' && isFavorite(item, 'inventory'));
+      return matchesQuery && matchesInventoryTab && (isInventory || chosenCategory === 'all' || category(item) === chosenCategory);
+    });
     overlay.querySelector('.organization-summary').innerHTML = `<strong>${visibleItems.length}</strong> de ${items.length} itens <span>· ${items.filter(item => item.equip).length} equipados</span>`;
     listElement.innerHTML = visibleItems.length ? visibleItems.map(item => {
-      const index = items.indexOf(item);
       const secondary = item.type === 'Arma' ? getItemDamageDetails(item).display : (item.type === 'Proteção' || item.type === 'protecao' ? `CA ${item.defense || '-'}` : category(item));
-      return `<div class="organization-modal-item ${item.equip ? 'is-equipped' : ''}" data-id="${item.id}" draggable="true"><button type="button" class="organization-drag-handle" aria-label="Arrastar item" title="Arrastar para reorganizar">☰</button><button type="button" class="organization-item-main"><span class="organization-item-name">${escapeHtml(itemName(item))}</span><span class="organization-item-meta">${escapeHtml(secondary)}${item.equip ? ' · Equipado' : ''}</span></button></div>`;
-    }).join('') : '<div class="organization-empty">Nenhum item corresponde à busca.</div>';
+      const quantity = item.quantity || item.qty;
+      const visualImage = listKey === 'spells' || listKey === 'prepared'
+        ? getSpellImage(item)
+        : getItemImage(item);
+      return `
+        <div class="organization-modal-item item-catalog-slot ${item.equip ? 'is-equipped' : ''} ${String(item.id) === selectedItemId ? 'selected is-selected' : ''}" data-id="${item.id}" draggable="false">
+          <div class="item-catalog-slot-top organization-item-top">
+            <button type="button" class="organization-drag-handle" aria-label="Arrastar item" title="Arrastar para reorganizar">⠿</button>
+            <span>${escapeHtml(itemName(item))}</span>
+            ${isInventory ? favoriteButtonHtml(item, 'inventory') : ''}
+          </div>
+          <button type="button" class="organization-item-main item-catalog-slot-art" aria-label="Ver detalhes de ${escapeHtml(itemName(item))}">
+            <img class="catalog-card-image" src="${escapeHtml(visualImage)}" alt="" onerror="this.onerror=null;this.src='img/item-icons/item.png'" />
+          </button>
+          <div class="item-catalog-slot-bottom organization-item-bottom">
+            <small>${escapeHtml(category(item))}</small>
+            <strong>${escapeHtml(String(secondary || '-'))}${quantity ? ` · x${escapeHtml(quantity)}` : ''}</strong>
+          </div>
+          ${item.equip ? '<span class="inventory-equipped-mark" title="Equipado">✓</span>' : ''}
+        </div>`;
+    }).join('') : (isInventory && items.length === 0
+      ? '<div class="organization-empty inventory-empty-state"><strong>Seu inventário está vazio</strong><span>Adicione equipamentos e itens para montar sua grade.</span><button type="button" class="btn-add inventory-empty-add">Adicionar itens</button></div>'
+      : '<div class="organization-empty">Nenhum item corresponde à busca.</div>');
+    listElement.querySelector('.inventory-empty-add')?.addEventListener('click', () => {
+      overlay.remove();
+      openItemCatalogOverlay();
+    });
     listElement.querySelectorAll('.organization-modal-item').forEach(row => {
       const item = items.find(entry => String(entry.id) === String(row.dataset.id));
-      row.querySelector('.organization-item-main')?.addEventListener('click', () => renderDetails(item));
-      row.addEventListener('dragstart', event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(item.id)); row.classList.add('is-dragging'); });
-      row.addEventListener('dragend', () => {
-        row.classList.remove('is-dragging');
-        clearDropPlaceholder();
+      const dragHandle = row.querySelector('.organization-drag-handle');
+      if (dragHandle) {
+        dragHandle.draggable = true;
+        dragHandle.addEventListener('dragstart', event => {
+          event.stopPropagation();
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', String(item.id));
+          row.classList.add('is-dragging');
+        });
+        dragHandle.addEventListener('dragend', () => {
+          row.classList.remove('is-dragging');
+          clearDropPlaceholder();
+        });
+      }
+      row.querySelector('.organization-item-main')?.addEventListener('click', () => {
+        selectedItemId = String(item.id);
+        renderItems();
+        renderDetails(item);
+      });
+      row.querySelector('.favorite-toggle')?.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        item.favorite = !isFavorite(item, 'inventory');
+        saveLocalUiState();
+        items = sortOrganizedList(items, listKey);
+        renderItems();
+        if (selectedItemId === String(item.id)) renderDetails(item);
       });
       row.addEventListener('dragover', event => {
         event.preventDefault();
         const bounds = row.getBoundingClientRect();
-        const insertAfter = event.clientY > bounds.top + bounds.height / 2;
+        const insertAfter = event.clientX > bounds.left + bounds.width / 2;
         const nextAnchor = insertAfter ? row.nextElementSibling : row.previousElementSibling;
         const placeholderIsInPosition = dropPlaceholder && (
           (insertAfter && nextAnchor === dropPlaceholder) ||
@@ -375,8 +1334,9 @@ function openOrganizationOverlay(listKey) {
         const sourceId = event.dataTransfer.getData('text/plain');
         const sourceIndex = items.findIndex(entry => String(entry.id) === sourceId);
         const bounds = row.getBoundingClientRect();
-        const insertAfter = event.clientY > bounds.top + bounds.height / 2;
-        if (sourceIndex < 0 || sourceIndex === targetIndex) return;
+        const insertAfter = event.clientX > bounds.left + bounds.width / 2;
+        const targetIndex = items.findIndex(entry => String(entry.id) === String(item.id));
+        if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
         const [moved] = items.splice(sourceIndex, 1);
         const adjustedTargetIndex = items.indexOf(item) + (insertAfter ? 1 : 0);
         items.splice(adjustedTargetIndex, 0, moved);
@@ -384,10 +1344,29 @@ function openOrganizationOverlay(listKey) {
       });
     });
   };
-  [...new Set(items.map(category))].sort().forEach(value => filterElement.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`));
+  if (filterElement) [...new Set(items.map(category))].sort().forEach(value => filterElement.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`));
   searchElement.oninput = renderItems;
-  filterElement.onchange = renderItems;
-  selectedElement.onchange = () => { items = sortOrganizedList(items, listKey, listKey === 'abilities' ? 'active' : (listKey === 'spells' || listKey === 'prepared' ? 'active' : 'equip')); renderItems(); };
+  if (filterElement) filterElement.onchange = renderItems;
+  if (isInventory) {
+    overlay.querySelectorAll('[data-inventory-filter]').forEach(button => {
+      button.onclick = () => {
+        inventoryFilter = button.dataset.inventoryFilter;
+        overlay.querySelectorAll('[data-inventory-filter]').forEach(tab => tab.classList.toggle('active', tab === button));
+        renderItems();
+      };
+    });
+  }
+  const updateOrganization = () => {
+    const current = getOrganizationConfig(listKey);
+    saveOrganizationConfig(listKey, {
+      ...current,
+      sort: sortElement.value,
+      direction: sortElement.value === 'damage' ? 'desc' : (sortElement.value === 'custom' ? current.direction : 'asc')
+    });
+    items = sortOrganizedList(items, listKey);
+    renderItems();
+  };
+  sortElement.onchange = updateOrganization;
   renderItems();
 
   const close = () => overlay.remove();
@@ -411,24 +1390,36 @@ function openOrganizationOverlay(listKey) {
 
 function renderSpellLevelGroups(spells, listKey) {
   const spellsByLevel = new Map();
-  sortOrganizedList(spells, listKey, 'active').forEach(spell => {
+  sortOrganizedList(spells, listKey).forEach(spell => {
+    if (spell.isBloodCurse || isBloodCurseAbility(spell)) {
+      if (!spellsByLevel.has('blood-curses')) spellsByLevel.set('blood-curses', []);
+      spellsByLevel.get('blood-curses').push(spell);
+      return;
+    }
+
     const level = parseInt(spell.levelNumber) || 0;
     if (!spellsByLevel.has(level)) spellsByLevel.set(level, []);
     spellsByLevel.get(level).push(spell);
   });
 
-  return [...spellsByLevel.entries()].sort((a, b) => a[0] - b[0]).map(([level, levelSpells]) => {
+  return [...spellsByLevel.entries()].sort((a, b) => {
+    if (a[0] === 'blood-curses') return 1;
+    if (b[0] === 'blood-curses') return -1;
+    return a[0] - b[0];
+  }).map(([level, levelSpells]) => {
     const key = `${listKey}-spells-level-${level}`;
     const collapsed = !!state.collapsedSections?.[key];
-    const title = level === 0 ? 'Truques' : `${level}º Círculo`;
+    const title = level === 'blood-curses'
+      ? 'Maldições de Sangue'
+      : (level === 0 ? 'Truques' : `${level}º Círculo`);
     return `
-      <div class="prepared-level-group" style="margin-bottom:8px;">
-        <div class="spell-level-header" data-key="${key}" style="cursor:pointer; display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.03); padding:7px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.05);">
-          <span class="prepared-level-arrow" style="color:#9c27b0; width:14px;">${collapsed ? '▸' : '▾'}</span>
-          <span style="font-weight:700; font-size:12px; color:#ccc; text-transform:uppercase;">${title}</span>
-          <span style="margin-left:auto; font-size:10px; color:#666; background:#111; padding:2px 6px; border-radius:4px;">${levelSpells.length}</span>
-        </div>
-        <div class="prepared-level-content" style="${collapsed ? 'display:none;' : ''}">
+      <div class="prepared-level-group spell-level-group">
+        <button type="button" class="spell-level-header" data-key="${key}" aria-expanded="${!collapsed}">
+          <span class="prepared-level-arrow" aria-hidden="true">${collapsed ? '▸' : '▾'}</span>
+          <span class="spell-level-title">${escapeHtml(title)}</span>
+          <span class="spell-level-count">${levelSpells.length}</span>
+        </button>
+        <div class="prepared-level-content spell-level-content" style="${collapsed ? 'display:none;' : ''}">
           ${levelSpells.map(formatMySpellCard).join('')}
         </div>
       </div>
@@ -436,7 +1427,7 @@ function renderSpellLevelGroups(spells, listKey) {
   }).join('');
 }
 
-function bindSpellLevelHeaders(rerender) {
+function bindSpellLevelHeaders() {
   conteudoEl.querySelectorAll('.spell-level-header').forEach(header => {
     header.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -444,7 +1435,11 @@ function bindSpellLevelHeaders(rerender) {
       state.collapsedSections = state.collapsedSections || {};
       state.collapsedSections[key] = !state.collapsedSections[key];
       saveLocalUiState();
-      rerender();
+      const content = header.nextElementSibling;
+      const arrow = header.querySelector('.prepared-level-arrow');
+      if (content) content.style.display = state.collapsedSections[key] ? 'none' : 'block';
+      if (arrow) arrow.textContent = state.collapsedSections[key] ? '▸' : '▾';
+      header.setAttribute('aria-expanded', String(!state.collapsedSections[key]));
     });
   });
 }
@@ -456,15 +1451,17 @@ window.aplicarEstadoVisualLocal = function (target = state) {
   target.minimizedPreparedSpells = !!uiState.minimizedPreparedSpells;
   target.minimizedPreparedAbilities = !!uiState.minimizedPreparedAbilities;
 
-  const applyExpanded = (collection, key) => {
-    const expanded = uiState[key] || {};
+  const applyLocalItemState = (collection, expandedKey, favoriteKey) => {
+    const expanded = uiState[expandedKey] || {};
+    const favorites = uiState.favorites?.[favoriteKey] || {};
     (target[collection] || []).forEach(item => {
       item.expanded = expanded[String(item.id)] === true;
+      item.favorite = favorites[String(item.id)] === true;
     });
   };
-  applyExpanded('inventory', 'inventoryExpanded');
-  applyExpanded('spells', 'spellsExpanded');
-  applyExpanded('abilities', 'abilitiesExpanded');
+  applyLocalItemState('inventory', 'inventoryExpanded', 'inventory');
+  applyLocalItemState('spells', 'spellsExpanded', 'spells');
+  applyLocalItemState('abilities', 'abilitiesExpanded', 'abilities');
 };
 
 function rememberExpanded(collection, id, value) {
@@ -488,9 +1485,14 @@ async function saveStateToServer() {
     saveTimer = null;
     const fichaParaSalvar = JSON.parse(JSON.stringify(state));
     delete fichaParaSalvar.collapsedSections;
+    const classeArmadura = Number(calculateArmorClass());
+    if (Number.isFinite(classeArmadura)) fichaParaSalvar.classeArmadura = classeArmadura;
     ['inventory', 'spells', 'abilities'].forEach(collection => {
       if (Array.isArray(fichaParaSalvar[collection])) {
-        fichaParaSalvar[collection].forEach(item => delete item.expanded);
+        fichaParaSalvar[collection].forEach(item => {
+          delete item.expanded;
+          delete item.favorite;
+        });
       }
     });
 
@@ -569,6 +1571,9 @@ async function carregarDadosIniciais(nome, senha) {
         }
       }
       Object.assign(state, data);
+      if (typeof window.normalizePassiveAbilityActivation === 'function') {
+        window.normalizePassiveAbilityActivation();
+      }
 
       // Se por acaso ainda estiver vazio (internet lenta ou erro anterior), tenta de novo
       if (spellCatalog.length === 0) await carregarCatalogosDireita();
@@ -689,9 +1694,10 @@ let state = {
   dtMagias: 'Selecione',
 
   inventory: [],
+  inventarioRapido: [],
   abilities: [],
 
-  description: { anotacoes: '', aparencia: '', personalidade: '', objetivo: '', ideais: '', vinculos: '', fraquezas: '', historia: '' }
+  description: { anotacoes: '', anotacoesTopicos: [], aparencia: '', personalidade: '', objetivo: '', ideais: '', vinculos: '', fraquezas: '', historia: '' }
 };
 
 const CLASSES_WITH_SUBCLASSES = {
@@ -737,6 +1743,10 @@ function checkScrollLock() {
 
 
 function setActiveTab(tabName) {
+  if (tabName === 'Mag. Preparadas') {
+    state.spellFilters = { ...(state.spellFilters || {}), scope: 'prepared' };
+    tabName = 'Magias';
+  }
   state.activeTab = tabName;
 
   // Salva apenas no navegador deste usuário
@@ -745,8 +1755,10 @@ function setActiveTab(tabName) {
   }
 
   document.querySelectorAll('.lado-direito .abas button').forEach(b => {
-    b.classList.toggle('ativa', b.textContent.trim() === tabName);
+    b.classList.toggle('ativa', (b.dataset.tab || b.textContent.trim()) === tabName);
   });
+  const moreMenu = document.querySelector('.abas-more');
+  if (moreMenu) moreMenu.open = false;
   renderActiveTab();
 
   // REMOVIDO: saveStateToServer(); <--- O ERRO ESTAVA AQUI
@@ -779,9 +1791,6 @@ function getItemDamageDetails(item) {
     }
   }
 
-  const bonus = parseInt(item.damageBonus) || 0;
-  if (bonus !== 0) terms.push({ value: bonus, source: 'Bônus' });
-
   const expression = terms.map((term, index) => {
     if (index === 0) return term.value;
     const prefix = typeof term.value === 'number' && term.value < 0 ? '' : '+';
@@ -804,32 +1813,66 @@ function getItemDamageDetails(item) {
 
 function formatItemDamageRollDetail(rollResult, item, criticalMultiplier = 1) {
   const details = getItemDamageDetails(item);
+  if (!details.terms.length) return rollResult.detail;
+
   const cleanDetail = String(rollResult.detail || '')
     .replace(/<span[^>]*>(.*?)<\/span>/g, '$1')
     .replace(/<[^>]+>/g, '');
   const rolledParts = cleanDetail.split(/\s+\+\s+/);
-  if (!details.terms.length || !rolledParts.length) return rollResult.detail;
-
   let rollIndex = 0;
-  const formatted = [];
-  details.terms.forEach(term => {
-    const diceMatch = String(term.value).match(/^(\d*)d(\d+)/i);
-    const repetitions = diceMatch ? criticalMultiplier : 1;
 
-    for (let repetition = 0; repetition < repetitions; repetition++) {
-      const rolledValue = rolledParts[rollIndex++] || term.value;
-      const source = diceMatch ? term.value : term.source;
-      formatted.push(`${rolledValue}(${source})`);
+  const components = [];
+  const formattedTerms = details.terms.map((term, index) => {
+    const expression = String(term.value);
+    const tokenRegex = /([+-]?)(\s*)(?:(\d*)d(\d+)|(\d+))/gi;
+    let diceCount = 0;
+    let fixedModifier = 0;
+    let cursor = 0;
+
+    for (const match of expression.matchAll(tokenRegex)) {
+      if (expression.slice(cursor, match.index).trim()) return `${rollResult.total}(${expression})`;
+      const sign = match[1] === '-' ? -1 : 1;
+      if (match[4]) {
+        diceCount += (parseInt(match[3]) || 1);
+      } else {
+        fixedModifier += sign * parseInt(match[5]);
+      }
+      cursor = match.index + match[0].length;
     }
+
+    if (expression.slice(cursor).trim()) return `${rollResult.total}(${expression})`;
+
+    let termTotal = fixedModifier;
+    const repeatedDiceCount = diceCount * criticalMultiplier;
+    for (let i = 0; i < repeatedDiceCount; i++) {
+      termTotal += parseInt(rolledParts[rollIndex++]) || 0;
+    }
+
+    const formula = multiplyDiceExpression(expression, criticalMultiplier);
+    let typeLabel = '';
+    if (index === 0) {
+      const types = Array.isArray(item.damageTypes) ? item.damageTypes : (item.damageType ? [item.damageType] : []);
+      typeLabel = types.map(normalizarTipoDano).filter(Boolean).join(' / ');
+    } else if (term.source === 'Extra') {
+      const extra = (item.moreDmgList || [])[index - 1];
+      const types = Array.isArray(extra?.types) ? extra.types : [];
+      typeLabel = types.map(normalizarTipoDano).filter(Boolean).join(' / ');
+    }
+
+    const label = typeLabel ? ` ${typeLabel}` : '';
+    components.push({ total: termTotal, formula, type: typeLabel.trim() });
+    return `${termTotal}(${formula}${label})`;
   });
 
-  return formatted.map((part, index) => `${index > 0 ? '+' : ''}${part}`).join('');
+  rollResult.components = components;
+  return formattedTerms.join(' + ');
 }
 
 function formatInventoryItem(item) {
   let subTitle = '';
   let rightSideHtml = '';
   const caretSymbol = item.expanded ? '▾' : '▸';
+  const itemName = item.name || item.title || item.nome || 'Sem nome';
 
   // --- CABEÇALHO (Lado Direito) ---
   if (item.type === 'Arma') {
@@ -845,10 +1888,8 @@ function formatInventoryItem(item) {
     }
 
     rightSideHtml = `
-       <div class="card-meta spell-damage" style="display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-top: -2px;">
-         <span style="font-weight: 800; color: #9c27b0; font-size: ${dmgFontSize}px; white-space: nowrap; transition: font-size 0.2s;">
-            ${finalDamageDisplay}
-         </span>
+       <div class="card-meta spell-damage item-damage-inline">
+         <span class="item-damage-summary">${escapeHtml(finalDamageDisplay)}</span>
          <img class="dice-img" src="img/imagem-no-site/dado.png" alt="dado" style="width: 20px; height: 20px;" title="Rolar Dano: ${damageDetails.explanation}" />
        </div>
     `;
@@ -872,7 +1913,7 @@ function formatInventoryItem(item) {
   // --- FUNÇÕES AUXILIARES DE RENDERIZAÇÃO ---
   const createSimpleStat = (label, value) => {
     if (!value || value === '0' || value === '-') return '';
-    return `<div style="margin-right: 12px;"><span class="purple-label">${label}:</span> <span class="white-val">${value}</span></div>`;
+    return `<div class="stat-item" style="margin-right: 12px;"><span class="purple-label">${label}:</span> <span class="white-val">${value}</span></div>`;
   };
 
   const createBadgeRow = (label, list) => {
@@ -886,42 +1927,47 @@ function formatInventoryItem(item) {
   // 1. DADOS ESPECÍFICOS DE TIPO (ARMA / ARMADURA)
   if (item.type === 'Arma') {
     const damageDetails = getItemDamageDetails(item);
-    let statsLine = '';
-    statsLine += createSimpleStat('Critico', item.crit);
-    statsLine += createSimpleStat('Mult', item.multiplicador);
-    statsLine += createSimpleStat('Alcance', item.alcance);
+    const empHTML = `<div class="item-empunhadura">
+        <span class="purple-label">Empunhadura:</span>
+        <span class="white-val">${item.empunhadura}</span>
+        ${item.empunhadura === 'Versátil' ? `
+          <label class="versatile-check-inline" title="Alternar para 2 mãos">
+            <input type="checkbox" class="toggle-versatile" data-id="${item.id}" ${item.useTwoHands ? 'checked' : ''} />
+            <span class="v-box">2 Mãos</span>
+          </label>
+        ` : ''}
+      </div>`;
 
-    const empHTML = `
-        <div style="display:flex; align-items:center; gap:5px;">
-            <span class="purple-label">Empunhadura:</span> 
-            <span class="white-val">${item.empunhadura}</span>
-            ${item.empunhadura === 'Versátil' ? `
-                <label class="versatile-check-inline" title="Alternar para 2 mãos">
-                    <input type="checkbox" class="toggle-versatile" data-id="${item.id}" ${item.useTwoHands ? 'checked' : ''} />
-                    <span class="v-box">2 Mãos</span>
-                </label>
-            ` : ''}
-        </div>`;
+    const baseDamage = item.empunhadura === 'Versátil' && item.useTwoHands
+      ? (item.damage2Hands || item.damage)
+      : item.damage;
+    const baseTypes = Array.isArray(item.damageTypes)
+      ? item.damageTypes.map(normalizarTipoDano).join(', ')
+      : normalizarTipoDano(item.damageType);
+
+    const statItems = [
+      createSimpleStat('Critico', item.crit),
+      createSimpleStat('Mult', item.multiplicador),
+      createSimpleStat('Alcance', item.alcance)
+    ].filter(Boolean);
+    const statRow = statItems.map((stat, index) =>
+      `${index > 0 ? '<span class="stat-bullet" aria-hidden="true">•</span>' : ''}${stat}`
+    ).join('');
 
     bodyContent += `
-      <div class="item-stats-row" style="margin-bottom:8px;">${statsLine}</div>
-      <div style="margin-bottom:8px;">${empHTML}</div>
-      
       <div class="item-data-row">
-          <span class="purple-label">Dano:</span>
-          <span class="white-val bold">${damageDetails.display}</span>
-          ${item.damageTypes ? `<span class="separator"></span><span class="purple-label">Tipo:</span> <span class="white-val">${item.damageTypes.map(normalizarTipoDano).join(', ')}</span>` : ''}
+        <span class="purple-label">Dano Base:</span>
+        <span class="white-val bold">${baseDamage || '-'}${baseTypes ? ` (${baseTypes})` : ''}</span>
       </div>
-      
       ${(item.moreDmgList || []).map(extra => `
         <div class="item-data-row">
-          <span class="purple-label">Extra:</span> <span class="white-val bold">${extra.dano}</span>
-          <span class="separator"></span>
-          <span class="purple-label">Tipo:</span> <span class="white-val">${extra.types.join(', ')}</span>
+          <span class="purple-label">Adicional:</span>
+          <span class="white-val bold">${extra.dano}${extra.types?.length ? ` (${extra.types.join(', ')})` : ''}</span>
         </div>
       `).join('')}
-      
-      ${item.caracteristicas?.length ? `<div class="item-data-row" style="margin-top:4px;"><span class="purple-label">Carac.:</span> <span class="white-val bold">${item.caracteristicas.join(', ')}</span></div>` : ''}
+      <div class="item-stats-row" style="margin-bottom:0;">${statRow}</div>
+      <div style="margin-bottom:0;">${empHTML}</div>
+      ${item.caracteristicas?.length ? `<div class="item-data-row item-caracteristicas" style="margin-top:4px;"><span class="purple-label">Carac.:</span> <span class="white-val bold">${item.caracteristicas.join(', ')}</span></div>` : ''}
     `;
   } else if (item.type === 'Proteção' || item.type === 'protecao') {
     bodyContent += `
@@ -937,15 +1983,13 @@ function formatInventoryItem(item) {
   let bonusHTML = '';
 
   // Grupo Ofensivo
-  let offenseGroup = '';
+  let attributeGroup = '';
   // Mostra qual atributo está sendo usado, se houver
-  if (item.attackAttribute && item.attackAttribute !== 'Nenhum') offenseGroup += createSimpleStat('Attr Acerto', item.attackAttribute.substring(0, 3));
-  if (item.damageAttribute && item.damageAttribute !== 'Nenhum') offenseGroup += createSimpleStat('Attr Dano', item.damageAttribute.substring(0, 3));
+  if (item.attackAttribute && item.attackAttribute !== 'Nenhum') attributeGroup += createSimpleStat('Attr Acerto', item.attackAttribute.substring(0, 3));
+  if (item.damageAttribute && item.damageAttribute !== 'Nenhum') attributeGroup += createSimpleStat('Attr Dano', item.damageAttribute.substring(0, 3));
 
-  offenseGroup += createSimpleStat('Acerto Bônus', item.acertoBonus || item.attackBonus);
-  offenseGroup += createSimpleStat('Dano Bônus', item.damageBonus);
-  offenseGroup += createSimpleStat('Tipo Dano', normalizarTipoDano(item.damageType));
-
+  let bonusGroup = createSimpleStat('Acerto Bônus', item.acertoBonus || item.attackBonus);
+  bonusGroup += createSimpleStat('Sintonização', item.attunement);
   // Grupo Defensivo
   let defenseGroup = '';
   defenseGroup += createSimpleStat('Defesa Bônus', item.defenseBonus);
@@ -959,44 +2003,48 @@ function formatInventoryItem(item) {
   skillGroup += createBadgeRow('Desvantagem', disList);
   skillGroup += createBadgeRow('Vantagem', advList);
 
-  if (offenseGroup || defenseGroup || skillGroup) {
-    bonusHTML += `<div style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.1);">`;
-    if (offenseGroup) bonusHTML += `<div style="display:flex; flex-wrap:wrap; margin-bottom:4px;">${offenseGroup}</div>`;
-    if (defenseGroup) bonusHTML += `<div style="display:flex; flex-wrap:wrap; margin-bottom:4px;">${defenseGroup}</div>`;
-    if (skillGroup) bonusHTML += `<div>${skillGroup}</div>`;
-    bonusHTML += `</div>`;
+  if (attributeGroup || bonusGroup || defenseGroup || skillGroup) {
+    bonusHTML += `<hr class="card-divider"><div class="attr-grid">`;
+    if (attributeGroup) bonusHTML += `<div class="attr-row">${attributeGroup}</div>`;
+    if (bonusGroup) bonusHTML += `<div class="attr-row">${bonusGroup}</div>`;
+    if (defenseGroup) bonusHTML += `<div class="attr-row">${defenseGroup}</div>`;
+    if (skillGroup) bonusHTML += `<div class="attr-row">${skillGroup}</div>`;
+    bonusHTML += `</div><hr class="card-divider">`;
   }
 
-  bodyContent += bonusHTML;
-
-  const descHtml = item.description ? `<div class="item-description-text">${formatRichDescription(item.description)}</div>` : '';
+  const descHtml = item.description ? `<div class="item-description item-description-text">${formatRichDescription(item.description)}</div>` : '';
 
   return `
     <div class="card item-card ${item.expanded ? 'expanded' : ''}" data-id="${item.id}">
-      <div class="card-header spell-header" style="padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start;">
-        
-        <span class="caret" style="margin-top: 4px; flex-shrink: 0; color: #9c27b0;">${caretSymbol}</span>
-        
-        <div style="display: flex; flex-direction: column; flex: 1; min-width: 0; padding-right: 5px;">
-          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
-            <div class="card-title spell-title" style="font-size: 16px; font-weight: 800; color: #fff; min-width: 0; line-height: 1.2; word-break: break-word;">
-                ${escapeHtml(item.name)}
+      <div class="card-header card-header-compact item-card-header">
+        <div class="card-toggle item-title-group">
+          <span class="caret item-expand-btn" aria-hidden="true"><span class="chevron">${caretSymbol}</span></span>
+          <div class="card-title-group">
+            <div class="card-title-row item-title-row">
+              <div class="card-title spell-title item-title">${escapeHtml(itemName)}</div>
+              ${rightSideHtml}
             </div>
-            ${rightSideHtml}
+            ${subTitle ? `<div class="card-sub item-subtitle">${subTitle}</div>` : ''}
           </div>
-          ${subTitle ? `<div class="card-sub" style="font-size: 11px; color: #bdbdbd; margin-top: 3px; line-height: 1.2;">${subTitle}</div>` : ''}
         </div>
 
-        <label class="check-ativar header-equip" style="margin-top: 2px; flex-shrink: 0;">
+        <div class="card-actions item-actions">
+          ${favoriteButtonHtml(item, 'inventory')}
+          <label class="card-state header-equip item-action-btn equipped ${item.equip ? 'active' : ''}" title="${item.equip ? 'Remover do equipamento' : 'Equipar item'}" aria-label="${item.equip ? 'Remover do equipamento' : 'Equipar item'}">
             <input class="item-equip-checkbox" type="checkbox" data-id="${item.id}" ${checked}/>
-            <span class="square-check"></span>
-        </label>
+            <span class="card-state-label" aria-hidden="true">${item.equip ? '✓' : '+'}</span>
+          </label>
+        </div>
       </div>
       
-      <div class="card-body" style="${item.expanded ? '' : 'display:none;'}">
-        ${bodyContent}
+      <div class="card-body item-card-body" style="${item.expanded ? '' : 'display:none;'}">
+        <div class="item-card-layout">
+          <div class="item-card-details">${bodyContent}</div>
+          <div class="item-card-art">${renderItemImage(item, 'item-card-art-image')}</div>
+        </div>
+        ${bonusHTML}
         ${descHtml}
-        <div class="item-actions-footer">
+        <div class="item-actions-footer item-card-footer">
           <a href="#" class="remover-item" data-id="${item.id}">Remover</a>
           <a href="#" class="editar-item" data-id="${item.id}">Editar</a>
         </div>
@@ -1012,36 +2060,43 @@ function renderInventory() {
   // Pega o valor antes de destruir o HTML
   const termo = (inputAntigo?.value || '').toLowerCase();
 
+  if (!Array.isArray(state.inventory)) state.inventory = [];
+
   // 1. Filtra itens
   const itensFiltrados = state.inventory.filter(i => {
-    const text = (i.name + (i.description || "") + (i.type || "")).toLowerCase();
-    return text.includes(termo);
+    if (!i || typeof i !== 'object') return false;
+    const text = `${i.name || i.title || i.nome || ''} ${i.description || ''} ${i.type || ''}`.toLowerCase();
+    return text.includes(termo) && matchesQuickListFilters(i, 'inventory');
   });
 
   // 2. Separa em Grupos
-  const armas = sortOrganizedList(itensFiltrados.filter(i => i.type === 'Arma'), 'inventory', 'equip');
-  const armaduras = sortOrganizedList(itensFiltrados.filter(i => i.type === 'Proteção' || i.type === 'protecao'), 'inventory', 'equip');
-  const gerais = sortOrganizedList(itensFiltrados.filter(i => i.type !== 'Arma' && i.type !== 'Proteção' && i.type !== 'protecao'), 'inventory', 'equip');
+  const armas = sortOrganizedList(itensFiltrados.filter(i => i.type === 'Arma'), 'inventory');
+  const armaduras = sortOrganizedList(itensFiltrados.filter(i => i.type === 'Proteção' || i.type === 'protecao'), 'inventory');
+  const gerais = sortOrganizedList(itensFiltrados.filter(i => i.type !== 'Arma' && i.type !== 'Proteção' && i.type !== 'protecao'), 'inventory');
 
   // Se tem texto, expande. Se não, recolhe.
   const forceExpand = termo.length > 0;
 
   // 3. Monta o HTML
   let listaHTML = '';
-  if (armas.length > 0) listaHTML += renderItemGroup('Armas', armas, 'inv-armas', forceExpand);
-  if (armaduras.length > 0) listaHTML += renderItemGroup('Armaduras & Proteção', armaduras, 'inv-armaduras', forceExpand);
-  if (gerais.length > 0) listaHTML += renderItemGroup('Itens Gerais', gerais, 'inv-gerais', forceExpand);
+  if (armas.length > 0) listaHTML += renderItemGroup('Armas', armas, 'inv-armas', forceExpand, false);
+  if (armaduras.length > 0) listaHTML += renderItemGroup('Armaduras & Proteção', armaduras, 'inv-armaduras', forceExpand, false);
+  if (gerais.length > 0) listaHTML += renderItemGroup('Itens Gerais', gerais, 'inv-gerais', forceExpand, false);
 
-  if (!listaHTML) listaHTML = `<div class="empty-tip">Nenhum item encontrado.</div>`;
+  if (!listaHTML) {
+    listaHTML = state.inventory.length === 0
+      ? `<div class="empty-tip inventory-empty-state"><strong>Seu inventário está vazio</strong><span>Use o botão + para adicionar itens.</span></div>`
+      : `<div class="empty-tip">Nenhum item encontrado.</div>`;
+  }
 
   const html = `
-        <div class="list-main-controls inventory-controls">
-            <input id="filterItens" placeholder="Filtrar itens..." value="${escapeHtml(termo)}" />
-          <button id="botAddItem" class="btn-add">Adicionar</button>
-        </div>
-        <div class="list-organization-row">
-          ${renderOrganizationControls('inventory')}
-        </div>
+        ${renderListToolbar(
+          'inventory',
+          'filterItens',
+          'Pesquisar itens...',
+          termo,
+          '<button id="botAddItem" class="list-toolbar-add" title="Adicionar item" aria-label="Adicionar item">+</button>'
+        )}
         <div style="display: flex; justify-content: center; width: 100%; margin-bottom: 12px; margin-top: -4px;">
             ${getHeaderDiceHtml('Dados Puros')}
         </div>
@@ -1052,11 +2107,13 @@ function renderInventory() {
 
   conteudoEl.innerHTML = html;
 
-  document.getElementById('botAddItem').addEventListener('click', () => openItemCatalogOverlay());
+  document.getElementById('botAddItem')?.addEventListener('click', () => openItemCatalogOverlay());
   bindOrganizationControls('inventory', renderInventory);
+  bindListToolbar('inventory', renderInventory);
 
   bindInventoryCardEvents();
   bindInventorySectionEvents();
+  bindFavoriteButtons();
   aplicarEnterNosInputs(conteudoEl);
   bindHeaderDiceEvents();
 
@@ -1075,6 +2132,31 @@ function renderInventory() {
 }
 
 
+function setInventoryItemEquipped(item, isEquipped) {
+  if (!item) return;
+  window.travarTelaParaClique();
+
+  if (isEquipped && (item.type === 'Proteção' || item.type === 'protecao')) {
+    const isShield = item.tipoItem?.toLowerCase() === 'escudo' || item.proficiency?.toLowerCase() === 'escudo';
+    (state.inventory || []).forEach(other => {
+      if (String(other.id) === String(item.id) || (other.type !== 'Proteção' && other.type !== 'protecao')) return;
+      const otherIsShield = other.tipoItem?.toLowerCase() === 'escudo' || other.proficiency?.toLowerCase() === 'escudo';
+      if (isShield === otherIsShield) {
+        other.equip = false;
+        const otherCheckbox = document.querySelector(`.item-equip-checkbox[data-id="${other.id}"]`);
+        if (otherCheckbox) otherCheckbox.checked = false;
+      }
+    });
+  }
+
+  item.equip = isEquipped;
+  saveStateToServer();
+  if (state.activeTab === 'Inventário') renderInventory();
+  if (state.activeTab === 'Combate') renderCombat();
+  if (typeof atualizarAC === 'function') atualizarAC();
+  if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
+}
+
 /* =============================================================
    CORREÇÃO 1: "2 Mãos" Blindado (Funciona em múltiplos itens)
    Substitua a função bindInventoryCardEvents inteira:
@@ -1092,6 +2174,7 @@ function bindInventoryCardEvents() {
       header.onclick = (ev) => {
         // Lista de coisas que NÃO devem disparar o expandir
         if (ev.target.closest('.header-equip') ||
+          ev.target.closest('.favorite-toggle') ||
           ev.target.closest('.item-actions-footer') ||
           ev.target.closest('.dice-img') ||
           ev.target.closest('.spell-damage') ||
@@ -1179,40 +2262,9 @@ function bindInventoryCardEvents() {
   // --- 2. CHECKBOX EQUIPAR ---
   document.querySelectorAll('.item-equip-checkbox').forEach(ch => {
     ch.onchange = (ev) => {
-      window.travarTelaParaClique();
       const rawId = ev.target.getAttribute('data-id');
       const item = findItemById(rawId);
-      const isChecked = ev.target.checked;
-
-      // Lógica de Escudo/Armadura únicos
-      if (item && isChecked) {
-        if (item.type === 'Proteção' || item.type === 'protecao') {
-          const isEscudo = item.tipoItem?.toLowerCase() === 'escudo' || item.proficiency?.toLowerCase() === 'escudo';
-
-          state.inventory.forEach(other => {
-            if (String(other.id) !== String(rawId) && (other.type === 'Proteção' || other.type === 'protecao')) {
-              const otherIsEscudo = other.tipoItem?.toLowerCase() === 'escudo' || other.proficiency?.toLowerCase() === 'escudo';
-              if (isEscudo === otherIsEscudo) {
-                other.equip = false;
-                // Desmarca visualmente o outro
-                const otherChk = document.querySelector(`.item-equip-checkbox[data-id="${other.id}"]`);
-                if (otherChk) otherChk.checked = false;
-              }
-            }
-          });
-        }
-      }
-
-      if (item) item.equip = isChecked;
-      saveStateToServer();
-
-      // Reordena imediatamente quando a opção "Selecionados" está ativa.
-      if (state.activeTab === 'Inventário') renderInventory();
-      if (state.activeTab === 'Combate') renderCombat();
-
-      // Atualiza Esquerda
-      if (typeof atualizarAC === 'function') atualizarAC();
-      if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
+      setInventoryItemEquipped(item, ev.target.checked);
     };
   });
 
@@ -1332,13 +2384,33 @@ function renderCombat() {
   const inputAntigo = document.getElementById('filterCombat');
   const termo = (inputAntigo?.value || '').toLowerCase();
 
-  // 1. Filtra apenas equipados e pelo texto
-  const equipados = state.inventory.filter(i => i.equip && (i.name + (i.description || "")).toLowerCase().includes(termo));
+  // 1. Filtra apenas equipamento equipado e conteúdo pronto para usar.
+  const equipados = (state.inventory || []).filter(i =>
+    i.equip &&
+    (i.name + (i.description || "")).toLowerCase().includes(termo) &&
+    matchesQuickListFilters(i, 'combat')
+  );
+  const habilidadesProntas = sortOrganizedList(
+    (state.abilities || []).filter(ability =>
+      ability.active &&
+      `${ability.title} ${ability.description || ''}`.toLowerCase().includes(termo) &&
+      matchesQuickListFilters(ability, 'combat')
+    ),
+    'abilities'
+  );
+  const magiasProntas = sortOrganizedList(
+    (state.spells || []).filter(spell =>
+      spell.active &&
+      `${spell.name} ${spell.description || ''}`.toLowerCase().includes(termo) &&
+      matchesQuickListFilters(spell, 'combat')
+    ),
+    'prepared'
+  );
 
   // 2. Agrupa
-  const armas = sortOrganizedList(equipados.filter(i => i.type === 'Arma'), 'combat', 'equip');
-  const defesas = sortOrganizedList(equipados.filter(i => i.type === 'Proteção' || i.type === 'protecao'), 'combat', 'equip');
-  const outros = sortOrganizedList(equipados.filter(i => i.type !== 'Arma' && i.type !== 'Proteção' && i.type !== 'protecao'), 'combat', 'equip');
+  const armas = sortOrganizedList(equipados.filter(i => i.type === 'Arma'), 'combat');
+  const defesas = sortOrganizedList(equipados.filter(i => i.type === 'Proteção' || i.type === 'protecao'), 'combat');
+  const outros = sortOrganizedList(equipados.filter(i => i.type !== 'Arma' && i.type !== 'Proteção' && i.type !== 'protecao'), 'combat');
 
   // 3. Monta HTML
   let listaHTML = '';
@@ -1346,21 +2418,28 @@ function renderCombat() {
   // Expande se estiver buscando
   const forceExpand = termo.length > 0;
 
-  if (armas.length > 0) listaHTML += renderItemGroup('Ataques Disponíveis', armas, 'cmb-ataques', forceExpand);
-  if (defesas.length > 0) listaHTML += renderItemGroup('Equipamento Defensivo', defesas, 'cmb-defesa', forceExpand);
-  if (outros.length > 0) listaHTML += renderItemGroup('Acessórios & Outros', outros, 'cmb-outros', forceExpand);
+  if (armas.length > 0) listaHTML += renderItemGroup('Ataques Disponíveis', armas, 'cmb-ataques', forceExpand, false);
+  if (defesas.length > 0) listaHTML += renderItemGroup('Equipamento Defensivo', defesas, 'cmb-defesa', forceExpand, false);
+  if (outros.length > 0) listaHTML += renderItemGroup('Acessórios & Outros', outros, 'cmb-outros', forceExpand, false);
 
-  if (!listaHTML) {
-    listaHTML = `<p class="empty-tip">Nada equipado para combate.</p>`;
+  if (!equipados.length) {
+    listaHTML += `<div class="quick-empty">
+      <span class="quick-empty-icon" aria-hidden="true">⚔</span>
+      <div><strong>Nenhum equipamento pronto</strong><p>Equipe armas e armaduras no inventário para vê-las aqui.</p></div>
+      <button type="button" class="btn-add" id="quickOpenInventory">Abrir inventário</button>
+    </div>`;
+  }
+  if (habilidadesProntas.length) {
+    listaHTML += renderAbilitySection('Habilidades ativas', habilidadesProntas, 'quick-active-abilities', termo.length > 0, false);
+  }
+  if (magiasProntas.length) {
+    listaHTML += `<div class="quick-ready-spells"><div class="quick-ready-title">Magias preparadas</div>${renderSpellLevelGroups(magiasProntas, 'prepared')}</div>`;
   }
 
   const html = `
         <div class="list-main-controls">
-            <input id="filterCombat" placeholder="Filtrar combate..." value="${escapeHtml(termo)}" />
         </div>
-        <div class="list-organization-row">
-          ${renderOrganizationControls('combat')}
-        </div>
+        ${renderListToolbar('combat', 'filterCombat', 'Pesquisar no rápido...', termo)}
         <div style="display: flex; justify-content: center; width: 100%; margin-bottom: 12px; margin-top: -4px;">
             ${getHeaderDiceHtml('Dados Puros')}
         </div>
@@ -1370,10 +2449,19 @@ function renderCombat() {
     `;
 
   conteudoEl.innerHTML = html;
+  document.getElementById('quickOpenInventory')?.addEventListener('click', () => setActiveTab('Inventário'));
   bindOrganizationControls('combat', renderCombat);
+  bindListToolbar('combat', renderCombat);
 
   bindInventoryCardEvents();
   bindInventorySectionEvents();
+  bindAbilityEvents();
+  bindAbilitySectionEvents();
+  bindSpellEvents();
+  bindSpellLevelHeaders();
+  conteudoEl.querySelectorAll('.hab-activate').forEach(check => {
+    check.addEventListener('change', () => renderCombat());
+  });
   bindHeaderDiceEvents();
 
   // --- CORREÇÃO DO FOCO AUTOMÁTICO ---
@@ -1391,10 +2479,10 @@ function renderCombat() {
 
 /* ---------------- MODAL UNIFICADO (Item, Arma, Armadura) ---------------- */
 
-const PROFICIENCIAS_ARMA = ['Armas Simples', 'Armas Marciais', 'Arma de Fogo'];
+const PROFICIENCIAS_ARMA = ['Armas Simples', 'Armas Marciais', 'Armas de Fogo'];
 const TIPOS_ARMA = ['Corpo a Corpo', 'A Distancia', 'Misto'];
 const EMPUNHADURAS = ['Uma mao', 'Duas Maos', 'Versátil'];
-const CARACTERISTICAS_ARMA = ['Agil', 'Alcance', 'Arremesso', 'Distância', 'Especial', 'Leve', 'Munição', 'Pesada', 'Recarga', 'Montaria', 'Rede'];
+const CARACTERISTICAS_ARMA = ['Agil', 'Alcance', 'Arremesso', 'Acuidade', 'Automática', 'Distância', 'Especial', 'Leve', 'Munição', 'Pesada', 'Recarga', 'Montaria', 'Rede', 'Versátil'];
 const TIPOS_DANO = ['Contundente', 'Cortante', 'Perfurante', 'Ácido', 'Elétrico', 'Gélido', 'Ígneo', 'Trovejante', 'Energético', 'Necrótico', 'Psíquico', 'Radiante', 'Venenoso'];
 
 const PROFICIENCIAS_ARMADURA = ['Leve', 'Media', 'Pesada'];
@@ -1424,7 +2512,7 @@ function openItemModal(existingItem = null) {
   }
 
   const modal = document.createElement('div');
-  modal.className = 'spell-modal-overlay';
+  modal.className = 'spell-modal-overlay item-editor-prototype';
   modal.style.zIndex = '11000';
 
   const pre = existingItem || {};
@@ -1432,7 +2520,9 @@ function openItemModal(existingItem = null) {
   // --- CORREÇÃO: Padrão agora é 'Nenhum' para itens gerais ---
   let defaultAttackAttr = pre.attackAttribute || 'Nenhum';
   let defaultDamageAttr = pre.damageAttribute || 'Nenhum';
-  const defaultAttackBonus = pre.attackBonus || '';
+  const defaultAttackBonus = pre.attackBonus !== undefined && pre.attackBonus !== null && pre.attackBonus !== ''
+    ? parseInt(pre.attackBonus, 10) || 0
+    : '';
 
   // Colocamos 'Nenhum' no início da lista
   const ATTR_OPTIONS = ['Nenhum', 'Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'];
@@ -1440,7 +2530,7 @@ function openItemModal(existingItem = null) {
 
   let headerContentHTML = '';
   if (isEditMode) {
-    headerContentHTML = `<h2 style="margin:0; font-size:24px; color:#fff;">Editar ${currentTab}</h2>`;
+    headerContentHTML = `<h2 class="modal-title">Editar ${currentTab}</h2>`;
   } else {
     headerContentHTML = `
         <div class="modal-tabs-header">
@@ -1452,12 +2542,12 @@ function openItemModal(existingItem = null) {
   }
 
   modal.innerHTML = `
-    <div class="spell-modal" style="width:920px; max-width:calc(100% - 40px);">
+    <div class="spell-modal item-editor-modal" style="width:920px; max-width:calc(100% - 40px);">
       <div class="modal-header" style="align-items:center; border-bottom:none; padding-bottom:0;">
         ${headerContentHTML}
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button id="btnListaPadrao" class="btn-add" style="background:#9c27b0;border:none;padding:8px 14px; font-weight:800;">Lista Padrao<br/>de Itens</button>
-          <button class="modal-close">✖</button>
+        <div class="modal-header-actions">
+          <button id="btnListaPadrao" class="btn-preset-list">Lista Padrão de Itens</button>
+          <button class="modal-close btn-modal-close" aria-label="Fechar">✕</button>
         </div>
       </div>
       <div id="modal-content-body" class="modal-body" style="display:block; padding-top:12px;"></div>
@@ -1511,133 +2601,275 @@ function openItemModal(existingItem = null) {
 
     const descContent = pre.description || '';
     const editorHTML = createRichEditorHTML(descContent, 'item-editor-content');
-    const nameInput = `<div style="grid-column: 1 / -1;"><label>Nome <span style="color:#ff5555">*</span></label><input id="item-name" type="text" value="${escapeHtml(pre.name || '')}" placeholder="Nome do item (Obrigatório)" /></div>`;
-    const descLabel = `<div style="grid-column: 1 / -1;"><label>Descrição</label>${editorHTML}</div>`;
+    const imageEditorHTML = `
+      <div class="entity-image-editor" data-image-editor="item">
+        <img class="entity-image-preview" src="${escapeHtml(getItemImage(pre))}" alt="Prévia do item" />
+        <input type="file" accept="image/*" hidden />
+      </div>
+    `;
+    const normalizeCompare = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const matchesValue = (a, b) => normalizeCompare(a) === normalizeCompare(b);
+    const renderPills = (id, options, selectedValue) => `
+      <div class="pills-container manual-editor-pills" id="${id}">
+        ${options.map(option => `<button type="button" class="pill single-select ${matchesValue(option, selectedValue) ? 'active' : ''}" data-val="${escapeHtml(option)}">${escapeHtml(option)}</button>`).join('')}
+      </div>
+    `;
+    const renderPericiaOptions = selected => `
+      <option value="">Nenhuma</option>
+      ${PERICIAS_LISTA.map(pericia => `<option value="${escapeHtml(pericia)}" ${matchesValue(pericia, selected) ? 'selected' : ''}>${escapeHtml(pericia)}</option>`).join('')}
+    `;
     let html = '';
 
     if (tab === 'Item') {
-      const disadv = Array.isArray(pre.disadvantageSkill) ? pre.disadvantageSkill : (pre.disadvantageSkill ? [pre.disadvantageSkill] : []);
-      const adv = Array.isArray(pre.advantageSkill) ? pre.advantageSkill : (pre.advantageSkill ? [pre.advantageSkill] : []);
+      const disadv = Array.isArray(pre.disadvantageSkill) ? pre.disadvantageSkill[0] : (pre.disadvantageSkill || '');
+      const adv = Array.isArray(pre.advantageSkill) ? pre.advantageSkill[0] : (pre.advantageSkill || '');
+      const itemCategories = ['Utensílio Geral', 'Munição', 'Conjunto / Kit', 'Provisão / Consumível', 'Foco Mágico'];
+      const itemCategory = pre.itemCategory || 'Utensílio Geral';
 
       html = `
-          <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; align-items:end;">
-            ${nameInput}
-            <div><label>Atributo Acerto</label><select id="item-attack-attr" class="dark-select">${renderAttrOptions(defaultAttackAttr)}</select></div>
-            <div><label>Atributo Dano</label><select id="item-damage-attr" class="dark-select">${renderAttrOptions(defaultDamageAttr)}</select></div>
-            <div><label>Bônus de Acerto</label><input id="item-attack-bonus" type="number" value="${defaultAttackBonus}" placeholder="+1, +2..." /></div>
-            <div><label>Dano Bônus (Fixo)</label><input id="item-danobonus" type="text" value="${escapeHtml(pre.damageBonus || '')}" /></div>
-            <div><label>Tipo de Dano</label><input id="item-dmgtype" type="text" value="${escapeHtml(normalizarTipoDano(pre.damageType))}" /></div>
-            <div style="grid-column: 1 / span 1;"><label>Defesa(CA) Bonus</label><input id="item-defense" type="text" value="${escapeHtml(pre.defenseBonus || '')}" /></div>
-            <div style="grid-column: 2 / span 2;"><label>Tipo de Defesa</label><input id="item-defensetype" type="text" value="${escapeHtml(pre.defenseType || '')}" placeholder="Ex: Mágico, Escudo..." /></div>
-            <div style="grid-column: 1 / span 1.5;"><label>Desvantagem</label>${renderPericiaMulti('disadv-field-item', disadv)}</div>
-            <div style="grid-column: 2.5 / span 1.5;"><label>Vantagem</label>${renderPericiaMulti('adv-field-item', adv)}</div>
-            ${descLabel}
-          </div>`;
-    } else if (tab === 'Arma') {
-      const profSelected = pre.proficiency || '';
-      const tipoSelected = pre.tipoArma || '';
-      const empSelected = pre.empunhadura || '';
-      const carSelected = pre.caracteristicas || [];
-      const dmgTypesSelected = pre.damageTypes || [];
-      const nameInputArma = `<div style="grid-column: 1 / span 4;"><label>Nome <span style="color:#ff5555">*</span></label><input id="item-name" type="text" value="${escapeHtml(pre.name || '')}" placeholder="Nome da Arma (Obrigatório)" /></div>`;
-
-      html = `
-        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:12px; align-items:start;">
-          ${nameInputArma}
-          <div><label>Proficiência</label><div class="pills-container" id="prof-pills">${PROFICIENCIAS_ARMA.map(p => `<button type="button" class="pill single-select ${p === profSelected ? 'active' : ''}" data-val="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div></div>
-          <div><label>Tipo</label><div class="pills-container" id="tipo-pills">${TIPOS_ARMA.map(p => `<button type="button" class="pill single-select ${p === tipoSelected ? 'active' : ''}" data-val="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div></div>
-          <div><label>Empunhadura</label><div class="pills-container" id="emp-pills">${EMPUNHADURAS.map(p => `<button type="button" class="pill single-select ${p === empSelected ? 'active' : ''}" data-val="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div></div>
-          <div>
-              <label>Caracteristica</label>
-              <div id="car-field" class="multi-select-field" style="margin-top:6px; position:relative;">
-                <div class="display"><span>${carSelected.length ? carSelected.join(', ') : 'Selecione...'}</span> <span style="color:#9c27b0;">▾</span></div>
-                <div id="car-panel" class="panel" style="display:none; position:absolute; z-index:12000; width:100%;">
-                  ${CARACTERISTICAS_ARMA.map(c => `<label style="display:block;padding:6px;"><input type="checkbox" value="${c}" ${carSelected.includes(c) ? 'checked' : ''} /> ${c}</label>`).join('')}
+        <div class="manual-editor-form">
+          <div class="manual-editor-card">
+            <div class="manual-editor-top-grid">
+              <div class="manual-editor-icon">
+                ${imageEditorHTML}
+                <span class="manual-editor-footer-note">Imagem</span>
+              </div>
+              <div class="manual-editor-fields">
+                <div class="manual-editor-grid" style="grid-template-columns:minmax(0,3fr) minmax(90px,1fr);">
+                  <div class="manual-editor-field">
+                    <label>Nome do Item <span style="color:#ff5555">*</span></label>
+                    <input id="item-name" type="text" value="${escapeHtml(pre.name || '')}" placeholder="Nome do item (Obrigatório)" />
+                  </div>
+                  <div class="manual-editor-field">
+                    <label>Quantidade Padrão</label>
+                    <input id="item-quantity" type="number" min="1" value="${escapeHtml(pre.quantity || 1)}" />
+                  </div>
+                </div>
+                <div class="manual-editor-field">
+                  <label>Categoria</label>
+                  ${renderPills('item-category-pills', itemCategories, itemCategory)}
                 </div>
               </div>
-          </div>
-          
-          <div style="grid-column: 1 / span 4; display:flex; gap:12px; background:#1a1a1a; padding:10px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
-             <div style="flex:1;"><label>Atributo Acerto</label><select id="item-attack-attr" class="dark-select">${renderAttrOptions(defaultAttackAttr)}</select></div>
-             <div style="flex:1;"><label>Atributo Dano</label><select id="item-damage-attr" class="dark-select">${renderAttrOptions(defaultDamageAttr)}</select></div>
-             <div style="flex:1;"><label>Bônus Acerto (Mágico)</label><input id="item-attack-bonus" type="number" value="${defaultAttackBonus}" placeholder="+0" /></div>
-             <div style="flex:1;"><label>Bônus Dano (Fixo)</label><input id="item-danobonus" type="text" value="${escapeHtml(pre.damageBonus || '')}" placeholder="+0" /></div>
+            </div>
           </div>
 
-          <div style="grid-column: 3 / span 2;">
-              <label>Sintonização</label>
-              <select id="item-attune-weapon" class="dark-select">
-                 <option value="Não" ${pre.attunement !== 'Sim' ? 'selected' : ''}>Não</option>
-                 <option value="Sim" ${pre.attunement === 'Sim' ? 'selected' : ''}>Sim</option>
-              </select>
-          </div>
-          <div style="grid-column: 1 / span 4; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: end;">
-            <div id="layout-standard" style="display: ${empSelected === 'Versátil' ? 'none' : 'contents'};">
-                <div style="grid-column: span 2;"><label>Dano</label><input id="item-damage" type="text" value="${escapeHtml(pre.damage || '')}" placeholder="Ex: 1d8" /></div>
-                <div id="dmg-type-container-std" style="grid-column: span 2;"></div>
+          <div class="manual-editor-card">
+            <button type="button" id="item-effects-toggle" class="manual-editor-accordion" aria-expanded="false">
+              <span class="manual-editor-accordion-copy">
+                <span class="manual-editor-card-title">EFEITOS DE COMBATE &amp; DEFESA (OPCIONAL)</span>
+                <small>Clique para expandir caso o item conceda bônus de ataque, dano, CA ou testes</small>
+              </span>
+              <span id="item-effects-chevron" class="manual-editor-accordion-chevron">▼</span>
+            </button>
+            <div id="item-effects-body" class="manual-editor-accordion-body" hidden>
+              <div class="manual-editor-grid four">
+                <div class="manual-editor-field"><label>Atributo Acerto</label><select id="item-attack-attr" class="dark-select">${renderAttrOptions(pre.attackAttribute || defaultAttackAttr)}</select></div>
+                <div class="manual-editor-field"><label>Atributo Dano</label><select id="item-damage-attr" class="dark-select">${renderAttrOptions(pre.damageAttribute || defaultDamageAttr)}</select></div>
+                <div class="manual-editor-field"><label>Bônus de Acerto</label><input id="item-attack-bonus" type="number" value="${defaultAttackBonus}" placeholder="+1, +2..." /></div>
+                <div class="manual-editor-field"><label>Bônus de CA</label><input id="item-defense" type="text" value="${escapeHtml(pre.defenseBonus || '')}" placeholder="Ex: +1" /></div>
+              </div>
+              <div class="manual-editor-grid three" style="margin-top:12px;">
+                <div class="manual-editor-field"><label>Tipo de Dano/Defesa</label><input id="item-dmgtype" type="text" value="${escapeHtml(normalizarTipoDano(pre.damageType))}" placeholder="Ex: 1d4 Ígneo" /></div>
+                <div class="manual-editor-field"><label>Desvantagem</label><select id="item-disadvantage" class="dark-select">${renderPericiaOptions(disadv)}</select></div>
+                <div class="manual-editor-field"><label>Vantagem</label><select id="item-advantage" class="dark-select">${renderPericiaOptions(adv)}</select></div>
+              </div>
+              <div class="manual-editor-field" style="margin-top:12px;">
+                <label>Tipo de Defesa</label>
+                <input id="item-defensetype" type="text" value="${escapeHtml(pre.defenseType || '')}" placeholder="Ex: Mágico, Escudo..." />
+              </div>
             </div>
-            <div id="layout-versatile" style="display: ${empSelected === 'Versátil' ? 'contents' : 'none'};">
-                <div style="grid-column: span 2;"><label>Dano (1 mão / Base)</label><input id="item-damage-1hand" type="text" value="${escapeHtml(pre.damage || '')}" placeholder="Ex: 1d8" /></div>
-                <div style="grid-column: span 2;"><label>Dano (2 mãos)</label><input id="item-damage-2hands" type="text" value="${escapeHtml(pre.damage2Hands || '')}" placeholder="Ex: 1d10" /></div>
-                <div id="dmg-type-container-ver" style="grid-column: 1 / span 4;"></div>
+          </div>
+
+          <div class="manual-editor-card">
+            <h3 class="manual-editor-card-title">DESCRIÇÃO &amp; VALORES</h3>
+            <div class="manual-editor-description">${editorHTML}</div>
+            <div class="manual-editor-grid two" style="margin-top:14px;">
+              <div class="manual-editor-field"><label>Preço</label><input id="item-price" type="text" value="${escapeHtml(pre.price || '')}" placeholder="Ex: 10 po" /></div>
+              <div class="manual-editor-field"><label>Peso (kg)</label><input id="item-weight" type="text" value="${escapeHtml(pre.weight || '')}" placeholder="Ex: 0,5" /></div>
             </div>
           </div>
-          <div id="dmg-field-wrapper" style="display:none;">
-              <label>Tipo de Dano Principal</label>
-              <div id="dmg-field" class="multi-select-field" style="margin-top:6px; position:relative;">
+        </div>
+      `;
+    } else if (tab === 'Arma') {
+      const profSelected = pre.proficiency || 'Armas Simples';
+      const tipoSelected = pre.tipoArma || 'Corpo a Corpo';
+      const empSelected = pre.empunhadura || 'Uma mao';
+      const carSelected = pre.caracteristicas || [];
+      const dmgTypesSelected = pre.damageTypes || [];
+
+      html = `
+        <div class="manual-editor-form">
+          <div class="manual-editor-card">
+            <div class="manual-editor-top-grid">
+              <div class="manual-editor-icon">
+                ${imageEditorHTML}
+                <span class="manual-editor-footer-note">Imagem</span>
+              </div>
+              <div class="manual-editor-fields">
+                <div class="manual-editor-field">
+                  <label>Nome da Arma <span style="color:#ff5555">*</span></label>
+                  <input id="item-name" type="text" value="${escapeHtml(pre.name || '')}" placeholder="Nome da Arma (Obrigatório)" />
+                </div>
+                <div class="manual-editor-grid three">
+                  <div class="manual-editor-field"><label>Proficiência</label>${renderPills('prof-pills', PROFICIENCIAS_ARMA, profSelected)}</div>
+                  <div class="manual-editor-field"><label>Tipo</label>${renderPills('tipo-pills', TIPOS_ARMA, tipoSelected)}</div>
+                  <div class="manual-editor-field"><label>Empunhadura</label>${renderPills('emp-pills', EMPUNHADURAS, empSelected)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="manual-editor-card">
+            <div class="manual-editor-card-title-row">
+              <h3 class="manual-editor-card-title">CARACTERÍSTICAS DA ARMA</h3>
+              <span class="manual-editor-footer-note">Multi-seleção</span>
+            </div>
+            <div id="weapon-characteristics" class="manual-editor-chips">
+              ${CARACTERISTICAS_ARMA.map(characteristic => `
+                <button type="button" class="manual-editor-chip ${carSelected.some(value => matchesValue(value, characteristic)) ? 'active' : ''}" data-prop="${escapeHtml(characteristic)}">${escapeHtml(characteristic)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="manual-editor-card">
+            <h3 class="manual-editor-card-title">ATRIBUTOS &amp; SINTONIZAÇÃO</h3>
+            <div class="manual-editor-grid four">
+              <div class="manual-editor-field"><label>Atributo Acerto</label><select id="item-attack-attr" class="dark-select">${renderAttrOptions(defaultAttackAttr)}</select></div>
+              <div class="manual-editor-field"><label>Atributo Dano</label><select id="item-damage-attr" class="dark-select">${renderAttrOptions(defaultDamageAttr)}</select></div>
+              <div class="manual-editor-field"><label>Bônus Acerto</label><input id="item-attack-bonus" type="number" value="${defaultAttackBonus}" placeholder="+0" /></div>
+              <div class="manual-editor-field"><label>Sintonização</label><select id="item-attune-weapon" class="dark-select"><option value="Não" ${pre.attunement !== 'Sim' ? 'selected' : ''}>Não</option><option value="Sim" ${pre.attunement === 'Sim' ? 'selected' : ''}>Sim</option></select></div>
+            </div>
+          </div>
+
+          <div class="manual-editor-card">
+            <h3 class="manual-editor-card-title">DANOS &amp; COMBATE</h3>
+            <div class="weapon-editor-combat-grid ${empSelected === 'Versátil' ? 'has-two-hand' : ''}">
+              <div id="layout-standard" style="display:${empSelected === 'Versátil' ? 'none' : 'contents'};">
+                <div class="weapon-editor-field"><label>Dano</label><input id="item-damage" type="text" value="${escapeHtml(pre.damage || '')}" placeholder="Ex: 1d8" /></div>
+                <div id="dmg-type-container-std"></div>
+              </div>
+              <div id="layout-versatile" style="display:${empSelected === 'Versátil' ? 'contents' : 'none'};">
+                <div class="weapon-editor-field"><label>Dano (1 mão / Base)</label><input id="item-damage-1hand" type="text" value="${escapeHtml(pre.damage || '')}" placeholder="Ex: 1d8" /></div>
+                <div class="weapon-editor-field"><label>Dano (2 mãos)</label><input id="item-damage-2hands" type="text" value="${escapeHtml(pre.damage2Hands || '')}" placeholder="Ex: 1d10" /></div>
+                <div id="dmg-type-container-ver"></div>
+              </div>
+            </div>
+            <div id="dmg-field-wrapper" style="display:none;">
+              <div class="weapon-editor-field">
+                <label>Tipo de Dano Principal</label>
+                <div id="dmg-field" class="multi-select-field" style="position:relative;">
                   <div class="display"><span>${dmgTypesSelected.length ? dmgTypesSelected.join(', ') : 'Selecione...'}</span> <span style="color:#9c27b0;">▾</span></div>
                   <div id="dmg-panel" class="panel" style="display:none; position:absolute; z-index:12000; width:100%;">
-                    ${TIPOS_DANO.map(c => `<label style="display:block;padding:6px;"><input type="checkbox" value="${c}" ${dmgTypesSelected.includes(c) ? 'checked' : ''} /> ${c}</label>`).join('')}
+                    ${TIPOS_DANO.map(type => `<label style="display:block;padding:6px;"><input type="checkbox" value="${escapeHtml(type)}" ${dmgTypesSelected.includes(type) ? 'checked' : ''} /> ${escapeHtml(type)}</label>`).join('')}
                   </div>
+                </div>
               </div>
+            </div>
+            <div class="weapon-editor-crit-grid">
+              <div class="weapon-editor-field"><label>Crítico</label><input id="item-crit" type="text" value="${escapeHtml(pre.crit || '20')}" /></div>
+              <div class="weapon-editor-field"><label>Multiplicador</label><input id="item-mult" type="text" value="${escapeHtml(pre.multiplicador || '2')}" /></div>
+              <div class="weapon-editor-field"><label>Alcance</label><input id="item-range" type="text" value="${escapeHtml(pre.alcance || '1.5m')}" /></div>
+            </div>
+            <div class="manual-editor-extra-header" style="margin-top:14px;">
+              <label>Danos Adicionais</label>
+              <button type="button" id="btn-add-dmg">+ Adicionar Dano Adicional</button>
+            </div>
+            <div id="extra-dmg-list" style="margin-top:8px;"></div>
           </div>
-          <div style="grid-column: 1 / span 1;"><label>Critico</label><input id="item-crit" type="text" value="${escapeHtml(pre.crit || '20')}" /></div>
-          <div style="grid-column: 2 / span 1;"><label>Multiplicador</label><input id="item-mult" type="text" value="${escapeHtml(pre.multiplicador || '2')}" /></div>
-          <div style="grid-column: 3 / span 1;"><label>Alcance</label><input id="item-range" type="text" value="${escapeHtml(pre.alcance || '1.5m')}" /></div>
-          <div style="grid-column: 1 / span 4;">
-              <div id="extra-dmg-list" style="display:flex; flex-direction:column; gap:8px;"></div>
-              <button type="button" id="btn-add-dmg" style="margin-top:8px; background:#9c27b0; color:white; border:none; padding:6px 12px; border-radius:4px; font-weight:bold; cursor:pointer;">+ Adicionar Dano Extra</button>
+
+          <div class="manual-editor-card">
+            <h3 class="manual-editor-card-title">DESCRIÇÃO &amp; VALORES</h3>
+            <div class="manual-editor-description">${editorHTML}</div>
+            <div class="manual-editor-grid two" style="margin-top:14px;">
+              <div class="manual-editor-field"><label>Preço</label><input id="item-price" type="text" value="${escapeHtml(pre.price || '')}" placeholder="Ex: 15 po" /></div>
+              <div class="manual-editor-field"><label>Peso (kg)</label><input id="item-weight" type="text" value="${escapeHtml(pre.weight || '')}" placeholder="Ex: 1,5" /></div>
+            </div>
           </div>
-          <div style="grid-column:1 / span 4;"><label>Descrição</label>${editorHTML}</div>
         </div>
       `;
     } else if (tab === 'Armadura') {
-      const profSelected = pre.proficiency || '';
+      const profSelected = pre.proficiency || 'Leve';
       const tipoSelected = pre.tipoItem || 'Armadura';
-      const minReqAttrs = pre.minReqAttrs || ['Força'];
-      const disadv = Array.isArray(pre.disadvantageSkill) ? pre.disadvantageSkill : (pre.disadvantageSkill ? [pre.disadvantageSkill] : []);
-      const adv = Array.isArray(pre.advantageSkill) ? pre.advantageSkill : (pre.advantageSkill ? [pre.advantageSkill] : []);
-      const nameInputArmadura = `<div style="grid-column: 1 / span 3;"><label>Nome <span style="color:#ff5555">*</span></label><input id="item-name" type="text" value="${escapeHtml(pre.name || '')}" placeholder="Nome da Armadura (Obrigatório)" /></div>`;
+      const reqAttrSelected = pre.minReqAttrs?.[0] || 'Nenhum';
+      const disadv = Array.isArray(pre.disadvantageSkill) ? pre.disadvantageSkill[0] : (pre.disadvantageSkill || '');
+      const adv = Array.isArray(pre.advantageSkill) ? pre.advantageSkill[0] : (pre.advantageSkill || '');
+      const dexMode = pre.dexMode || 'full';
 
       html = `
-        <div style="display:grid; grid-template-columns: 1.2fr 0.8fr 1.2fr; gap:12px; align-items:start;">
-            ${nameInputArmadura}
-            <div><label>Proficiência</label><div class="pills-container" id="arm-prof-pills">${PROFICIENCIAS_ARMADURA.map(p => `<button type="button" class="pill single-select ${p === profSelected ? 'active' : ''}" data-val="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div></div>
-            <div style="text-align:center;"><label style="text-align:left;">Defesa (CA)</label><input id="item-defense" type="text" value="${escapeHtml(pre.defense || '')}" placeholder="+2 ou 14" /></div>
-            <div><label>Tipo</label><div class="pills-container" id="arm-tipo-pills">${TIPOS_ARMADURA.map(p => `<button type="button" class="pill single-select ${p === tipoSelected ? 'active' : ''}" data-val="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}</div></div>
-            <div style="grid-column: 1 / span 3; display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:12px;">
-                <div style="position:relative;">
-                    <div id="min-req-container" class="multi-select-field">
-                        <div id="min-req-trigger" class="label-dropdown-trigger" style="margin-top:20px; min-height:38px; display:flex; align-items:center;">
-                            <span style="color:#bbb; margin-right:4px; white-space:nowrap;">Mínimo de:</span>
-                            <span id="min-req-label-text" style="color:#fff; flex:1; line-height:1.2;">${minReqAttrs.join(', ')}</span> 
-                            <span class="purple-caret" style="margin-left:4px;">▾</span>
-                        </div>
-                        <div id="min-req-panel" class="panel" style="display:none; position:absolute; z-index:12000; width:100%; top:100%; left:0;">
-                            ${ATRIBUTOS_DND.map(attr => `<label style="display:block;padding:6px;cursor:pointer;"><input type="checkbox" value="${attr}" ${minReqAttrs.includes(attr) ? 'checked' : ''} /> ${attr}</label>`).join('')}
-                        </div>
-                    </div>
-                    <input id="item-minstr" type="number" value="${pre.minStrength || 0}" style="margin-top:4px; width:100%;" />
+        <div class="manual-editor-form">
+          <div class="manual-editor-card">
+            <div class="manual-editor-top-grid">
+              <div class="manual-editor-icon">
+                ${imageEditorHTML}
+                <span class="manual-editor-footer-note">Imagem</span>
+              </div>
+              <div class="manual-editor-fields">
+                <div class="manual-editor-field">
+                  <label>Nome da Armadura ou Escudo <span style="color:#ff5555">*</span></label>
+                  <input id="item-name" type="text" value="${escapeHtml(pre.name || '')}" placeholder="Nome da Armadura (Obrigatório)" />
                 </div>
-                <div><label>Sintonização</label><select id="item-attune" class="dark-select"><option value="Não" ${pre.attunement !== 'Sim' ? 'selected' : ''}>Não</option><option value="Sim" ${pre.attunement === 'Sim' ? 'selected' : ''}>Sim</option></select></div>
-                <div><label>Desvantagem</label>${renderPericiaMulti('disadv-field', disadv)}</div>
-                <div><label>Vantagem</label>${renderPericiaMulti('adv-field', adv)}</div>
+                <div class="manual-editor-grid two">
+                  <div class="manual-editor-field"><label>Tipo</label>${renderPills('arm-tipo-pills', TIPOS_ARMADURA, tipoSelected)}</div>
+                  <div id="arm-prof-container" class="manual-editor-field"><label>Proficiência</label>${renderPills('arm-prof-pills', PROFICIENCIAS_ARMADURA, profSelected)}</div>
+                </div>
+              </div>
             </div>
-            <div style="grid-column: 1 / span 3;"><label>Descrição</label>${editorHTML}</div>
-        </div>`;
+          </div>
+
+          <div class="manual-editor-card">
+            <div class="manual-editor-card-title-row">
+              <h3 class="manual-editor-card-title">DEFESA &amp; REQUISITOS</h3>
+              <span id="arm-ca-preview" class="manual-editor-preview">Prévia: CA ${escapeHtml(pre.defense || '11')} + Des</span>
+            </div>
+            <div class="manual-editor-grid four">
+              <div class="manual-editor-field"><label id="arm-defense-label">Defesa (CA)</label><input id="item-defense" type="text" value="${escapeHtml(pre.defense || '11')}" placeholder="11 a 18" /></div>
+              <div class="manual-editor-field">
+                <label>Requisito Mínimo</label>
+                <select id="arm-req-attr" class="dark-select">
+                  <option value="Nenhum" ${reqAttrSelected === 'Nenhum' ? 'selected' : ''}>Nenhum</option>
+                  ${ATRIBUTOS_DND.map(attribute => `<option value="${escapeHtml(attribute)}" ${matchesValue(attribute, reqAttrSelected) ? 'selected' : ''}>${escapeHtml(attribute)}</option>`).join('')}
+                </select>
+                <input id="item-minstr" type="number" min="0" max="30" value="${escapeHtml(pre.minStrength || 0)}" ${reqAttrSelected === 'Nenhum' ? 'disabled' : ''} />
+              </div>
+              <div class="manual-editor-field">
+                <label>Mod. Destreza</label>
+                <select id="arm-dex-mode" class="dark-select">
+                  <option value="full" ${dexMode === 'full' ? 'selected' : ''}>Completo</option>
+                  <option value="max2" ${dexMode === 'max2' ? 'selected' : ''}>Máx +2</option>
+                  <option value="none" ${dexMode === 'none' ? 'selected' : ''}>Nenhum</option>
+                </select>
+              </div>
+              <div class="manual-editor-field">
+                <label>Sintonização</label>
+                <select id="item-attune" class="dark-select"><option value="Não" ${pre.attunement !== 'Sim' ? 'selected' : ''}>Não</option><option value="Sim" ${pre.attunement === 'Sim' ? 'selected' : ''}>Sim</option></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="manual-editor-card">
+            <h3 class="manual-editor-card-title">PROPRIEDADES &amp; TESTES</h3>
+            <div class="manual-editor-grid two">
+              <div class="manual-editor-field"><label>Desvantagem em Perícia</label><select id="arm-disadvantage" class="dark-select">${renderPericiaOptions(disadv)}</select></div>
+              <div class="manual-editor-field"><label>Vantagem em Teste/Perícia</label><select id="arm-advantage" class="dark-select">${renderPericiaOptions(adv)}</select></div>
+            </div>
+          </div>
+
+          <div class="manual-editor-card">
+            <h3 class="manual-editor-card-title">DESCRIÇÃO &amp; VALORES</h3>
+            <div class="manual-editor-description">${editorHTML}</div>
+            <div class="manual-editor-grid two" style="margin-top:14px;">
+              <div class="manual-editor-field"><label>Preço</label><input id="arm-price" type="text" value="${escapeHtml(pre.price || '')}" placeholder="Ex: 35 po" /></div>
+              <div class="manual-editor-field"><label>Peso (kg)</label><input id="arm-weight" type="text" value="${escapeHtml(pre.weight || '')}" placeholder="Ex: 25" /></div>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     contentBody.innerHTML = html;
+    modal.querySelector('.spell-modal').classList.toggle('weapon-editor-modal', tab === 'Arma');
+    modal.classList.toggle('weapon-editor-overlay', tab === 'Arma');
+    bindEntityImageEditor(contentBody, pre, getDefaultItemImage(pre), 'item');
     bindTabEvents(tab);
     initRichEditorEvents('item-editor-content');
     const iName = contentBody.querySelector('#item-name');
@@ -1682,10 +2914,100 @@ function openItemModal(existingItem = null) {
             }
           }
         }
+
+        if (p.parentElement.id === 'item-category-pills' && p.getAttribute('data-val') === 'Munição') {
+          const quantity = modal.querySelector('#item-quantity');
+          if (quantity && Number(quantity.value) === 1) quantity.value = '20';
+        }
       });
     });
 
     modal.querySelectorAll('.multi-select-field').forEach(field => { if (field.id === 'dmg-field' || field.closest('.extra-dmg-row')) return; let trigger = field.querySelector('.label-dropdown-trigger') || field.querySelector('.display'); const panel = field.querySelector('.panel'); trigger.onclick = (e) => { e.stopPropagation(); const isOpen = panel.style.display === 'block'; document.querySelectorAll('.panel').forEach(p => p.style.display = 'none'); panel.style.display = isOpen ? 'none' : 'block'; }; panel.querySelectorAll('input[type="checkbox"]').forEach(chk => { chk.onchange = () => { const vals = Array.from(panel.querySelectorAll('input:checked')).map(x => x.value); const span = trigger.querySelector('span:first-child') || modal.querySelector('#min-req-label-text'); if (span) span.textContent = vals.length ? vals.join(', ') : (field.id === 'min-req-container' ? '' : 'Selecione...'); }; }); });
+
+    if (tab === 'Item') {
+      const toggle = modal.querySelector('#item-effects-toggle');
+      const body = modal.querySelector('#item-effects-body');
+      const chevron = modal.querySelector('#item-effects-chevron');
+      if (toggle && body && chevron) {
+        toggle.addEventListener('click', () => {
+          const isHidden = body.hidden;
+          body.hidden = !isHidden;
+          chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+          toggle.setAttribute('aria-expanded', String(isHidden));
+        });
+      }
+    }
+
+    if (tab === 'Armadura') {
+      const itemDefense = modal.querySelector('#item-defense');
+      const defenseLabel = modal.querySelector('#arm-defense-label');
+      const preview = modal.querySelector('#arm-ca-preview');
+      const dexMode = modal.querySelector('#arm-dex-mode');
+      const profContainer = modal.querySelector('#arm-prof-container');
+      const reqAttr = modal.querySelector('#arm-req-attr');
+      const reqValue = modal.querySelector('#item-minstr');
+
+      const updatePreview = () => {
+        const defense = itemDefense.value.trim() || '10';
+        if (defense.startsWith('+')) {
+          preview.textContent = `Prévia: ${defense} na CA`;
+          return;
+        }
+        const labels = { full: '+ Des', max2: '+ Des (máx 2)', none: '(fixa)' };
+        preview.textContent = `Prévia: CA ${defense} ${labels[dexMode.value] || ''}`;
+      };
+
+      const updateReqInput = () => {
+        const isNone = reqAttr.value === 'Nenhum';
+        reqValue.disabled = isNone;
+        reqValue.style.opacity = isNone ? '.45' : '1';
+        if (isNone) reqValue.value = '0';
+        else if (Number(reqValue.value) === 0) reqValue.value = '13';
+      };
+
+      const updateArmorType = (type) => {
+        const isShield = type === 'Escudo';
+        profContainer.style.opacity = isShield ? '.35' : '1';
+        profContainer.style.pointerEvents = isShield ? 'none' : 'auto';
+        defenseLabel.textContent = isShield ? 'Bônus de CA' : 'Defesa (CA)';
+        if (isShield) {
+          itemDefense.value = '+2';
+          dexMode.value = 'none';
+        } else if (itemDefense.value.trim().startsWith('+')) {
+          itemDefense.value = '11';
+          dexMode.value = 'full';
+        }
+        updatePreview();
+      };
+
+      const applyProfSuggestion = (prof) => {
+        if (prof === 'Leve') {
+          itemDefense.value = '11';
+          dexMode.value = 'full';
+        } else if (prof === 'Media') {
+          itemDefense.value = '14';
+          dexMode.value = 'max2';
+        } else if (prof === 'Pesada') {
+          itemDefense.value = '16';
+          dexMode.value = 'none';
+        }
+        updatePreview();
+      };
+
+      modal.querySelectorAll('#arm-tipo-pills .pill').forEach(p => {
+        p.addEventListener('click', () => updateArmorType(p.getAttribute('data-val')));
+      });
+      modal.querySelectorAll('#arm-prof-pills .pill').forEach(p => {
+        p.addEventListener('click', () => applyProfSuggestion(p.getAttribute('data-val')));
+      });
+      reqAttr.addEventListener('change', updateReqInput);
+      itemDefense.addEventListener('input', updatePreview);
+      dexMode.addEventListener('change', updatePreview);
+      updateReqInput();
+      updatePreview();
+      const activeType = modal.querySelector('#arm-tipo-pills .pill.active')?.getAttribute('data-val');
+      if (activeType) updateArmorType(activeType);
+    }
 
     if (tab === 'Arma') {
       const empPills = modal.querySelectorAll('#emp-pills .pill');
@@ -1697,14 +3019,40 @@ function openItemModal(existingItem = null) {
       const containerStd = modal.querySelector('#dmg-type-container-std');
       const containerVer = modal.querySelector('#dmg-type-container-ver');
       const organizarLayoutDano = (isVersatil) => {
+        modal.querySelector('.weapon-editor-combat-grid')?.classList.toggle('has-two-hand', isVersatil);
         dmgWrapper.style.display = 'block';
         if (isVersatil) { layoutStd.style.display = 'none'; layoutVer.style.display = 'contents'; if (containerVer) containerVer.appendChild(dmgWrapper); if (inputDanoPrincipal.value) inputDano1Mao.value = inputDanoPrincipal.value; }
         else { layoutStd.style.display = 'contents'; layoutVer.style.display = 'none'; if (containerStd) containerStd.appendChild(dmgWrapper); if (inputDano1Mao.value) inputDanoPrincipal.value = inputDano1Mao.value; }
       };
       inputDano1Mao.oninput = () => { inputDanoPrincipal.value = inputDano1Mao.value; };
-      empPills.forEach(p => { p.addEventListener('click', () => { organizarLayoutDano(p.getAttribute('data-val') === 'Versátil'); }); });
+      empPills.forEach(p => {
+        p.addEventListener('click', () => {
+          const isVersatile = p.getAttribute('data-val') === 'Versátil';
+          const versatileChip = modal.querySelector('#weapon-characteristics .manual-editor-chip[data-prop="Versátil"]');
+          if (versatileChip) versatileChip.classList.toggle('active', isVersatile);
+          organizarLayoutDano(isVersatile);
+        });
+      });
       const empInicial = modal.querySelector('#emp-pills .pill.active')?.getAttribute('data-val');
-      organizarLayoutDano(empInicial === 'Versátil');
+      const versatileChip = modal.querySelector('#weapon-characteristics .manual-editor-chip[data-prop="Versátil"]');
+      const shouldUseVersatile = empInicial === 'Versátil' || versatileChip?.classList.contains('active');
+      if (shouldUseVersatile) {
+        empPills.forEach(p => p.classList.toggle('active', p.getAttribute('data-val') === 'Versátil'));
+        if (versatileChip) versatileChip.classList.add('active');
+      }
+      organizarLayoutDano(shouldUseVersatile);
+      modal.querySelectorAll('#weapon-characteristics .manual-editor-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          chip.classList.toggle('active');
+          if (chip.dataset.prop !== 'Versátil') return;
+          const isVersatile = chip.classList.contains('active');
+          empPills.forEach(p => {
+            const value = p.getAttribute('data-val');
+            p.classList.toggle('active', isVersatile ? value === 'Versátil' : value === 'Uma mao');
+          });
+          organizarLayoutDano(isVersatile);
+        });
+      });
       const dmgField = dmgWrapper.querySelector('.multi-select-field'); const dmgDisplay = dmgField.querySelector('.display'); const dmgPanel = dmgField.querySelector('.panel');
       dmgDisplay.onclick = (e) => { e.stopPropagation(); const isNowOpen = dmgPanel.style.display === 'block'; document.querySelectorAll('.panel').forEach(p => p.style.display = 'none'); dmgPanel.style.display = isNowOpen ? 'none' : 'block'; };
       dmgPanel.querySelectorAll('input').forEach(chk => { chk.onchange = () => { const vals = Array.from(dmgPanel.querySelectorAll('input:checked')).map(x => x.value); dmgDisplay.querySelector('span').textContent = vals.length ? vals.join(', ') : 'Selecione...'; }; });
@@ -1734,23 +3082,30 @@ function openItemModal(existingItem = null) {
       name: name,
       description: desc,
       expanded: true,
-      equip: existingItem ? !!existingItem.equip : false
+      favorite: existingItem ? !!existingItem.favorite : false,
+      equip: existingItem ? !!existingItem.equip : false,
+      image: contentBody.querySelector('[data-image-editor]')?.dataset.customImage || existingItem?.image || ''
     };
 
     if (currentTab === 'Item') {
       newItem.type = 'Geral'; newItem.isEquipable = true;
+      newItem.quantity = modal.querySelector('#item-quantity')?.value || '1';
+      newItem.itemCategory = modal.querySelector('#item-category-pills .active')?.getAttribute('data-val') || 'Utensílio Geral';
       newItem.acertoBonus = modal.querySelector('#item-attack-bonus').value;
-      newItem.damageBonus = modal.querySelector('#item-danobonus').value;
       newItem.damageType = normalizarTipoDano(modal.querySelector('#item-dmgtype').value);
       newItem.defenseBonus = modal.querySelector('#item-defense').value;
       newItem.defenseType = modal.querySelector('#item-defensetype').value;
-      const disPanel = modal.querySelector('#disadv-field-item .panel'); newItem.disadvantageSkill = disPanel ? Array.from(disPanel.querySelectorAll('input:checked')).map(x => x.value) : [];
-      const advPanel = modal.querySelector('#adv-field-item .panel'); newItem.advantageSkill = advPanel ? Array.from(advPanel.querySelectorAll('input:checked')).map(x => x.value) : [];
+      const disadvantage = modal.querySelector('#item-disadvantage')?.value;
+      const advantage = modal.querySelector('#item-advantage')?.value;
+      newItem.disadvantageSkill = disadvantage ? [disadvantage] : [];
+      newItem.advantageSkill = advantage ? [advantage] : [];
 
       // SALVA ATRIBUTOS (INCLUI DANO)
       newItem.attackAttribute = modal.querySelector('#item-attack-attr').value;
       newItem.damageAttribute = modal.querySelector('#item-damage-attr').value;
       newItem.attackBonus = modal.querySelector('#item-attack-bonus').value;
+      newItem.price = modal.querySelector('#item-price')?.value.trim() || '';
+      newItem.weight = modal.querySelector('#item-weight')?.value.trim() || '';
     }
     else if (currentTab === 'Arma') {
       newItem.type = 'Arma'; newItem.isEquipable = true;
@@ -1764,25 +3119,32 @@ function openItemModal(existingItem = null) {
       newItem.damage = modal.querySelector('#item-damage').value;
       newItem.damage2Hands = modal.querySelector('#item-damage-2hands') ? modal.querySelector('#item-damage-2hands').value : '';
       newItem.useTwoHands = existingItem ? !!existingItem.useTwoHands : false;
-      const carPanel = modal.querySelector('#car-panel'); if (carPanel) newItem.caracteristicas = Array.from(carPanel.querySelectorAll('input:checked')).map(x => x.value);
+      newItem.caracteristicas = Array.from(modal.querySelectorAll('#weapon-characteristics .manual-editor-chip.active')).map(chip => chip.dataset.prop);
       const dmgPanel = modal.querySelector('#dmg-panel'); if (dmgPanel) newItem.damageTypes = Array.from(dmgPanel.querySelectorAll('input:checked')).map(x => x.value);
       const extraRows = modal.querySelectorAll('.extra-dmg-row'); newItem.moreDmgList = []; extraRows.forEach(row => { const d = row.querySelector('.extra-dmg-input').value; const p = row.querySelector('.panel'); const t = Array.from(p.querySelectorAll('input:checked')).map(x => x.value); if (d || t.length) newItem.moreDmgList.push({ dano: d, types: t }); });
 
       // SALVA ATRIBUTOS (INCLUI DANO)
       newItem.attackAttribute = modal.querySelector('#item-attack-attr').value;
       newItem.damageAttribute = modal.querySelector('#item-damage-attr').value;
-      newItem.damageBonus = modal.querySelector('#item-danobonus').value;
       newItem.attackBonus = modal.querySelector('#item-attack-bonus').value;
+      newItem.price = modal.querySelector('#item-price')?.value.trim() || '';
+      newItem.weight = modal.querySelector('#item-weight')?.value.trim() || '';
     }
     else if (currentTab === 'Armadura') {
       newItem.type = 'Proteção'; newItem.isEquipable = true;
       const profEl = modal.querySelector('#arm-prof-pills .active'); newItem.proficiency = profEl ? profEl.getAttribute('data-val') : '';
       const tipoEl = modal.querySelector('#arm-tipo-pills .active'); newItem.tipoItem = tipoEl ? tipoEl.getAttribute('data-val') : 'Armadura';
       newItem.minStrength = modal.querySelector('#item-minstr').value; newItem.attunement = modal.querySelector('#item-attune').value;
-      const minReqPanel = modal.querySelector('#min-req-panel'); newItem.minReqAttrs = Array.from(minReqPanel.querySelectorAll('input:checked')).map(x => x.value);
-      const disPanel = modal.querySelector('#disadv-field .panel'); newItem.disadvantageSkill = disPanel ? Array.from(disPanel.querySelectorAll('input:checked')).map(x => x.value) : [];
-      const advPanel = modal.querySelector('#adv-field .panel'); newItem.advantageSkill = advPanel ? Array.from(advPanel.querySelectorAll('input:checked')).map(x => x.value) : [];
+      const reqAttr = modal.querySelector('#arm-req-attr')?.value || 'Nenhum';
+      newItem.minReqAttrs = reqAttr === 'Nenhum' ? [] : [reqAttr];
+      newItem.dexMode = modal.querySelector('#arm-dex-mode')?.value || 'full';
+      const disadvantage = modal.querySelector('#arm-disadvantage')?.value;
+      const advantage = modal.querySelector('#arm-advantage')?.value;
+      newItem.disadvantageSkill = disadvantage ? [disadvantage] : [];
+      newItem.advantageSkill = advantage ? [advantage] : [];
       newItem.defense = modal.querySelector('#item-defense').value;
+      newItem.price = modal.querySelector('#arm-price')?.value.trim() || '';
+      newItem.weight = modal.querySelector('#arm-weight')?.value.trim() || '';
     }
 
     if (existingItem) {
@@ -1822,15 +3184,791 @@ function isInfusionAbility(ability) {
   return normalize(ability.subclass) === 'infusao' || normalize(ability.title).startsWith('(infusao');
 }
 
+function splitAbilityChoiceOptions(text) {
+  const options = [];
+  let current = '';
+  let parentheses = 0;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === '(') parentheses += 1;
+    if (character === ')') parentheses = Math.max(0, parentheses - 1);
+
+    const isComma = character === ',' && parentheses === 0;
+    const isOu = parentheses === 0 && /^\s+ou\s+/i.test(text.slice(index));
+    if (isComma || isOu) {
+      if (current.trim()) options.push(current.trim());
+      current = '';
+      if (isOu) index += text.slice(index).match(/^\s+ou\s+/i)[0].length - 1;
+    } else {
+      current += character;
+    }
+  }
+  if (current.trim()) options.push(current.trim());
+
+  return options.map(option => {
+    const match = option.match(/^(.+?)\s*\((.*)\)$/);
+    return {
+      label: (match ? match[1] : option).replace(/^[\s:]+|[.]$/g, '').trim(),
+      text: match ? match[2].trim() : ''
+    };
+  }).filter(option => option.label);
+}
+
+function getRaceAbilityChoiceOptions(ability) {
+  const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (normalize(ability.subclass).includes('draconato')) return [];
+
+  const description = new DOMParser().parseFromString(ability.description || '', 'text/html').body.textContent || '';
+  const marker = description.match(/\bescolha\s+(?:um|uma)(?:\s+novo)?(?:\s+ou)?\b/i);
+  if (!marker) return [];
+
+  const remainder = description.slice(marker.index + marker[0].length);
+  const parentheticalOptions = Array.from(remainder.matchAll(/\(([^()]*)\)/g))
+    .map(match => match[1])
+    .find(value => /,|\bou\b/i.test(value));
+  if (parentheticalOptions) return splitAbilityChoiceOptions(parentheticalOptions);
+
+  const colon = remainder.match(/^\s*:\s*([\s\S]*?)(?:\.\s|\.?$)/);
+  return colon ? splitAbilityChoiceOptions(colon[1]) : [];
+}
+
+function getAbilityMechanicChoiceConfigs(ability) {
+  const mechanicChoices = [];
+  const attributeChoice = getAbilityAttributeChoiceConfig(ability);
+  if (attributeChoice) mechanicChoices.push({ key: 'attribute-increase', ...attributeChoice });
+  mechanicChoices.push(...getSkillChoiceConfigs(ability));
+  return mechanicChoices;
+}
+
+function getAbilityChoiceConfig(ability) {
+  const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const category = normalize(ability.category);
+  const explicitOptions = Array.isArray(ability.choiceOptions) ? ability.choiceOptions : [];
+  const mechanicChoices = getAbilityMechanicChoiceConfigs(ability);
+
+  if (mechanicChoices.length) {
+    const savedSelections = Array.isArray(ability.choiceSelections) ? ability.choiceSelections : [];
+    const nextChoice = mechanicChoices.find(choice => {
+      const saved = savedSelections.find(selection => selection.key === choice.key);
+      if (saved) return false;
+      const legacySelection = ability.selectedChoices || [];
+      return !legacySelection.some(label => choice.options.some(option => option.label === label));
+    });
+    return nextChoice || null;
+  }
+
+  if (explicitOptions.length >= 2) {
+    return {
+      options: explicitOptions.map(option => typeof option === 'string' ? { label: option, text: '' } : option),
+      count: Math.max(1, Number(ability.choiceCount) || 1)
+    };
+  }
+
+  if (category === 'raca') {
+    const raceOptions = getRaceAbilityChoiceOptions(ability);
+    return raceOptions.length >= 2 ? { options: raceOptions, count: 1 } : null;
+  }
+
+  let descriptionDocument = null;
+  const getDescriptionDocument = () => {
+    if (!descriptionDocument) descriptionDocument = new DOMParser().parseFromString(ability.description || '', 'text/html');
+    return descriptionDocument;
+  };
+  const descriptionPrompt = Array.from(getDescriptionDocument().querySelectorAll('p'))
+    .map(paragraph => paragraph.textContent.trim())
+    .find(text => /\b(?:escolha|escolhe)\b/i.test(text));
+  const summary = String(ability.summary || getDescriptionDocument().querySelector('.hab-summary')?.textContent || descriptionPrompt || '').trim();
+  const normalizedSummary = normalize(summary);
+  const isRepeatedChoice = /a cada turno|cada vez|no inicio de cada|ao terminar um descanso|sempre que|quando voce|ao usar|ao acertar/.test(normalizedSummary);
+  const hasSelectionCue = /\b(?:escolha|escolhe)\b/.test(normalizedSummary) &&
+    /\b(?:opcoes?|especialidade|estilo|espirito|constelacao|beneficio|modelo|transformacao|tipo(?: de dano)?|elemento|manobra|invocacao|classe)\b/.test(normalizedSummary);
+  if (isRepeatedChoice || !hasSelectionCue) return null;
+
+  let options = (Array.isArray(ability.traits) ? ability.traits : [])
+    .map(trait => typeof trait === 'string'
+      ? { label: trait.trim(), text: '' }
+      : { label: String(trait.label || '').trim(), text: String(trait.text || '').trim() })
+    .filter(option => option.label);
+
+  if (options.length < 2) {
+    options = Array.from(getDescriptionDocument().querySelectorAll('.hab-traits li')).map(item => ({
+      label: (item.querySelector('.hab-highlight')?.textContent || '').replace(/^◈\s*/, '').replace(/:\s*$/, '').trim(),
+      text: item.querySelector('.hab-trait-text')?.textContent.trim() || ''
+    })).filter(option => option.label);
+  }
+
+  if (options.length < 2) {
+    options = Array.from(getDescriptionDocument().querySelectorAll('ul > li, ol > li')).map(item => {
+      const labelElement = item.querySelector('.hab-highlight, strong, b');
+      const itemText = item.textContent.trim();
+      const labelText = labelElement?.textContent.trim() || '';
+      const colonMatch = itemText.match(/^([^:]+):\s*([\s\S]*)$/);
+      const label = (labelText || colonMatch?.[1] || '')
+        .replace(/^◈\s*/, '')
+        .replace(/:\s*$/, '')
+        .trim();
+      const text = labelText
+        ? itemText.replace(labelText, '').trim()
+        : (colonMatch?.[2] || '');
+      return { label, text };
+    }).filter(option => option.label);
+  }
+
+  if (options.length < 2) {
+    const parentheticalOptions = Array.from(summary.matchAll(/\(([^()]*)\)/g))
+      .map(match => match[1])
+      .find(value => /,|\bou\b/i.test(value));
+    const colonOptions = summary.match(/:\s*([\s\S]*?)(?:\.\s|\.?$)/);
+    const optionText = parentheticalOptions || colonOptions?.[1];
+    if (optionText) options = splitAbilityChoiceOptions(optionText);
+  }
+
+  if (options.length < 2) return null;
+
+  const countMatch = normalizedSummary.match(/\b(?:escolha|escolhe)\s+(um|uma|dois|duas|tres|\d+)\s+opcoes?\b/);
+  const countWords = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3 };
+  const count = countMatch ? (countWords[countMatch[1]] || Number(countMatch[1]) || 1) : 1;
+  return { options, count: Math.min(count, options.length) };
+}
+
+function formatSelectedAbilityChoice(ability) {
+  const choice = getAbilityChoiceConfig(ability);
+  const selectedChoices = Array.isArray(ability.selectedChoices) ? ability.selectedChoices : [];
+  if (!choice || !selectedChoices.length) return ability.description || 'Sem descrição.';
+  if (choice.mechanic) return ability.description || 'Sem descrição.';
+
+  const selectedOptions = choice.options.filter(option => selectedChoices.includes(option.label));
+  if (!selectedOptions.length) return ability.description || 'Sem descrição.';
+
+  return `<ul class="hab-traits hab-selected-choice">${selectedOptions.map(option => `<li><strong class="hab-highlight">◈ ${escapeHtml(option.label)}:</strong>${option.text ? ` <span class="hab-trait-text">${escapeHtml(option.text)}</span>` : ''}</li>`).join('')}</ul>`;
+}
+
+function getFixedSkillProficiencies(ability) {
+  const allSkills = getAllSkillNames();
+  const normalizedSkills = allSkills.map(label => ({ label }));
+  const sentences = normalizeAbilityMechanicText(getAbilityMechanicText(ability)).split(/[.!?]/);
+  const skills = new Set();
+
+  sentences.forEach(sentence => {
+    if (!sentence.includes('proficien') ||
+        /se ja for proficiente/.test(sentence) ||
+        /escolh|a sua escolha|qualquer combinacao|pericia adicional|entre:/.test(sentence)) return;
+    normalizedSkills.forEach(skill => {
+      if (skillNameAppearsInText(sentence, skill.label)) skills.add(skill.label);
+    });
+  });
+  return Array.from(skills);
+}
+
+function getFixedExpertiseSkills(ability, fixedSkills) {
+  const text = normalizeAbilityMechanicText(getAbilityMechanicText(ability));
+  if (!/dobr|especializacao/.test(text)) return [];
+  const conditional = text.match(/se ja tiver[^.!?]*/);
+  const conditionalIndex = conditional ? text.indexOf(conditional[0]) : -1;
+  const conditionalSkill = conditional
+    ? getAllSkillNames()
+      .map(skill => ({
+        skill,
+        index: Math.max(...getNormalizedSkillNames(skill).map(name => text.slice(0, conditionalIndex).lastIndexOf(name)))
+      }))
+      .filter(item => item.index >= 0)
+      .sort((left, right) => left.index - right.index)
+      .pop()?.skill
+    : null;
+
+  return fixedSkills.filter(skill => {
+    if (!skillNameAppearsInText(text, skill)) return false;
+    if (conditional && /dobr|especializacao/.test(conditional[0]) && conditionalSkill === skill) {
+      const wasTrained = ability.conditionalSkillChoiceBaseline?.skill === skill
+        ? ability.conditionalSkillChoiceBaseline.trained
+        : Boolean(state.pericias?.[skill]?.treinado);
+      return wasTrained;
+    }
+    return true;
+  });
+}
+
+function getAttributeForSkill(skill) {
+  const normalized = normalizeAbilityMechanicText(skill);
+  if (['atletismo'].includes(normalized)) return 'FOR';
+  if (['acrobacia', 'prestidigitacao', 'furtividade'].includes(normalized)) return 'DEX';
+  if (['arcanismo', 'historia', 'investigacao', 'natureza', 'religiao'].includes(normalized)) return 'INT';
+  if (['lidar com animais', 'intuicao', 'medicina', 'percepcao', 'sobrevivencia'].includes(normalized)) return 'SAB';
+  return 'CAR';
+}
+
+function getAbilityAcquisitionEffectText(effect) {
+  if (effect.kind === 'attribute') {
+    return effect.appliedAmount > 0
+      ? `+${effect.appliedAmount} em ${effect.label} (já adicionado à ficha)`
+      : `${effect.label} já está no limite e não recebeu aumento`;
+  }
+  if (effect.kind === 'skill') return `Proficiência em ${effect.label} (já adicionada à ficha)`;
+  if (effect.kind === 'expertise') return `Especialização em ${effect.label} (já aplicada à ficha)`;
+  return effect.label;
+}
+
+function showAbilityAcquisitionNotice(ability, effects, onClose, zIndex) {
+  if (!effects.length) {
+    if (typeof onClose === 'function') onClose();
+    return;
+  }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'spell-modal-overlay ability-choice-overlay';
+  if (zIndex) overlay.style.zIndex = String(zIndex);
+  overlay.innerHTML = `
+    <section class="spell-modal ability-choice-modal" role="dialog" aria-modal="true" aria-labelledby="ability-gain-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="ability-gain-title">Habilidade aplicada</h3>
+          <p>${escapeHtml(ability.title || 'Habilidade')}</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Fechar">✖</button>
+      </div>
+      <div class="modal-body">
+        <p>Você ganhou:</p>
+        <ul class="ability-acquisition-notice-list">
+          ${effects.map(effect => `<li>${escapeHtml(getAbilityAcquisitionEffectText(effect))}</li>`).join('')}
+        </ul>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-add btn-save-modal ability-acquisition-continue">Continuar</button>
+      </div>
+    </section>
+  `;
+  document.body.appendChild(overlay);
+  if (typeof checkScrollLock === 'function') checkScrollLock();
+
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    overlay.remove();
+    if (typeof checkScrollLock === 'function') checkScrollLock();
+    if (typeof onClose === 'function') onClose();
+  };
+  overlay.querySelector('.modal-close').onclick = close;
+  overlay.querySelector('.ability-acquisition-continue').onclick = close;
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) close();
+  });
+}
+
+function getSkillState(skill) {
+  if (!state.pericias) state.pericias = {};
+  if (!state.pericias[skill]) {
+    const saveAttribute = String(skill).match(/^Salvaguarda \(([^)]+)\)$/i)?.[1];
+    const attribute = saveAttribute
+      ? ({ 'força': 'FOR', 'destreza': 'DEX', 'constituição': 'CON', 'inteligência': 'INT', 'sabedoria': 'SAB', 'carisma': 'CAR' })[normalizeAbilityMechanicText(saveAttribute)]
+      : getAttributeForSkill(skill);
+    state.pericias[skill] = { atributo: attribute || 'DEX', treinado: false, outros: 0 };
+  }
+  return state.pericias[skill];
+}
+
+function addAbilityAttributeBonus(ability, bonus, source) {
+  if (!state.atributos) state.atributos = { n1: 10, n2: 10, n3: 10, n4: 10, n5: 10, n6: 10 };
+  const currentValue = parseInt(state.atributos[bonus.attributeKey], 10) || 10;
+  const appliedAmount = Math.max(0, Math.min(bonus.amount, bonus.max - currentValue));
+  if (appliedAmount > 0) state.atributos[bonus.attributeKey] = currentValue + appliedAmount;
+
+  const application = {
+    attributeKey: bonus.attributeKey,
+    label: bonus.label,
+    requestedAmount: bonus.amount,
+    appliedAmount,
+    source
+  };
+  ability.attributeBonusApplications = [...(ability.attributeBonusApplications || []), application];
+  const effect = { kind: 'attribute', ...application };
+  ability.acquisitionEffects = [...(ability.acquisitionEffects || []), effect];
+  return effect;
+}
+
+function applyAbilityFixedMechanics(ability) {
+  const effects = [];
+  if (!ability.conditionalSkillChoiceBaseline) {
+    ability.conditionalSkillChoiceBaseline = getConditionalSkillChoiceBaseline(ability);
+  }
+  getFixedAttributeBonuses(ability).forEach(bonus => effects.push(addAbilityAttributeBonus(ability, bonus, 'fixed')));
+
+  const fixedSkills = getFixedSkillProficiencies(ability);
+  const expertiseSkills = new Set(getFixedExpertiseSkills(ability, fixedSkills));
+  fixedSkills.forEach(skill => {
+    const skillState = getSkillState(skill);
+    const granted = !skillState.treinado;
+    const expertiseGranted = expertiseSkills.has(skill) && !skillState.especializacao;
+    if (!granted && !expertiseGranted) return;
+    if (granted) skillState.treinado = true;
+    if (expertiseGranted) skillState.especializacao = true;
+    const application = { skill, granted, expertiseGranted };
+    ability.fixedSkillApplications = [...(ability.fixedSkillApplications || []), application];
+    if (granted) {
+      const effect = { kind: 'skill', label: skill, source: 'fixed', ...application };
+      ability.acquisitionEffects = [...(ability.acquisitionEffects || []), effect];
+      effects.push(effect);
+    }
+    if (expertiseGranted) {
+      const effect = { kind: 'expertise', label: skill, source: 'fixed', ...application };
+      ability.acquisitionEffects = [...(ability.acquisitionEffects || []), effect];
+      effects.push(effect);
+    }
+  });
+
+  return effects;
+}
+
+function hasOtherAbilityGrant(ability, field, value) {
+  return (state.abilities || []).some(other =>
+    String(other.id) !== String(ability.id) &&
+    (other[field] || []).some(application =>
+      application.skill === value || application.attribute === value || application.key === value
+    )
+  );
+}
+
+function removeAbilityChoiceEffects(ability, choiceKey = null) {
+  const attributesToRemove = (ability.choiceAttributeApplications || [])
+    .filter(application => !choiceKey || application.choiceKey === choiceKey);
+  attributesToRemove.forEach(application => {
+    const currentValue = parseInt(state.atributos?.[application.attributeKey], 10) || 10;
+    state.atributos[application.attributeKey] = currentValue - application.appliedAmount;
+  });
+  const skillsToRemove = (ability.choiceSkillApplications || [])
+    .filter(application => !choiceKey || application.choiceKey === choiceKey);
+  skillsToRemove.forEach(application => {
+    const skillState = getSkillState(application.skill);
+    if (application.granted && !hasOtherAbilityGrant(ability, 'choiceSkillApplications', application.skill) &&
+        !hasOtherAbilityGrant(ability, 'fixedSkillApplications', application.skill)) {
+      skillState.treinado = false;
+    }
+    if (application.expertiseGranted && !hasOtherAbilityGrant(ability, 'choiceSkillApplications', application.skill)) {
+      skillState.especializacao = false;
+    }
+  });
+  const savesToRemove = (ability.choiceSaveApplications || [])
+    .filter(application => !choiceKey || application.choiceKey === choiceKey);
+  savesToRemove.forEach(application => {
+    const saveState = state.pericias?.[application.key];
+    if (saveState && application.granted && !hasOtherAbilityGrant(ability, 'choiceSaveApplications', application.key)) {
+      saveState.treinado = false;
+    }
+  });
+  ability.attributeBonusApplications = (ability.attributeBonusApplications || []).filter(application =>
+    application.source !== 'choice' || (choiceKey && application.choiceKey !== choiceKey)
+  );
+  ability.acquisitionEffects = (ability.acquisitionEffects || []).filter(effect =>
+    effect.source !== 'choice' || (choiceKey && effect.choiceKey !== choiceKey)
+  );
+  ability.choiceAttributeApplications = (ability.choiceAttributeApplications || [])
+    .filter(application => choiceKey && application.choiceKey !== choiceKey);
+  ability.choiceSkillApplications = (ability.choiceSkillApplications || [])
+    .filter(application => choiceKey && application.choiceKey !== choiceKey);
+  ability.choiceSaveApplications = (ability.choiceSaveApplications || [])
+    .filter(application => choiceKey && application.choiceKey !== choiceKey);
+}
+
+function applyAbilityChoiceMechanics(ability, selectedChoices, choice) {
+  if (!choice.mechanic) return [];
+  removeAbilityChoiceEffects(ability, choice.key);
+  const effects = [];
+
+  if (choice.mechanic === 'attribute-increase') {
+    const label = selectedChoices[0];
+    const attributeKey = TALENT_ATTRIBUTE_KEYS[label];
+    if (attributeKey) {
+      const effect = addAbilityAttributeBonus(ability, {
+        label,
+        attributeKey,
+        amount: choice.amount || 1,
+        max: choice.max || 20
+      }, 'choice');
+      effect.choiceKey = choice.key;
+      const application = ability.attributeBonusApplications[ability.attributeBonusApplications.length - 1];
+      if (application) application.choiceKey = choice.key;
+      const savedEffect = ability.acquisitionEffects[ability.acquisitionEffects.length - 1];
+      if (savedEffect) savedEffect.choiceKey = choice.key;
+      ability.choiceAttributeApplications = [...(ability.choiceAttributeApplications || []), effect];
+      effects.push(effect);
+
+      if (choice.grantsSavingThrow) {
+        const key = `Salvaguarda (${label})`;
+        const saveState = getSkillState(key);
+        const granted = !saveState.treinado;
+        if (granted) saveState.treinado = true;
+        const application = { key, granted, choiceKey: choice.key };
+        ability.choiceSaveApplications = [...(ability.choiceSaveApplications || []), application];
+        if (granted) {
+          const saveEffect = { kind: 'skill', label: `teste de resistência de ${label}`, source: 'choice', choiceKey: choice.key };
+          ability.acquisitionEffects.push(saveEffect);
+          effects.push(saveEffect);
+        }
+      }
+    }
+  }
+
+  if (['skill-proficiency', 'skill-expertise', 'skill-proficiency-expertise'].includes(choice.mechanic)) {
+    selectedChoices.forEach(skill => {
+      const skillState = getSkillState(skill);
+      const application = { skill, granted: false, expertiseGranted: false, choiceKey: choice.key };
+      if (choice.mechanic !== 'skill-expertise' && !skillState.treinado) {
+        skillState.treinado = true;
+        application.granted = true;
+        const effect = { kind: 'skill', label: skill, source: 'choice', ...application };
+        ability.acquisitionEffects.push(effect);
+        effects.push(effect);
+      }
+      if (choice.mechanic !== 'skill-proficiency' && !skillState.especializacao) {
+        skillState.especializacao = true;
+        application.expertiseGranted = true;
+        const effect = { kind: 'expertise', label: skill, source: 'choice', ...application };
+        ability.acquisitionEffects.push(effect);
+        effects.push(effect);
+      }
+      ability.choiceSkillApplications = [...(ability.choiceSkillApplications || []), application];
+    });
+  }
+
+  return effects;
+}
+
+function processAbilityAcquisition(ability, onComplete, options = {}) {
+  if (!ability) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+  const tasks = [];
+  if (!ability.acquisitionMechanicsProcessed) {
+    const fixedEffects = applyAbilityFixedMechanics(ability);
+    ability.acquisitionMechanicsProcessed = true;
+    if (fixedEffects.length) {
+      saveStateToServer();
+      renderActiveTab();
+      window.dispatchEvent(new CustomEvent('sheet-updated'));
+      tasks.push(next => showAbilityAcquisitionNotice(ability, fixedEffects, next));
+    }
+  }
+
+  if (options.skipSkillChoices) {
+    const skillChoices = getAbilityMechanicChoiceConfigs(ability)
+      .filter(choice => ['skill-proficiency', 'skill-expertise', 'skill-proficiency-expertise'].includes(choice.mechanic));
+    ability.choiceSelections = [
+      ...(ability.choiceSelections || []).filter(selection => !skillChoices.some(choice => choice.key === selection.key)),
+      ...skillChoices.map(choice => ({ key: choice.key, labels: [] }))
+    ];
+  }
+
+  if (getAbilityScoreIncreaseConfig(ability) && ability.asiPending) {
+    tasks.push(next => openAbilityASIChoiceModal(ability, next));
+  } else {
+    const choice = getAbilityChoiceConfig(ability);
+    const skipSkillChoice = options.skipSkillChoices &&
+      ['skill-proficiency', 'skill-expertise', 'skill-proficiency-expertise'].includes(choice?.mechanic);
+    if (choice && !skipSkillChoice && !(ability.selectedChoices || []).length && !ability.choiceDeferred) {
+      tasks.push(next => openAbilityChoiceModal(ability, {
+        onComplete: () => processAbilityAcquisition(ability, next, options)
+      }));
+    }
+  }
+
+  const runNext = () => {
+    const task = tasks.shift();
+    if (task) task(runNext);
+    else if (typeof onComplete === 'function') onComplete();
+  };
+  runNext();
+}
+
+function openAbilityASIChoiceModal(ability, onComplete) {
+  const overlay = document.createElement('div');
+  overlay.className = 'spell-modal-overlay ability-choice-overlay';
+  const attributeOptions = Object.keys(TALENT_ATTRIBUTE_KEYS)
+    .map(label => `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`)
+    .join('');
+  overlay.innerHTML = `
+    <section class="spell-modal ability-choice-modal" role="dialog" aria-modal="true" aria-labelledby="ability-asi-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="ability-asi-title">Aumento no Valor de Atributo</h3>
+          <p>${escapeHtml(ability.title || 'Habilidade')}</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Fechar">✖</button>
+      </div>
+      <div class="modal-body">
+        <div class="ability-choice-options">
+          <label class="ability-choice-option">
+            <input type="radio" name="asi-mode" value="single" checked>
+            <span class="ability-choice-option-content"><strong>+2 em um atributo</strong></span>
+          </label>
+          <label class="ability-choice-option">
+            <input type="radio" name="asi-mode" value="split">
+            <span class="ability-choice-option-content"><strong>+1 em dois atributos diferentes</strong></span>
+          </label>
+          <label class="ability-choice-option">
+            <input type="radio" name="asi-mode" value="talent">
+            <span class="ability-choice-option-content"><strong>Escolher um talento</strong></span>
+          </label>
+        </div>
+        <div class="ability-asi-attributes">
+          <select class="ability-asi-first">${attributeOptions}</select>
+          <select class="ability-asi-second" hidden>${attributeOptions}</select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="ability-choice-later">Escolher depois</button>
+        <button type="button" class="btn-add btn-save-modal ability-asi-confirm">Confirmar</button>
+      </div>
+    </section>
+  `;
+  document.body.appendChild(overlay);
+  if (typeof checkScrollLock === 'function') checkScrollLock();
+
+  const modeInputs = overlay.querySelectorAll('input[name="asi-mode"]');
+  const firstSelect = overlay.querySelector('.ability-asi-first');
+  const secondSelect = overlay.querySelector('.ability-asi-second');
+  const confirmButton = overlay.querySelector('.ability-asi-confirm');
+  const close = () => {
+    overlay.remove();
+    if (typeof checkScrollLock === 'function') checkScrollLock();
+  };
+  const defer = () => {
+    ability.asiPending = true;
+    saveStateToServer();
+    close();
+    if (typeof onComplete === 'function') onComplete();
+  };
+  const updateMode = () => {
+    const mode = overlay.querySelector('input[name="asi-mode"]:checked')?.value || 'single';
+    const selects = overlay.querySelector('.ability-asi-attributes');
+    selects.hidden = mode === 'talent';
+    secondSelect.hidden = mode !== 'split';
+    confirmButton.disabled = mode === 'split' && firstSelect.value === secondSelect.value;
+  };
+  modeInputs.forEach(input => input.addEventListener('change', updateMode));
+  firstSelect.addEventListener('change', updateMode);
+  secondSelect.addEventListener('change', updateMode);
+  overlay.querySelector('.modal-close').onclick = defer;
+  overlay.querySelector('.ability-choice-later').onclick = defer;
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) defer();
+  });
+  updateMode();
+
+  confirmButton.onclick = () => {
+    const mode = overlay.querySelector('input[name="asi-mode"]:checked')?.value || 'single';
+    if (mode === 'talent') {
+      ability.asiPending = true;
+      window.pendingASIAbilityId = ability.id;
+      window.pendingASICompletionCallback = onComplete;
+      saveStateToServer();
+      close();
+      setTimeout(() => openAbilityCatalogOverlay(), 0);
+      return;
+    }
+
+    const selections = mode === 'split'
+      ? [firstSelect.value, secondSelect.value]
+      : [firstSelect.value];
+    if (mode === 'split' && selections[0] === selections[1]) return;
+
+    const bonuses = selections.map(label => ({
+      label,
+      attributeKey: TALENT_ATTRIBUTE_KEYS[label],
+      amount: mode === 'split' ? 1 : 2,
+      max: 20
+    }));
+    const applicationId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const effects = bonuses.map(bonus => addAbilityAttributeBonus(ability, bonus, 'asi'));
+    ability.asiApplications = [...(ability.asiApplications || []), { id: applicationId, mode, bonuses }];
+    ability.asiPending = false;
+    ability.acquisitionEffects = (ability.acquisitionEffects || []).map(effect =>
+      effect.source === 'asi' && effects.includes(effect) ? { ...effect, applicationId } : effect
+    );
+    saveStateToServer();
+    close();
+    renderActiveTab();
+    window.dispatchEvent(new CustomEvent('sheet-updated'));
+    showAbilityAcquisitionNotice(ability, effects, onComplete);
+  };
+}
+
+function completePendingASIWithFeat(feat, runCallback = true) {
+  const ability = (state.abilities || []).find(item => String(item.id) === String(window.pendingASIAbilityId));
+  if (!ability) return false;
+  ability.asiPending = false;
+  ability.acquisitionEffects = [...(ability.acquisitionEffects || []), {
+    kind: 'talent',
+    label: `Talento escolhido: ${feat.title}`,
+    source: 'asi'
+  }];
+  window.pendingASIAbilityId = null;
+  const callback = window.pendingASICompletionCallback;
+  window.pendingASICompletionCallback = null;
+  saveStateToServer();
+  if (runCallback && typeof callback === 'function') callback();
+  return runCallback ? true : callback;
+}
+
+function cancelPendingASISelection() {
+  if (!window.pendingASIAbilityId) return;
+  const callback = window.pendingASICompletionCallback;
+  window.pendingASIAbilityId = null;
+  window.pendingASICompletionCallback = null;
+  if (typeof callback === 'function') callback();
+}
+
+window.processAbilityAcquisition = processAbilityAcquisition;
+window.openAbilityASIChoiceModal = openAbilityASIChoiceModal;
+
+function openAbilityChoiceModal(ability, options = {}) {
+  const choice = options.choiceKey
+    ? getAbilityMechanicChoiceConfigs(ability).find(item => item.key === options.choiceKey)
+    : getAbilityChoiceConfig(ability);
+  if (!choice) return;
+
+  const savedChoice = choice.key && (ability.choiceSelections || []).find(selection => selection.key === choice.key);
+  const legacyChoices = Array.isArray(ability.selectedChoices) ? ability.selectedChoices : [];
+  const currentChoices = savedChoice
+    ? savedChoice.labels
+    : legacyChoices.filter(label => choice.options.some(option => option.label === label));
+  const selectableOptions = choice.options.filter(option => {
+    if (currentChoices.includes(option.label)) return true;
+    const skillState = state.pericias?.[option.label];
+    if (choice.mechanic === 'skill-proficiency' && skillState?.treinado) return false;
+    if (choice.mechanic === 'skill-expertise' && skillState?.especializacao) return false;
+    return true;
+  });
+  const requiredCount = Math.min(choice.count, selectableOptions.length);
+  if (requiredCount < 1) {
+    const effect = { kind: 'info', label: 'Todas as opções de perícia já estão aplicadas à ficha.' };
+    if (choice.key) {
+      ability.choiceSelections = [
+        ...(ability.choiceSelections || []).filter(selection => selection.key !== choice.key),
+        { key: choice.key, labels: [] }
+      ];
+    }
+    ability.choiceDeferred = false;
+    ability.acquisitionEffects = [...(ability.acquisitionEffects || []), { ...effect, source: 'choice' }];
+    saveStateToServer();
+    renderActiveTab();
+    showAbilityAcquisitionNotice(ability, [effect], options.onComplete);
+    return;
+  }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'spell-modal-overlay ability-choice-overlay';
+  if (options.zIndex) overlay.style.zIndex = String(options.zIndex);
+  overlay.innerHTML = `
+    <section class="spell-modal ability-choice-modal" role="dialog" aria-modal="true" aria-labelledby="ability-choice-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="ability-choice-title">${requiredCount > 1 ? `Escolha ${requiredCount} opções` : 'Escolha uma opção'}</h3>
+          <p>${escapeHtml(ability.title || 'Habilidade')}</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Fechar">✖</button>
+      </div>
+      <div class="modal-body">
+        <p class="ability-choice-instructions">Selecione ${requiredCount > 1 ? `${requiredCount} opções` : 'uma opção'} para esta habilidade.</p>
+        <div class="ability-choice-options">
+          ${selectableOptions.map((option, index) => {
+            const checked = currentChoices.includes(option.label);
+            return `
+              <label class="ability-choice-option">
+                <input type="${requiredCount > 1 ? 'checkbox' : 'radio'}" name="ability-choice" value="${index}" ${checked ? 'checked' : ''}>
+                <span class="ability-choice-option-content">
+                  <strong>${escapeHtml(option.label)}</strong>
+                  ${option.text ? `<span>${escapeHtml(option.text)}</span>` : ''}
+                </span>
+              </label>
+            `;
+          }).join('')}
+        </div>
+        ${requiredCount > 1 ? '<div class="ability-choice-counter" aria-live="polite"></div>' : ''}
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="ability-choice-later">Escolher depois</button>
+        <button type="button" class="btn-add btn-save-modal ability-choice-confirm">Confirmar</button>
+      </div>
+    </section>
+  `;
+  document.body.appendChild(overlay);
+  if (typeof checkScrollLock === 'function') checkScrollLock();
+
+  const close = () => {
+    overlay.remove();
+    if (typeof checkScrollLock === 'function') checkScrollLock();
+  };
+  const later = () => {
+    ability.choiceDeferred = true;
+    saveStateToServer();
+    close();
+    if (typeof options.onComplete === 'function') options.onComplete();
+  };
+  const inputs = overlay.querySelectorAll('input[name="ability-choice"]');
+  const confirmButton = overlay.querySelector('.ability-choice-confirm');
+  const updateSelectionState = () => {
+    const selectedCount = overlay.querySelectorAll('input[name="ability-choice"]:checked').length;
+    inputs.forEach(input => {
+      input.disabled = requiredCount > 1 && !input.checked && selectedCount >= requiredCount;
+    });
+    confirmButton.disabled = selectedCount !== requiredCount;
+    const counter = overlay.querySelector('.ability-choice-counter');
+    if (counter) counter.textContent = `Selecionadas: ${selectedCount}/${requiredCount}`;
+  };
+
+  inputs.forEach(input => input.addEventListener('change', updateSelectionState));
+  updateSelectionState();
+  overlay.querySelector('.modal-close').onclick = later;
+  overlay.querySelector('.ability-choice-later').onclick = later;
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) later();
+  });
+  confirmButton.onclick = () => {
+    const selectedChoices = Array.from(overlay.querySelectorAll('input[name="ability-choice"]:checked'))
+      .map(input => selectableOptions[Number(input.value)].label);
+    if (selectedChoices.length !== requiredCount) return;
+    const effects = applyAbilityChoiceMechanics(ability, selectedChoices, choice);
+    if (choice.key) {
+      ability.choiceSelections = [
+        ...(ability.choiceSelections || []).filter(selection => selection.key !== choice.key),
+        { key: choice.key, labels: selectedChoices }
+      ];
+    } else {
+      ability.selectedChoices = selectedChoices;
+    }
+    ability.choiceDeferred = false;
+    saveStateToServer();
+    close();
+    renderActiveTab();
+    if (typeof options.onChoiceChanged === 'function') options.onChoiceChanged(selectedChoices);
+    window.dispatchEvent(new CustomEvent('sheet-updated'));
+    if (effects.length) {
+      showAbilityAcquisitionNotice(ability, effects, () => {
+        if (typeof options.onComplete === 'function') options.onComplete();
+        else processAbilityAcquisition(ability);
+      }, options.zIndex ? Number(options.zIndex) + 1 : undefined);
+    } else if (typeof options.onComplete === 'function') {
+      options.onComplete();
+    } else {
+      processAbilityAcquisition(ability);
+    }
+  };
+}
+
 /* ---------------- HABILIDADES (CORRIGIDO: NÃO FOCA SE ESTIVER VAZIO) ---------------- */
 function renderAbilities() {
   const inputAntigo = document.getElementById('filterHabs');
   const termoBusca = (inputAntigo?.value || '').toLowerCase();
+  const abilityFilters = getQuickListFilters('abilities');
+  const abilityCount = state.abilities.length;
+  const activeAbilityCount = state.abilities.filter(ability => ability.active).length;
 
   // 1. Filtra
-  let habilidadesFiltradas = state.abilities.filter(a => {
-    const text = (a.title + (a.description || "")).toLowerCase();
-    return text.includes(termoBusca);
+  const habilidadesFiltradas = state.abilities.filter(a => {
+    const text = [a.title, a.description, a.category, a.class, a.subclass].join(' ').toLowerCase();
+    return text.includes(termoBusca) && matchesQuickListFilters(a, 'abilities');
   });
 
   // 2. Agrupamento
@@ -1860,50 +3998,80 @@ function renderAbilities() {
   });
 
   let htmlFinal = `
-      <div class="list-main-controls abilities-controls">
-            <input id="filterHabs" placeholder="Filtrar habilidades..." value="${escapeHtml(termoBusca)}" />
-        <button id="botOpenCatalogHab" class="btn-add">Adicionar</button>
+    <div class="abilities-view">
+      <div class="ability-status-filters" role="group" aria-label="Filtrar habilidades">
+        <button type="button" class="ability-status-filter ${abilityFilters.active ? '' : 'selected'}" data-ability-status-filter="all" aria-pressed="${!abilityFilters.active}">
+          <span>Todas</span><span class="ability-status-count">${abilityCount}</span>
+        </button>
+        <button type="button" class="ability-status-filter ${abilityFilters.active ? 'selected' : ''}" data-ability-status-filter="active" aria-pressed="${Boolean(abilityFilters.active)}">
+          <span>Ativas</span><span class="ability-status-count">${activeAbilityCount}</span>
+        </button>
       </div>
-      <div class="list-organization-row">
-        ${renderOrganizationControls('abilities')}
-        </div>
-        <div style="display: flex; justify-content: center; width: 100%; margin-bottom: 12px; margin-top: -4px;">
-            ${getHeaderDiceHtml('Dados Puros')}
-        </div>
-        <div class="abilities-list">
-    `;
+
+      <div class="abilities-heading-row">
+        <h2>Minhas Habilidades</h2>
+        <span class="ability-active-filter-label ${abilityFilters.active ? '' : 'hidden'}">Filtrando: Ativas</span>
+      </div>
+
+      ${renderListToolbar(
+        'abilities',
+        'filterHabs',
+        'Pesquisar habilidades...',
+        termoBusca,
+        '<button id="botOpenCatalogHab" class="list-toolbar-add" title="Adicionar habilidade" aria-label="Adicionar habilidade">+</button>'
+      )}
+      <div class="ability-dice-tools">${getHeaderDiceHtml('Dados Puros')}</div>
+      <div class="abilities-list">
+  `;
 
   // Se tem busca, força expandir. Se não, força fechar.
   const forceExpand = termoBusca.length > 0;
 
   let temConteudo = false;
   Object.keys(grupos.classes).sort().forEach(nomeClasse => {
-    const lista = sortOrganizedList(grupos.classes[nomeClasse], 'abilities', 'active');
+    const lista = sortOrganizedList(grupos.classes[nomeClasse], 'abilities');
     if (lista.length > 0) {
-      htmlFinal += renderAbilitySection(`Habilidades de ${nomeClasse}`, lista, `class-${nomeClasse}`, forceExpand);
+      htmlFinal += renderAbilitySection(`Habilidades de ${nomeClasse}`, lista, `class-${nomeClasse}`, forceExpand, false);
       temConteudo = true;
     }
   });
 
   if (grupos.infusoes.length > 0) {
-    htmlFinal += renderAbilitySection("Infusões", sortOrganizedList(grupos.infusoes, 'abilities', 'active'), "infusoes", forceExpand);
+    htmlFinal += renderAbilitySection("Infusões", sortOrganizedList(grupos.infusoes, 'abilities'), "infusoes", forceExpand, false);
     temConteudo = true;
   }
 
-  if (grupos.talentos.length > 0) { htmlFinal += renderAbilitySection("Talentos", sortOrganizedList(grupos.talentos, 'abilities', 'active'), "talentos", forceExpand); temConteudo = true; }
-  if (grupos.origem.length > 0) { htmlFinal += renderAbilitySection("Raça & Antecedente", sortOrganizedList(grupos.origem, 'abilities', 'active'), "origem", forceExpand); temConteudo = true; }
-  if (grupos.outros.length > 0) { htmlFinal += renderAbilitySection("Outras Habilidades", sortOrganizedList(grupos.outros, 'abilities', 'active'), "outros", forceExpand); temConteudo = true; }
+  if (grupos.talentos.length > 0) { htmlFinal += renderAbilitySection("Talentos", sortOrganizedList(grupos.talentos, 'abilities'), "talentos", forceExpand); temConteudo = true; }
+  if (grupos.origem.length > 0) { htmlFinal += renderAbilitySection("Traços Raciais & Origem", sortOrganizedList(grupos.origem, 'abilities'), "origem", forceExpand, false); temConteudo = true; }
+  if (grupos.outros.length > 0) { htmlFinal += renderAbilitySection("Outras Habilidades", sortOrganizedList(grupos.outros, 'abilities'), "outros", forceExpand); temConteudo = true; }
 
-  if (!temConteudo) htmlFinal += `<div class="empty-tip">Nenhuma habilidade encontrada.</div>`;
-  htmlFinal += `</div>`;
+  if (!temConteudo) {
+    htmlFinal += `
+      <div class="ability-empty-state">
+        <strong>Nenhuma habilidade encontrada</strong>
+        <p>Nenhuma habilidade corresponde aos filtros ou à pesquisa.</p>
+        <button type="button" data-ability-status-filter="all">Mostrar Todas</button>
+      </div>
+    `;
+  }
+  htmlFinal += `</div></div>`;
 
   conteudoEl.innerHTML = htmlFinal;
 
   document.getElementById('botOpenCatalogHab').addEventListener('click', () => openAbilityCatalogOverlay());
+  conteudoEl.querySelectorAll('[data-ability-status-filter]').forEach(button => {
+    button.addEventListener('click', () => {
+      const filters = getQuickListFilters('abilities');
+      filters.active = button.dataset.abilityStatusFilter === 'active';
+      saveQuickListFilters('abilities', filters);
+      renderAbilities();
+    });
+  });
 
   bindAbilityEvents();
   bindAbilitySectionEvents();
   bindOrganizationControls('abilities', renderAbilities);
+  bindListToolbar('abilities', renderAbilities);
   bindHeaderDiceEvents();
 
   // --- CORREÇÃO DO FOCO AUTOMÁTICO ---
@@ -1925,7 +4093,7 @@ function bindAbilitySectionEvents() {
       e.preventDefault();
 
       const key = header.getAttribute('data-key');
-      const current = state.collapsedSections[key] !== undefined ? state.collapsedSections[key] : true;
+      const current = header.getAttribute('aria-expanded') !== 'true';
       state.collapsedSections[key] = !current;
       saveLocalUiState();
 
@@ -1933,15 +4101,16 @@ function bindAbilitySectionEvents() {
 
       // Atualiza DOM direto
       const contentDiv = header.nextElementSibling;
-      const arrowSpan = header.querySelector('span');
 
       if (contentDiv) {
         if (state.collapsedSections[key]) {
-          contentDiv.style.display = 'none';
-          if (arrowSpan) arrowSpan.textContent = '▸';
+          contentDiv.classList.add('hidden');
+          header.closest('.hab-section-group')?.classList.remove('open');
+          header.setAttribute('aria-expanded', 'false');
         } else {
-          contentDiv.style.display = 'block';
-          if (arrowSpan) arrowSpan.textContent = '▾';
+          contentDiv.classList.remove('hidden');
+          header.closest('.hab-section-group')?.classList.add('open');
+          header.setAttribute('aria-expanded', 'true');
         }
       }
     });
@@ -1972,6 +4141,8 @@ function bindAbilityEvents() {
       header.onclick = (ev) => {
         // Impede que o card feche se clicar no checkbox, no dado ou nos botões de ação
         if (ev.target.closest('.check-ativar') ||
+          ev.target.closest('.card-state') ||
+          ev.target.closest('.favorite-toggle') ||
           ev.target.closest('.dice-img') ||
           ev.target.closest('a')) {
           return;
@@ -1987,11 +4158,11 @@ function bindAbilityEvents() {
           const caret = card.querySelector('.caret');
 
           if (hab.expanded) {
-            body.style.display = 'block';
+            body.classList.remove('hidden');
             card.classList.add('expanded');
             if (caret) caret.textContent = '▾';
           } else {
-            body.style.display = 'none';
+            body.classList.add('hidden');
             card.classList.remove('expanded');
             if (caret) caret.textContent = '▸';
           }
@@ -2036,6 +4207,7 @@ function bindAbilityEvents() {
           if (typeof atualizarAC === 'function') atualizarAC();
           if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
           if (state.activeTab === 'Mag. Preparadas') renderActiveTab();
+          if (state.activeTab === 'Habilidades' && getQuickListFilters('abilities').active) renderAbilities();
         }
       };
       chk.onclick = (e) => e.stopPropagation();
@@ -2051,6 +4223,7 @@ function bindAbilityEvents() {
         e.stopPropagation();
 
         // Remove do array comparando string
+        removeTalentAttributeBonus(findHab());
         state.abilities = state.abilities.filter(h => String(h.id) !== String(habId));
 
         card.style.transition = 'opacity 0.2s';
@@ -2074,6 +4247,18 @@ function bindAbilityEvents() {
         e.stopPropagation();
         const hab = findHab();
         if (hab) openNewAbilityModal(hab);
+      };
+    }
+
+    const btnEscolha = card.querySelector('.ability-choice-button');
+    if (btnEscolha) {
+      btnEscolha.onclick = event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const hab = findHab();
+        if (!hab) return;
+        if (getAbilityScoreIncreaseConfig(hab)) openAbilityASIChoiceModal(hab);
+        else openAbilityChoiceModal(hab);
       };
     }
 
@@ -2132,7 +4317,11 @@ function bindAbilityEvents() {
 // --- FUNÇÃO DE ABERTURA DO CATÁLOGO DE HABILIDADES (CORRIGIDA PARA SALVAR CATEGORIA) ---
 function openAbilityCatalogOverlay() {
   const existing = document.querySelector('.catalog-overlay-large-abilities');
-  if (existing) { existing.remove(); return; }
+  if (existing) {
+    existing.remove();
+    cancelPendingASISelection();
+    return;
+  }
 
   let activeClass = CLASSES_AVAILABLE.includes('Talentos') ? 'Talentos' : CLASSES_AVAILABLE[0];
   let activeClassHabilitySelected = true;
@@ -2170,10 +4359,15 @@ function openAbilityCatalogOverlay() {
   document.body.appendChild(overlay);
   checkScrollLock();
 
-  overlay.querySelector('.catalog-large-close').onclick = () => { overlay.remove(); checkScrollLock(); };
+  overlay.querySelector('.catalog-large-close').onclick = () => {
+    overlay.remove();
+    checkScrollLock();
+    cancelPendingASISelection();
+  };
 
   overlay.querySelector('#catalog-new-hab').onclick = () => {
     overlay.remove();
+    cancelPendingASISelection();
     openNewAbilityModal(null);
   };
 
@@ -2256,20 +4450,21 @@ function openAbilityCatalogOverlay() {
 
 /* ---------------- FORMATAR CARD DE MAGIA (COM SUPORTE A RAJADA MÍSTICA) ---------------- */
 function formatMySpellCard(s) {
-  const levelText = s.levelNumber === 0 ? 'Truque' : `Nível ${s.levelNumber}`;
-  const schoolPill = `<div class="pill school-pill">${s.school || '—'} <span class="pill-level">${levelText}</span></div>`;
-  const classDisplay = s.spellClass ? `<div class="class-box-display">${s.spellClass}</div>` : '';
-  const concTag = s.concentration ? `<span class="spell-tag conc" title="Requer Concentração">C</span>` : '';
-  const ritTag = s.ritual ? `<span class="spell-tag rit" title="Pode ser feito como Ritual">R</span>` : '';
-  const caretSymbol = s.expanded ? '▾' : '▸';
+  const isBloodCurse = s.isBloodCurse || isBloodCurseAbility(s);
+  const baseLevel = s.levelNumber || 0;
+  const selectedCircle = Math.max(baseLevel, parseInt(s.selectedCircle, 10) || baseLevel);
+  const levelText = isBloodCurse ? 'Maldição' : (baseLevel === 0 ? 'Truque' : `${selectedCircle}º Círculo`);
+  const levelTag = `<span class="spell-tag tag-level">${escapeHtml(levelText)}</span>`;
+  const concTag = s.concentration ? '<span class="spell-tag tag-conc" title="Requer concentração">C</span>' : '';
+  const ritTag = s.ritual ? '<span class="spell-tag tag-ritual" title="Pode ser feita como ritual">R</span>' : '';
+  const caretSymbol = '▸';
 
   // Lógica de Upcast (Slots)
   let levelOptions = '';
-  const baseLevel = s.levelNumber || 0;
   if (baseLevel > 0) {
     for (let i = baseLevel; i <= 9; i++) {
       const label = i === baseLevel ? `${i}º (Base)` : `${i}º Círculo`;
-      levelOptions += `<option value="${i}">${label}</option>`;
+      levelOptions += `<option value="${i}" ${i === selectedCircle ? 'selected' : ''}>${label}</option>`;
     }
   }
 
@@ -2278,6 +4473,9 @@ function formatMySpellCard(s) {
   // =========================================================================
   let finalDamageDisplay = s.damage;
   const nomeLimpo = (s.name || '').toLowerCase();
+  if (baseLevel > 0 && selectedCircle > baseLevel && s.scaling) {
+    finalDamageDisplay = calculateNewDamage(s.damage || '', s.scaling, baseLevel, selectedCircle);
+  }
 
   // Verifica se é a Rajada Mística (Eldritch Blast)
   const isEldritchBlast = nomeLimpo.includes('rajada mística') || nomeLimpo.includes('eldritch blast');
@@ -2311,19 +4509,19 @@ function formatMySpellCard(s) {
   }
   // =========================================================================
 
-  const castControlsHTML = baseLevel > 0 ? `
-      <div class="cast-controls">
-          <span class="cast-label">Círculo:</span>
-          <select class="slot-select spell-slot-selector" data-id="${s.id}" data-base-dmg="${s.damage || ''}" data-base-lvl="${baseLevel}" data-scaling="${s.scaling || ''}">
+  const castControlsHTML = !isBloodCurse && baseLevel > 0 ? `
+      <div class="cast-controls upcast-bar">
+          <label class="cast-label upcast-label" for="spell-slot-${s.id}">Círculo:</label>
+          <select id="spell-slot-${s.id}" class="slot-select upcast-select spell-slot-selector" data-id="${s.id}" data-base-dmg="${s.damage || ''}" data-base-lvl="${baseLevel}" data-scaling="${s.scaling || ''}">
               ${levelOptions}
           </select>
       </div>
-  ` : `<div class="cast-controls" style="justify-content:center; color:#777; font-size:12px;">Truque (Nível ${getTotalCharacterLevel()})</div>`;
+  ` : '';
 
   const createSpec = (label, val, isHighlight = false) => {
-    if (!val || val.trim() === '') return '';
-    const valClass = isHighlight ? 'spec-val highlight' : 'spec-val';
-    return `<div class="spec-item"><span class="spec-label">${label}</span><span class="${valClass}">${val}</span></div>`;
+    if (val === undefined || val === null || String(val).trim() === '') return '';
+    const valClass = ['spec-val', String(val) === '-' ? 'muted' : '', isHighlight ? 'highlight' : ''].filter(Boolean).join(' ');
+    return `<div class="spec-box"><span class="spec-label">${label}</span><span class="${valClass}" title="${escapeHtml(String(val))}">${escapeHtml(String(val))}</span></div>`;
   };
 
   const specsGridHTML = `
@@ -2338,54 +4536,66 @@ function formatMySpellCard(s) {
   `;
 
   const temComponentes = s.components?.V || s.components?.S || s.components?.M;
-  const compHTML = temComponentes ? `
-    <div class="comp-row">
-        <span class="spec-label">Comp:</span>
-        <div class="comp-letters">
-          ${s.components?.V ? '<span class="comp-letter on">V</span>' : ''}
-          ${s.components?.S ? '<span class="comp-letter on">S</span>' : ''}
-          ${s.components?.M ? '<span class="comp-letter on">M</span>' : ''}
-        </div>
-        ${s.material ? `<span class="spell-mat-text">(${s.material})</span>` : ''}
+  const compHTML = `
+    <div class="comp-card">
+      <span class="spec-label">Componentes</span>
+      <div class="comp-letters">
+        ${s.components?.V ? '<span class="comp-badge-letter" title="Verbal">V</span>' : ''}
+        ${s.components?.S ? '<span class="comp-badge-letter" title="Somático">S</span>' : ''}
+        ${s.components?.M ? '<span class="comp-badge-letter" title="Material">M</span>' : ''}
+        ${!temComponentes ? '<span class="comp-empty">Não informado</span>' : ''}
+      </div>
+      <div class="comp-material-text">${s.material ? escapeHtml(s.material) : 'Sem componente material.'}</div>
     </div>
-  ` : '';
+  `;
 
   return `
-      <div class="card spell-card ${s.expanded ? 'expanded' : ''}" data-id="${s.id}">
-        <div class="card-header spell-header" style="flex-wrap: wrap;">
-          <div class="spell-left" data-id="${s.id}" style="width: 100%; margin-bottom: 6px;">
-            <span class="caret">${caretSymbol}</span>
-            <div class="spell-title-block" style="display:flex; align-items:center; gap:8px;">
-              <div class="card-title spell-title" style="margin:0;">${s.name}</div>
-              ${concTag} ${ritTag}
+      <div class="card spell-card ${s.expanded ? 'expanded' : ''} ${isBloodCurse ? 'blood-curse-card' : ''}" data-id="${s.id}">
+        <div class="card-header card-header-compact spell-header">
+          <div class="card-toggle spell-left" data-id="${s.id}">
+            <span class="spell-caret-btn" aria-hidden="true">${caretSymbol}</span>
+            <div class="card-title-group">
+              <div class="card-title-row">
+                <div class="card-title spell-title">${escapeHtml(s.name || 'Magia sem nome')}</div>
+                <div class="spell-tags">${levelTag}${concTag}${ritTag}</div>
+              </div>
+              <div class="card-sub spell-subtitle">
+                ${renderSpellSchoolIcon(s)}
+                <span class="spell-subtitle-text">${escapeHtml(s.school || 'Escola não informada')}${s.spellClass ? ` • ${escapeHtml(s.spellClass)}` : ''}</span>
+              </div>
             </div>
           </div>
-          
-          <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-              <div style="flex: 1; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                ${schoolPill} ${classDisplay}
-              </div>
-              <div class="spell-right" style="flex-direction: row; align-items: center; gap: 12px;">
-                ${(finalDamageDisplay && finalDamageDisplay !== '-' && finalDamageDisplay !== '') ? `
-                <div class="card-meta spell-damage">
-                    <span class="dynamic-damage-text">${finalDamageDisplay}</span> 
-                    <img class="dice-img" src="img/imagem-no-site/dado.png" alt="dado" title="Rolar (Auto-ajuste por nível)"/>
-                </div>` : ''}
-                <label class="check-ativar"><input class="spell-activate" type="checkbox" data-id="${s.id}" ${s.active ? 'checked' : ''}/><span class="square-check"></span></label>
-              </div>
+
+          <div class="card-actions spell-right">
+            ${favoriteButtonHtml(s, 'spells')}
+            ${(finalDamageDisplay && finalDamageDisplay !== '-' && finalDamageDisplay !== '') ? `
+            <div class="roll-inline-group">
+              <span class="dynamic-damage-text roll-dice-text">${escapeHtml(finalDamageDisplay)}</span>
+              <button type="button" class="roll-dice-btn spell-roll-button" aria-label="Rolar ${escapeHtml(finalDamageDisplay)} para ${escapeHtml(s.name || 'magia')}" title="Rolar ${escapeHtml(finalDamageDisplay)}">
+                ${SPELL_D20_ICON}
+              </button>
+            </div>` : ''}
+            <label class="card-state" title="${s.active ? 'Remover das preparadas' : 'Preparar magia'}" aria-label="${s.active ? 'Remover das preparadas' : 'Preparar magia'}">
+              <input class="spell-activate" type="checkbox" data-id="${s.id}" ${s.active ? 'checked' : ''}/>
+              <span class="card-state-label" aria-hidden="true">${s.active ? '✓' : '+'}</span>
+            </label>
           </div>
         </div>
         
         <div class="card-body" style="${s.expanded ? '' : 'display:none;'}">
             ${specsGridHTML}
-            ${compHTML}
+            <div class="comp-art-row">
+              ${compHTML}
+              <div class="spell-art-frame" title="Ilustração: ${escapeHtml(s.name || 'magia')}">${renderSpellImage(s, 'spell-card-art-image')}</div>
+            </div>
             <div class="spell-desc-box">
               ${s.description ? formatRichDescription(s.description) : '<em style="color:#666;">Sem descrição.</em>'}
+              ${s.higherLevels ? `<div class="higher-levels-note"><strong>Em Níveis Superiores.</strong> ${formatRichDescription(s.higherLevels)}</div>` : ''}
             </div>
             ${castControlsHTML}
-            <div style="margin-top:12px; display:flex; justify-content:space-between;">
-                <a href="#" class="remover-spell" data-id="${s.id}">Remover</a>
-                <a href="#" class="editar-spell" data-id="${s.id}" style="color:#2e7d32">Editar</a>
+            <div class="spell-card-footer">
+                <a href="#" class="footer-action-link remover-spell" data-id="${s.id}">Remover</a>
+                <a href="#" class="footer-action-link editar-spell" data-id="${s.id}">Editar</a>
             </div>
         </div>
       </div>
@@ -3014,17 +5224,29 @@ function calculateNewDamage(baseDamage, scalingDamage, baseLevel, targetLevel) {
 function aplicarFiltrosMagias() {
   if (!state.spellFilters) return;
   const { classes, schools, text } = state.spellFilters;
-  const q = text.toLowerCase();
+  const normalize = value => String(value || '')
+    .replace(/<[^>]*>/g, ' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const q = normalize(text);
 
   document.querySelectorAll('.spell-card').forEach(card => {
     const id = card.getAttribute('data-id');
-    const s = state.spells.find(x => String(x.id) === String(id));
+    const s = [...(state.spells || []), ...getBloodCurseSpellViews()].find(x => String(x.id) === String(id));
     if (!s) return;
 
     let show = true;
 
-    // 1. Filtro de Texto (Nome)
-    if (q && !(s.name || '').toLowerCase().includes(q)) show = false;
+    if (state.spellFilters.scope === 'prepared' && !s.active) show = false;
+
+    // Busca também nos detalhes mais consultados da magia.
+    const searchableText = normalize([
+      s.name, s.school, s.spellClass, s.damage, s.material,
+      s.description, s.attrs?.execucao, s.attrs?.alcance, s.attrs?.duracao,
+      s.attrs?.area, s.attrs?.alvo, s.attrs?.resistencia
+    ].join(' '));
+    if (q && !searchableText.includes(q)) show = false;
 
     // 2. Filtro de Escola
     if (show && schools.length > 0 && !schools.includes(s.school)) show = false;
@@ -3049,22 +5271,37 @@ function aplicarFiltrosMagias() {
 function renderSpells() {
   state.dtMagias = calculateSpellDC();
   const slotsHTML = renderSpellSlotsHTML();
+  const spells = [...(state.spells || []), ...getBloodCurseSpellViews()];
 
-  if (!state.spellFilters) {
-    state.spellFilters = { classes: [], schools: [], text: '' };
-  }
+  state.spellFilters = {
+    classes: [],
+    schools: [],
+    text: '',
+    scope: 'all',
+    ...(state.spellFilters || {})
+  };
+  if (!Array.isArray(state.spellFilters.classes)) state.spellFilters.classes = [];
+  if (!Array.isArray(state.spellFilters.schools)) state.spellFilters.schools = [];
+  if (!state.spellFilters.scope) state.spellFilters.scope = 'all';
+  const magiasVisiveis = (state.spellFilters.scope === 'prepared'
+    ? spells.filter(spell => spell.active)
+    : spells).filter(spell => matchesQuickListFilters(spell, 'spells'));
 
   if (typeof window.isMagiasFiltroExpanded === 'undefined') {
     window.isMagiasFiltroExpanded = false;
   }
 
-  const escolasUnicas = [...new Set(state.spells.map(s => s.school).filter(Boolean))].sort();
+  const escolasUnicas = [...new Set(spells.map(s => s.school).filter(Boolean))].sort();
 
   let classesSet = new Set();
-  state.spells.forEach(s => {
+  spells.forEach(s => {
     if (s.spellClass) s.spellClass.split(',').forEach(c => classesSet.add(c.trim()));
   });
   const classesUnicas = [...classesSet].filter(Boolean).sort();
+  const scopeButtons = [
+    `<button type="button" class="${state.spellFilters.scope === 'all' ? 'active' : ''}" data-spell-scope="all" aria-pressed="${state.spellFilters.scope === 'all'}">Todas <span>${spells.length}</span></button>`,
+    `<button type="button" class="${state.spellFilters.scope === 'prepared' ? 'active' : ''}" data-spell-scope="prepared" aria-pressed="${state.spellFilters.scope === 'prepared'}">Preparadas <span>${spells.filter(spell => spell.active).length}</span></button>`
+  ];
 
   const renderPills = (list, selectedList, type) => {
     if (list.length === 0) return '<em style="color:#666; font-size:12px;">Nenhuma disponível</em>';
@@ -3080,24 +5317,20 @@ function renderSpells() {
       ${slotsHTML}
       ${slotsHTML ? '<hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin: 15px 0;">' : ''}
 
-    <div class="list-main-controls spells-main-controls">
-      <input id="filterMagias" placeholder="Filtrar magias..." value="${escapeHtml(state.spellFilters.text || '')}" />
-      <button id="botAddSpell" class="btn-add">Nova Magia</button>
+    <div class="spell-scope-switch" role="group" aria-label="Filtrar magias">
+    ${scopeButtons.join('')}
     </div>
-    <div class="spells-secondary-controls">
-          <div class="dt-magias" id="btnOpenDTConfig" style="cursor:pointer;" title="Clique para configurar">
-            <label style="cursor:pointer; color:#9c27b0;">DT DE MAGIAS ⚙️</label>
-            <input id="dtMagiasInput" type="text" value="${state.dtMagias}" readonly 
-                   style="cursor:pointer; font-weight:bold; color:#fff; text-align:center; min-width:80px;" />
-          </div>
-    </div>
+    <div class="spell-magic-tools">
+      <div class="spell-magic-dice">${getHeaderDiceHtml('Ataque Mágico')}</div>
+      <button type="button" class="spell-help-button" aria-label="Ajuda sobre magias" title="Ajuda sobre magias">?</button>
+      <div class="dt-magias" id="btnOpenDTConfig" title="Clique para configurar">
+        <label for="dtMagiasInput">DT e Atributo usado</label>
+        <input id="dtMagiasInput" type="text" value="${state.dtMagias}" readonly />
       </div>
-      
-      <div style="display: flex; justify-content: center; width: 100%; margin-bottom: 12px; margin-top: 5px;">
-          ${getHeaderDiceHtml('Ataque Mágico')}
+    </div>
       </div>
 
-      <div id="painelFiltrosMagias" style="${window.isMagiasFiltroExpanded ? 'display:block;' : 'display:none;'} background:#121212; padding:12px; border-radius:6px; border:1px solid rgba(156, 39, 176, 0.3); margin-bottom:12px;">
+      <div id="painelFiltrosMagias" style="${state.spellFilters.isExpanded ? 'display:block;' : 'display:none;'} background:#121212; padding:12px; border-radius:6px; border:1px solid rgba(156, 39, 176, 0.3); margin-bottom:12px;">
          <div style="margin-bottom: 8px;"><strong style="color:#9c27b0; font-size:11px; text-transform:uppercase;">Filtrar por Escola</strong></div>
          <div class="filter-container-scroll" id="containerFiltrosEscola">
             ${renderPills(escolasUnicas, state.spellFilters.schools, 'school')}
@@ -3112,10 +5345,18 @@ function renderSpells() {
       <div class="list-section-title">
         <h4 style="margin:0; color:#ddd; font-size:16px;">Minhas Magias</h4>
       </div>
-      <div class="list-organization-row">${renderOrganizationControls('spells')}</div>
+      ${renderListToolbar(
+        'spells',
+        'filterMagias',
+        'Pesquisar magias...',
+        state.spellFilters.text || '',
+        '<button id="botAddSpell" class="list-toolbar-add" title="Adicionar magia" aria-label="Adicionar magia">+</button>'
+      )}
 
       <div class="spells-list">
-        ${renderSpellLevelGroups(state.spells, 'spells')}
+        ${magiasVisiveis.length
+          ? renderSpellLevelGroups(magiasVisiveis, 'spells')
+          : `<div class="spell-empty"><strong>${spells.length ? 'Nenhuma magia encontrada' : 'Sua lista de magias está vazia'}</strong><p>${spells.length ? 'Altere os filtros ou a pesquisa para ver outras magias.' : 'Adicione uma magia pelo catálogo para começar.'}</p>${spells.length ? '' : '<button type="button" class="list-toolbar-add spell-empty-add" aria-label="Adicionar magia">Adicionar magia</button>'}</div>`}
       </div>
     </div>
   `;
@@ -3124,7 +5365,8 @@ function renderSpells() {
   bindSpellEvents();
   bindSlotEvents();
   bindOrganizationControls('spells', renderSpells);
-  bindSpellLevelHeaders(renderSpells);
+  bindListToolbar('spells', renderSpells);
+  bindSpellLevelHeaders();
   aplicarFiltrosMagias();
   bindHeaderDiceEvents();
 
@@ -3141,19 +5383,18 @@ function bindSpellEvents() {
   const botAdd = document.getElementById('botAddSpell');
   const btnDT = document.getElementById('btnOpenDTConfig');
   if (botAdd) botAdd.onclick = () => openSpellCatalogOverlay();
+  conteudoEl.querySelector('.spell-empty-add')?.addEventListener('click', () => openSpellCatalogOverlay());
   if (btnDT) btnDT.onclick = openDTConfigModal;
-
-  // 2. EVENTOS DOS FILTROS (NOVOS)
-  const btnToggleFiltros = document.getElementById('btnToggleFiltros');
-  const painelFiltros = document.getElementById('painelFiltrosMagias');
-
-  if (btnToggleFiltros && painelFiltros) {
-    btnToggleFiltros.onclick = () => {
-      state.spellFilters.isExpanded = !state.spellFilters.isExpanded;
-      painelFiltros.style.display = state.spellFilters.isExpanded ? 'block' : 'none';
-      btnToggleFiltros.innerHTML = `Filtros ${state.spellFilters.isExpanded ? '▴' : '▾'}`;
+  conteudoEl.querySelector('.spell-help-button')?.addEventListener('click', event => {
+    event.stopPropagation();
+    abrirAjudaSistema('', 'magia_guia_essencial');
+  });
+  conteudoEl.querySelectorAll('[data-spell-scope]').forEach(button => {
+    button.onclick = () => {
+      state.spellFilters.scope = button.dataset.spellScope;
+      renderSpells();
     };
-  }
+  });
 
   const filtro = document.getElementById('filterMagias');
   if (filtro) {
@@ -3201,12 +5442,24 @@ function bindSpellEvents() {
         damageTextEl.textContent = newDmg;
         damageTextEl.style.color = '#e040fb';
       }
+      const spell = (state.spells || []).find(entry => String(entry.id) === String(ev.target.dataset.id));
+      if (spell) spell.selectedCircle = targetLvl;
+      const levelTag = card.querySelector('.tag-level');
+      if (levelTag) levelTag.textContent = `${targetLvl}º Círculo`;
+      const rollButton = card.querySelector('.spell-roll-button');
+      if (rollButton) {
+        const damage = damageTextEl ? damageTextEl.textContent : '';
+        rollButton.setAttribute('aria-label', `Rolar ${damage} para ${spell?.name || 'magia'}`);
+        rollButton.title = `Rolar ${damage}`;
+      }
     };
   });
 
   // 4. EVENTOS DOS CARDS (MAGIAS)
   document.querySelectorAll('.spell-card').forEach(card => {
     const rawId = card.getAttribute('data-id');
+    const findSpellEntry = () => [...(state.spells || []), ...getBloodCurseSpellViews()]
+      .find(entry => String(entry.id) === String(rawId));
 
     // A. EXPANDIR / COLAPSAR
     const header = card.querySelector('.card-header');
@@ -3222,22 +5475,25 @@ function bindSpellEvents() {
           return;
         }
 
-        const s = state.spells.find(x => String(x.id) === String(rawId));
+        const s = findSpellEntry();
         if (s) {
-          s.expanded = !s.expanded;
+          const source = s.sourceAbilityId
+            ? state.abilities.find(ability => String(ability.id) === String(s.sourceAbilityId))
+            : s;
+          source.expanded = !source.expanded;
           const body = card.querySelector('.card-body');
-          const caret = card.querySelector('.caret');
+          const caret = card.querySelector('.spell-caret-btn');
 
-          if (s.expanded) {
+          if (source.expanded) {
             body.style.display = 'block';
             card.classList.add('expanded');
-            if (caret) caret.textContent = '▾';
+            if (caret) caret.textContent = '▸';
           } else {
             body.style.display = 'none';
             card.classList.remove('expanded');
             if (caret) caret.textContent = '▸';
           }
-          rememberExpanded('spells', rawId, s.expanded);
+          rememberExpanded(s.isBloodCurse ? 'abilities' : 'spells', rawId, source.expanded);
         }
       };
     }
@@ -3247,10 +5503,14 @@ function bindSpellEvents() {
     if (ch) {
       ch.onchange = (ev) => {
         window.travarTelaParaClique();
-        const s = state.spells.find(x => String(x.id) === String(rawId));
+        const s = findSpellEntry();
         if (s) {
-          s.active = ev.target.checked;
+          const source = s.sourceAbilityId
+            ? state.abilities.find(ability => String(ability.id) === String(s.sourceAbilityId))
+            : s;
+          source.active = ev.target.checked;
           saveStateToServer();
+          renderActiveTab();
         }
       };
       ch.onclick = ev => ev.stopPropagation();
@@ -3261,9 +5521,14 @@ function bindSpellEvents() {
     if (btnRemove) {
       btnRemove.onclick = (ev) => {
         ev.preventDefault();
-        state.spells = state.spells.filter(s => String(s.id) !== String(rawId));
+        const s = findSpellEntry();
+        if (s?.sourceAbilityId) {
+          state.abilities = state.abilities.filter(ability => String(ability.id) !== String(s.sourceAbilityId));
+        } else {
+          state.spells = state.spells.filter(spell => String(spell.id) !== String(rawId));
+        }
         saveStateToServer();
-        renderSpells();
+        renderActiveTab();
       }
     }
 
@@ -3272,20 +5537,21 @@ function bindSpellEvents() {
     if (btnEdit) {
       btnEdit.onclick = (ev) => {
         ev.preventDefault();
-        const s = state.spells.find(x => String(x.id) === String(rawId));
-        if (s) openSpellModal(s);
+        const s = findSpellEntry();
+        if (s?.sourceAbilityId) openNewAbilityModal(state.abilities.find(ability => String(ability.id) === String(s.sourceAbilityId)));
+        else if (s) openSpellModal(s);
       }
     }
 
     // E. EVENTO HÍBRIDO (MAGIAS) - DADO
-    const diceImg = card.querySelector('.dice-img');
-    if (diceImg) {
-      diceImg.addEventListener('click', (e) => {
-        diceImg.style.transform = "scale(0.8)";
-        setTimeout(() => diceImg.style.transform = "scale(1)", 100);
+    const rollButton = card.querySelector('.spell-roll-button');
+    if (rollButton) {
+      rollButton.addEventListener('click', (e) => {
+        const s = findSpellEntry();
+        if (!s?.isBloodCurse) return;
+        e.stopPropagation();
 
-        const s = state.spells.find(x => String(x.id) === String(rawId));
-        if (!s) return;
+        if (!consumeBloodCurseUse()) return;
 
         const vals = getSpellAttackValues() || { prof: 0, mod: 0, extra: 0 };
         const totalBonus = vals.prof + vals.mod + vals.extra;
@@ -3294,10 +5560,10 @@ function bindSpellEvents() {
         const damageTextElement = card.querySelector('.dynamic-damage-text');
         const exprDano = damageTextElement ? damageTextElement.textContent : s.damage;
 
-        const atkRes = rollDiceWithAdvantage(exprAtk, 0, 0);
+        const atkRes = s.isBloodCurse ? null : rollDiceWithAdvantage(exprAtk, 0, 0);
 
         let dmgRes = null;
-        if (atkRes.isCrit && exprDano) {
+        if (atkRes?.isCrit && exprDano) {
           const regexDice = /^(\d*)d(\d+)(.*)$/i;
           const match = exprDano.match(regexDice);
           let dmgFormulaCrit = exprDano;
@@ -3316,9 +5582,10 @@ function bindSpellEvents() {
       });
 
       if (typeof window.addLongPressListener === 'function') {
-        window.addLongPressListener(diceImg, (e) => {
-          const s = state.spells.find(x => String(x.id) === String(rawId));
+        window.addLongPressListener(rollButton, (e) => {
+          const s = findSpellEntry();
           if (!s) return;
+          if (s.isBloodCurse && !consumeBloodCurseUse()) return;
 
           const vals = getSpellAttackValues() || { prof: 0, mod: 0, extra: 0 };
           const totalBonus = vals.prof + vals.mod + vals.extra;
@@ -3326,7 +5593,7 @@ function bindSpellEvents() {
           const damageTextElement = card.querySelector('.dynamic-damage-text');
           const exprDano = damageTextElement ? damageTextElement.textContent : s.damage;
 
-          window.abrirMenuRolagem(e, s.name, exprAtk, exprDano);
+          window.abrirMenuRolagem(e, s.name, s.isBloodCurse ? null : exprAtk, exprDano);
         });
       }
     }
@@ -3427,13 +5694,20 @@ function openDTConfigModal() {
 }
 
 /* ---------------- MODAL MAGIA (COM CONCENTRAÇÃO, RITUAL E RESISTÊNCIA) ---------------- */
-function openSpellModal(existingSpell = null) {
+function openSpellModal(existingSpell = null, options = {}) {
+  const isCatalogCopy = options.createCopy === true;
   const modal = document.createElement('div');
   modal.className = 'spell-modal-overlay';
   modal.style.zIndex = '11000';
 
   const descContent = existingSpell ? existingSpell.description : '';
   const editorHTML = createRichEditorHTML(descContent, 'spell-editor-content');
+  const imageEditorHTML = `
+    <div class="entity-image-editor" data-image-editor="spell">
+      <img class="entity-image-preview" src="${escapeHtml(getSpellImage(existingSpell || {}))}" alt="Prévia da magia" />
+      <input type="file" accept="image/*" hidden />
+    </div>
+  `;
 
   // Verifica estados das tags
   const isConc = existingSpell && existingSpell.concentration ? 'checked' : '';
@@ -3442,13 +5716,14 @@ function openSpellModal(existingSpell = null) {
   modal.innerHTML = `
       <div class="spell-modal">
         <div class="modal-header">
-          <h3>${existingSpell ? 'Editar Magia' : 'Nova Magia'}</h3>
+          <h3>${isCatalogCopy ? 'Personalizar Magia' : existingSpell ? 'Editar Magia' : 'Nova Magia'}</h3>
           <div style="display:flex;gap:8px;align-items:center;">
             <button class="modal-close">✖</button>
           </div>
         </div>
         
         <div class="modal-body">
+          ${imageEditorHTML}
           <div style="flex-shrink:0;">
               <div style="display: flex; gap: 10px; align-items: flex-end;">
                   <div style="flex: 1;">
@@ -3517,13 +5792,14 @@ function openSpellModal(existingSpell = null) {
         </div>
 
         <div class="modal-actions">
-          <button class="btn-add btn-save-modal">${existingSpell ? 'Salvar' : 'Adicionar'}</button>
+          <button class="btn-add btn-save-modal">${isCatalogCopy ? 'Adicionar Cópia' : existingSpell ? 'Salvar' : 'Adicionar'}</button>
           <button class="btn-add btn-cancel">Cancelar</button>
         </div>
       </div>
     `;
   document.body.appendChild(modal);
   checkScrollLock();
+  bindEntityImageEditor(modal, existingSpell || {}, getDefaultSpellImage(existingSpell || {}), 'spell');
 
   setTimeout(() => initRichEditorEvents('spell-editor-content'), 50);
 
@@ -3580,13 +5856,16 @@ function openSpellModal(existingSpell = null) {
       const desc = descElement ? descElement.innerHTML : '';
 
       const novo = {
-        id: existingSpell ? existingSpell.id : uid(),
+        id: existingSpell && !isCatalogCopy ? existingSpell.id : uid(),
         name: modal.querySelector('#modal-name').value.trim() || 'Sem nome',
         levelNumber: Number(modal.querySelector('#modal-level').value) || 0,
         damage: modal.querySelector('#modal-damage').value.trim(),
 
-        expanded: existingSpell ? existingSpell.expanded : false,
-        active: existingSpell ? existingSpell.active : false,
+        expanded: existingSpell && !isCatalogCopy ? existingSpell.expanded : false,
+        active: existingSpell && !isCatalogCopy ? existingSpell.active : false,
+        favorite: existingSpell && !isCatalogCopy ? !!existingSpell.favorite : false,
+        image: modal.querySelector('[data-image-editor]')?.dataset.customImage
+          || (isCatalogCopy ? getSpellImage(existingSpell || {}) : existingSpell?.image || ''),
 
         // --- NOVAS TAGS ---
         concentration: modal.querySelector('#modal-conc').checked,
@@ -3611,7 +5890,7 @@ function openSpellModal(existingSpell = null) {
         description: desc
       };
 
-      if (existingSpell) {
+      if (existingSpell && !isCatalogCopy) {
         state.spells = state.spells.map(s => s.id === novo.id ? novo : s);
       } else {
         state.spells.unshift(novo);
@@ -3632,13 +5911,14 @@ function openSpellCatalogOverlay(parentModal = null) {
   if (existing) { existing.remove(); return; }
 
   const overlay = document.createElement('div');
-  overlay.className = 'catalog-overlay-large';
+  overlay.className = 'catalog-overlay-large catalog-overlay-large-spells item-catalog-prototype catalogs-text-first';
+  const catalogEntries = getSpellCatalogEntries();
 
   // --- 1. EXTRAIR ESCOLAS E CLASSES ÚNICAS DO JSON ---
-  const escolasUnicas = [...new Set(spellCatalog.map(s => s.school).filter(Boolean))].sort();
+  const escolasUnicas = [...new Set(catalogEntries.map(s => s.school).filter(Boolean))].sort();
 
   let classesSet = new Set();
-  spellCatalog.forEach(s => {
+  catalogEntries.forEach(s => {
     if (s.spellClass) s.spellClass.split(',').forEach(c => classesSet.add(c.trim()));
   });
   const classesUnicas = [...classesSet].filter(Boolean).sort();
@@ -3664,48 +5944,65 @@ function openSpellCatalogOverlay(parentModal = null) {
   for (let i = 1; i <= 9; i++) {
     filters.push({ label: `${i}º Círculo`, val: String(i) });
   }
+  filters.push({ label: 'Maldições de Sangue', val: 'blood-curses' });
 
   const circlesHtml = filters.map((f, idx) => {
     return `<button type="button" class="circle-filter ${idx === 0 ? 'active' : ''}" data-filter="${f.val}">${f.label}</button>`;
   }).join('');
+  let selectedSpellId = catalogEntries[0]?.id || null;
 
   overlay.innerHTML = `
-      <div class="catalog-large" role="dialog" aria-modal="true">
-        <div class="catalog-large-header" style="flex-shrink: 0;">
-          <h3>Adicionar Magias</h3>
-          <div style="display:flex;gap:8px;align-items:center;">
-              <button type="button" id="catalog-new-spell" class="btn-add" style="background:#222;border:1px solid rgba(255,255,255,0.04);">Criar Magia</button>
-              <div class="catalog-large-close" title="Fechar" style="cursor:pointer;">✖</div>
+      <div class="catalog-large item-catalog-modal" role="dialog" aria-modal="true" aria-labelledby="spellCatalogTitle">
+        <div class="item-catalog-topbar">
+          <div class="item-catalog-title-area">
+            <h3 id="spellCatalogTitle">Adicionar Magias</h3>
+          </div>
+          <div class="item-catalog-header-actions">
+            <button type="button" id="catalog-new-spell" class="btn-add">Criar Magia</button>
+            <button type="button" class="catalog-large-close" title="Fechar" aria-label="Fechar">✖</button>
           </div>
         </div>
         
-        <div class="catalog-large-filters" style="margin-top: 10px; flex-shrink: 0;">
+        <div class="catalog-large-filters item-catalog-tabs">
           ${circlesHtml}
         </div>
         
-        <div class="catalog-large-search" style="margin-top: 10px; flex-shrink: 0;">
-          <div style="display:flex; gap:8px;">
-              <input id="catalogLargeSearch" placeholder="Ex: ataque, cura, magia..." style="flex:1;" />
-              <button type="button" id="btnToggleCatalogFiltros" style="background:#1a1a1a; border:1px solid #333; color:#ccc; border-radius:4px; padding:10px 12px; cursor:pointer; font-weight:bold; transition: 0.2s; white-space: nowrap;">
-                 Filtros ▾
-              </button>
+        <div class="item-catalog-filterbar">
+          <div class="item-catalog-search">
+            <input id="catalogLargeSearch" type="search" placeholder="Ex: ataque, cura, magia..." />
+          </div>
+          <span class="item-catalog-results" id="spellsCatalogResults">0 magias</span>
+          <button type="button" id="btnToggleCatalogFiltros">Filtros ▾</button>
+        </div>
+
+        <div id="painelFiltrosCatalog" class="catalog-advanced-filters" style="display:none;">
+          <div>
+            <div class="filter-group-title">Filtrar por Escola</div>
+            <div class="filter-container-scroll" id="catFiltrosEscola">
+              ${renderCatalogPills(escolasUnicas, 'school')}
+            </div>
+          </div>
+
+          <div>
+            <div class="filter-group-title">Filtrar por Classe</div>
+            <div class="filter-container-scroll" id="catFiltrosClasse">
+              ${renderCatalogPills(classesUnicas, 'class')}
+            </div>
           </div>
         </div>
 
-        <div id="painelFiltrosCatalog" style="display:none; flex-shrink: 0; background:#1a1a1a; padding:15px; border-radius:6px; border:1px solid rgba(156, 39, 176, 0.3); margin-top:10px; margin-bottom:5px;">
-           <div style="margin-bottom: 8px;"><strong style="color:#9c27b0; font-size:11px; text-transform:uppercase;">Filtrar por Escola</strong></div>
-           <div class="filter-container-scroll" id="catFiltrosEscola">
-              ${renderCatalogPills(escolasUnicas, 'school')}
-           </div>
-           
-           <div style="margin-bottom: 8px; margin-top: 15px;"><strong style="color:#9c27b0; font-size:11px; text-transform:uppercase;">Filtrar por Classe</strong></div>
-           <div class="filter-container-scroll" id="catFiltrosClasse" style="margin-bottom:0;">
-              ${renderCatalogPills(classesUnicas, 'class')}
-           </div>
-        </div>
-
-        <div class="catalog-large-list" style="margin-top: 10px;">
-          ${spellCatalog.map(c => formatCatalogSpellCard(c)).join('')}
+        <div class="item-catalog-workspace">
+          <div class="item-catalog-grid-pane">
+            <div class="catalog-large-list">
+              <div class="catalog-text-cards">
+                ${catalogEntries.map(c => formatCatalogSpellTextCard(c, c.id === selectedSpellId)).join('')}
+              </div>
+              <div class="item-catalog-empty" id="spellCatalogEmpty" style="display:none;">
+                Nenhuma magia encontrada com os filtros selecionados.
+              </div>
+            </div>
+          </div>
+          <aside class="item-catalog-inspector" id="spellCatalogInspector" aria-live="polite"></aside>
         </div>
       </div>
     `;
@@ -3752,8 +6049,9 @@ function openSpellCatalogOverlay(parentModal = null) {
   // Usando evento para mobile (touchstart) e desktop (click) de forma segura
   const toggleFiltroAction = (e) => {
     isFiltersExpanded = !isFiltersExpanded;
-    painelFiltros.style.display = isFiltersExpanded ? 'block' : 'none';
+    painelFiltros.style.display = isFiltersExpanded ? 'flex' : 'none';
     btnToggleFiltros.innerHTML = `Filtros ${isFiltersExpanded ? '▴' : '▾'}`;
+    btnToggleFiltros.classList.toggle('has-filters', isFiltersExpanded);
 
     if (isFiltersExpanded) {
       containerLarge.classList.add('filters-open');
@@ -3788,6 +6086,68 @@ function openSpellCatalogOverlay(parentModal = null) {
   const inputSearch = overlay.querySelector('#catalogLargeSearch');
   inputSearch.oninput = triggerSearch;
 
+  function renderSpellInspector(spell) {
+    const inspector = overlay.querySelector('#spellCatalogInspector');
+    if (!spell) {
+      inspector.innerHTML = '<div class="item-catalog-inspector-empty">Nenhuma magia encontrada.</div>';
+      return;
+    }
+
+    inspector.innerHTML = formatCatalogSpellInspector(spell);
+    inspector.querySelector('.catalog-add-btn')?.addEventListener('click', event => {
+      addCatalogSpell(spell.id, event.currentTarget);
+    });
+    inspector.querySelector('.catalog-customize-spell-btn')?.addEventListener('click', () => {
+      if (spell.isBloodCurse) {
+        const abilityCopy = createAbilityFromCatalog({
+          name: spell.name,
+          category: 'Classe',
+          class: 'Blood Hunter',
+          subclass: 'Maldições de Sangue',
+          action: spell.attrs?.execucao,
+          range: spell.attrs?.alcance,
+          summary: spell.description,
+          damage: spell.damage,
+          damageType: spell.damageType
+        });
+        openNewAbilityModal(abilityCopy, { createCopy: true });
+        return;
+      }
+      openSpellModal(spell, { createCopy: true });
+    });
+  }
+
+  function addCatalogSpell(id, button) {
+    const spell = catalogEntries.find(entry => entry.id === id);
+    if (!spell) return;
+    const originalLabel = button.textContent;
+    const showAddedFeedback = () => {
+      button.textContent = '✓';
+      setTimeout(() => button.textContent = originalLabel, 1000);
+    };
+
+    if (spell.isBloodCurse) {
+      const curse = getBloodCurseDefinition(spell.name);
+      addBloodCurseAbility(curse);
+      renderSpells();
+      saveStateToServer();
+      window.dispatchEvent(new CustomEvent('sheet-updated'));
+      showAddedFeedback();
+      return;
+    }
+
+    const classes = spell.spellClass ? spell.spellClass.split(',').map(name => name.trim()) : [];
+    if (classes.length > 1) {
+      abrirPopupSelecaoClasse(classes, className => {
+        adicionarMagiaAoState(spell, className);
+        showAddedFeedback();
+      });
+    } else {
+      adicionarMagiaAoState(spell, classes[0] || '');
+      showAddedFeedback();
+    }
+  }
+
   // LÓGICA PRINCIPAL DE FILTRAGEM
   function triggerSearch() {
     const q = inputSearch.value.toLowerCase();
@@ -3796,9 +6156,10 @@ function openSpellCatalogOverlay(parentModal = null) {
     const activeCircleBtn = overlay.querySelector('.circle-filter.active');
     const circleFilter = activeCircleBtn ? activeCircleBtn.dataset.filter : 'all';
 
-    overlay.querySelectorAll('.catalog-card-item').forEach(card => {
+    const cards = [...overlay.querySelectorAll('.catalog-card-item')];
+    cards.forEach(card => {
       const id = card.dataset.id;
-      const spell = spellCatalog.find(s => s.id === id);
+      const spell = catalogEntries.find(s => s.id === id);
 
       let show = true;
 
@@ -3822,7 +6183,7 @@ function openSpellCatalogOverlay(parentModal = null) {
         // 4. Filtro de Texto
         if (show && searchTerms.length > 0) {
           const fullText = [
-            spell.name, spell.school, spell.spellClass, spell.levelNumber.toString(),
+            spell.name, spell.school, spell.spellClass, String(spell.levelNumber ?? ''),
             spell.damage, spell.description, spell.material,
             (spell.components?.V ? 'verbal' : ''),
             (spell.components?.S ? 'somatico' : ''),
@@ -3843,27 +6204,39 @@ function openSpellCatalogOverlay(parentModal = null) {
         card.style.setProperty('display', 'none', 'important');
       }
     });
+
+    const visibleCards = cards.filter(card => card.style.display !== 'none');
+    overlay.querySelector('#spellsCatalogResults').textContent =
+      `${visibleCards.length} ${visibleCards.length === 1 ? 'magia' : 'magias'}`;
+    overlay.querySelector('#spellCatalogEmpty').style.display = visibleCards.length ? 'none' : 'block';
+    if (!visibleCards.some(card => card.dataset.id === selectedSpellId)) {
+      selectedSpellId = visibleCards[0]?.dataset.id || null;
+    }
+    cards.forEach(card => card.classList.toggle('selected', card.dataset.id === selectedSpellId));
+    renderSpellInspector(catalogEntries.find(spell => spell.id === selectedSpellId));
   }
   // BOTÃO ADICIONAR (+)
   overlay.querySelectorAll('.catalog-add-btn').forEach(btn => {
     btn.onclick = (ev) => {
       ev.stopPropagation();
-      const id = btn.dataset.id;
-      const c = spellCatalog.find(x => x.id === id);
-      if (!c) return;
+      addCatalogSpell(btn.dataset.id, btn);
+    };
+  });
 
-      const classes = c.spellClass ? c.spellClass.split(',').map(s => s.trim()) : [];
-
-      if (classes.length > 1) {
-        abrirPopupSelecaoClasse(classes, (classeEscolhida) => {
-          adicionarMagiaAoState(c, classeEscolhida);
-          btn.textContent = '✓';
-          setTimeout(() => btn.textContent = '+', 1000);
-        });
-      } else {
-        adicionarMagiaAoState(c, classes[0] || '');
-        btn.textContent = '✓';
-        setTimeout(() => btn.textContent = '+', 1000);
+  overlay.querySelectorAll('.catalog-card-item').forEach(card => {
+    const selectSpell = () => {
+      selectedSpellId = card.dataset.id;
+      triggerSearch();
+    };
+    card.onclick = event => {
+      if (event.target.closest('.catalog-add-btn')) return;
+      selectSpell();
+    };
+    card.onkeydown = event => {
+      if (event.target.closest('.catalog-add-btn')) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectSpell();
       }
     };
   });
@@ -3901,25 +6274,13 @@ function openSpellCatalogOverlay(parentModal = null) {
     }
 
     const mappedClass = normalizeToAvailableClass(classeFinal);
-    state.spells.unshift({ ...c, id: uid(), expanded: false, active: true, spellClass: mappedClass });
+    state.spells.unshift({ ...c, id: uid(), expanded: false, active: true, spellClass: mappedClass, image: c.image || '' });
     renderSpells();
     saveStateToServer();
     window.dispatchEvent(new CustomEvent('sheet-updated'));
   }
 
-  // LÓGICA DE EXPANDIR (Para ler a descrição no catálogo)
-  overlay.querySelectorAll('.catalog-card-header').forEach(header => {
-    header.style.cursor = 'pointer';
-    header.onclick = (ev) => {
-      if (ev.target.closest('.catalog-add-btn')) return;
-      const card = header.closest('.catalog-card-item');
-      const body = card.querySelector('.catalog-card-body');
-      const toggle = card.querySelector('.catalog-card-toggle');
-      const isHidden = body.style.display === 'none';
-      body.style.display = isHidden ? 'block' : 'none';
-      toggle.textContent = isHidden ? '▾' : '▸';
-    };
-  });
+  triggerSearch();
 }
 
 function formatCatalogSpellCard(c) {
@@ -3929,9 +6290,10 @@ function formatCatalogSpellCard(c) {
   const comps = [v, s, m].filter(x => x).join(' ') || '-';
 
   return `
-      <div class="catalog-card-item card" data-id="${c.id}" data-level="${(c.levelNumber !== undefined && c.levelNumber !== null) ? c.levelNumber : ''}">
+      <div class="catalog-card-item card" data-id="${c.id}" data-level="${c.isBloodCurse ? 'blood-curses' : ((c.levelNumber !== undefined && c.levelNumber !== null) ? c.levelNumber : '')}">
         <div class="catalog-card-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
           <div class="left" style="display:flex;gap:12px;align-items:center;min-width:0;cursor:pointer;">
+            ${renderSpellImage(c, 'catalog-card-image')}
             <button class="catalog-card-toggle">▸</button>
             <div style="min-width:0;">
               <div class="catalog-card-title" style="font-weight:800;font-size:18px;white-space:normal;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
@@ -3978,13 +6340,113 @@ function formatCatalogSpellCard(c) {
     `;
 }
 
+function formatCatalogSpellTextCard(spell, selected = false) {
+    const level = Number(spell.levelNumber) || 0;
+    const levelLabel = spell.isBloodCurse ? 'Maldição de Sangue' : (level === 0 ? 'Truque' : `${level}º círculo`);
+    const components = ['V', 'S', 'M'].filter(component => spell.components?.[component]).join(' ') || 'Componentes não informados';
+    const meta = [spell.attrs?.execucao, spell.attrs?.alcance, spell.damage].filter(Boolean);
+
+    return `
+      <article
+        class="catalog-card-item catalog-text-card ${selected ? 'selected' : ''}"
+        data-id="${escapeHtml(spell.id)}"
+        data-level="${spell.isBloodCurse ? 'blood-curses' : level}"
+        tabindex="0"
+        aria-label="Selecionar ${escapeHtml(spell.name || 'magia')}"
+        aria-current="${selected ? 'true' : 'false'}"
+      >
+        <div class="catalog-text-card-header">
+          <div class="catalog-text-card-heading">
+            <h4 class="catalog-text-card-title">${escapeHtml(spell.name || 'Magia sem nome')}</h4>
+            <div class="catalog-text-card-subtitle">${escapeHtml([levelLabel, spell.school].filter(Boolean).join(' · '))}</div>
+          </div>
+          ${renderSpellImage(spell, 'catalog-text-card-icon')}
+          <button
+            type="button"
+            class="catalog-add-btn catalog-text-card-add"
+            data-id="${escapeHtml(spell.id)}"
+            title="Adicionar à ficha"
+            aria-label="Adicionar ${escapeHtml(spell.name || 'magia')} à ficha"
+          >+</button>
+        </div>
+        <p class="catalog-text-card-excerpt">${escapeHtml(spell.description || 'Sem descrição.')}</p>
+        <div class="catalog-text-card-meta">
+          ${meta.map(value => `<span class="catalog-text-badge">${escapeHtml(value)}</span>`).join('')}
+          <span class="catalog-text-badge">${escapeHtml(components)}</span>
+        </div>
+      </article>
+    `;
+}
+
+function formatCatalogSpellInspector(spell) {
+    const level = Number(spell.levelNumber) || 0;
+    const levelLabel = spell.isBloodCurse ? 'Maldição de Sangue' : (level === 0 ? 'Truque' : `${level}º círculo`);
+    const components = ['V', 'S', 'M'].filter(component => spell.components?.[component]).join(', ') || 'Não informado';
+    const stats = [
+      ['Círculo', levelLabel],
+      ['Escola', spell.school],
+      ['Classe', spell.spellClass],
+      ['Execução', spell.attrs?.execucao],
+      ['Alcance', spell.attrs?.alcance],
+      ['Duração', spell.attrs?.duracao],
+      ['Área', spell.attrs?.area],
+      ['Alvo', spell.attrs?.alvo],
+      ['Resistência', spell.attrs?.resistencia],
+      ['Componentes', components],
+      ['Dano', spell.damage],
+      ['Material', spell.material]
+    ].filter(([, value]) => value !== '' && value !== null && value !== undefined);
+    const statsHtml = stats
+      .map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`)
+      .join('');
+
+    return `
+      <div class="item-catalog-inspector-scroll">
+        <div class="inspector-header-row">
+          <div class="inspector-header-info">
+            <div class="inspector-top-tags">
+              <span class="inspector-pill-tag accent">${escapeHtml(levelLabel)}</span>
+              <span class="inspector-pill-tag">${escapeHtml(spell.school || 'Escola não informada')}</span>
+            </div>
+            <div class="catalog-inspector-title">
+              <h4>${escapeHtml(spell.name || 'Magia sem nome')}</h4>
+              <p>${escapeHtml(spell.spellClass || 'Magia')}</p>
+            </div>
+          </div>
+          <div class="inspector-emblem-slot" title="Ícone da magia">
+            ${renderSpellImage(spell, 'inspector-spell-image')}
+          </div>
+        </div>
+        <div class="catalog-inspector-stats">${statsHtml}</div>
+        <div>
+          <div class="catalog-inspector-section-label">Efeito da Magia</div>
+          <div class="catalog-inspector-description">${escapeHtml(spell.description || 'Sem descrição.')}</div>
+        </div>
+      </div>
+      <div class="item-catalog-inspector-actions catalog-inspector-actions">
+        <button type="button" class="catalog-add-btn btn-inspector-primary" data-id="${escapeHtml(spell.id)}">
+          + Adicionar à Ficha
+        </button>
+        <button type="button" class="catalog-customize-spell-btn btn-inspector-secondary">
+          Personalizar
+        </button>
+      </div>
+    `;
+}
+
 /* --- FUNÇÃO CORRIGIDA: MAGIAS PREPARADAS --- */
 function renderPreparedSpells() {
   state.dtMagias = calculateSpellDC();
   const slotsHTML = renderSpellSlotsHTML();
 
-  const habilidadesPreparadas = state.abilities.filter(h => h.active && !isInfusionAbility(h));
-  const infusoesPreparadas = state.abilities.filter(h => h.active && isInfusionAbility(h));
+  const habilidadesPreparadas = sortOrganizedList(
+    state.abilities.filter(h => h.active && !isInfusionAbility(h)),
+    'abilities'
+  );
+  const infusoesPreparadas = sortOrganizedList(
+    state.abilities.filter(h => h.active && isInfusionAbility(h)),
+    'abilities'
+  );
   const magiasPreparadas = state.spells.filter(s => s.active);
 
   // Estados iniciais (Minimizar seções)
@@ -3999,15 +6461,18 @@ function renderPreparedSpells() {
 
   const renderPreparedAbilityCards = abilities => abilities.map(a => `
       <div class="card hab-card ${a.expanded ? 'expanded' : ''}" data-id="${a.id}" data-type="hab">
-          <div class="card-header">
-              <div class="left" data-id="${a.id}" style="cursor:pointer; display:flex; align-items:center; gap:8px;">
-                  <span class="caret">${a.expanded ? '▾' : '▸'}</span>
-                  <div class="card-title" style="color:#b39cff;">${a.title}</div>
+          <div class="card-header card-header-compact">
+              <div class="card-toggle left" data-id="${a.id}">
+                  <span class="caret" aria-hidden="true">${a.expanded ? '▾' : '▸'}</span>
+                  <div class="card-title-group">
+                      <div class="card-title" style="color:#b39cff;">${a.title}</div>
+                  </div>
               </div>
-              <div class="right">
-                  <label class="check-ativar" title="Remover dos Preparados">
+              <div class="card-actions right">
+                  ${favoriteButtonHtml(a, 'abilities')}
+                  <label class="card-state" title="Remover dos preparados" aria-label="Remover dos preparados">
                       <input class="hab-activate" type="checkbox" data-id="${a.id}" checked />
-                      <span class="square-check"></span>
+                      <span class="card-state-label" aria-hidden="true">✓</span>
                   </label>
               </div>
           </div>
@@ -4125,7 +6590,7 @@ function renderPreparedSpells() {
     });
   }
 
-  bindSpellLevelHeaders(renderPreparedSpells);
+  bindSpellLevelHeaders();
   bindOrganizationControls('prepared', renderPreparedSpells);
   const btnToggleHabs = document.getElementById('toggle-habs');
   if (btnToggleHabs) {
@@ -4230,9 +6695,11 @@ function renderPreparedSpells() {
     btn.addEventListener('click', (ev) => {
       ev.preventDefault();
       const id = btn.dataset.id;
+      removeTalentAttributeBonus(state.abilities.find(a => String(a.id) === String(id)));
       state.abilities = state.abilities.filter(a => String(a.id) !== String(id));
       saveStateToServer();
       renderActiveTab();
+      window.dispatchEvent(new CustomEvent('sheet-updated'));
 
     });
   });
@@ -4254,7 +6721,7 @@ function renderPreparedSpells() {
 const ITEM_CATEGORIES = ['Armas', 'Armaduras', 'Utensílios', 'Conjuntos', 'Provisão'];
 
 const ITEM_SUBCATEGORIES = {
-  'Armas': ['Corpo-a-corpo', 'A distancia', 'Munição', 'Fora de epoca'],
+  'Armas': ['Corpo-a-corpo', 'A distancia', 'Munição'/*, 'Fora de epoca'*/],
   'Armaduras': ['Armaduras', 'Escudos'],
   'Utensílios': ['Utensílios gerais'],
   'Conjuntos': ['Kits', 'Pacotes', 'Ferramentas'],
@@ -4268,33 +6735,42 @@ window.openItemCatalogOverlay = () => {
 
   let activeCat = 'Armas';
   let activeSub = 'Corpo-a-corpo';
+  let addedCount = 0;
 
   const overlay = document.createElement('div');
-  overlay.className = 'catalog-overlay-large catalog-overlay-large-items';
+  overlay.className = 'catalog-overlay-large catalog-overlay-large-items item-catalog-prototype';
 
   const catsHtml = ITEM_CATEGORIES.map((c, i) =>
     `<button class="ability-class-btn ${i === 0 ? 'active' : ''}" data-cat="${c}">${c}</button>`
   ).join('');
 
   overlay.innerHTML = `
-      <div class="catalog-large" role="dialog" aria-modal="true" style="width:980px; max-width:calc(100% - 40px);">
-        <div class="catalog-large-header">
-          <h3>Lista Padrão de Itens</h3>
-          
-          <div style="display:flex; gap:10px; align-items:center;">
-              <button id="btnCriarManual" style="background:#222; border:1px solid #444; color:#ccc; padding:6px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px; transition:0.2s;">
-                Criar Manualmente
-              </button>
-              <div class="catalog-large-close" title="Fechar" style="cursor:pointer;">✖</div>
+      <div class="catalog-large item-catalog-modal" role="dialog" aria-modal="true">
+        <div class="item-catalog-topbar">
+          <div class="item-catalog-title-area">
+            <h3>Lista Padrão de Itens</h3>
+            <span class="item-catalog-count" id="itemCatalogCount">0 na ficha</span>
           </div>
-
+          <div class="item-catalog-header-actions">
+            <button id="btnCriarManual" class="item-catalog-create">Criar Manualmente</button>
+            <button class="catalog-large-close" title="Fechar" aria-label="Fechar">✕</button>
+          </div>
         </div>
-        <div class="catalog-large-classes" id="item-cats-row">${catsHtml}</div>
-        <div id="item-subs-row" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; padding-bottom:6px;"></div>
-        <div class="catalog-large-search" style="margin-top:6px;">
-          <input id="catalogItemSearch" placeholder="Ex: espada, dano cortante, escudo..." />
+        <div class="item-catalog-tabs" id="item-cats-row">${catsHtml}</div>
+        <div class="item-catalog-filterbar">
+          <div class="item-catalog-subfilters" id="item-subs-row"></div>
+          <span class="item-catalog-results" id="itemCatalogResults"></span>
+          <div class="item-catalog-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="catalogItemSearch" placeholder="Ex: espada, dano cortante, escudo..." />
+          </div>
         </div>
-        <div class="catalog-large-list item-list-large" style="margin-top:10px; overflow:auto; flex:1;"></div>
+        <div class="item-catalog-workspace">
+          <div class="item-catalog-grid-pane">
+            <div class="item-catalog-grid" id="itemCatalogGrid"></div>
+          </div>
+          <aside class="item-catalog-inspector" id="itemCatalogInspector" aria-live="polite"></aside>
+        </div>
       </div>
     `;
 
@@ -4303,8 +6779,11 @@ window.openItemCatalogOverlay = () => {
 
   // --- EVENTO DO BOTÃO CRIAR MANUAL ---
   const btnManual = overlay.querySelector('#btnCriarManual');
-  btnManual.onmouseover = () => { btnManual.style.borderColor = '#9c27b0'; btnManual.style.color = '#fff'; };
-  btnManual.onmouseout = () => { btnManual.style.borderColor = '#444'; btnManual.style.color = '#ccc'; };
+  const incrementCatalogCount = () => {
+    addedCount += 1;
+    const count = overlay.querySelector('#itemCatalogCount');
+    if (count) count.textContent = `${addedCount} ${addedCount === 1 ? 'na ficha' : 'na ficha'}`;
+  };
 
   btnManual.onclick = () => {
     overlay.remove(); // Fecha o catálogo
@@ -4328,7 +6807,9 @@ window.openItemCatalogOverlay = () => {
   }
 
   function renderList() {
-    const container = overlay.querySelector('.item-list-large');
+    const container = overlay.querySelector('#itemCatalogGrid');
+    const inspector = overlay.querySelector('#itemCatalogInspector');
+    const results = overlay.querySelector('#itemCatalogResults');
     const searchInput = overlay.querySelector('#catalogItemSearch').value.toLowerCase();
     const searchTerms = searchInput.split(',').map(t => t.trim()).filter(t => t);
 
@@ -4351,76 +6832,111 @@ window.openItemCatalogOverlay = () => {
       });
     }
 
+    results.textContent = `${items.length} ${items.length === 1 ? 'item' : 'itens'}`;
+
     if (items.length === 0) {
-      container.innerHTML = `<div style="color:#ddd;padding:18px;">Nenhum item encontrado.</div>`;
+      container.innerHTML = `<div class="item-catalog-empty">Nenhum item encontrado.</div>`;
+      inspector.innerHTML = `<div class="item-catalog-inspector-empty">Selecione um item para ver os detalhes.</div>`;
       return;
     }
 
-    container.innerHTML = items.map(item => {
-      let metaInfo = '';
-      let highlightVal = '';
+    let selectedId = container.dataset.selectedId;
+    if (!items.some(item => item.id === selectedId)) selectedId = items[0].id;
+    container.dataset.selectedId = selectedId;
 
-      if (item.category === 'Armas') {
-        const dano2M = item.damage2Hands ? ` / ${item.damage2Hands}` : '';
-        const tDano = Array.isArray(item.damageTypes) ? normalizarTipoDano(item.damageTypes[0]) : normalizarTipoDano(item.damageType);
-        metaInfo = `${item.tipoArma || ''} • ${item.proficiency || ''} ${tDano ? `• ${tDano}` : ''}`;
-        highlightVal = `${item.damage}${dano2M}`;
-      } else if (item.category === 'Armaduras') {
-        metaInfo = `${item.tipoItem || ''} • ${item.proficiency || ''}`;
-        highlightVal = item.defense ? `CA ${item.defense}` : '-';
-      } else {
-        metaInfo = item.subcategory || item.type || 'Item';
-      }
+    container.innerHTML = items.map(item => {
+      const dano2M = item.damage2Hands ? ` / ${item.damage2Hands}` : '';
+      const highlightVal = item.category === 'Armas'
+        ? `${item.damage || ''}${dano2M}`
+        : item.category === 'Armaduras' && item.defense ? `CA ${item.defense}` : item.subcategory || item.type || 'Item';
+      const metaInfo = item.category === 'Armas'
+        ? `${item.tipoArma || ''} • ${item.proficiency || ''}`
+        : item.category === 'Armaduras'
+          ? `${item.tipoItem || ''} • ${item.proficiency || ''}`
+          : item.subcategory || item.type || 'Item';
 
       return `
-            <div class="catalog-card-item card" data-id="${item.id}" style="background:#1b1b1b; border:1px solid rgba(255,255,255,0.05); padding:0; margin-bottom:8px; overflow:hidden;">
-                <div class="catalog-card-header" style="display:flex; justify-content:space-between; align-items:center; padding:12px; cursor:pointer;">
-                    <div class="left" style="display:flex; gap:12px; align-items:center; min-width:0; flex:1;">
-                        <button class="catalog-card-toggle" style="background:transparent; border:none; color:#9c27b0; font-weight:800; font-size:18px; cursor:pointer;">▸</button>
-                        <div style="display:flex; flex-direction:column; min-width:0;">
-                            <div class="catalog-card-title" style="font-weight:800; color:#fff; font-size:16px;">${item.name}</div>
-                            <div style="font-size:13px; color:#bbb; margin-top:4px;">${metaInfo}</div>
-                        </div>
-                    </div>
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        ${highlightVal ? `<div class="catalog-card-dmg" style="font-weight:800; color:#9c27b0; font-size:15px; white-space:nowrap;">${highlightVal}</div>` : ''}
-                        <button class="catalog-add-btn plus-btn" data-id="${item.id}" title="Adicionar">+</button>
-                    </div>
-                </div>
-
-                <div style="height:2px; background:#9c27b0; width: calc(100% - 24px); margin: 0 auto; border-radius:2px;"></div>
-                
-                <div class="catalog-card-body" style="display:none; padding:12px; color:#ddd; font-size:14px; line-height:1.5;">
-                    <div style="margin-bottom:8px; font-size:13px; color:#ccc; display:grid; grid-template-columns: 1fr 1fr; gap:4px;">
-                        ${item.damage ? `<div><strong class="purple">Dano:</strong> ${item.damage} ${item.damage2Hands ? `(2M: ${item.damage2Hands})` : ''}</div>` : ''}
-                        ${item.category === 'Armas' ? `<div><strong class="purple">Tipo:</strong> ${Array.isArray(item.damageTypes) ? item.damageTypes.map(normalizarTipoDano).join(', ') : (normalizarTipoDano(item.damageType) || '-')}</div>` : ''}
-                        ${item.empunhadura ? `<div><strong class="purple">Mãos:</strong> ${item.empunhadura}</div>` : ''}
-                        ${item.alcance ? `<div><strong class="purple">Alcance:</strong> ${item.alcance}</div>` : ''}
-                    </div>
-                    <div style="padding-top:8px; border-top:1px solid rgba(255,255,255,0.05);">${item.description || 'Sem descrição.'}</div>
-                </div>
-            </div>`;
+        <div class="item-catalog-slot ${item.id === selectedId ? 'selected' : ''}" data-id="${item.id}" role="button" tabindex="0">
+          <div class="item-catalog-slot-top">
+            <span>${item.name}</span>
+            <button class="item-catalog-add" data-id="${item.id}" title="Adicionar">+</button>
+          </div>
+          <div class="item-catalog-slot-art">${renderItemImage(item, 'catalog-card-image')}</div>
+          <div class="item-catalog-slot-bottom">
+            <small>${metaInfo}</small>
+            <strong>${highlightVal}</strong>
+          </div>
+        </div>`;
     }).join('');
 
-    container.querySelectorAll('.catalog-card-header').forEach(header => {
-      header.addEventListener('click', (ev) => {
-        if (ev.target.closest('.catalog-add-btn')) return;
-        const card = header.closest('.catalog-card-item');
-        const body = card.querySelector('.catalog-card-body');
-        const toggle = card.querySelector('.catalog-card-toggle');
-        const isHidden = body.style.display === 'none';
-        body.style.display = isHidden ? 'block' : 'none';
-        toggle.textContent = isHidden ? '▾' : '▸';
-      });
+    const selectedItem = items.find(item => item.id === selectedId) || items[0];
+    const selectedType = Array.isArray(selectedItem.damageTypes)
+      ? selectedItem.damageTypes.map(normalizarTipoDano).join(', ')
+      : normalizarTipoDano(selectedItem.damageType);
+    const stats = [
+      selectedItem.damage ? ['Dano', selectedItem.damage] : null,
+      selectedItem.damage2Hands ? ['Dano (2 mãos)', selectedItem.damage2Hands] : null,
+      selectedType ? ['Tipo', selectedType] : null,
+      selectedItem.empunhadura ? ['Empunhadura', selectedItem.empunhadura] : null,
+      selectedItem.alcance ? ['Alcance', selectedItem.alcance] : null,
+      selectedItem.defense ? ['Defesa', `CA ${selectedItem.defense}`] : null
+    ].filter(Boolean);
+    const statsHtml = stats.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('');
+
+    inspector.innerHTML = `
+      <div class="item-catalog-inspector-scroll">
+        <div class="item-catalog-showcase">
+          <span>${selectedItem.subcategory || selectedItem.type || 'Item'}</span>
+          ${renderItemImage(selectedItem, 'item-catalog-inspector-image')}
+        </div>
+        <div class="item-catalog-inspector-title">
+          <h4>${selectedItem.name}</h4>
+          <p>${selectedItem.proficiency || selectedItem.tipoItem || selectedItem.subcategory || ''}</p>
+        </div>
+        ${statsHtml ? `<div class="item-catalog-stats">${statsHtml}</div>` : ''}
+        <div class="item-catalog-description">${selectedItem.description || 'Sem descrição.'}</div>
+      </div>
+      <div class="item-catalog-inspector-actions">
+        <button class="item-catalog-add-sheet" data-id="${selectedItem.id}">+ Adicionar à Ficha</button>
+        <button class="item-catalog-customize" data-id="${selectedItem.id}">Personalizar</button>
+      </div>`;
+
+    container.querySelectorAll('.item-catalog-slot').forEach(slot => {
+      const select = () => {
+        container.dataset.selectedId = slot.dataset.id;
+        renderList();
+      };
+      slot.onclick = select;
+      slot.onkeydown = (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          select();
+        }
+      };
     });
 
-    container.querySelectorAll('.catalog-add-btn').forEach(btn => {
+    container.querySelectorAll('.item-catalog-add').forEach(btn => {
       btn.onclick = (ev) => {
         ev.stopPropagation();
         adicionarItemDoCatalogo(btn.dataset.id);
+        incrementCatalogCount();
         btn.textContent = '✓';
         setTimeout(() => btn.textContent = '+', 1000);
       };
+    });
+
+    inspector.querySelector('.item-catalog-add-sheet')?.addEventListener('click', (ev) => {
+      adicionarItemDoCatalogo(ev.currentTarget.dataset.id);
+      incrementCatalogCount();
+      ev.currentTarget.textContent = '✓ Adicionado';
+      setTimeout(() => ev.currentTarget.textContent = '+ Adicionar à Ficha', 1000);
+    });
+    inspector.querySelector('.item-catalog-customize')?.addEventListener('click', (ev) => {
+      const item = itemCatalog.find(x => x.id === ev.currentTarget.dataset.id);
+      if (!item) return;
+      overlay.remove();
+      checkScrollLock();
+      openItemModal(item);
     });
   }
 
@@ -4488,13 +7004,13 @@ window.adicionarItemDoCatalogo = (id) => {
     equip: false,
     type: i.type || 'Arma',
     isEquipable: true,
+    image: i.image || '',
     proficiency: i.proficiency || 'Armas Simples',
 
     // --- APLICA O ATRIBUTO CALCULADO ACIMA ---
     attackAttribute: defaultAttr,
     damageAttribute: defaultAttr,
     attackBonus: i.attackBonus || '', // Mantém bônus mágica se houver no JSON
-    damageBonus: i.damageBonus || '',
     // -----------------------------------------
 
     defense: i.defense || '',
@@ -4549,7 +7065,7 @@ function openAbilityCatalogOverlay() {
   let isSubclassesExpanded = false;
 
   const overlay = document.createElement('div');
-  overlay.className = 'catalog-overlay-large catalog-overlay-large-abilities';
+  overlay.className = 'catalog-overlay-large catalog-overlay-large-abilities item-catalog-prototype catalogs-text-first';
 
   // Botões das classes (topo)
   const classesHtml = CLASSES_AVAILABLE.map(c =>
@@ -4557,32 +7073,37 @@ function openAbilityCatalogOverlay() {
   ).join('');
 
   overlay.innerHTML = `
-      <div class="catalog-large" role="dialog" aria-modal="true">
-        
-        <div class="catalog-fixed-header" style="flex-shrink: 0;">
-          <div class="catalog-large-header">
-            <h3>Adicionar Habilidades</h3>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <button id="catalog-new-hab" class="btn-add" style="background:#222;border:1px solid rgba(255,255,255,0.04);">Nova Habilidade</button>
-              <div class="catalog-large-close" title="Fechar" style="cursor:pointer;">✖</div>
-            </div>
+      <div class="catalog-large item-catalog-modal" role="dialog" aria-modal="true" aria-labelledby="abilityCatalogTitle">
+        <div class="item-catalog-topbar">
+          <div class="item-catalog-title-area">
+            <h3 id="abilityCatalogTitle">Adicionar Habilidades</h3>
           </div>
-
-          <div class="catalog-large-classes">
-            ${classesHtml}
-          </div>
-
-          <div id="catalog-class-habilities-row" style="display:flex; align-items:center; margin-top:6px;"></div>
-          <div id="catalog-subclasses-row" style="display:flex; margin-top:8px; padding-bottom:6px;"></div>
-
-          <div class="catalog-large-search" style="margin-top:6px;">
-            <input id="catalogAbilitySearch" placeholder="Ex: ataque, guerreiro (separa por vírgula)..." />
+          <div class="item-catalog-header-actions">
+            <button id="catalog-new-hab" class="btn-add" type="button">Nova Habilidade</button>
+            <button type="button" class="catalog-large-close" title="Fechar" aria-label="Fechar">✖</button>
           </div>
         </div>
 
-        <div class="catalog-large-list abilities-list-large">
+        <div class="catalog-large-classes item-catalog-tabs">
+          ${classesHtml}
         </div>
 
+        <div id="catalog-class-habilities-row" class="item-catalog-subfilters"></div>
+        <div id="catalog-subclasses-row" class="item-catalog-subfilters"></div>
+
+        <div class="item-catalog-filterbar">
+          <div class="item-catalog-search">
+            <input id="catalogAbilitySearch" type="search" placeholder="Ex: ataque, guerreiro (separa por vírgula)..." />
+          </div>
+          <span class="item-catalog-results" id="abilitiesCatalogResults">0 habilidades</span>
+        </div>
+
+        <div class="item-catalog-workspace">
+          <div class="item-catalog-grid-pane">
+            <div class="catalog-large-list abilities-list-large"></div>
+          </div>
+          <aside class="item-catalog-inspector" id="abilityCatalogInspector" aria-live="polite"></aside>
+        </div>
       </div>
     `;
 
@@ -4699,6 +7220,8 @@ function openAbilityCatalogOverlay() {
     const container = overlay.querySelector('.abilities-list-large');
     const searchInput = overlay.querySelector('#catalogAbilitySearch').value.toLowerCase();
     const searchTerms = searchInput.split(',').map(t => t.trim()).filter(t => t);
+    const inspector = overlay.querySelector('#abilityCatalogInspector');
+    const results = overlay.querySelector('#abilitiesCatalogResults');
 
     let items = abilityCatalog.filter(it => {
       if (activeClass) {
@@ -4709,74 +7232,91 @@ function openAbilityCatalogOverlay() {
         }
       }
       if (searchTerms.length > 0) {
-        const fullText = [it.name, it.description, it.class, it.subclass, it.category].filter(Boolean).join(' ').toLowerCase();
+        const fullText = [
+          it.name, it.description, it.summary, it.class, it.subclass, it.category,
+          it.action, it.range, it.duration, it.recharge, it.prerequisites, it.item,
+          it.level, ...(Array.isArray(it.levels) ? it.levels : []),
+          ...(Array.isArray(it.traits) ? it.traits.flatMap(trait => [trait.label, trait.text]) : [])
+        ].filter(Boolean).join(' ').toLowerCase();
         return searchTerms.every(term => fullText.includes(term));
       }
       return true;
     });
 
+    results.textContent = `${items.length} ${items.length === 1 ? 'habilidade' : 'habilidades'}`;
     if (!items.length) {
-      container.innerHTML = `<div style="color:#ddd;padding:18px;">Nenhuma habilidade encontrada.</div>`;
+      container.innerHTML = `<div class="item-catalog-empty">Nenhuma habilidade encontrada.</div>`;
+      inspector.innerHTML = `<div class="item-catalog-inspector-empty">Selecione uma habilidade para ver os detalhes.</div>`;
       return;
     }
 
-    container.innerHTML = items.map(c => formatCatalogAbilityCard(c)).join('');
+    let selectedId = container.dataset.selectedId;
+    if (!items.some(item => item.id === selectedId)) selectedId = items[0].id;
+    container.dataset.selectedId = selectedId;
+    container.innerHTML = `
+      <div class="catalog-text-cards">
+        ${items.map(c => formatCatalogAbilityTextCard(c, c.id === selectedId)).join('')}
+      </div>
+    `;
 
-    // Expandir Card do Catálogo
-    container.querySelectorAll('.catalog-card-header .left').forEach(divLeft => {
-      divLeft.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        const card = divLeft.closest('.catalog-card-ability');
-        const body = card.querySelector('.catalog-card-ability-body');
-        const toggle = card.querySelector('.catalog-ability-toggle');
-        const isHidden = body.style.display === 'none';
-        body.style.display = isHidden ? 'block' : 'none';
-        toggle.textContent = isHidden ? '▾' : '▸';
-      });
-    });
+    const selectedAbility = items.find(item => item.id === selectedId);
+    inspector.innerHTML = formatCatalogAbilityInspector(selectedAbility);
+    inspector.querySelector('.catalog-customize-ability-btn').onclick = () => {
+      const source = abilityCatalog.find(item => item.id === selectedId);
+      if (source) openNewAbilityModal(createAbilityFromCatalog(source), { createCopy: true });
+    };
 
     // --- CORREÇÃO AQUI: Adicionar Habilidade com Status ---
-    container.querySelectorAll('.catalog-add-ability-btn').forEach(btn => {
+    overlay.querySelectorAll('.catalog-add-ability-btn').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
+        const originalLabel = btn.textContent;
         const id = btn.dataset.id;
         const c = abilityCatalog.find(x => x.id === id);
         if (!c) return;
 
-        const novo = {
-          id: uid(),
-          title: c.name,
-          description: c.description || '',
-          expanded: false,
-
-          class: c.class || '',
-          subclass: c.subclass || '',
-          category: c.category || 'Geral',
-          active: false, // Do catálogo vem desativada por padrão
-
-          // --- DADOS MATEMÁTICOS ---
-          damage: c.damage || '',
-          damageType: normalizarTipoDano(c.damageType),
-          damageAttribute: c.damageAttribute || '',
-
-          attackBonus: c.attackBonus || '',
-          attackAttribute: c.attackAttribute || '',
-          useStandardAttack: !!c.useStandardAttack,
-
-          defenseBonus: c.defenseBonus || '',
-          speedBonus: c.speedBonus || '',
-          saveDC: c.saveDC || ''
-        };
-
+        const novo = createAbilityFromCatalog(c);
         state.abilities.unshift(novo);
+        const chosenForASI = Boolean(
+          window.pendingASIAbilityId &&
+          String(novo.category || '').toLocaleLowerCase('pt-BR').includes('talento')
+        );
+        let asiCompletion = null;
+        if (chosenForASI) {
+          overlay.remove();
+          checkScrollLock();
+          asiCompletion = completePendingASIWithFeat(novo, false);
+        }
         renderAbilities();
         saveStateToServer();
+        setTimeout(() => processAbilityAcquisition(
+          novo,
+          typeof asiCompletion === 'function' ? asiCompletion : undefined
+        ), 0);
 
         // Força a Esquerda a recalcular (caso a habilidade dê bônus passivo e você a ative depois)
         window.dispatchEvent(new CustomEvent('sheet-updated'));
 
         btn.textContent = '✓';
-        setTimeout(() => btn.textContent = '+', 1000);
+        setTimeout(() => btn.textContent = originalLabel, 1000);
+      };
+    });
+
+    container.querySelectorAll('.catalog-card-ability').forEach(card => {
+      const selectAbility = () => {
+        container.dataset.selectedId = card.dataset.id;
+        renderCatalogList();
+      };
+      card.onclick = event => {
+        if (event.target.closest('.catalog-add-ability-btn')) return;
+        selectAbility();
+      };
+      card.onkeydown = event => {
+        if (event.target.closest('.catalog-add-ability-btn')) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectAbility();
+        }
       };
     });
   }
@@ -4807,8 +7347,16 @@ function calculateArmorClass() {
   );
 
   // 3. Verifica Habilidades Ativas (Busca por texto exato ou parcial)
-  const barbDefense = state.abilities.find(a => a.active && a.title.includes("[Nível 1] Defesa sem Armadura(Bárbaro)"));
-  const monkDefense = state.abilities.find(a => a.active && a.title.includes("[Nível 1] Defesa sem Armadura(Monge)"));
+  const normalizeAbilityText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const hasUnarmoredDefense = ability => ability.active && normalizeAbilityText(ability.title).includes('defesa sem armadura');
+  const barbDefense = state.abilities.find(a =>
+    hasUnarmoredDefense(a) &&
+    (normalizeAbilityText(a.class) === 'barbaro' || normalizeAbilityText(a.title).includes('barbaro'))
+  );
+  const monkDefense = state.abilities.find(a =>
+    hasUnarmoredDefense(a) &&
+    (normalizeAbilityText(a.class) === 'monge' || normalizeAbilityText(a.title).includes('monge'))
+  );
 
   let ac = 10; // Base padrão (sem nada)
 
@@ -4876,7 +7424,205 @@ function calculateArmorClass() {
 
 
 /* ---------------- FORMATAR CARD DE HABILIDADE (DESIGN IGUAL MAGIA) ---------------- */
+function formatCatalogAbilityDescription(ability) {
+  if (!ability.summary && ability.description) return ability.description;
+  if (!ability.summary && !Array.isArray(ability.traits)) return '';
+
+  const specs = [
+    ['Nível', Number.isFinite(ability.level) ? ability.level : ''],
+    ['Níveis', Array.isArray(ability.levels) ? ability.levels.join(', ') : ''],
+    ['Ação', ability.action],
+    ['Alcance', ability.range],
+    ['Duração', ability.duration],
+    ['Recarga', ability.recharge],
+    ['Pré-requisitos', ability.prerequisites],
+    ['Item', ability.item],
+    ['Tempo de execução', ability.castingTime]
+  ].filter(([, value]) => value !== '' && value !== null && value !== undefined);
+  const specsHtml = specs.length
+    ? `<div class="hab-specs-grid">${specs.map(([label, value]) => `<div class="hab-spec-item"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</div>`).join('')}</div>`
+    : '';
+  const summaryHtml = ability.summary
+    ? `<p class="hab-summary">${escapeHtml(ability.summary)}</p>`
+    : '';
+  const traits = Array.isArray(ability.traits) ? ability.traits : [];
+  const traitsHtml = traits.length
+    ? `<ul class="hab-traits">${traits.map(trait => `<li>${trait.label ? `<strong class="hab-highlight">◈ ${escapeHtml(trait.label)}:</strong> ` : ''}<span class="hab-trait-text">${escapeHtml(trait.text)}</span></li>`).join('')}</ul>`
+    : '';
+
+  return `${specsHtml}${summaryHtml}${traitsHtml}`;
+}
+
+function createAbilityFromCatalog(entry) {
+  const ability = {
+    id: uid(),
+    title: entry.name,
+    description: formatCatalogAbilityDescription(entry),
+    expanded: false,
+    class: entry.class || '',
+    subclass: entry.subclass || '',
+    category: entry.category || 'Geral',
+    active: false,
+    level: entry.level,
+    levels: entry.levels || [],
+    action: entry.action || '',
+    range: entry.range || '',
+    duration: entry.duration || '',
+    recharge: entry.recharge || '',
+    prerequisites: entry.prerequisites || '',
+    item: entry.item || '',
+    castingTime: entry.castingTime || '',
+    summary: entry.summary || '',
+    traits: entry.traits || [],
+    damage: entry.damage || '',
+    damageType: normalizarTipoDano(entry.damageType),
+    damageAttribute: entry.damageAttribute || '',
+    attackBonus: entry.attackBonus || '',
+    attackAttribute: entry.attackAttribute || '',
+    useStandardAttack: !!entry.useStandardAttack,
+    defenseBonus: entry.defenseBonus || '',
+    speedBonus: entry.speedBonus || '',
+    saveDC: entry.saveDC || ''
+  };
+  if (getAbilityChoiceConfig(ability)) ability.expanded = true;
+  return ability;
+}
+
+function formatCatalogAbilityTextCard(ability, selected) {
+  const levelLabel = Number.isFinite(ability.level)
+    ? `Nível ${ability.level}`
+    : Array.isArray(ability.levels) && ability.levels.length
+      ? `Níveis ${ability.levels.join(', ')}`
+      : '';
+  const origin = [ability.category || 'Habilidade', ability.class, ability.subclass, levelLabel]
+    .filter(Boolean)
+    .join(' · ');
+  const excerpt = ability.summary || ability.description ||
+    (Array.isArray(ability.traits) ? ability.traits.map(trait => trait.text).filter(Boolean).join(' ') : '');
+  const meta = [ability.action, ability.recharge].filter(Boolean);
+
+  return `
+    <article
+      class="catalog-card-ability catalog-text-card ${selected ? 'selected' : ''}"
+      data-id="${escapeHtml(ability.id)}"
+      tabindex="0"
+      aria-label="Selecionar ${escapeHtml(ability.name || 'habilidade')}"
+      aria-current="${selected ? 'true' : 'false'}"
+    >
+      <div class="catalog-text-card-header">
+        <div class="catalog-text-card-heading">
+          <h4 class="catalog-text-card-title">${escapeHtml(ability.name || 'Habilidade sem nome')}</h4>
+          <div class="catalog-text-card-subtitle">${escapeHtml(origin)}</div>
+        </div>
+        <div class="catalog-text-card-icon" aria-hidden="true">${renderAbilityCatalogIcon(ability)}</div>
+        <button
+          type="button"
+          class="catalog-add-ability-btn catalog-text-card-add"
+          data-id="${escapeHtml(ability.id)}"
+          title="Adicionar à ficha"
+          aria-label="Adicionar ${escapeHtml(ability.name || 'habilidade')} à ficha"
+        >+</button>
+      </div>
+      <p class="catalog-text-card-excerpt">${escapeHtml(excerpt || 'Sem descrição.')}</p>
+      <div class="catalog-text-card-meta">
+        ${meta.map(value => `<span class="catalog-text-badge">${escapeHtml(value)}</span>`).join('')}
+      </div>
+    </article>
+  `;
+}
+
+function formatCatalogAbilityInspector(ability) {
+  const levelLabel = Number.isFinite(Number(ability.level)) && String(ability.level).trim() !== ''
+    ? `Nível ${ability.level}`
+    : Array.isArray(ability.levels) && ability.levels.length
+      ? `Níveis ${ability.levels.join(', ')}`
+      : String(ability.level || '').trim();
+  const tags = [ability.class || ability.category, levelLabel, ability.subclass].filter(Boolean);
+  const stats = [
+    ['Ação / Custo', ability.action],
+    ['Recarga', ability.recharge],
+    ['Alcance / Alvo', ability.range],
+    ['Requisito', ability.prerequisites]
+  ];
+  const statsHtml = stats
+    .map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value || '-'))}</strong></div>`)
+    .join('');
+  const description = ability.summary || ability.description || 'Sem descrição.';
+  const traits = Array.isArray(ability.traits) && ability.traits.length
+    ? `<ul class="hab-traits">${ability.traits.map(trait => `<li>${trait.label ? `<strong class="hab-highlight">◈ ${escapeHtml(trait.label)}:</strong> ` : ''}${escapeHtml(trait.text || '')}</li>`).join('')}</ul>`
+    : '';
+  const kindLabel = ability.category === 'Classe'
+    ? (ability.subclass ? 'Habilidade de Subclasse' : 'Habilidade de Classe')
+    : (ability.category || 'Habilidade');
+
+  return `
+    <div class="item-catalog-inspector-scroll">
+      <div class="inspector-header-row">
+        <div class="inspector-header-info">
+          <div class="inspector-top-tags">
+            ${tags.map((tag, index) => `<span class="inspector-pill-tag ${index === 0 ? 'accent' : ''}">${escapeHtml(tag)}</span>`).join('')}
+          </div>
+          <div class="catalog-inspector-title">
+            <h4>${escapeHtml(ability.name || 'Habilidade sem nome')}</h4>
+            <p>${escapeHtml([kindLabel, ability.class].filter(Boolean).join(' • '))}</p>
+          </div>
+        </div>
+        <div class="inspector-emblem-slot" title="Ícone da habilidade">${renderAbilityCatalogIcon(ability)}</div>
+      </div>
+      <div class="catalog-inspector-stats">${statsHtml}</div>
+      <div>
+        <div class="catalog-inspector-section-label">Descrição e Efeito</div>
+        <div class="catalog-inspector-description">${escapeHtml(description)}${traits}</div>
+      </div>
+    </div>
+    <div class="item-catalog-inspector-actions catalog-inspector-actions">
+      <button type="button" class="catalog-add-ability-btn btn-inspector-primary" data-id="${escapeHtml(ability.id)}">
+        + Adicionar à Ficha
+      </button>
+      <button type="button" class="catalog-customize-ability-btn btn-inspector-secondary" data-id="${escapeHtml(ability.id)}">
+        Personalizar
+      </button>
+    </div>
+  `;
+}
+
+function renderAbilityCatalogIcon(ability) {
+  const name = String(ability.name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const icons = {
+    secondWind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M12 8v5M9.5 10.5h5"/></svg>',
+    actionSurge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L4 14h7l-1 7 9-11h-7l1-7z"/></svg>',
+    stealth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4L6 16"/><path d="M5 13l6 6"/><path d="M3 21l3-3"/></svg>',
+    bardMusic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>',
+    wildShape: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="4"/><circle cx="7" cy="9" r="1.5"/><circle cx="10.5" cy="6.5" r="1.5"/><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17" cy="9" r="1.5"/></svg>',
+    smite: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M5 9h14"/><path d="M8 5l8 14M16 5L8 19"/></svg>',
+    bookArcane: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    rage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 3.5 6 6.5 6 10.5a6 6 0 0 1-12 0C6 9.5 9 6.5 12 3z"/></svg>',
+    elemental: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 7v10l8 5 8-5V7z"/><path d="m8 14 4-7 4 7z"/><circle cx="12" cy="15" r="1"/></svg>',
+    wish: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6L12 2z"/></svg>'
+  };
+  let icon = 'wish';
+  if (name.includes('retomar folego')) icon = 'secondWind';
+  else if (name.includes('surto de acao')) icon = 'actionSurge';
+  else if (name.includes('inspiracao de bardo')) icon = 'bardMusic';
+  else if (name.includes('forma selvagem')) icon = 'wildShape';
+  else if (name.includes('destruicao divina')) icon = 'smite';
+  else if (name.includes('recuperacao arcana')) icon = 'bookArcane';
+  else if (name.includes('ataque furtivo') || name.includes('assassinar') || name.includes('acao ardilosa')) icon = 'stealth';
+  else if (name.includes('furia')) icon = 'rage';
+  else if (name.includes('elemental')) icon = 'elemental';
+  else if (name.includes('invocacao mistica')) icon = 'actionSurge';
+  return icons[icon];
+}
+
 function formatCatalogAbilityCard(c) {
+  const levelLabel = Number.isFinite(c.level)
+    ? `Nível ${c.level}`
+    : Array.isArray(c.levels) && c.levels.length
+      ? `Níveis ${c.levels.join(', ')}`
+      : '';
   return `
     <div class="catalog-card-ability card" data-id="${c.id}" data-cat="${c.category || 'Gerais'}" style="background:#1b1b1b; border:1px solid rgba(255,255,255,0.05); padding: 0; margin-bottom:8px; overflow:hidden;">
       
@@ -4885,8 +7631,8 @@ function formatCatalogAbilityCard(c) {
            <button class="catalog-ability-toggle" style="background:transparent; border:none; color:#9c27b0; font-weight:800; font-size:18px; cursor:pointer;">▸</button>
            
            <div style="display:flex; flex-direction:column;">
-              <div class="catalog-card-title" style="font-weight:800; font-size:18px; color:#fff;">${c.name}</div>
-              <div style="font-size:13px; color:#bbb; margin-top:4px;">${c.category || 'Geral'}</div>
+              <div class="catalog-card-title" style="font-weight:800; font-size:18px; color:#fff;">${escapeHtml(c.name)}</div>
+              <div style="font-size:13px; color:#bbb; margin-top:4px;">${escapeHtml([c.category || 'Geral', levelLabel].filter(Boolean).join(' · '))}</div>
            </div>
         </div>
 
@@ -4898,7 +7644,7 @@ function formatCatalogAbilityCard(c) {
       <div style="height:3px; background:#9c27b0; width: calc(100% - 24px); margin: 0 auto 8px auto; border-radius:2px;"></div>
 
       <div class="catalog-card-ability-body" style="display:none; padding: 0 12px 12px 12px; color:#ddd; font-size:14px; line-height:1.5;">
-        <p style="margin:0;">${c.description || 'Sem descrição.'}</p>
+        ${formatCatalogAbilityDescription(c) || '<p>Sem descrição.</p>'}
       </div>
     </div>
   `;
@@ -4907,13 +7653,38 @@ function formatCatalogAbilityCard(c) {
 /* =============================================================
    CORREÇÃO: MODAL DE NOVA HABILIDADE (COM STATUS SOMADO NO DANO)
 ============================================================= */
-function openNewAbilityModal(existingAbility = null) {
+function openNewAbilityModal(existingAbility = null, options = {}) {
+  const isCatalogCopy = options.createCopy === true;
   const modal = document.createElement('div');
   modal.className = 'spell-modal-overlay';
   modal.style.zIndex = '11000';
 
   const descContent = existingAbility ? existingAbility.description : '';
   const editorHTML = createRichEditorHTML(descContent, 'hab-editor-content');
+  const choiceConfig = existingAbility ? getAbilityChoiceConfig(existingAbility) : null;
+  const mechanicChoiceConfigs = existingAbility ? getAbilityMechanicChoiceConfigs(existingAbility) : [];
+  const choiceEditorHTML = mechanicChoiceConfigs.length
+    ? mechanicChoiceConfigs.map(choice => {
+      const saved = (existingAbility.choiceSelections || []).find(selection => selection.key === choice.key);
+      const selected = saved?.labels || (existingAbility.selectedChoices || [])
+        .filter(label => choice.options.some(option => option.label === label));
+      return `
+        <div class="ability-choice-editor">
+          <label>Escolha da habilidade</label>
+          <p>${selected.length ? `Selecionado: ${escapeHtml(selected.join(', '))}` : 'Nenhuma opção selecionada.'}</p>
+          <button type="button" class="btn-add ability-choice-edit-trigger" data-choice-key="${escapeHtml(choice.key)}">
+            ${selected.length ? 'Alterar escolha' : 'Escolher opção'}
+          </button>
+        </div>
+      `;
+    }).join('')
+    : choiceConfig ? `
+      <div class="ability-choice-editor">
+        <label>Escolha da habilidade</label>
+        <p>${(existingAbility.selectedChoices || []).length ? `Selecionado: ${escapeHtml(existingAbility.selectedChoices.join(', '))}` : 'Nenhuma opção selecionada.'}</p>
+        <button type="button" class="btn-add ability-choice-edit-trigger">Alterar escolha</button>
+      </div>
+    ` : '';
 
   // Valores iniciais seguros
   const vals = {
@@ -4959,7 +7730,7 @@ function openNewAbilityModal(existingAbility = null) {
   modal.innerHTML = `
       <div class="spell-modal" style="width:800px; max-width:calc(100% - 40px);">
         <div class="modal-header">
-          <h3>${existingAbility ? 'Editar Habilidade' : 'Nova Habilidade'}</h3>
+          <h3>${isCatalogCopy ? 'Personalizar Habilidade' : existingAbility ? 'Editar Habilidade' : 'Nova Habilidade'}</h3>
           <button class="modal-close">✖</button>
         </div>
 
@@ -5033,6 +7804,8 @@ function openNewAbilityModal(existingAbility = null) {
               <input id="hab-class-text" type="text" value="${escapeHtml(vals.class)}" placeholder="Nome da classe..." />
           </div>
 
+          ${choiceEditorHTML}
+
           <div style="margin-top:15px;">
               <label>Descrição</label>
               ${editorHTML}
@@ -5040,7 +7813,7 @@ function openNewAbilityModal(existingAbility = null) {
         </div>
 
         <div class="modal-actions">
-          <button class="btn-add btn-save-hab">${existingAbility ? 'Salvar' : 'Adicionar'}</button>
+          <button class="btn-add btn-save-hab">${isCatalogCopy ? 'Adicionar Cópia' : existingAbility ? 'Salvar' : 'Adicionar'}</button>
           <button class="btn-add btn-cancel-hab">Cancelar</button>
         </div>
       </div>
@@ -5076,6 +7849,20 @@ function openNewAbilityModal(existingAbility = null) {
   const closeAll = () => { modal.remove(); checkScrollLock(); };
   modal.querySelector('.modal-close').addEventListener('click', closeAll);
   modal.querySelector('.btn-cancel-hab').addEventListener('click', (ev) => { ev.preventDefault(); closeAll(); });
+  const editChoiceButtons = modal.querySelectorAll('.ability-choice-edit-trigger');
+  if (editChoiceButtons.length && existingAbility) {
+    editChoiceButtons.forEach(editChoiceButton => editChoiceButton.addEventListener('click', () => {
+      openAbilityChoiceModal(existingAbility, {
+        zIndex: Number(modal.style.zIndex) + 1,
+        choiceKey: editChoiceButton.dataset.choiceKey || undefined,
+        onChoiceChanged: selectedChoices => {
+          const status = editChoiceButton.closest('.ability-choice-editor')?.querySelector('p');
+          if (status) status.textContent = `Selecionado: ${selectedChoices.join(', ')}`;
+          editChoiceButton.textContent = 'Alterar escolha';
+        }
+      });
+    }));
+  }
 
   // === SALVAR ===
   modal.querySelector('.btn-save-hab').addEventListener('click', (ev) => {
@@ -5088,13 +7875,15 @@ function openNewAbilityModal(existingAbility = null) {
     const cls = cat === 'Classe' ? modal.querySelector('#hab-class-text').value : '';
 
     const newHab = {
-      id: existingAbility ? existingAbility.id : uid(),
+      ...(existingAbility || {}),
+      id: existingAbility && !isCatalogCopy ? existingAbility.id : uid(),
       title: nome,
       description: desc,
       category: cat,
       class: cls,
-      active: existingAbility ? existingAbility.active : false,
-      expanded: existingAbility ? existingAbility.expanded : false,
+      active: existingAbility && !isCatalogCopy ? existingAbility.active : false,
+      expanded: existingAbility && !isCatalogCopy ? existingAbility.expanded : false,
+      favorite: existingAbility && !isCatalogCopy ? !!existingAbility.favorite : false,
 
       // SALVANDO DANO E ATRIBUTO SOMADO
       damage: modal.querySelector('#hab-damage').value.trim(),
@@ -5110,7 +7899,11 @@ function openNewAbilityModal(existingAbility = null) {
       saveDC: modal.querySelector('#hab-dc').value.trim()
     };
 
-    if (existingAbility) {
+    if (existingAbility?.attributeBonusApplied) {
+      syncTalentAttributeBonus(newHab, existingAbility);
+      newHab.acquisitionMechanicsProcessed = true;
+    }
+    if (existingAbility && !isCatalogCopy) {
       state.abilities = state.abilities.map(h => h.id === newHab.id ? newHab : h);
     } else {
       state.abilities.unshift(newHab);
@@ -5120,6 +7913,9 @@ function openNewAbilityModal(existingAbility = null) {
     renderAbilities();
     saveStateToServer();
     window.dispatchEvent(new CustomEvent('sheet-updated'));
+    if (!existingAbility || isCatalogCopy || !existingAbility.acquisitionMechanicsProcessed) {
+      setTimeout(() => processAbilityAcquisition(newHab), 0);
+    }
   });
 }
 
@@ -5131,21 +7927,158 @@ function openNewAbilityModal(existingAbility = null) {
 ============================================================= */
 let descSaveTimer = null;
 
+function showDescriptionConfirm(topicTitle, onConfirm, returnFocusElement) {
+  const overlay = document.createElement('div');
+  overlay.className = 'desc-confirm-overlay';
+  overlay.innerHTML = `
+    <section class="desc-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="desc-confirm-title" aria-describedby="desc-confirm-message">
+      <span class="organization-kicker">ANOTAÇÕES</span>
+      <h2 id="desc-confirm-title">Remover tópico?</h2>
+      <p id="desc-confirm-message">O tópico <strong>${escapeHtml(topicTitle)}</strong> e o texto salvo nele serão removidos.</p>
+      <div class="desc-confirm-actions">
+        <button type="button" class="desc-confirm-cancel">Cancelar</button>
+        <button type="button" class="desc-confirm-remove">Remover tópico</button>
+      </div>
+    </section>
+  `;
+  document.body.appendChild(overlay);
+
+  const cancelButton = overlay.querySelector('.desc-confirm-cancel');
+  const removeButton = overlay.querySelector('.desc-confirm-remove');
+  const close = restoreFocus => {
+    overlay.remove();
+    if (restoreFocus && returnFocusElement?.isConnected) returnFocusElement.focus();
+  };
+
+  cancelButton.onclick = () => close(true);
+  removeButton.onclick = () => {
+    close(false);
+    onConfirm();
+  };
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) close(true);
+  });
+  overlay.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close(true);
+    } else if (event.key === 'Tab') {
+      const buttons = [cancelButton, removeButton];
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+  cancelButton.focus();
+}
+
 function renderDescription() {
   const d = state.description;
+  const topicIds = new Set();
+  const validTopics = (Array.isArray(d.anotacoesTopicos) ? d.anotacoesTopicos : []).filter(topic => {
+    if (!topic || typeof topic.id !== 'string' || typeof topic.title !== 'string' || typeof topic.text !== 'string' || topicIds.has(topic.id)) return false;
+    topicIds.add(topic.id);
+    return true;
+  });
+  const baseTopic = validTopics.find(topic => topic.id === 'base') || { id: 'base', title: 'Base', text: d.anotacoes || '' };
+  const topics = [{ ...baseTopic, id: 'base', title: 'Base' }, ...validTopics.filter(topic => topic.id !== 'base')];
+  d.anotacoesTopicos = topics;
+  let activeTopicId = 'base';
 
   // HTML (sem botão salvar, pois é automático)
   conteudoEl.innerHTML = `
         <div class="desc-grid">
-            <div><label>Anotações</label><textarea id="desc-anotacoes" placeholder="Anotações pessoais...">${d.anotacoes}</textarea></div>
+            <section class="desc-annotations desc-long-field">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                    <label style="font-weight:700;">Anotações</label>
+                    <button id="desc-add-topic" type="button">+ Novo tópico</button>
+                </div>
+                <div id="desc-topic-tabs" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;">
+                    ${topics.map(topic => `
+                        <div class="desc-topic-tab ${topic.id === 'base' ? 'is-selected' : ''}">
+                            <button class="desc-topic-select" type="button" data-topic-id="${escapeHtml(topic.id)}" aria-pressed="${topic.id === 'base'}">
+                                ${escapeHtml(topic.title)}
+                            </button>
+                            ${topic.id === 'base' ? '' : `<button class="desc-topic-remove" type="button" data-remove-topic="${escapeHtml(topic.id)}" aria-label="Remover tópico ${escapeHtml(topic.title)}" title="Remover tópico">×</button>`}
+                        </div>
+                    `).join('')}
+                </div>
+                <textarea id="desc-topic-content" class="desc-long-text" maxlength="20000" placeholder="Anotações pessoais...">${escapeHtml(topics.find(topic => topic.id === 'base')?.text || '')}</textarea>
+            </section>
             <div><label>Aparência</label><textarea id="desc-aparencia" placeholder="Descrição física...">${d.aparencia}</textarea></div>
             <div><label>Personalidade</label><textarea id="desc-personalidade" placeholder="Traços e personalidade...">${d.personalidade}</textarea></div>
             <div><label>Ideais</label><textarea id="desc-ideais" placeholder="Ideais...">${d.ideais}</textarea></div>
             <div><label>Vínculos</label><textarea id="desc-vinculos" placeholder="Vínculos...">${d.vinculos}</textarea></div>
             <div><label>Fraquezas</label><textarea id="desc-fraquezas" placeholder="Fraquezas...">${d.fraquezas}</textarea></div>
-            <div><label>História</label><textarea id="desc-historia" placeholder="História do personagem...">${d.historia}</textarea></div>
+            <div class="desc-long-field"><label>História</label><textarea id="desc-historia" class="desc-long-text" placeholder="História do personagem...">${d.historia}</textarea></div>
         </div>
     `;
+
+  const topicTextarea = conteudoEl.querySelector('#desc-topic-content');
+  const topicTabs = conteudoEl.querySelector('#desc-topic-tabs');
+
+  function activateTopic(topicId) {
+    const topic = topics.find(entry => entry.id === topicId);
+    if (!topic || !topicTextarea) return;
+    activeTopicId = topicId;
+    topicTextarea.value = topic.text;
+    topicTabs.querySelectorAll('.desc-topic-tab').forEach(tab => {
+      tab.classList.toggle('is-selected', tab.querySelector('[data-topic-id]')?.dataset.topicId === topicId);
+    });
+    topicTabs.querySelectorAll('[data-topic-id]').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.topicId === topicId));
+    });
+  }
+
+  topicTabs.addEventListener('click', event => {
+    const removeButton = event.target.closest('[data-remove-topic]');
+    if (removeButton) {
+      const topicId = removeButton.dataset.removeTopic;
+      const topic = topics.find(entry => entry.id === topicId);
+      if (!topicId || !topic) return;
+      showDescriptionConfirm(topic.title, () => {
+        const index = topics.findIndex(entry => entry.id === topicId);
+        if (index >= 0) topics.splice(index, 1);
+        state.description.anotacoesTopicos = topics;
+        if (activeTopicId === topicId) activateTopic('base');
+        saveStateToServer();
+        renderDescription();
+      }, removeButton);
+      return;
+    }
+
+    const topicButton = event.target.closest('[data-topic-id]');
+    if (topicButton) activateTopic(topicButton.dataset.topicId);
+  });
+
+  conteudoEl.querySelector('#desc-add-topic').addEventListener('click', () => {
+    const title = prompt('Nome do tópico:')?.trim();
+    if (!title) return;
+    if (title.length > 80 || topics.length >= 50) {
+      alert('O nome deve ter até 80 caracteres e a ficha pode ter no máximo 50 tópicos.');
+      return;
+    }
+    if (topics.some(topic => topic.title.toLocaleLowerCase() === title.toLocaleLowerCase())) {
+      alert('Já existe um tópico com esse nome.');
+      return;
+    }
+    const topic = { id: uid(), title, text: '' };
+    topics.push(topic);
+    state.description.anotacoesTopicos = topics;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'desc-topic-tab';
+    wrapper.innerHTML = `<button class="desc-topic-select" type="button" data-topic-id="${escapeHtml(topic.id)}" aria-pressed="false"></button><button class="desc-topic-remove" type="button" data-remove-topic="${escapeHtml(topic.id)}" aria-label="Remover tópico ${escapeHtml(topic.title)}" title="Remover tópico">×</button>`;
+    wrapper.querySelector('[data-topic-id]').textContent = title;
+    topicTabs.appendChild(wrapper);
+    activateTopic(topic.id);
+    saveStateToServer();
+  });
 
   const textareas = conteudoEl.querySelectorAll('textarea');
 
@@ -5161,6 +8094,17 @@ function renderDescription() {
 
       // 2. Atualiza memória LOCAL instantaneamente
       const key = tx.id.replace('desc-', '');
+      if (tx.id === 'desc-topic-content') {
+        const topic = topics.find(entry => entry.id === activeTopicId);
+        if (topic) {
+          topic.text = tx.value;
+          if (activeTopicId === 'base') state.description.anotacoes = tx.value;
+          state.description.anotacoesTopicos = topics;
+          if (descSaveTimer) clearTimeout(descSaveTimer);
+          descSaveTimer = setTimeout(() => saveStateToServer(), 1500);
+        }
+        return;
+      }
       if (state.description.hasOwnProperty(key)) {
         state.description[key] = tx.value;
 
@@ -5179,7 +8123,7 @@ function renderDescription() {
 
 
 /* --- ATUALIZADO: RENDERIZA GRUPO DE ITENS (COM LÓGICA DE FECHADO POR PADRÃO) --- */
-function renderItemGroup(titulo, listaItens, chaveUnica, forceExpand = false) {
+function renderItemGroup(titulo, listaItens, chaveUnica, forceExpand = false, defaultCollapsed = true) {
   if (!listaItens || listaItens.length === 0) return '';
 
   if (!state.collapsedSections) state.collapsedSections = {};
@@ -5188,11 +8132,11 @@ function renderItemGroup(titulo, listaItens, chaveUnica, forceExpand = false) {
   if (forceExpand) {
     isCollapsed = false;
   } else {
-    isCollapsed = state.collapsedSections[chaveUnica] !== undefined ? state.collapsedSections[chaveUnica] : true;
+    isCollapsed = state.collapsedSections[chaveUnica] !== undefined ? state.collapsedSections[chaveUnica] : defaultCollapsed;
   }
 
   const arrow = isCollapsed ? '▸' : '▾';
-  const displayStyle = isCollapsed ? 'display:none;' : '';
+  const displayStyle = isCollapsed ? 'display:none;' : 'display:block;';
   const cardsHtml = listaItens.map(item => formatInventoryItem(item)).join('');
 
   return `
@@ -5210,18 +8154,15 @@ function renderItemGroup(titulo, listaItens, chaveUnica, forceExpand = false) {
 }
 
 /* --- ATUALIZADO: RENDERIZA GRUPO DE HABILIDADES (CORRIGIDO HTML CORTADO) --- */
-function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = false) {
+function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = false, defaultCollapsed = true) {
   if (!state.collapsedSections) state.collapsedSections = {};
 
   let isCollapsed;
   if (forceExpand) {
     isCollapsed = false;
   } else {
-    isCollapsed = state.collapsedSections[chaveUnica] !== undefined ? state.collapsedSections[chaveUnica] : true;
+    isCollapsed = state.collapsedSections[chaveUnica] !== undefined ? state.collapsedSections[chaveUnica] : defaultCollapsed;
   }
-
-  const arrow = isCollapsed ? '▸' : '▾';
-  const displayStyle = isCollapsed ? 'display:none;' : '';
 
   // Mapeamento para pegar o modificador correto
   const attrMap = {
@@ -5231,7 +8172,7 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
 
   const cardsHtml = listaCards.map(a => {
     // --- CÁLCULO DE DANO COM STATUS SOMADO ---
-    let finalDamageDisplay = a.damage; // Ex: "1d8"
+    let finalDamageDisplay = a.damage || '';
 
     if (a.damage && a.damage !== '-' && a.damageAttribute && a.damageAttribute !== '') {
       const key = attrMap[a.damageAttribute];
@@ -5251,9 +8192,9 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
     let rightHeaderHtml = '';
     if (finalDamageDisplay && finalDamageDisplay !== '-' && finalDamageDisplay.trim() !== '') {
       rightHeaderHtml = `
-            <div class="card-meta spell-damage" style="display: flex; align-items: center; gap: 6px; margin-right: 10px;">
-                <span style="font-weight: 800; color: #9c27b0; font-size: 16px;">${finalDamageDisplay}</span>
-                <img class="dice-img" src="img/imagem-no-site/dado.png" alt="dado" style="width: 20px; height: 20px; cursor:pointer;" title="Rolar Dano" />
+            <div class="card-meta spell-damage roll-inline-group">
+                <span class="roll-dice-text">${escapeHtml(finalDamageDisplay)}</span>
+                <img class="dice-img" src="img/imagem-no-site/dado.png" alt="Rolar dano" title="Rolar ${escapeHtml(finalDamageDisplay)}" />
             </div>
         `;
     }
@@ -5276,30 +8217,62 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
         `;
     }
 
+    const choiceConfig = getAbilityChoiceConfig(a);
+    const selectedChoices = Array.isArray(a.selectedChoices) ? a.selectedChoices : [];
+    const hasSelectedChoice = Boolean(choiceConfig && choiceConfig.options.some(option => selectedChoices.includes(option.label)));
+    const abilityDescription = hasSelectedChoice ? formatSelectedAbilityChoice(a) : (a.description || 'Sem descrição.');
+    const hasPendingASI = Boolean(getAbilityScoreIncreaseConfig(a) && a.asiPending);
+    const choiceControlHtml = (choiceConfig && !hasSelectedChoice || hasPendingASI) ? `
+      <div class="ability-choice-control">
+        <button type="button" class="ability-choice-button" data-id="${escapeHtml(a.id)}">
+          Escolher
+        </button>
+      </div>
+    ` : '';
+    const acquisitionEffects = (a.acquisitionEffects || []).filter(effect => effect && effect.kind);
+    const acquisitionEffectsHtml = acquisitionEffects.length ? `
+      <ul class="ability-acquisition-effects">
+        ${acquisitionEffects.map(effect => `<li>${escapeHtml(getAbilityAcquisitionEffectText(effect))}</li>`).join('')}
+      </ul>
+    ` : '';
+
     return `
         <div class="card hab-card ${a.expanded ? 'expanded' : ''}" data-id="${a.id}">
-          <div class="card-header" style="padding: 10px;">
-            <div class="left" data-id="${a.id}" style="flex: 1; min-width: 0; margin-right: 5px;">
-              <span class="caret">${a.expanded ? '▾' : '▸'}</span>
-              <div class="card-title">${a.title}</div>
+          <div class="card-header card-header-compact">
+            <div class="card-toggle left" data-id="${a.id}">
+              <span class="caret" aria-hidden="true">${a.expanded ? '▾' : '▸'}</span>
+              <div class="card-title-group">
+                <div class="card-title-row">
+                  <div class="card-title">${escapeHtml(a.title)}</div>
+                  ${rightHeaderHtml}
+                </div>
+                <div class="card-sub">${escapeHtml([a.class, a.subclass].filter(Boolean).join(' • ') || a.category || '')}</div>
+              </div>
             </div>
-            
-            <div class="right" style="display: flex; align-items: center;">
-               ${rightHeaderHtml}
-               <label class="check-ativar" title="Preparar/Ativar Habilidade">
+
+            <div class="card-actions right">
+               ${favoriteButtonHtml(a, 'abilities')}
+               <label class="card-state" title="${a.active ? 'Desativar habilidade' : 'Ativar habilidade'}" aria-label="${a.active ? 'Desativar habilidade' : 'Ativar habilidade'}">
                   <input class="hab-activate" type="checkbox" data-id="${a.id}" ${a.active ? 'checked' : ''}/>
-                  <span class="square-check"></span>
+                  <span class="card-state-label" aria-hidden="true">${a.active ? '✓' : '+'}</span>
                </label>
             </div>
           </div>
 
-          <div class="card-body" style="${a.expanded ? '' : 'display:none;'}">
+          <div class="card-body ${a.expanded ? '' : 'hidden'}">
             ${statsHtml}
-            <div class="hab-desc-text">${a.description || 'Sem descrição.'}</div>
+            <div class="hab-specs-grid">
+              <div class="spec-box"><span class="spec-label">Categoria</span><span class="spec-val" title="${escapeHtml(a.category || '—')}">${escapeHtml(a.category || '—')}</span></div>
+              <div class="spec-box"><span class="spec-label">Classe</span><span class="spec-val" title="${escapeHtml(a.class || '—')}">${escapeHtml(a.class || '—')}</span></div>
+              <div class="spec-box"><span class="spec-label">Subclasse</span><span class="spec-val" title="${escapeHtml(a.subclass || a.damageType || '—')}">${escapeHtml(a.subclass || a.damageType || '—')}</span></div>
+            </div>
+            <div class="hab-desc-text">${abilityDescription}</div>
+            ${acquisitionEffectsHtml}
             
-            <div style="margin-top:12px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between;">
-              <a href="#" class="remover-hab" data-id="${a.id}">Remover</a>
-              <a href="#" class="editar-hab" data-id="${a.id}" style="color:#2e7d32">Editar</a>
+            <div class="hab-card-footer">
+              <a href="#" class="footer-action-link remover-hab" data-id="${a.id}">Remover</a>
+              ${choiceControlHtml}
+              <a href="#" class="footer-action-link editar-hab" data-id="${a.id}">Editar</a>
             </div>
           </div>
         </div>
@@ -5308,13 +8281,15 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
 
   // AQUI ERA ONDE O CÓDIGO TINHA SIDO CORTADO:
   return `
-        <div class="hab-section-group" style="margin-bottom:12px;">
-            <div class="toggle-section-header" data-key="${chaveUnica}" style="cursor:pointer; display:flex; align-items:center; background:rgba(255,255,255,0.03); padding:8px; border-radius:4px; margin-bottom:5px; border: 1px solid rgba(255,255,255,0.05);">
-                <span style="font-size:14px; color:#9c27b0; width:15px;">${arrow}</span> 
-                <span style="font-weight:700; font-size:12px; color:#ccc; text-transform:uppercase;">${titulo}</span>
-                <span style="margin-left:auto; font-size:10px; color:#666; background:#111; padding:2px 6px; border-radius:4px;">${listaCards.length}</span>
+        <div class="hab-section-group ${isCollapsed ? '' : 'open'}">
+            <div class="toggle-section-header" data-key="${chaveUnica}" aria-expanded="${!isCollapsed}">
+              <span class="section-header-left">
+                <span class="section-caret" aria-hidden="true">▸</span>
+                <span>${escapeHtml(titulo)}</span>
+              </span>
+              <span class="section-count-badge">${listaCards.length}</span>
             </div>
-            <div class="section-content" style="${displayStyle}">
+            <div class="section-content ${isCollapsed ? 'hidden' : ''}">
                 ${cardsHtml}
             </div>
         </div>
@@ -5331,11 +8306,12 @@ function renderActiveTab() {
     case 'Descrição': renderDescription(); break;
     default: conteudoEl.innerHTML = '<p>Conteúdo não definido.</p>';
   }
+  bindFavoriteButtons();
 }
 
 function initAbas() {
   document.querySelectorAll('.lado-direito .abas button').forEach(b => {
-    b.addEventListener('click', (ev) => setActiveTab(ev.target.textContent.trim()));
+    b.addEventListener('click', () => setActiveTab(b.dataset.tab || b.textContent.trim()));
   });
   renderActiveTab();
 }
@@ -5609,6 +8585,17 @@ diceStyles.textContent = `
         line-height: 1.1;
         display: block;
     }
+    .dice-components {
+        display: flex; justify-content: flex-end; flex-wrap: wrap;
+        gap: 2px 10px; margin-top: 2px; color: #a8a8a8;
+        font-size: 9px; line-height: 1;
+    }
+    .dice-component {
+        display: inline-flex; flex-direction: column; align-items: center;
+        white-space: nowrap;
+    }
+    .dice-component strong { color: #e0a6e8; font-size: 13px; font-weight: 700; line-height: 1; }
+    .dice-component small { color: #a8a8a8; font-size: 8px; line-height: 1.2; }
     
     /* Reduz fonte se tiver quebra de linha */
     .dice-value:has(br), .dice-value span + span { font-size: 20px; }
@@ -5724,12 +8711,18 @@ function showCombatResults(title, attackResult, damageResult, isRemote = false) 
 
     // AQUI ESTÁ A MUDANÇA: Usa damageResult.label ou o padrão "DANO"
     const labelTexto = damageResult.label || "DANO";
+    const componentsHtml = Array.isArray(damageResult.components) && damageResult.components.length > 1
+      ? `<div class="dice-components">${damageResult.components.map(component =>
+          `<span class="dice-component"><strong>${escapeHtml(String(component.total))}</strong>${component.type ? `<small>${escapeHtml(abreviarTipoDano(component.type))}</small>` : ''}</span>`
+        ).join('')}</div>`
+      : '';
 
     contentHtml += `
             <div class="dice-row">
                 <div class="dice-label">${labelTexto}</div>
                 <div class="dice-value-wrapper">
                   <div class="dice-value">${damageResult.text}</div>
+                  ${componentsHtml}
                   <div class="dice-tooltip">${damageDetail}</div>
                 </div>
             </div>
@@ -5841,39 +8834,47 @@ window.fecharDiceResult = function () {
 // Usada principalmente para rolar DANO
 function rollDiceExpression(expression) {
   const cleanExpr = expression.toLowerCase().trim();
-  const regex = /^(\d*)d(\d+)\s*([+-]?\s*\d+)?$/i;
-  const match = cleanExpr.match(regex);
-  let total = 0, parts = [], modifier = 0;
+  const tokenRegex = /([+-]?)(\s*)(?:(\d*)d(\d+)|(\d+))/gi;
+  let total = 0;
+  let parts = [];
+  let tokenCount = 0;
   let isMaxRoll = false;
+  let cursor = 0;
 
-  if (match) {
-    const count = match[1] === "" ? 1 : parseInt(match[1]) || 1;
-    const sides = parseInt(match[2]);
-    const modStr = match[3];
+  for (const match of cleanExpr.matchAll(tokenRegex)) {
+    const gap = cleanExpr.slice(cursor, match.index);
+    if (gap.trim() || (tokenCount > 0 && gap && !match[1])) {
+      return { total: 0, text: "Erro", detail: "Erro" };
+    }
 
-    for (let i = 0; i < count; i++) {
-      const roll = Math.floor(Math.random() * sides) + 1;
-      total += roll;
+    const sign = match[1] === '-' ? -1 : 1;
+    if (match[4]) {
+      const count = parseInt(match[3]) || 1;
+      const sides = parseInt(match[4]);
+      if (count < 1 || sides < 1) return { total: 0, text: "Erro", detail: "Erro" };
 
-      // Destaque apenas para CRÍTICO no dano (Roxo)
-      // Removemos o destaque vermelho para o número 1 no dano conforme solicitado
-      if (roll === sides) {
-        isMaxRoll = true;
-        parts.push(`<span class="dice-roll-max">${roll}</span>`);
-      } else {
-        parts.push(roll); // 1 agora fica normal no dano
+      for (let i = 0; i < count; i++) {
+        const roll = Math.floor(Math.random() * sides) + 1;
+        total += sign * roll;
+        if (roll === sides) {
+          isMaxRoll = true;
+          parts.push(`<span class="dice-roll-max">${sign < 0 ? '-' : ''}${roll}</span>`);
+        } else {
+          parts.push(sign < 0 ? -roll : roll);
+        }
       }
+    } else {
+      const number = parseInt(match[5]);
+      total += sign * number;
+      if (number !== 0) parts.push(sign < 0 ? -number : `+${number}`);
     }
 
-    if (modStr) {
-      modifier = parseInt(modStr.replace(/\s/g, ''));
-      total += modifier;
-      if (modifier !== 0) parts.push(`${modifier >= 0 ? '+' : ''}${modifier}`);
-    }
-  } else {
-    const num = parseInt(cleanExpr);
-    if (!isNaN(num)) { total = num; parts.push(num); }
-    else return { total: 0, text: "Erro", detail: "Erro" };
+    tokenCount++;
+    cursor = match.index + match[0].length;
+  }
+
+  if (!tokenCount || cleanExpr.slice(cursor).trim()) {
+    return { total: 0, text: "Erro", detail: "Erro" };
   }
 
   let detailText = parts.join(' + ').replace(/\+ \+/g, '+ ').replace(/\+ -/g, '- ');
@@ -5885,6 +8886,15 @@ function rollDiceExpression(expression) {
     isCrit: isMaxRoll,
     isFumble: false // Dano nunca gera falha crítica visual no total
   };
+}
+
+function multiplyDiceExpression(expression, multiplier) {
+  if (multiplier <= 1) return expression;
+
+  return String(expression).replace(/(^|[+-]\s*)(\d*)d(\d+)/gi, (_, prefix, countText, sides) => {
+    const count = (parseInt(countText) || 1) * multiplier;
+    return `${prefix}${count}d${sides}`;
+  });
 }
 
 
@@ -5999,12 +9009,13 @@ function getSpellAttackValues() {
 ============================================================= */
 document.addEventListener('click', function (e) {
 
-  // CASO 1: CLIQUE NO ÍCONE DE DADO (IMAGEM)
-  if (e.target.classList.contains('dice-img')) {
+  // CASO 1: CLIQUE NO BOTÃO DO D20
+  const rollButton = e.target.closest('.spell-roll-button');
+  if (e.target.classList.contains('dice-img') || rollButton) {
     e.preventDefault();
     e.stopPropagation();
 
-    const spellCard = e.target.closest('.spell-card');
+    const spellCard = (rollButton || e.target).closest('.spell-card');
     if (spellCard) {
       const spellId = spellCard.getAttribute('data-id');
       const s = state.spells.find(x => String(x.id) === String(spellId));
@@ -6255,15 +9266,8 @@ document.addEventListener('click', function (e) {
             const bonusExtraCrit = partes.length > 1 ? (parseInt(partes[1]) || 0) : 0;
             damageCriticalMultiplier = fator;
 
-            const regexDice = /^(\d*)d(\d+)(.*)$/i;
-            const match = expressionDano.match(regexDice);
-
-            if (match) {
-              let qtdDados = match[1] === "" ? 1 : parseInt(match[1]);
-              const faces = match[2];
-              const restoExpressao = match[3] || "";
-              const novaQtd = qtdDados * fator;
-              let novaExpressao = `${novaQtd}d${faces}${restoExpressao}`;
+            if (/d/i.test(expressionDano)) {
+              let novaExpressao = multiplyDiceExpression(expressionDano, fator);
               if (bonusExtraCrit > 0) novaExpressao += `+${bonusExtraCrit}`;
 
               damageRes = rollDiceExpression(novaExpressao);
@@ -6424,6 +9428,12 @@ window.mesclarEstadoVisual = function (estadoAntigo, estadoNovo) {
       if (oldHab) newHab.expanded = oldHab.expanded;
       else newHab.expanded = false;
     });
+  }
+
+  if (typeof window.normalizePassiveAbilityActivation === 'function') {
+    const abilities = estadoNovo.abilities;
+    estadoNovo.abilities = Array.isArray(abilities) ? abilities : [];
+    window.normalizePassiveAbilityActivation(estadoNovo.abilities);
   }
 
   return estadoNovo;

@@ -12,6 +12,7 @@ import { sendRemoveShapes, sendShapeOrder } from "../../api/emits/shape/core";
 import { dropId, getGlobalId, getShape } from "../../id";
 import type { ILayer } from "../../interfaces/layer";
 import type { IShape } from "../../interfaces/shape";
+import type { IAsset } from "../../interfaces/shapes/asset";
 import { LayerName } from "../../models/floor";
 import type { FloorId } from "../../models/floor";
 import { addOperation } from "../../operations/undo";
@@ -23,6 +24,7 @@ import { createOnServer, fromSystemForm, instantiateCompactForm, loadFromServer 
 import { BoundingRect } from "../../shapes/variants/simple/boundingRect";
 import { accessSystem } from "../../systems/access";
 import { accessState } from "../../systems/access/state";
+import { assetGameState, getAssetCategory } from "../../systems/assets/state";
 import { floorSystem } from "../../systems/floors";
 import { floorState } from "../../systems/floors/state";
 import { gameState } from "../../systems/game/state";
@@ -80,8 +82,8 @@ export class Layer implements ILayer {
     points = new Map<string, Set<LocalId>>();
 
     // Extra selection highlighting settings
-    protected selectionColor = "#CC0000";
-    protected selectionWidth = 2;
+    protected selectionColor = "rgba(226, 232, 240, 0.9)";
+    protected selectionWidth = 1.5;
 
     // This is used to handle extra work after the layer has been drawn
     // Usually done for some rare extra manual shape draws
@@ -494,18 +496,35 @@ export class Layer implements ILayer {
                 for (const shape of this.shapesInSector) {
                     if (shape.options.skipDraw ?? false) continue;
                     const props = getProperties(shape.id)!;
-                    if (props.isInvisible && !accessSystem.hasAccessTo(shape.id, "vision", true)) continue;
+                    if (props.isInvisible && !gameState.raw.isDm && !accessSystem.hasAccessTo(shape.id, "vision", true))
+                        continue;
 
-                    shape.draw(ctx, false);
+                    const activeCategory = assetGameState.raw.activeCategory;
+                    const isDimmedAsset =
+                        activeCategory !== null &&
+                        shape.type === "assetrect" &&
+                        getAssetCategory((shape as IAsset).assetId) !== activeCategory;
+
+                    if (isDimmedAsset || (props.isInvisible && gameState.raw.isDm)) {
+                        ctx.save();
+                        try {
+                            ctx.globalAlpha *= isDimmedAsset ? 0.25 : 0.35;
+                            shape.draw(ctx, false);
+                        } finally {
+                            ctx.restore();
+                        }
+                    } else {
+                        shape.draw(ctx, false);
+                    }
                 }
-            }
 
-            if (isActiveLayer && selectedSystem.hasSelection) {
-                ctx.fillStyle = this.selectionColor;
-                ctx.strokeStyle = this.selectionColor;
-                ctx.lineWidth = this.selectionWidth;
-                for (const shape of selectedSystem.get()) {
-                    shape.drawSelection(ctx);
+                if (isActiveLayer && selectedSystem.hasSelection) {
+                    ctx.fillStyle = this.selectionColor;
+                    ctx.strokeStyle = this.selectionColor;
+                    ctx.lineWidth = this.selectionWidth;
+                    for (const shape of selectedSystem.get()) {
+                        if (shape.layerName === this.name) shape.drawSelection(ctx);
+                    }
                 }
             }
 

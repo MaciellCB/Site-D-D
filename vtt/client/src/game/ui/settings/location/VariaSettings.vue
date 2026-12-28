@@ -32,7 +32,10 @@ const limitMovementDuringInitiative = useLocationSettings("limitMovementDuringIn
             </template>
         </div>
         <ResetWrapper :global="global" :location="location" setting="movePlayerOnTokenChange">
-            <label :for="'movePlayerOnTokenChangeInput-' + location">
+            <label
+                :for="'movePlayerOnTokenChangeInput-' + location"
+                :title="t('game.ui.settings.VariaSettings.movePlayerOnTokenChange_description')"
+            >
                 {{ t("game.ui.settings.VariaSettings.movePlayerOnTokenChange") }}
             </label>
             <div>
@@ -44,7 +47,10 @@ const limitMovementDuringInitiative = useLocationSettings("limitMovementDuringIn
             </div>
         </ResetWrapper>
         <ResetWrapper :global="global" :location="location" setting="limitMovementDuringInitiative">
-            <label :for="'limitMovementDuringInitiativeInput-' + location">
+            <label
+                :for="'limitMovementDuringInitiativeInput-' + location"
+                :title="t('game.ui.settings.VariaSettings.limitMovementDuringInitiative_description')"
+            >
                 {{ t("game.ui.settings.VariaSettings.limitMovementDuringInitiative") }}
             </label>
             <div>

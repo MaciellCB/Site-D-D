@@ -592,7 +592,7 @@ function openSkillSelector(count, sourceName, limitToList = null, onComplete = n
         overlay.remove();
 
         if (onComplete && typeof onComplete === 'function') {
-            onComplete();
+            onComplete(selectedSkills);
         } else {
             window.dispatchEvent(new CustomEvent('sheet-updated'));
             if (typeof checkScrollLock === 'function') checkScrollLock();
@@ -920,18 +920,23 @@ function aplicarAntecedenteNaFicha(bgBase, bgVariant) {
     const equipData = (bgVariant && bgVariant.equipment) ? bgVariant.equipment : bgBase.equipment;
 
     if (!state.abilities) state.abilities = [];
+    const oldBackgroundAbilities = state.abilities.filter(a => a.category === 'Antecedente');
     state.abilities = state.abilities.filter(a => a.category !== 'Antecedente');
+    oldBackgroundAbilities.forEach(ability => {
+        if (typeof removeTalentAttributeBonus === 'function') removeTalentAttributeBonus(ability);
+    });
 
-    state.abilities.unshift({
+    const backgroundAbility = {
         id: Date.now(),
         title: featureData.name,
         description: featureData.desc,
         expanded: false,
-        active: true,
+        active: false,
         category: 'Antecedente',
         class: '',
         subclass: nomeFinal
-    });
+    };
+    state.abilities.unshift(backgroundAbility);
 
     if (equipData) {
         if (!state.inventory) state.inventory = [];
@@ -988,7 +993,11 @@ function aplicarAntecedenteNaFicha(bgBase, bgVariant) {
         if (toolChoices.length > 0) mecanicas.chooseToolFromList = toolChoices;
     }
 
-    processarMecanicas(mecanicas);
+    processarMecanicas(mecanicas, () => {
+        if (typeof window.processAbilityAcquisition === 'function') {
+            window.processAbilityAcquisition(backgroundAbility);
+        }
+    });
     atualizarHeader();
     if (typeof saveStateToServer === 'function') saveStateToServer();
     window.dispatchEvent(new CustomEvent('sheet-updated'));
@@ -1001,6 +1010,8 @@ function aplicarAntecedenteNaFicha(bgBase, bgVariant) {
    ============================================================= */
 function processarMecanicas(...sources) {
     let resToAdd = [], imuToAdd = [], profToAdd = [], langToAdd = [], skillsToTrain = [], pendingChoices = [];
+    const onComplete = sources.find(source => typeof source === 'function');
+    const mechanicSources = sources.filter(source => typeof source !== 'function');
 
     // --- CORREÇÃO: Forçar "Comum" sempre ---
     // Garante que o idioma Comum seja adicionado à lista temporária para ser processado
@@ -1046,7 +1057,7 @@ function processarMecanicas(...sources) {
         }
     };
 
-    sources.forEach(source => {
+    mechanicSources.forEach(source => {
         if (source && source.damage && source.type) { // Lógica para Dracônico/Ancestralidade
             const damageClean = source.damage.split('(')[0].trim();
             resToAdd.push(damageClean);
@@ -1077,6 +1088,7 @@ function processarMecanicas(...sources) {
     const runNextChoice = () => {
         if (pendingChoices.length === 0) {
             window.dispatchEvent(new CustomEvent('sheet-updated'));
+            if (typeof onComplete === 'function') onComplete();
             return;
         }
         const choice = pendingChoices.shift();
@@ -1778,6 +1790,8 @@ function aplicarClasseNaFicha(cls, subCls) {
         if(!state.vidaDadosSalvos['v1']) state.vidaDadosSalvos['v1'] = cls.hit_die; 
     }
 
+    const acquiredAbilities = [];
+
     // --- ADICIONAR FEATURES DA CLASSE ---
     if (cls.features) {
         cls.features.forEach(feat => {
@@ -1796,7 +1810,10 @@ function aplicarClasseNaFicha(cls, subCls) {
 
             if (classKey === 'artifice' && normalizarTextoClasse(feat.name).startsWith('(infusao')) return;
 
-            if (fLvl <= newLevelInClass) addFeatureToState(feat, 'Classe', cls.name, '');
+            if (fLvl <= newLevelInClass) {
+                const addedAbility = addFeatureToState(feat, 'Classe', cls.name, '');
+                if (addedAbility) acquiredAbilities.push(addedAbility);
+            }
         });
     }
 
@@ -1811,7 +1828,10 @@ function aplicarClasseNaFicha(cls, subCls) {
         if (subToApply.features) {
             subToApply.features.forEach(feat => {
                 const fLvl = feat.level || requiredLevel;
-                if (fLvl <= newLevelInClass) addFeatureToState(feat, 'Subclasse', cls.name, subToApply.name);
+                if (fLvl <= newLevelInClass) {
+                    const addedAbility = addFeatureToState(feat, 'Subclasse', cls.name, subToApply.name);
+                    if (addedAbility) acquiredAbilities.push(addedAbility);
+                }
             });
         }
     }
@@ -1888,8 +1908,10 @@ function aplicarClasseNaFicha(cls, subCls) {
                         !conhecidas.has(normalizarTextoClasse(item.name))
                     )
                     .filter(item => {
-                        const requisito = normalizarTextoClasse(item.name).match(/(\d+)\s*(?:º|o)?\s*nivel/);
-                        return !requisito || Number(requisito[1]) <= newLevelInClass;
+                        const requisitoNome = normalizarTextoClasse(item.name).match(/(\d+)\s*(?:º|o)?\s*nivel/);
+                        const requisitoTexto = normalizarTextoClasse(item.prerequisites).match(/nivel minimo\s*(\d+)/);
+                        const nivelRequerido = Number(item.level) || Number(requisitoNome?.[1]) || Number(requisitoTexto?.[1]);
+                        return !nivelRequerido || nivelRequerido <= newLevelInClass;
                     });
 
                 if (!opcoes.length) {
@@ -2006,12 +2028,40 @@ function aplicarClasseNaFicha(cls, subCls) {
         }
     }
 
+    acquiredAbilities
+        .filter(ability => !normalizarTextoClasse(ability.title).includes('aumento no valor de atributo'))
+        .forEach(ability => {
+            tasks.push(next => {
+                if (typeof window.processAbilityAcquisition === 'function') {
+                    window.processAbilityAcquisition(ability, next);
+                } else {
+                    next();
+                }
+            });
+        });
+
     if (obterNiveisAumentoAtributos(cls).includes(newLevelInClass)) {
-        tasks.push((next) => {
-            exibirAvisoTemporario(
-                `Nível ${newLevelInClass} de ${cls.name}: você recebeu 2 pontos para aumentar atributos (máximo 20) ou pode escolher um talento.`
+        tasks.push(next => {
+            const feature = (cls.features || []).find(item =>
+                normalizarTextoClasse(item.name).includes('aumento no valor de atributo')
             );
-            next();
+            let asiAbility = state.abilities.find(ability =>
+                ability.class === cls.name &&
+                normalizarTextoClasse(ability.title).includes('aumento no valor de atributo')
+            );
+            if (!asiAbility && feature) {
+                asiAbility = addFeatureToState(feature, 'Classe', cls.name, '');
+            }
+            if (!asiAbility) {
+                next();
+                return;
+            }
+            asiAbility.asiPending = true;
+            if (typeof window.processAbilityAcquisition === 'function') {
+                window.processAbilityAcquisition(asiAbility, next);
+            } else {
+                next();
+            }
         });
     }
 
@@ -2100,22 +2150,76 @@ function addProficiencias(profObj) {
    CORREÇÃO: IMPORTAR STATUS DA CLASSE (HeaderJS.js)
    Substitua a função addFeatureToState inteira:
 ============================================================= */
+function shouldAbilityBeActiveOnAcquire(feat) {
+      if (!feat) return false;
+
+      const action = String(feat.action || '').trim();
+      const recharge = String(feat.recharge || '').trim();
+      const castingTime = String(feat.castingTime || '').trim();
+      const hasCombatFields = [
+          feat.damage,
+          feat.attackBonus,
+          feat.attackAttribute,
+          feat.defenseBonus,
+          feat.speedBonus,
+          feat.saveDC
+      ].some(value => String(value || '').trim() !== '');
+
+      return action !== '' || recharge !== '' || castingTime !== '' || hasCombatFields;
+}
+
+window.shouldAbilityBeActiveOnAcquire = shouldAbilityBeActiveOnAcquire;
+
+function normalizePassiveAbilityActivation(abilities) {
+      const abilityList = Array.isArray(abilities)
+          ? abilities
+          : (state && Array.isArray(state.abilities) ? state.abilities : null);
+      if (!abilityList) return;
+
+      abilityList.forEach(ability => {
+          if (ability.isBloodCurse || ability.category === 'Raça') return;
+          if (ability.active && !shouldAbilityBeActiveOnAcquire(ability)) {
+              ability.active = false;
+          }
+      });
+}
+
+window.normalizePassiveAbilityActivation = normalizePassiveAbilityActivation;
+
 function addFeatureToState(feat, category, clsName, subName) {
     if (!state.abilities) state.abilities = [];
     
-    // Evita duplicatas pelo nome
-    const exists = state.abilities.find(a => a.title === feat.name);
+    const exists = state.abilities.find(a =>
+        a.title === feat.name &&
+        a.category === category &&
+        a.class === clsName &&
+        a.subclass === subName
+    );
     
-    if (!exists) {
-        state.abilities.unshift({
+    if (exists) return null;
+
+    const ability = {
             id: Date.now() + Math.floor(Math.random() * 100000),
             title: feat.name,
-            description: feat.description,
+            description: typeof formatCatalogAbilityDescription === 'function'
+                ? formatCatalogAbilityDescription(feat)
+                : feat.description || '',
             expanded: false,
-            active: true, // Já entra ativa para aplicar os bônus
+            active: shouldAbilityBeActiveOnAcquire(feat),
             category: category,
             class: clsName,
             subclass: subName,
+            level: feat.level ?? null,
+            levels: feat.levels || [],
+            action: feat.action || '',
+            range: feat.range || '',
+            duration: feat.duration || '',
+            recharge: feat.recharge || '',
+            prerequisites: feat.prerequisites || '',
+            item: feat.item || '',
+            castingTime: feat.castingTime || '',
+            summary: feat.summary || '',
+            traits: feat.traits || [],
 
             // --- CORREÇÃO: Puxar os dados matemáticos do JSON ---
             damage: feat.damage || "",
@@ -2129,8 +2233,9 @@ function addFeatureToState(feat, category, clsName, subName) {
             defenseBonus: feat.defenseBonus || "", // Importante para CA
             speedBonus: feat.speedBonus || "",     // Importante para Deslocamento
             saveDC: feat.saveDC || ""
-        });
-    }
+        };
+    state.abilities.unshift(ability);
+    return ability;
 }
 
 
@@ -2798,7 +2903,11 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
     state.deslocamentoNado = parseFloat(swimValue) || 0;
 
     if (!state.abilities) state.abilities = [];
+    const oldRaceAbilities = state.abilities.filter(a => a.category === 'Raça');
     state.abilities = state.abilities.filter(a => a.category !== 'Raça');
+    oldRaceAbilities.forEach(ability => {
+        if (typeof removeTalentAttributeBonus === 'function') removeTalentAttributeBonus(ability);
+    });
 
     let traitsToRemove = [];
     if (variationData && variationData.replaces) traitsToRemove = traitsToRemove.concat(variationData.replaces);
@@ -2846,7 +2955,23 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
         }));
 
     state.abilities.unshift(...novasHabilidades.reverse());
-    processarMecanicas(raceData, variationData, lineageData, ancestryData);
+    const raceHasSkillChoices = [raceData, variationData, lineageData].some(source =>
+        source && (source.chooseSkills || (source.chooseSkillFrom && source.countSkills))
+    );
+    processarMecanicas(raceData, variationData, lineageData, ancestryData, () => {
+        const tasks = novasHabilidades.map(ability => next => {
+            if (typeof window.processAbilityAcquisition === 'function') {
+                window.processAbilityAcquisition(ability, next, { skipSkillChoices: raceHasSkillChoices });
+            } else {
+                next();
+            }
+        });
+        const runNext = () => {
+            const task = tasks.shift();
+            if (task) task(runNext);
+        };
+        runNext();
+    });
 
     atualizarHeader();
     if (typeof saveStateToServer === 'function') saveStateToServer();
@@ -3166,8 +3291,52 @@ document.addEventListener('click', function(event) {
 ============================================================= */
 
 // 1. MODAL DE AJUDA
-async function abrirAjudaSistema() {
-    document.getElementById('popup-config-foto').style.display = 'none';
+const GUIA_MAGIA_DIRETO = {
+    id: 'magia_guia_essencial',
+    titulo: 'Guia Essencial de Magias',
+    resumo: 'Entenda espaços, preparação, classes, ataques, resistência e como usar magias no dia a dia.',
+    conteudo: `
+        <p>O sistema de magia fica mais simples quando você entende a ordem dos conceitos: primeiro a energia disponível, depois as magias preparadas, em seguida as magias conhecidas e, por fim, o modo como cada magia é usada.</p>
+        <h4 style="color:#e0aaff">Ordem de importância</h4>
+        <table class="ajuda-tabela">
+            <tr><th>Ordem</th><th>Conceito</th><th>O que significa</th></tr>
+            <tr><td><b>1</b></td><td>Espaços de magia</td><td>Energia disponível para conjurar magias de 1º círculo ou acima.</td></tr>
+            <tr><td><b>2</b></td><td>Magias preparadas</td><td>Magias escolhidas para o dia por classes que precisam preparar seu repertório.</td></tr>
+            <tr><td><b>3</b></td><td>Classes que conhecem magias</td><td>Bardo, Bruxo, Feiticeiro e Sangue de Bruxa usam suas magias conhecidas sem preparação diária.</td></tr>
+            <tr><td><b>4</b></td><td>Truques e efeitos</td><td>Truques não gastam espaços; outras magias podem exigir ataque, salvaguarda ou agir automaticamente.</td></tr>
+        </table>
+        <h4 style="color:#e0aaff">Espaços de magia</h4>
+        <p>Espaços são separados por círculo. Um espaço de círculo maior pode lançar uma magia de círculo menor, mas o contrário não é permitido. O espaço volta após um descanso longo, salvo efeitos específicos de classe ou item.</p>
+        <h4 style="color:#e0aaff">Preparação e classes</h4>
+        <table class="ajuda-tabela">
+            <tr><th>Tipo de classe</th><th>Como funciona</th><th>Exemplos</th></tr>
+            <tr><td>Prepara magias</td><td>Escolhe uma lista após cada descanso longo. Só essas magias podem ser lançadas naquele dia.</td><td>Artífice, Clérigo, Druida, Paladino, Patrulheiro e Mago</td></tr>
+            <tr><td>Conhece magias</td><td>As magias aprendidas ficam disponíveis sem preparação diária.</td><td>Bardo, Bruxo, Feiticeiro e Sangue de Bruxa</td></tr>
+            <tr><td>Truques</td><td>Podem ser usados à vontade e não gastam espaços.</td><td>Raio de Fogo, Luz, Prestidigitação</td></tr>
+        </table>
+        <h4 style="color:#e0aaff">Como uma magia resolve</h4>
+        <table class="ajuda-tabela">
+            <tr><th>Tipo</th><th>Teste</th><th>Exemplo</th></tr>
+            <tr><td>Ataque mágico</td><td>d20 + atributo de magia + proficiência contra a CA do alvo.</td><td>Raio de Fogo, Rajada Mística</td></tr>
+            <tr><td>Salvaguarda</td><td>O alvo testa o atributo indicado contra sua CD de magia.</td><td>Bola de Fogo, Enfeitiçar Pessoa</td></tr>
+            <tr><td>Efeito automático</td><td>Aplica o efeito descrito, sem ataque ou salvaguarda.</td><td>Mísseis Mágicos, alguns efeitos de cura</td></tr>
+        </table>
+        <div style="background:#111; padding:15px; border-left:4px solid #9c27b0; border-radius:6px; margin-top:15px">
+            <h4 style="color:#ffeb3b; margin-top:0">DT e atributo usado</h4>
+            <p style="margin-bottom:0">A CD de magia é <b>8 + proficiência + modificador do atributo escolhido</b>. Inteligência é comum para Magos e Artífices; Sabedoria para Clérigos, Druidas, Patrulheiros e outros; Carisma para Bardos, Bruxos, Feiticeiros e Sangue de Bruxa.</p>
+        </div>
+        <h4 style="color:#e0aaff">Concentração e componentes</h4>
+        <p>Você pode manter apenas uma magia com Concentração por vez. Dano pode interrompê-la com um teste de Constituição cuja CD é 10 ou metade do dano recebido, o que for maior. Componentes V, S e M indicam verbal, somático e material.</p>
+        <h4 style="color:#e0aaff">Resumo rápido</h4>
+        <ul><li>Veja seus espaços antes de lançar.</li><li>Confirme se a magia está preparada ou conhecida.</li><li>Confira círculo, alcance, duração e componentes.</li><li>Decida se usa ataque, salvaguarda ou efeito automático.</li><li>Use o dado de ataque ou dano quando a magia permitir.</li></ul>
+    `,
+    tags: ['Magia', 'Espaços', 'Preparação', 'Classes', 'DT', 'Concentração', 'Regras'],
+    imagem: ''
+};
+
+async function abrirAjudaSistema(consultaInicial = '', topicoDireto = '') {
+    const popupConfig = document.getElementById('popup-config-foto');
+    if (popupConfig) popupConfig.style.display = 'none';
 
     const existing = document.querySelector('.ajuda-modal-overlay');
     if (existing) existing.remove();
@@ -3216,13 +3385,26 @@ async function abrirAjudaSistema() {
             if(resLocal.ok) ajudaData = await resLocal.json();
         }
 
+        if (topicoDireto) {
+            const item = ajudaData.find(topico => topico.id === topicoDireto) ||
+                (topicoDireto === GUIA_MAGIA_DIRETO.id ? GUIA_MAGIA_DIRETO : null);
+            overlay.remove();
+            if (typeof checkScrollLock === 'function') checkScrollLock();
+            if (item) {
+                abrirModalAjudaExpandida(item);
+            } else {
+                console.error(`Tópico de ajuda não encontrado: ${topicoDireto}`);
+            }
+            return;
+        }
+
         renderAjudaGrid(ajudaData, overlay, ajudaData); // Passa os dados totais pro render para o filtro funcionar
 
         // Configura o campo de pesquisa
         // Configura o campo de pesquisa Múltipla (separada por vírgulas)
         const inputPesquisa = overlay.querySelector('#pesquisa-ajuda');
-        inputPesquisa.addEventListener('input', (e) => {
-            const textoBusca = e.target.value.toLowerCase();
+        const aplicarFiltro = (textoBusca) => {
+            textoBusca = textoBusca.toLowerCase();
 
             // Quebra o texto digitado nas vírgulas, remove espaços em branco soltos e ignora itens vazios
             const termos = textoBusca.split(',')
@@ -3249,7 +3431,12 @@ async function abrirAjudaSistema() {
             });
             
             renderAjudaGrid(filtrado, overlay, ajudaData);
-        });
+        };
+        inputPesquisa.addEventListener('input', e => aplicarFiltro(e.target.value));
+        if (consultaInicial) {
+            inputPesquisa.value = consultaInicial;
+            aplicarFiltro(consultaInicial);
+        }
 
     } catch (e) {
         console.error("Erro ao carregar ajuda:", e);

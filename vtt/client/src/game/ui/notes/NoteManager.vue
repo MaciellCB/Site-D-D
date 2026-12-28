@@ -9,7 +9,7 @@ import NoteTool from "../tools/NoteTool.vue";
 
 import NoteCreate from "./NoteCreate.vue";
 import NoteEdit from "./NoteEdit.vue";
-import NoteList from "./NoteList.vue";
+import NoteWorkspace from "./NoteWorkspace.vue";
 
 const emit = defineEmits<(e: "close" | "focus") => void>();
 defineExpose({ close });
@@ -35,7 +35,7 @@ function close(): void {
         <div id="notes" @click="$emit('focus')">
             <font-awesome-icon id="close-notes" :icon="['far', 'window-close']" @click="close" />
             <KeepAlive>
-                <NoteList v-if="mode === NoteManagerMode.List" @mode="setMode($event)" />
+                <NoteWorkspace v-if="mode === NoteManagerMode.List" @mode="setMode($event)" />
                 <NoteCreate v-else-if="mode === NoteManagerMode.Create" @mode="setMode($event)" />
                 <NoteEdit v-else-if="mode === NoteManagerMode.Edit" @mode="setMode($event)" />
             </KeepAlive>
@@ -63,7 +63,9 @@ function close(): void {
     padding: 1.5rem 2rem;
     border-radius: 1rem;
     max-height: 80vh;
-    width: 60vw;
+    width: min(92vw, 90rem);
+    height: 78vh;
+    box-sizing: border-box;
 
     background-color: white;
 

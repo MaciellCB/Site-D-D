@@ -46,6 +46,14 @@ async def root_dev(request):
     return web.Response(body=raw, status=response.status, headers=response.headers)
 
 
+async def login_not_available(request):
+    return web.Response(status=204)
+
+
+async def empty_response(request):
+    return web.Response(status=204)
+
+
 # MAIN ROUTES
 
 storage = get_storage()
@@ -54,6 +62,7 @@ if isinstance(storage, LocalStorageBackend):
 main_app.router.add_get(f"{subpath}/static/mods-dev/{{tag}}/{{filepath:.+}}", mods.serve_dev)
 main_app.router.add_static(f"{subpath}/static", STATIC_DIR)
 main_app.router.add_get(f"{subpath}/api/auth", auth.is_authed)
+main_app.router.add_get(f"{subpath}/auth/login", login_not_available)
 main_app.router.add_post(f"{subpath}/api/users/email", users.set_email)
 main_app.router.add_post(f"{subpath}/api/users/password", users.set_password)
 main_app.router.add_post(f"{subpath}/api/users/delete", users.delete_account)
@@ -64,6 +73,7 @@ main_app.router.add_get(f"{subpath}/api/sso", auth.sso_login)
 main_app.router.add_post(f"{subpath}/api/sync-ficha", auth.sync_ficha)
 main_app.router.add_post(f"{subpath}/api/sync-condition", auth.sync_condition)
 main_app.router.add_get(f"{subpath}/api/mapas", auth.list_mapas)
+main_app.router.add_post(f"{subpath}/api/mapas", auth.create_mapa)
 main_app.router.add_post(f"{subpath}/api/associar-mapa", auth.associar_personagem_mapa)
 main_app.router.add_post(f"{subpath}/api/revogar-mapa", auth.revogar_acesso_mapa)
 main_app.router.add_post(f"{subpath}/api/forgot-password", auth.forgot_password)
@@ -83,8 +93,10 @@ main_app.router.add_get(f"{subpath}/api/version", version.get_version)
 main_app.router.add_get(f"{subpath}/api/notifications", notifications.collect)
 main_app.router.add_post(f"{subpath}/api/mod/upload", mods.upload)
 
-TAIL_REGEX = "/{tail:(?!api).*}"
+game_route = f"{subpath}/game/{{creator}}/{{room}}"
 if "dev" in sys.argv:
-    main_app.router.add_route("*", TAIL_REGEX, root_dev)
+    main_app.router.add_get(game_route, root_dev)
 else:
-    main_app.router.add_route("*", TAIL_REGEX, root)
+    main_app.router.add_get(game_route, root)
+
+main_app.router.add_route("*", f"{subpath}/{{tail:.*}}", empty_response)

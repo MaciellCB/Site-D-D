@@ -126,13 +126,50 @@ async function syncFichaToPlanarAlly(ficha) {
                 vidaAtual: ficha.vidaAtual,
                 vidaTotalCalculada: ficha.vidaTotalCalculada,
                 vidaTempAtual: ficha.vidaTempAtual,
-                conditions: Array.isArray(ficha.conditions) ? ficha.conditions : []
+                conditions: Array.isArray(ficha.conditions) ? ficha.conditions : [],
+                classeArmadura: ficha.classeArmadura,
+                inventarioRapido: Array.isArray(ficha.inventarioRapido) ? ficha.inventarioRapido : [],
+                anotacoes: ficha.description?.anotacoes || '',
+                anotacoesTopicos: Array.isArray(ficha.description?.anotacoesTopicos)
+                    ? ficha.description.anotacoesTopicos
+                    : []
             }),
             signal: AbortSignal.timeout(5000)
         });
         if (!response.ok) {
             console.warn(`PlanarAlly rejeitou a sincronização da ficha (HTTP ${response.status}).`);
             return false;
+        }
+        const personagemNome = ficha.personagem || ficha.nome;
+        const fichaSalva = await Ficha.findById(ficha._id);
+        if (fichaSalva) {
+            const links = [
+                ...(Array.isArray(fichaSalva.planarAllyMaps) ? fichaSalva.planarAllyMaps : []),
+                fichaSalva.planarAllyMap
+            ].filter(Boolean);
+            let changed = false;
+            links.forEach(link => {
+                if (link.personagem !== personagemNome) {
+                    link.personagem = personagemNome;
+                    changed = true;
+                }
+            });
+            if (changed) {
+                const linksByKey = new Map();
+                links.forEach(link => {
+                    const key = [link.creator, link.room_name, String(link.location_id)].join('\u0000');
+                    linksByKey.set(key, link);
+                });
+                const savedLinks = Array.from(linksByKey.values());
+                const savedMap = savedLinks.length
+                    ? savedLinks[savedLinks.length - 1]
+                    : undefined;
+                await Ficha.findByIdAndUpdate(
+                    ficha._id,
+                    { $set: { planarAllyMaps: savedLinks, planarAllyMap: savedMap } },
+                    { runValidators: false }
+                );
+            }
         }
         return true;
     } catch (error) {
@@ -320,29 +357,57 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
 });
 
 // --- AUTH: registration, login, profile ---
-function authenticateToken(req, res, next) {
+async function authenticateToken(req, res, next) {
     const auth = req.headers.authorization;
     if (!auth || !auth.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
     const token = auth.substring(7);
+    let payload;
     try {
-        const payload = jwt.verify(token, JWT_SECRET);
-        req.account = payload;
+        payload = jwt.verify(token, JWT_SECRET);
+    } catch (error) {
+        return res.status(401).json({ error: 'Invalid token' });
+    }
+
+    try {
+        const account = await Account.findById(payload.id).select('username isMaster').lean();
+        if (!account) return res.status(401).json({ error: 'Invalid token' });
+        req.account = { ...payload, username: account.username, isMaster: !!account.isMaster };
         next();
-    } catch (e) { return res.status(401).json({ error: 'Invalid token' }); }
+    } catch (error) {
+        console.error('Failed to validate account session:', error.message);
+        return res.status(500).json({ error: 'Error' });
+    }
 }
 
 app.post('/api/accounts/register', async (req, res) => {
     try {
+        const { username, password } = req.body;
+        if (!username || !password) return res.status(400).json({ error: 'Missing' });
+        const exists = await Account.findOne({ username: { $regex: new RegExp(`^${username}$`, 'i') } });
+        if (exists) return res.status(400).json({ error: 'Username exists' });
+        const hash = await bcrypt.hash(password, 10);
+        const isFirstAccount = (await Account.countDocuments()) === 0;
+        const acc = new Account({ username, passwordHash: hash, isMaster: isFirstAccount });
+        await acc.save();
+        const token = jwt.sign({ id: acc._id, username: acc.username, isMaster: acc.isMaster }, JWT_SECRET, { expiresIn: '30d' });
+        res.json({ token });
+    } catch (e) { res.status(500).json({ error: 'Error' }); }
+});
+
+app.post('/api/accounts/admin/register', authenticateToken, async (req, res) => {
+    try {
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
         const { username, password, isMaster } = req.body;
         if (!username || !password) return res.status(400).json({ error: 'Missing' });
         const exists = await Account.findOne({ username: { $regex: new RegExp(`^${username}$`, 'i') } });
         if (exists) return res.status(400).json({ error: 'Username exists' });
         const hash = await bcrypt.hash(password, 10);
-        const acc = new Account({ username, passwordHash: hash, isMaster: !!isMaster });
-        await acc.save();
-        const token = jwt.sign({ id: acc._id, username: acc.username, isMaster: acc.isMaster }, JWT_SECRET, { expiresIn: '30d' });
-        res.json({ token });
-    } catch (e) { res.status(500).json({ error: 'Error' }); }
+        const account = new Account({ username, passwordHash: hash, isMaster: !!isMaster });
+        await account.save();
+        res.json({ ok: true });
+    } catch (error) {
+        res.status(500).json({ error: 'Error' });
+    }
 });
 
 app.post('/api/accounts/login', async (req, res) => {
@@ -565,6 +630,69 @@ app.post('/api/sync-condition', async (req, res) => {
     }
 });
 
+app.post('/api/sync-notes', async (req, res) => {
+    if (!SSO_SECRET || req.headers.authorization !== `Bearer ${SSO_SECRET}`) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { characterId, topics } = req.body || {};
+    if (
+        !mongoose.Types.ObjectId.isValid(characterId) ||
+        !Array.isArray(topics) ||
+        topics.length > 50
+    ) {
+        return res.status(400).json({ error: 'Invalid notes update' });
+    }
+
+    const normalizedTopics = [];
+    const topicIds = new Set();
+    for (const topic of topics) {
+        if (
+            !topic ||
+            typeof topic.id !== 'string' ||
+            topic.id.length > 64 ||
+            typeof topic.title !== 'string' ||
+            topic.title.trim().length === 0 ||
+            topic.title.length > 80 ||
+            typeof topic.text !== 'string' ||
+            topic.text.length > 20000 ||
+            topicIds.has(topic.id)
+        ) {
+            return res.status(400).json({ error: 'Invalid note topic' });
+        }
+        topicIds.add(topic.id);
+        normalizedTopics.push({
+            id: topic.id,
+            title: topic.id === 'base' ? 'Base' : topic.title.trim(),
+            text: topic.text
+        });
+    }
+
+    if (!topicIds.has('base')) {
+        normalizedTopics.unshift({ id: 'base', title: 'Base', text: '' });
+    }
+
+    try {
+        const ficha = await Ficha.findById(characterId);
+        if (!ficha) return res.status(404).json({ error: 'Character not found' });
+
+        const description = ficha.description && typeof ficha.description === 'object'
+            ? ficha.description.toObject?.() || ficha.description
+            : {};
+        description.anotacoes = normalizedTopics.find((topic) => topic.id === 'base').text;
+        description.anotacoesTopicos = normalizedTopics;
+        ficha.description = description;
+        await ficha.save();
+
+        const updatedFicha = ficha.toObject();
+        io.to(characterRoom(String(ficha._id))).emit('ficha_atualizada', { ...updatedFicha, conditions: undefined });
+        res.json({ ok: true });
+    } catch (error) {
+        console.error('Falha ao sincronizar anotações do PlanarAlly:', error.message);
+        res.status(500).json({ error: 'Failed to sync notes' });
+    }
+});
+
 app.get('/api/mapa-sso', authenticateToken, (req, res) => {
     if (!SSO_SECRET) {
         return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
@@ -609,7 +737,7 @@ app.get('/api/mapas', authenticateToken, async (req, res) => {
 
         const [accounts, fichas] = await Promise.all([
             Account.find({}, 'username isMaster').lean(),
-            Ficha.find({}, 'nome accountUsername planarAllyMap planarAllyMaps').lean()
+            Ficha.find({}, 'nome personagem accountUsername planarAllyMap planarAllyMaps').lean()
         ]);
         const linkedByAccount = new Map();
         const associationsByKey = new Map();
@@ -638,10 +766,13 @@ app.get('/api/mapas', authenticateToken, async (req, res) => {
         });
         res.json({
             mapas: data.mapas,
-            contas: accounts.map(account => ({
+            contas: accounts.filter(account => !account.isMaster).map(account => ({
                 username: account.username,
                 isMaster: account.isMaster,
-                characters: linkedByAccount.get(account.username.toLowerCase()) || []
+                characters: linkedByAccount.get(account.username.toLowerCase()) || [],
+                characterDetails: fichas
+                    .filter(ficha => String(ficha.accountUsername || '').toLowerCase() === account.username.toLowerCase())
+                    .map(ficha => ({ ficha: ficha.nome, personagem: ficha.personagem || ficha.nome }))
             })),
             associacoes: Array.from(associationsByKey.values())
         });
@@ -651,11 +782,46 @@ app.get('/api/mapas', authenticateToken, async (req, res) => {
     }
 });
 
+app.post('/api/mapas/criar', authenticateToken, async (req, res) => {
+    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+    if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
+
+    const roomName = req.body && req.body.room_name;
+    if (typeof roomName !== 'string' || !roomName.trim()) {
+        return res.status(400).json({ error: 'Informe o nome do grid.' });
+    }
+
+    try {
+        const response = await fetch(`${PLANARALLY_INTERNAL_URL}/api/mapas`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${SSO_SECRET}`
+            },
+            body: JSON.stringify({
+                room_name: roomName.trim(),
+                creator: req.account.username
+            }),
+            signal: AbortSignal.timeout(10000)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) {
+            return res.status(response.status === 409 ? 409 : 502).json({
+                error: data.error || 'Não foi possível criar o grid.'
+            });
+        }
+        res.json(data);
+    } catch (error) {
+        console.error('Erro ao criar grid:', error.message);
+        res.status(502).json({ error: 'Erro de conexão ao criar o grid.' });
+    }
+});
+
 app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
     if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
     if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
 
-    const { ficha: fichaNome, accountUsername, username, personagem, creator, room_name: roomName, location_id: locationId } = req.body;
+    const { ficha: fichaNome, accountUsername, username, personagem, creator, room_name: roomName, location_id: locationId, create_token: createToken } = req.body;
     if (![fichaNome, accountUsername, username, personagem, creator, roomName].every(value => typeof value === 'string' && value.trim())
         || (typeof locationId !== 'string' && typeof locationId !== 'number')) {
         return res.status(400).json({ error: 'Informe ficha, conta, usuário PlanarAlly, personagem, campanha e localização.' });
@@ -682,7 +848,9 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
                 personagem: personagem.trim(),
                 creator: creator.trim(),
                 room_name: roomName.trim(),
-                location_id: locationId
+                location_id: locationId,
+                create_token: createToken === true,
+                character_id: String(ficha._id)
             }),
             signal: AbortSignal.timeout(10000)
         });
@@ -714,9 +882,12 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
         });
         const currentKey = [planarAllyMap.creator, planarAllyMap.room_name, String(planarAllyMap.location_id)].join('\u0000');
         linksByKey.set(currentKey, planarAllyMap);
-        ficha.planarAllyMaps = Array.from(linksByKey.values());
-        ficha.planarAllyMap = planarAllyMap;
-        await ficha.save();
+        const savedLinks = Array.from(linksByKey.values());
+        await Ficha.findOneAndUpdate(
+            { _id: ficha._id },
+            { $set: { planarAllyMaps: savedLinks, planarAllyMap } },
+            { runValidators: false }
+        );
 
         res.json({
             ok: true,
