@@ -57,58 +57,120 @@ async function remove(charId: CharacterId): Promise<void> {
 </script>
 
 <template>
-    <button class="menu-accordion">{{ t("game.ui.menu.MenuBar.characters") }}</button>
-    <div class="menu-accordion-panel">
-        <div class="menu-accordion-subpanel" style="position: relative">
-            <div
-                v-for="[charId, char] of characterState.reactive.characters"
-                :key="charId"
-                class="character"
-                :draggable="gameState.isDmOrFake.value"
-                @dragstart="dragStart"
-                @mouseover="characterId = charId"
-                @mouseout="characterId = undefined"
-                @click="focus(charId)"
+    <div class="characters-list">
+        <div
+            v-for="[charId, char] of characterState.reactive.characters"
+            :key="charId"
+            class="character"
+            :draggable="gameState.isDmOrFake.value"
+            @dragstart="dragStart"
+            @mouseover="characterId = charId"
+            @mouseout="characterId = undefined"
+            @click="focus(charId)"
+        >
+            <span class="character-name">{{ char.name }}</span>
+            <button
+                type="button"
+                class="character-remove"
+                title="Remover personagem"
+                aria-label="Remover personagem"
+                @click.stop="remove(charId)"
             >
-                {{ char.name }}
-                <span class="remove" title="Remove character" @click.stop="remove(charId)">X</span>
-            </div>
-            <div v-if="!characterState.reactive.characters.size">
-                {{ t("game.ui.menu.MenuBar.no_characters") }}
-            </div>
-            <div v-if="charAsset !== undefined" class="preview">
-                <img class="asset-preview-image" :src="getImageSrcFromHash(charAsset.assetHash)" alt="" />
-            </div>
+                <font-awesome-icon icon="xmark" />
+            </button>
+        </div>
+        <div v-if="!characterState.reactive.characters.size" class="characters-empty">
+            {{ t("game.ui.shell.no_characters") }}
+        </div>
+        <div v-if="charAsset !== undefined" class="preview shell-surface">
+            <img class="asset-preview-image" :src="getImageSrcFromHash(charAsset.assetHash)" alt="" />
         </div>
     </div>
 </template>
 
 <style scoped lang="scss">
-.preview {
-    position: fixed;
-    left: 200px;
-    top: 0;
-}
-
-.asset-preview-image {
-    width: 100%;
-    max-width: 250px;
+.characters-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
 }
 
 .character {
-    position: relative;
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.35rem 0.35rem 0.35rem 0.75rem;
+    border: 1px solid var(--shell-border-soft);
+    border-radius: 0.6rem;
+    background: var(--shell-bg-soft);
+    color: var(--shell-text);
+    cursor: pointer;
+    font-size: 0.88rem;
 
     &:hover {
-        cursor: pointer;
+        border-color: var(--shell-border);
+        background: var(--shell-accent-soft);
+        color: #fff;
     }
+}
 
-    .remove {
-        position: absolute;
-        right: 1rem;
+.character-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-        &:hover {
-            font-weight: bold;
-        }
+.character-remove {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--shell-text-dim);
+    cursor: pointer;
+    font: inherit;
+
+    &:hover,
+    &:focus-visible {
+        border-color: rgba(248, 113, 113, 0.5);
+        background: rgba(177, 52, 72, 0.25);
+        color: #fff;
+        outline: none;
+    }
+}
+
+.characters-empty {
+    color: var(--shell-text-dim);
+    font-size: 0.85rem;
+}
+
+.preview {
+    position: fixed;
+    bottom: calc(var(--shell-dock-height) + 1.5rem);
+    left: calc(50% + 12.5rem);
+    z-index: 50;
+    padding: 0.5rem;
+    pointer-events: none;
+}
+
+.asset-preview-image {
+    display: block;
+    width: 11rem;
+    max-height: 14rem;
+    object-fit: contain;
+    border-radius: 0.5rem;
+}
+
+@media (max-width: 1100px) {
+    .preview {
+        display: none;
     }
 }
 </style>

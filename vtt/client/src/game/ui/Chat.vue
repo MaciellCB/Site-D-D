@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { uuidv4 } from "../../core/utils";
 import { chatSystem } from "../systems/chat";
 import { chatState } from "../systems/chat/state";
+import { clientSystem } from "../systems/client";
 import { compendiumSystem } from "../systems/compendium";
 import { playerSystem } from "../systems/players";
+import { playerState } from "../systems/players/state";
+import { closeChat, shellState } from "../systems/ui/shell";
 
 import RuleSuggest from "./compendium/RuleSuggest.vue";
 
@@ -17,24 +20,44 @@ const URL_REGEX =
     /\b(?<!\]\()https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&/=]*)/g;
 
 const chatContainer = ref<HTMLElement | null>(null);
-const expanded = ref(false);
 const enlargedUrl = ref<string | null>(null);
 const dialog = ref<HTMLDialogElement | null>(null);
 const textInput = ref<HTMLTextAreaElement | null>(null);
-const messagesSeenCount = ref(chatState.raw.messages.length);
+const whisperTo = ref("");
 
-async function toggleChat(): Promise<void> {
-    expanded.value = !expanded.value;
-    const messageLength = chatState.raw.messages.length;
-    if (expanded.value) {
-        await nextTick();
-        if (messagesSeenCount.value < messageLength) {
-            messagesSeenCount.value = messageLength;
-            scrollToBottom();
-        }
-        textInput.value?.focus();
+const currentPlayerName = computed(() => playerSystem.getCurrentPlayer()?.name ?? "");
+
+// Sussurro so para quem esta na sala agora: ele nao fica salvo.
+const presentPlayers = computed(() => {
+    const names: string[] = [];
+    for (const [playerId, player] of playerState.reactive.players) {
+        if (player.name === currentPlayerName.value) continue;
+        if ([...clientSystem.getClients(playerId)].length === 0) continue;
+        if (!names.includes(player.name)) names.push(player.name);
     }
+    return names.sort((a, b) => a.localeCompare(b));
+});
+
+watch(presentPlayers, (names) => {
+    if (whisperTo.value && !names.includes(whisperTo.value)) whisperTo.value = "";
+});
+
+function whisperLabel(message: { author: string; to?: string }): string {
+    if (!message.to) return "";
+    return message.to === currentPlayerName.value
+        ? t("game.ui.chat.whisper_from", { name: message.author })
+        : t("game.ui.chat.whisper_for", { name: message.to });
 }
+
+watch(
+    () => shellState.chatOpen,
+    async (open) => {
+        if (!open) return;
+        await nextTick();
+        scrollToBottom();
+        textInput.value?.focus();
+    },
+);
 
 // MutationObserver to detect new images and add onload & onClick handlers
 
@@ -65,9 +88,8 @@ onMounted(() => {
 
 watch(
     () => chatState.reactive.messages,
-    async (newData) => {
-        if (expanded.value && newData.length !== messagesSeenCount.value) {
-            messagesSeenCount.value = chatState.raw.messages.length;
+    async () => {
+        if (shellState.chatOpen) {
             await nextTick();
             scrollToBottom();
         }
@@ -107,11 +129,18 @@ function handleMessage(event: KeyboardEvent): void {
     if (event.key !== "Enter" || event.shiftKey) return;
     event.preventDefault();
     const input = event.target as HTMLInputElement;
+    if (!input.value.trim()) return;
     const data = [...parseMessage(input.value)];
 
     input.value = "";
 
-    chatSystem.addMessage(uuidv4(), playerSystem.getCurrentPlayer()?.name ?? "?", data, true);
+    chatSystem.addMessage(
+        uuidv4(),
+        playerSystem.getCurrentPlayer()?.name ?? "?",
+        data,
+        true,
+        whisperTo.value || undefined,
+    );
 }
 </script>
 
@@ -119,47 +148,53 @@ function handleMessage(event: KeyboardEvent): void {
     <dialog v-show="enlargedUrl" ref="dialog" @click="closeDialog">
         <img v-if="enlargedUrl" :src="enlargedUrl" alt="Enlarged chat image" />
     </dialog>
-    <div id="chat" :class="{ collapsed: !expanded }">
-        <button
-            id="chat-title"
-            type="button"
-            :aria-label="t('game.ui.chat.title')"
-            :aria-expanded="expanded"
-            :title="t('game.ui.chat.title')"
-            @click="toggleChat"
-        >
-            <span v-if="expanded">
-                {{ t("game.ui.chat.title") }}
-                <span v-if="chatState.raw.messages.length > messagesSeenCount">
-                    ({{ chatState.raw.messages.length - messagesSeenCount }})
-                </span>
-            </span>
-            <font-awesome-icon v-else icon="comment-dots" />
-            <font-awesome-icon v-if="expanded" icon="xmark" />
-        </button>
-        <div v-show="expanded" id="chat-container" ref="chatContainer" @click="compendiumSystem.ruleClick">
+    <section v-show="shellState.chatOpen" id="chat" class="shell-surface" :aria-label="t('game.ui.chat.title')">
+        <header class="chat-header">
+            <h2>{{ t("game.ui.chat.title") }}</h2>
+            <button
+                type="button"
+                class="shell-close-button"
+                :aria-label="t('common.close')"
+                :title="t('common.close')"
+                @click="closeChat"
+            >
+                <font-awesome-icon icon="xmark" />
+            </button>
+        </header>
+        <div id="chat-container" ref="chatContainer" @click="compendiumSystem.ruleClick">
             <template
                 v-for="[i, message] of chatState.reactive.messages.entries()"
                 :key="`${i}-${message.content.length}`"
             >
-                <div class="author">{{ message.author }}</div>
+                <div class="author" :title="message.author">
+                    {{ message.author }}
+                    <span v-if="message.to" class="whisper-tag">{{ whisperLabel(message) }}</span>
+                </div>
                 <!-- eslint-disable-next-line vue/no-v-html -->
                 <div class="message" v-html="message.content"></div>
             </template>
             <template v-if="chatState.reactive.messages.length === 0">
                 <div></div>
-                <div style="font-style: italic">{{ t("game.ui.chat.no_messages") }}</div>
+                <div class="chat-empty">{{ t("game.ui.chat.no_messages") }}</div>
             </template>
         </div>
-        <RuleSuggest v-show="expanded" :input="textInput" />
-        <textarea v-show="expanded" ref="textInput" @keydown.enter="handleMessage" />
-    </div>
+        <RuleSuggest :input="textInput" />
+        <div class="chat-whisper-row">
+            <label for="chat-whisper-to">{{ t("game.ui.chat.whisper_to") }}</label>
+            <select id="chat-whisper-to" v-model="whisperTo">
+                <option value="">{{ t("game.ui.chat.everyone") }}</option>
+                <option v-for="name of presentPlayers" :key="name" :value="name">{{ name }}</option>
+            </select>
+        </div>
+        <div v-if="whisperTo" class="chat-whisper-note">{{ t("game.ui.chat.whisper_note") }}</div>
+        <textarea ref="textInput" rows="2" @keydown.enter="handleMessage" />
+    </section>
 </template>
 
 <style scoped lang="scss">
 dialog {
     position: absolute;
-    z-index: 1;
+    z-index: 90;
     pointer-events: auto;
 
     img {
@@ -169,122 +204,151 @@ dialog {
 }
 
 #chat {
+    position: fixed;
+    bottom: calc(var(--shell-dock-height) + 1.5rem);
+    left: 0.75rem;
+    z-index: 44;
     display: flex;
+    width: min(22.5rem, calc(100vw - 1.5rem));
+    height: min(60vh, 34rem);
     flex-direction: column;
+    overflow: hidden;
+}
 
-    width: 25rem;
-    min-width: 20rem;
-    max-width: 75vw;
+.chat-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0.45rem 0.45rem 1rem;
+    border-bottom: 1px solid var(--shell-border-soft);
 
-    margin-left: 1.5rem;
+    h2 {
+        margin: 0;
+        color: #fff;
+        font-size: 0.92rem;
+        font-weight: 700;
+    }
+}
 
-    background-color: lightblue;
-    border-radius: 0.75rem;
-    border: solid 2px lightblue;
+#chat-container {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: minmax(3.5rem, 5rem) minmax(0, 1fr);
+    align-content: start;
+    gap: 0.55rem 0.7rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0.85rem 1rem;
+    background: rgba(6, 8, 15, 0.55);
+    overflow-wrap: anywhere;
+    scrollbar-color: #5b4ca0 transparent;
 
-    pointer-events: auto;
-
-    opacity: 0.75;
-
-    resize: horizontal;
-    overflow: auto;
-
-    &.collapsed {
-        width: 2.8rem;
+    .author {
         min-width: 0;
-        height: 2.8rem;
-        max-height: 2.8rem;
-        margin-left: 0;
-        resize: none;
         overflow: hidden;
+        color: var(--shell-accent-light);
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
-    &:hover,
-    &:focus-within {
-        opacity: 1;
-        z-index: 1;
-    }
+    .message {
+        min-width: 0;
+        color: var(--shell-text);
+        font-size: 0.85rem;
+        line-height: 1.45;
 
-    #chat-title {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        width: 100%;
-        padding: 0.25rem 1rem;
-        border: 0;
-        background: transparent;
-        color: inherit;
-        font: inherit;
-        font-weight: bold;
-
-        &:hover {
-            cursor: pointer;
+        :deep(p) {
+            &:first-child {
+                margin-top: 0;
+            }
+            &:last-child {
+                margin-bottom: 0;
+            }
         }
 
-        &:focus-visible {
-            outline: 2px solid currentColor;
-            outline-offset: -2px;
-        }
-
-        svg {
-            padding: 0.25rem;
+        :deep(img) {
+            max-width: 100%;
 
             &:hover {
-                background-color: lightgray;
-                border-radius: 5rem;
+                cursor: pointer;
             }
         }
     }
 
-    #chat-container {
-        display: grid;
-        grid-template-columns: 5rem minmax(15rem, 1fr);
-
-        gap: 0.5rem;
-        padding: 1rem;
-        padding-right: 0;
-
-        border-top-left-radius: 0.75rem;
-        border-top-right-radius: 0.75rem;
-        background-color: aliceblue;
-
-        max-height: 35rem;
-        overflow-y: scroll;
-        overflow-x: hidden;
-        overflow-wrap: anywhere;
-
-        .author {
-            font-weight: bold;
-        }
-
-        .message {
-            margin-right: 3rem;
-
-            :deep(p) {
-                &:first-child {
-                    margin-top: 0;
-                }
-                &:last-child {
-                    margin-bottom: 0;
-                }
-            }
-
-            :deep(img) {
-                max-width: 100%;
-
-                &:hover {
-                    cursor: pointer;
-                }
-            }
-        }
+    .chat-empty {
+        color: var(--shell-text-dim);
+        font-size: 0.85rem;
+        font-style: italic;
     }
+}
 
-    textarea {
-        margin: 0.5rem;
-        padding: 0.5rem;
-        resize: none;
+.chat-whisper-row {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.6rem 0.6rem 0;
+    color: var(--shell-text-dim);
+    font-size: 0.8rem;
+
+    select {
+        min-width: 0;
+        flex: 1;
+        padding: 0.4rem 0.5rem;
+        border: 1px solid rgba(139, 92, 246, 0.32);
         border-radius: 0.5rem;
-        height: 2.2rem;
+        background: #0c0e18;
+        color: var(--shell-text);
+        font: inherit;
+        font-size: 0.85rem;
+    }
+}
+
+.chat-whisper-note {
+    margin: 0.35rem 0.6rem 0;
+    color: var(--shell-text-dim);
+    font-size: 0.75rem;
+    font-style: italic;
+}
+
+.whisper-tag {
+    display: block;
+    color: #c4b5fd;
+    font-size: 0.68rem;
+    font-weight: 600;
+    white-space: normal;
+}
+
+#chat textarea {
+    flex: 0 0 auto;
+    margin: 0.6rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid rgba(139, 92, 246, 0.32);
+    border-radius: 0.6rem;
+    background: #0c0e18;
+    color: var(--shell-text);
+    font: inherit;
+    font-size: 0.88rem;
+    resize: none;
+
+    &:focus {
+        border-color: var(--shell-accent-light);
+        outline: 2px solid rgba(139, 92, 246, 0.25);
+    }
+}
+
+@media (max-width: 700px) {
+    #chat {
+        right: 0.5rem;
+        bottom: calc(var(--shell-dock-height) + 1rem);
+        left: 0.5rem;
+        width: auto;
+        height: 55vh;
     }
 }
 </style>

@@ -120,7 +120,7 @@ function submitNewEffect(): void {
     align-items: stretch;
     border-bottom-left-radius: 5px;
     border-bottom-right-radius: 5px;
-    border: solid 2px #82c8a0;
+    border: solid 2px #8b5cf6;
     border-top: none;
     max-height: 3.5em;
     align-self: center;
@@ -157,12 +157,12 @@ function submitNewEffect(): void {
     margin-top: 2px;
     transition: all 0.3s ease;
     border-radius: 5px;
-    border: solid 2px #82c8a0;
+    border: solid 2px #8b5cf6;
     outline: solid 1px transparent;
     &:focus {
-        border: solid 2px #82c8a0;
-        outline: solid 1px #82c8a0;
-        box-shadow: 0px 0px 5px 1px #82c8a0;
+        border: solid 2px #8b5cf6;
+        outline: solid 1px #8b5cf6;
+        box-shadow: 0px 0px 5px 1px #8b5cf6;
     }
 }
 
@@ -179,7 +179,7 @@ function submitNewEffect(): void {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: solid 2px #82c8a0;
+    border: solid 2px #8b5cf6;
     border-radius: 5px;
     outline: solid 1px transparent;
     user-select: none;
@@ -194,13 +194,13 @@ function submitNewEffect(): void {
 
     &:focus {
         color: white;
-        background-color: #82c8a0;
+        background-color: #8b5cf6;
         cursor: pointer;
-        outline: solid 1px #82c8a0;
+        outline: solid 1px #8b5cf6;
     }
     &:hover:not(.disabled) {
         color: white;
-        background-color: #82c8a0;
+        background-color: #8b5cf6;
         cursor: pointer;
     }
     &:hover.disabled {

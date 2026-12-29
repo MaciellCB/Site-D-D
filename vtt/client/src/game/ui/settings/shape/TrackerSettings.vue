@@ -324,7 +324,7 @@ function addCharacterLight(): void {
 
 <style scoped lang="scss">
 #trackers-panel {
-    background-color: white;
+    background-color: rgba(255, 255, 255, 0.06);
     min-width: 15vw;
     max-height: 60vh;
     overflow-y: auto;
@@ -362,7 +362,7 @@ input[type="number"] {
     display: flex;
     flex-direction: column;
     padding: 0.2em 1em;
-    background-color: white;
+    background-color: rgba(255, 255, 255, 0.06);
 
     &:last-child {
         padding-bottom: 1em;

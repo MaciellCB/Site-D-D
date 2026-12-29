@@ -73,15 +73,18 @@ function selectRoll(): void {
 <style scoped lang="scss">
 #dice-macro-selector {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: flex-end;
     gap: 0.5rem;
 
     .entry {
-        height: 3rem;
-        width: 3rem;
-        border-radius: 0.5rem;
-        background-color: white;
+        height: 2.75rem;
+        width: 2.75rem;
+        border: 1px solid rgba(139, 92, 246, 0.3);
+        border-radius: 0.6rem;
+        background-color: rgba(139, 92, 246, 0.14);
+        color: #e9e5ff;
         display: grid;
         place-items: center;
         font-size: 2rem;

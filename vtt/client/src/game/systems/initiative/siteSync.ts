@@ -121,6 +121,11 @@ export function initializeSiteInitiativeSync(onError: (message: string) => void)
     function syncInitiative(): void {
         if (!gameState.reactive.isDm) return;
 
+        // Tracker do site vazio nao apaga a iniciativa do VTT: pode ser
+        // so o site reiniciando ou o mestre abrindo antes de montar a
+        // lista. Quem sai da iniciativa sai pelo proprio VTT.
+        if (latestEntries.length === 0) return;
+
         const targetValues = new Map<string, number>();
         const conflictedTargets = new Set<string>();
         for (const entry of latestEntries) {

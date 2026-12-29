@@ -40,8 +40,8 @@ function close(): void {
 #asset-container {
     position: absolute;
     display: grid;
-    justify-items: end;
-    padding: 1rem 0 1rem 1rem;
+    justify-items: center;
+    padding: 4vh 1rem 1rem;
     align-items: start;
     width: 100vw;
     height: 100vh;
@@ -55,10 +55,10 @@ function close(): void {
     flex-direction: column;
 
     padding: 1.25rem 1.5rem;
-    border-radius: 1rem 0 0 1rem;
-    height: calc(100vh - 2rem);
-    max-height: none;
-    width: min(36rem, 38vw);
+    border-radius: 1rem;
+    height: min(84vh, 54rem);
+    max-height: 84vh;
+    width: min(60rem, 94vw);
     box-sizing: border-box;
 
     background-color: #0f172a;

@@ -166,7 +166,7 @@ async function removeBranch(): Promise<void> {
 
     &.root {
         padding: 0.5rem 1rem;
-        background-color: white;
+        background-color: rgba(255, 255, 255, 0.06);
 
         height: 100%;
 

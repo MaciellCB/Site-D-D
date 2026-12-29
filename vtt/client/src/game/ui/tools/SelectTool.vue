@@ -39,7 +39,6 @@ function removePoint(): void {
     const selection = selectedSystem.get()[0] as Polygon;
     selection.removePoint(getGlobalRefPoint(selection));
 }
-
 </script>
 
 <template>
@@ -51,7 +50,6 @@ function removePoint(): void {
             <div v-else @click="addPoint"><font-awesome-icon icon="plus-square" /></div>
             <div @click="cutPolygon"><font-awesome-icon icon="cut" /></div>
         </div>
-
     </div>
 </template>
 
@@ -65,10 +63,13 @@ function removePoint(): void {
     transform: translate(v-bind(polygonUiSizeX), v-bind(polygonUiSizeY)) rotate(v-bind(polygonUiAngle));
 
     > div {
-        background-color: white;
-        border-radius: 25px;
-        width: 25px;
-        height: 25px;
+        background-color: rgba(15, 18, 30, 0.95);
+        border: 1px solid rgba(196, 181, 253, 0.55);
+        color: #e9e5ff;
+        border-radius: 999px;
+        width: 2.25rem;
+        height: 2.25rem;
+        cursor: pointer;
         display: flex;
         justify-content: center;
         align-items: center;

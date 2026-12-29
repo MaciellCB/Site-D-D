@@ -54,9 +54,10 @@ defineProps<{ player: string; display: string; result: string }>();
         padding: 0 0.5rem;
         box-sizing: border-box;
 
-        border: solid 4px black;
+        border: solid 3px rgba(196, 181, 253, 0.7);
         border-radius: 0.5rem;
-        background-color: white;
+        background-color: #1e1b4b;
+        color: #fff;
 
         font-size: 2rem;
         font-weight: bold;

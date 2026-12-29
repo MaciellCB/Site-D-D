@@ -238,7 +238,10 @@ function toggleWindow(): void {
         pointer-events: auto;
         position: absolute;
         width: auto;
+        max-width: calc(100vw - 1rem);
         height: auto;
+        max-height: calc(100dvh - 1rem);
+        overflow: auto;
         border: 1px solid rgba(192, 132, 212, 0.24);
         border-radius: 0.85rem;
         box-shadow: 0 18px 56px rgba(0, 0, 0, 0.55);

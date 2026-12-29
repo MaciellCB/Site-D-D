@@ -25,7 +25,25 @@ async def add_chat_message(sid: str, raw_data: Any):
 
     pr: PlayerRoom = game_state.get(sid)
 
-    await _send_game("Chat.Add", data, room=pr.room.get_path(), skip_sid=sid)
+    # Autor vem da sessao, nunca do cliente.
+    data.author = pr.player.name
+
+    recipient = data.to.strip() if isinstance(data.to, str) else ""
+    whisper_sids: list[str] | None = None
+    if recipient and recipient != pr.player.name:
+        # Sussurro so para o destinatario presente na sala. O remetente
+        # ja ve a propria mensagem na tela; nao persiste em lugar nenhum.
+        whisper_sids = [
+            psid
+            for psid, target_pr in game_state.get_t(room=pr.room, skip_sid=sid)
+            if target_pr.player.name == recipient
+        ]
+        data.to = recipient
+        for psid in whisper_sids:
+            await _send_game("Chat.Add", data, room=psid)
+    else:
+        data.to = None
+        await _send_game("Chat.Add", data, room=pr.room.get_path(), skip_sid=sid)
 
     # Check if any of the data parts are images
 
@@ -44,8 +62,13 @@ async def add_chat_message(sid: str, raw_data: Any):
             content += part
 
     if image_found:
-        await _send_game(
-            "Chat.Message.Update",
-            ApiChatMessageUpdate(id=data.id, message=content),
-            room=pr.room.get_path(),
-        )
+        update = ApiChatMessageUpdate(id=data.id, message=content)
+        if whisper_sids is not None:
+            for psid in [*whisper_sids, sid]:
+                await _send_game("Chat.Message.Update", update, room=psid)
+        else:
+            await _send_game(
+                "Chat.Message.Update",
+                update,
+                room=pr.room.get_path(),
+            )

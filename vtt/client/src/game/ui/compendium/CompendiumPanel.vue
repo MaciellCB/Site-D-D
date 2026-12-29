@@ -339,7 +339,7 @@ function place(entry: ListedEntry): string {
     position: absolute;
     display: grid;
     justify-items: center;
-    padding-top: 10vh;
+    padding-top: 4vh;
     align-items: start;
     width: 100vw;
     height: 100vh;
@@ -353,12 +353,12 @@ function place(entry: ListedEntry): string {
     gap: 0.75rem;
     padding: 1.5rem 2rem;
     border-radius: 1rem;
-    max-height: 80vh;
-    width: min(65rem, 90vw);
-    background-color: white;
+    max-height: 84vh;
+    width: min(60rem, 94vw);
+    background-color: #171a2b;
     pointer-events: all;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.33);
-    color: #222;
+    color: #ece9f7;
 
     #close-compendium {
         position: absolute;
@@ -382,7 +382,7 @@ function place(entry: ListedEntry): string {
             border: none;
             background: transparent;
             padding: 0;
-            color: #7a2940;
+            color: #c4b5fd;
             cursor: pointer;
 
             &:disabled {
@@ -417,16 +417,16 @@ function place(entry: ListedEntry): string {
         margin-bottom: 0.35rem;
 
         button {
-            border: solid 1px #e4c9d0;
+            border: solid 1px rgba(139, 92, 246, 0.4);
             border-radius: 1rem;
             background: transparent;
             padding: 0.15rem 0.65rem;
-            color: #7a2940;
+            color: #c4b5fd;
             cursor: pointer;
 
             &.selected {
-                border-color: #7a2940;
-                background: #7a2940;
+                border-color: #c4b5fd;
+                background: #c4b5fd;
                 color: white;
             }
         }
@@ -445,12 +445,12 @@ function place(entry: ListedEntry): string {
 
         &.selected,
         &:hover {
-            background: #f3e4e8;
+            background: rgba(139, 92, 246, 0.18);
         }
 
         small,
         .chevron {
-            color: #777;
+            color: #a7a3c0;
         }
 
         small {
@@ -473,7 +473,7 @@ function place(entry: ListedEntry): string {
     .place,
     #compendium-hint {
         margin: 0;
-        color: #666;
+        color: #a7a3c0;
         font-size: 0.85rem;
     }
 }

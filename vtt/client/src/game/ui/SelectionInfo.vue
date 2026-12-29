@@ -4,9 +4,9 @@ import { useI18n } from "vue-i18n";
 
 import RotationSlider from "../../core/components/RotationSlider.vue";
 import { g2l } from "../../core/conversions";
-import type { GlobalPoint } from "../../core/geometry";
+import { addP, Vector, type GlobalPoint } from "../../core/geometry";
 import type { GlobalId } from "../../core/id";
-import { SERVER_SYNC } from "../../core/models/types";
+import { InvalidationMode, SERVER_SYNC, SyncMode } from "../../core/models/types";
 import { activeShapeStore } from "../../store/activeShape";
 import { socket } from "../api/socket";
 import { getGlobalId, getLocalId, getShape } from "../id";
@@ -17,9 +17,11 @@ import {
     getSelectionResizeHandleDirection,
     getSelectionResizeHandles,
 } from "../shapes/selectionBounds";
+import { fromSystemForm, instantiateCompactForm } from "../shapes/transformations";
 import { accessSystem } from "../systems/access";
 import { accessState } from "../systems/access/state";
 import { auraSystem } from "../systems/auras";
+import { gameState } from "../systems/game/state";
 import type { Aura, AuraId } from "../systems/auras/models";
 import { noteState } from "../systems/notes/state";
 import { type ClientNote, NoteManagerMode } from "../systems/notes/types";
@@ -31,11 +33,13 @@ import { getSingleSelectedShapeId, selectedState } from "../systems/selected/sta
 import { trackerSystem } from "../systems/trackers";
 import type { Tracker, TrackerId } from "../systems/trackers/models";
 import { uiSystem } from "../systems/ui";
+import { closeDrawer, shellState, toggleDrawer } from "../systems/ui/shell";
 import { SelectFeatures } from "../tools/models/select";
 import { activeTool, getFeatures, toolMap } from "../tools/tools";
 import { selectTool } from "../tools/variants/select";
 import { selectToolState } from "../tools/variants/select/state";
 
+import HpAdjust from "./HpAdjust.vue";
 import TrackerInput from "./TrackerInput.vue";
 
 const { t } = useI18n();
@@ -274,6 +278,57 @@ function toggleCondition(condition: string): void {
     );
 }
 
+const batchCopies = ref(3);
+const batchError = ref(false);
+
+// Encontro em lote: copias numeradas do token selecionado, em grade ao
+// lado dele. Copia nao herda dono jogador nem vinculo de ficha (limpeza
+// no modo duplicate das transformacoes e do sistema de acesso).
+function createBatchCopies(): void {
+    batchError.value = false;
+    const shapeId = selectionShapeId.value;
+    const count = Math.floor(batchCopies.value);
+    if (
+        shapeId === undefined ||
+        !gameState.reactive.isDm ||
+        !accessState.hasEditAccess.value ||
+        !Number.isFinite(count) ||
+        count < 1 ||
+        count > 20
+    ) {
+        batchError.value = true;
+        return;
+    }
+    const shape = getShape(shapeId);
+    const layer = shape?.layer;
+    if (!shape || !layer) {
+        batchError.value = true;
+        return;
+    }
+    try {
+        const compact = fromSystemForm(shapeId);
+        const bounds = getSelectionBounds(shape);
+        const stepX = bounds.w + 10;
+        const stepY = bounds.h + 10;
+        const columns = Math.ceil(Math.sqrt(count));
+        const baseName = (shapeProps.value?.name ?? "Token").replace(/\s+\d+$/, "");
+        for (let i = 0; i < count; i++) {
+            const offset = new Vector(((i % columns) + 1) * stepX, Math.floor(i / columns) * stepY);
+            const copy = instantiateCompactForm(compact, "duplicate", (newShape) => {
+                newShape.refPoint = addP(newShape.refPoint, offset);
+                layer.addShape(newShape, SyncMode.FULL_SYNC, InvalidationMode.WITH_LIGHT);
+            });
+            if (copy !== undefined) {
+                propertiesSystem.setName(copy.id, `${baseName} ${i + 2}`, SERVER_SYNC);
+            }
+        }
+        layer.invalidate(false);
+    } catch (error) {
+        console.error("Não foi possível criar as cópias do token.", error);
+        batchError.value = true;
+    }
+}
+
 const trackers = computed(() => trackerSystem.state.trackers.slice(0, -1));
 
 const auras = computed(() => auraSystem.state.auras.slice(0, -1));
@@ -283,6 +338,23 @@ const notes = computed(
         noteState.reactive.shapeNotes
             .get1(selectedState.reactive.focus!)
             ?.map((note) => noteState.reactive.notes.get(note)!) ?? [],
+);
+
+const hpTracker = computed(
+    () => trackers.value.find((tracker) => /hp|vida|pv|health/i.test(tracker.name)) ?? trackers.value[0],
+);
+
+const activeConditionLabels = computed(() => {
+    if (!linkedConditions.value) return [];
+    return conditionDefinitions
+        .filter((condition) => linkedConditions.value!.conditions.includes(condition.id))
+        .map((condition) => condition.label);
+});
+
+const displayName = computed(() =>
+    shapeProps.value === undefined || shapeProps.value.name === "Unknown Shape"
+        ? t("game.ui.selection.SelectionInfo.unknown_shape")
+        : shapeProps.value.name,
 );
 
 function setLocked(): void {
@@ -438,8 +510,6 @@ function setValue(data: { solution: number; relativeMode: boolean }): void {
 
 // NOTES
 
-const expandNotes = ref(false);
-
 function openNotes(): void {
     const shapeId = selectedState.raw.focus;
     if (shapeId === undefined) return;
@@ -463,13 +533,33 @@ function annotate(note: DeepReadonly<ClientNote>): void {
                 <div v-if="shapeProps" id="selection-menu" ref="selectionMenu" :style="selectionMenuPosition">
                     <section class="selection-card">
                         <header class="selection-header">
-                            <div id="selection-name">
-                                {{
-                                    shapeProps.name === "Unknown Shape"
-                                        ? t("game.ui.selection.SelectionInfo.unknown_shape")
-                                        : shapeProps.name
-                                }}
-                            </div>
+                            <div id="selection-name" :title="displayName">{{ displayName }}</div>
+                            <button
+                                v-if="hpTracker"
+                                type="button"
+                                class="selection-hp"
+                                :disabled="!accessState.hasEditAccess.value"
+                                :title="`${hpTracker.name}: ${t('game.ui.selection.SelectionInfo.quick_edit_tracker')}`"
+                                :aria-label="`${hpTracker.name}: ${hpTracker.value}${hpTracker.maxvalue === 0 ? '' : ` / ${hpTracker.maxvalue}`}`"
+                                @click="changeValue(hpTracker)"
+                            >
+                                <font-awesome-icon icon="shield-halved" />
+                                <span>
+                                    {{ hpTracker.value
+                                    }}<template v-if="hpTracker.maxvalue !== 0"> / {{ hpTracker.maxvalue }}</template>
+                                </span>
+                            </button>
+                            <span
+                                v-for="label of activeConditionLabels.slice(0, 3)"
+                                :key="label"
+                                class="selection-condition-chip"
+                                :title="label"
+                            >
+                                {{ label }}
+                            </span>
+                            <span v-if="activeConditionLabels.length > 3" class="selection-condition-chip">
+                                +{{ activeConditionLabels.length - 3 }}
+                            </span>
                             <div class="selection-actions">
                                 <button
                                     id="selection-visibility-button"
@@ -496,6 +586,16 @@ function annotate(note: DeepReadonly<ClientNote>): void {
                                     <font-awesome-icon v-else icon="unlock" />
                                 </button>
                                 <button
+                                    id="selection-expand-button"
+                                    type="button"
+                                    :title="t('game.ui.shell.expand_token')"
+                                    :aria-label="t('game.ui.shell.expand_token')"
+                                    :aria-expanded="shellState.drawer === 'inspector'"
+                                    @click="toggleDrawer('inspector')"
+                                >
+                                    <font-awesome-icon icon="sliders" />
+                                </button>
+                                <button
                                     id="selection-edit-button"
                                     type="button"
                                     :title="t('game.ui.selection.SelectionInfo.open_shape_props')"
@@ -506,121 +606,6 @@ function annotate(note: DeepReadonly<ClientNote>): void {
                                 </button>
                             </div>
                         </header>
-                        <div id="selection-values" :class="{ noAccess: !accessState.hasEditAccess.value }">
-                            <template v-for="tracker in trackers" :key="tracker.uuid">
-                                <div class="selection-value-name">{{ tracker.name }}</div>
-                                <button
-                                    type="button"
-                                    class="selection-tracker-value"
-                                    :disabled="!accessState.hasEditAccess.value"
-                                    :title="t('game.ui.selection.SelectionInfo.quick_edit_tracker')"
-                                    @click="changeValue(tracker)"
-                                >
-                                    <template v-if="tracker.maxvalue === 0">
-                                        {{ tracker.value }}
-                                    </template>
-                                    <template v-else>{{ tracker.value }} / {{ tracker.maxvalue }}</template>
-                                </button>
-                            </template>
-                            <template v-for="aura in auras" :key="aura.uuid">
-                                <div class="selection-value-name">{{ aura.name }}</div>
-                                <div class="selection-aura-value">
-                                    <button
-                                        class="slider-checkbox"
-                                        :aria-label="aura.name"
-                                        :aria-pressed="aura.active"
-                                        @click="
-                                            auraSystem.update(
-                                                aura.shape,
-                                                aura.uuid,
-                                                { active: !aura.active },
-                                                SERVER_SYNC,
-                                            )
-                                        "
-                                    />
-                                    <template v-if="aura.angle < 360">
-                                        <RotationSlider
-                                            :angle="aura.direction"
-                                            :show-number-input="false"
-                                            :disabled="!accessState.hasEditAccess.value"
-                                            @input="
-                                                (direction) =>
-                                                    auraSystem.update(aura.shape, aura.uuid, { direction }, SERVER_SYNC)
-                                            "
-                                            @change="
-                                                (direction) =>
-                                                    auraSystem.update(aura.shape, aura.uuid, { direction }, SERVER_SYNC)
-                                            "
-                                        />
-                                    </template>
-                                </div>
-                            </template>
-                        </div>
-                        <section v-if="linkedConditions" :key="linkedConditions.revision" class="selection-conditions">
-                            <div class="selection-conditions-title">Condições da ficha</div>
-                            <div class="selection-condition-list">
-                                <button
-                                    v-for="condition in conditionDefinitions"
-                                    :key="condition.id"
-                                    type="button"
-                                    :class="{ 'is-active': linkedConditions.conditions.includes(condition.id) }"
-                                    :aria-pressed="linkedConditions.conditions.includes(condition.id)"
-                                    :disabled="!accessState.hasEditAccess.value || !socket.connected"
-                                    @click="toggleCondition(condition.id)"
-                                >
-                                    {{ condition.label }}
-                                </button>
-                            </div>
-                        </section>
-                    </section>
-                    <section class="info-notes">
-                        <button
-                            type="button"
-                            class="notes-header"
-                            :title="
-                                notes.length > 0
-                                    ? expandNotes
-                                        ? t('game.ui.selection.SelectionInfo.collapse_notes')
-                                        : t('game.ui.selection.SelectionInfo.expand_notes')
-                                    : ''
-                            "
-                            :aria-expanded="expandNotes"
-                            @click="notes.length > 0 && (expandNotes = !expandNotes)"
-                        >
-                            <font-awesome-icon
-                                icon="note-sticky"
-                                :title="t('game.ui.selection.SelectionInfo.open_note_manager_title')"
-                                @click.stop="openNotes"
-                            />
-                            <span>{{ notes.length }} {{ t("game.ui.selection.SelectionInfo.notes") }}</span>
-                            <span class="notes-spacer"></span>
-                            <font-awesome-icon
-                                v-if="notes.length > 0"
-                                :icon="expandNotes ? 'chevron-up' : 'chevron-down'"
-                            />
-                        </button>
-                        <template v-if="expandNotes">
-                            <div v-for="note of notes" :key="note.uuid" class="note-row" @pointerenter="annotate(note)">
-                                <div>{{ note.title }}</div>
-                                <span class="notes-spacer"></span>
-                                <button
-                                    type="button"
-                                    :title="t('game.ui.notes.NoteDialog.pop_out')"
-                                    :aria-label="t('game.ui.notes.NoteDialog.pop_out')"
-                                    @click="popoutNote(note.uuid)"
-                                >
-                                    <font-awesome-icon :icon="['far', 'window-restore']" />
-                                </button>
-                                <button
-                                    type="button"
-                                    :title="t('game.ui.notes.NoteDialog.open_in_manager')"
-                                    :aria-label="t('game.ui.notes.NoteDialog.open_in_manager')"
-                                    @click="editNote(note.uuid)"
-                                >
-                                    <font-awesome-icon icon="cog" />
-                                </button>
-                            </div>
-                        </template>
                     </section>
                 </div>
                 <button
@@ -657,6 +642,148 @@ function annotate(note: DeepReadonly<ClientNote>): void {
                 </template>
             </div>
         </Teleport>
+        <section
+            v-if="shellState.drawer === 'inspector' && hasSingleSelectedShape && shapeProps"
+            class="shell-surface shell-drawer selection-inspector"
+            :aria-label="t('game.ui.shell.inspector')"
+        >
+            <header class="shell-drawer-header">
+                <h2 :title="displayName">{{ displayName }}</h2>
+                <button
+                    type="button"
+                    class="shell-close-button"
+                    :aria-label="t('common.close')"
+                    :title="t('common.close')"
+                    @click="closeDrawer"
+                >
+                    <font-awesome-icon icon="xmark" />
+                </button>
+            </header>
+            <div class="shell-drawer-body selection-inspector-body">
+                <div id="selection-values" :class="{ noAccess: !accessState.hasEditAccess.value }">
+                    <template v-for="tracker in trackers" :key="tracker.uuid">
+                        <div class="selection-value-name">{{ tracker.name }}</div>
+                        <button
+                            type="button"
+                            class="selection-tracker-value"
+                            :disabled="!accessState.hasEditAccess.value"
+                            :title="t('game.ui.selection.SelectionInfo.quick_edit_tracker')"
+                            @click="changeValue(tracker)"
+                        >
+                            <template v-if="tracker.maxvalue === 0">
+                                {{ tracker.value }}
+                            </template>
+                            <template v-else>{{ tracker.value }} / {{ tracker.maxvalue }}</template>
+                        </button>
+                    </template>
+                    <template v-for="aura in auras" :key="aura.uuid">
+                        <div class="selection-value-name">{{ aura.name }}</div>
+                        <div class="selection-aura-value">
+                            <button
+                                class="slider-checkbox"
+                                :aria-label="aura.name"
+                                :aria-pressed="aura.active"
+                                @click="auraSystem.update(aura.shape, aura.uuid, { active: !aura.active }, SERVER_SYNC)"
+                            />
+                            <template v-if="aura.angle < 360">
+                                <RotationSlider
+                                    :angle="aura.direction"
+                                    :show-number-input="false"
+                                    :disabled="!accessState.hasEditAccess.value"
+                                    @input="
+                                        (direction) =>
+                                            auraSystem.update(aura.shape, aura.uuid, { direction }, SERVER_SYNC)
+                                    "
+                                    @change="
+                                        (direction) =>
+                                            auraSystem.update(aura.shape, aura.uuid, { direction }, SERVER_SYNC)
+                                    "
+                                />
+                            </template>
+                        </div>
+                    </template>
+                </div>
+                <HpAdjust
+                    v-if="linkedConditions && selectedState.reactive.focus !== undefined && getGlobalId(selectedState.reactive.focus)"
+                    :shape="getGlobalId(selectedState.reactive.focus)!"
+                    :character-id="linkedConditions.characterId"
+                    :disabled="!accessState.hasEditAccess.value"
+                />
+                <section v-if="linkedConditions" :key="linkedConditions.revision" class="selection-conditions">
+                    <div class="selection-conditions-title">Condições da ficha</div>
+                    <div class="selection-condition-list">
+                        <button
+                            v-for="condition in conditionDefinitions"
+                            :key="condition.id"
+                            type="button"
+                            :class="{ 'is-active': linkedConditions.conditions.includes(condition.id) }"
+                            :aria-pressed="linkedConditions.conditions.includes(condition.id)"
+                            :disabled="!accessState.hasEditAccess.value || !socket.connected"
+                            @click="toggleCondition(condition.id)"
+                        >
+                            {{ condition.label }}
+                        </button>
+                    </div>
+                </section>
+                <section v-if="gameState.reactive.isDm" class="selection-batch">
+                    <div class="selection-conditions-title">{{ t("game.ui.shell.batch_title") }}</div>
+                    <div class="selection-batch-row">
+                        <label>
+                            {{ t("game.ui.shell.batch_copies") }}
+                            <input v-model.number="batchCopies" type="number" min="1" max="20" inputmode="numeric" />
+                        </label>
+                        <button
+                            type="button"
+                            :disabled="!accessState.hasEditAccess.value"
+                            @click="createBatchCopies"
+                        >
+                            {{ t("game.ui.shell.batch_create") }}
+                        </button>
+                    </div>
+                    <div v-if="batchError" class="selection-batch-error" role="alert">
+                        {{ t("game.ui.shell.batch_error") }}
+                    </div>
+                </section>
+                <section class="info-notes">
+                    <button
+                        type="button"
+                        class="notes-header"
+                        :title="t('game.ui.selection.SelectionInfo.open_note_manager_title')"
+                        @click="openNotes"
+                    >
+                        <font-awesome-icon
+                            icon="note-sticky"
+                            :title="t('game.ui.selection.SelectionInfo.open_note_manager_title')"
+                            @click.stop="openNotes"
+                        />
+                        <span>{{ notes.length }} {{ t("game.ui.selection.SelectionInfo.notes") }}</span>
+                        <span class="notes-spacer"></span>
+                    </button>
+                    <template v-if="notes.length > 0">
+                        <div v-for="note of notes" :key="note.uuid" class="note-row" @pointerenter="annotate(note)">
+                            <div>{{ note.title }}</div>
+                            <span class="notes-spacer"></span>
+                            <button
+                                type="button"
+                                :title="t('game.ui.notes.NoteDialog.pop_out')"
+                                :aria-label="t('game.ui.notes.NoteDialog.pop_out')"
+                                @click="popoutNote(note.uuid)"
+                            >
+                                <font-awesome-icon :icon="['far', 'window-restore']" />
+                            </button>
+                            <button
+                                type="button"
+                                :title="t('game.ui.notes.NoteDialog.open_in_manager')"
+                                :aria-label="t('game.ui.notes.NoteDialog.open_in_manager')"
+                                @click="editNote(note.uuid)"
+                            >
+                                <font-awesome-icon icon="cog" />
+                            </button>
+                        </div>
+                    </template>
+                </section>
+            </div>
+        </section>
     </div>
 </template>
 
@@ -669,16 +796,16 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     left: 0;
     z-index: 8;
     width: max-content;
-    max-width: min(13rem, calc(100vw - 1rem));
+    max-width: min(26rem, calc(100vw - 1rem));
     pointer-events: auto;
     transform: translateX(-50%);
     display: flex;
     flex-direction: column;
     max-height: none;
-    border: 1px solid rgba(148, 163, 184, 0.3);
+    border: 1px solid rgba(139, 92, 246, 0.4);
     border-radius: 999px;
     overflow: visible;
-    background: rgba(25, 28, 38, 0.96);
+    background: rgba(15, 18, 30, 0.95);
     color: #f4edf8;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
     backdrop-filter: blur(10px);
@@ -691,14 +818,9 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     pointer-events: none;
 }
 
-.selection-conditions,
-.info-notes {
-    display: none;
-}
-
 .selection-card {
     min-width: 0;
-    padding: 0.2rem 0.3rem;
+    padding: 0.3rem 0.45rem;
 }
 
 .selection-header {
@@ -710,9 +832,10 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
 #selection-name {
     min-width: 0;
-    max-width: 5.5rem;
+    max-width: 9rem;
+    padding-left: 0.45rem;
     color: #fff;
-    font-size: 0.72rem;
+    font-size: 0.85rem;
     font-weight: 700;
     overflow-wrap: anywhere;
     text-overflow: ellipsis;
@@ -727,8 +850,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
     button {
         display: grid;
-        width: 1.75rem;
-        height: 1.75rem;
+        width: 2.25rem;
+        height: 2.25rem;
         place-items: center;
         border: 1px solid transparent;
         border-radius: 50%;
@@ -754,8 +877,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
 .selection-rotation-handle {
     display: grid;
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 2.25rem;
+    height: 2.25rem;
     place-items: center;
     border: 1px solid rgba(226, 232, 240, 0.8);
     border-radius: 50%;
@@ -777,8 +900,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
 .selection-resize-handle {
     display: grid;
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 2.25rem;
+    height: 2.25rem;
     place-items: center;
     border: 1px solid rgba(148, 163, 184, 0.35);
     border-radius: 50%;
@@ -807,10 +930,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.4rem 0.75rem;
-    margin-top: 0.7rem;
-    padding-top: 0.7rem;
-    border-top: 1px solid rgba(192, 132, 212, 0.18);
+    gap: 0.5rem 0.75rem;
     color: #cfc2d5;
     font-size: 0.82rem;
 
@@ -821,8 +941,9 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
     .selection-tracker-value {
         min-width: 3.5rem;
-        padding: 0.25rem 0.45rem;
-        border: 1px solid rgba(192, 132, 212, 0.25);
+        min-height: 2.25rem;
+        padding: 0.35rem 0.55rem;
+        border: 1px solid rgba(139, 92, 246, 0.35);
         border-radius: 0.4rem;
         background: rgba(255, 255, 255, 0.04);
         color: #f4edf8;
@@ -851,10 +972,6 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     }
 }
 
-#selection-values {
-    display: none;
-}
-
 .selection-conditions {
     margin-top: 0.75rem;
     padding-top: 0.7rem;
@@ -876,7 +993,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     gap: 0.35rem;
 
     button {
-        padding: 0.28rem 0.55rem;
+        min-height: 2rem;
+        padding: 0.35rem 0.65rem;
         border: 1px solid rgba(192, 132, 212, 0.2);
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.04);
@@ -945,8 +1063,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
     button {
         display: grid;
-        width: 1.8rem;
-        height: 1.8rem;
+        width: 2.25rem;
+        height: 2.25rem;
         flex: 0 0 auto;
         place-items: center;
         border: 1px solid transparent;
@@ -965,6 +1083,126 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
 .notes-spacer {
     flex-grow: 1;
+}
+
+.selection-hp {
+    display: inline-flex;
+    min-height: 2.25rem;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 999px;
+    background: rgba(177, 52, 72, 0.22);
+    color: #fecaca;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+        border-color: rgba(248, 113, 113, 0.8);
+        color: #fff;
+        outline: none;
+    }
+
+    &:disabled {
+        cursor: default;
+    }
+}
+
+.selection-condition-chip {
+    flex: 0 0 auto;
+    min-height: 2rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid rgba(196, 181, 253, 0.45);
+    border-radius: 999px;
+    background: rgba(139, 92, 246, 0.25);
+    color: #e9e5ff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.selection-inspector {
+    z-index: 45;
+    pointer-events: auto;
+}
+
+.selection-inspector-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.selection-conditions {
+    margin-top: 0;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.selection-batch-row {
+    display: flex;
+    align-items: end;
+    gap: 0.5rem;
+
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        color: #a7a3c0;
+        font-size: 0.8rem;
+    }
+
+    input {
+        width: 4.5rem;
+        padding: 0.5rem 0.55rem;
+        border: 1px solid rgba(139, 92, 246, 0.35);
+        border-radius: 0.5rem;
+        background: #0c0e18;
+        color: #ece9f7;
+        font: inherit;
+    }
+
+    button {
+        flex: 1;
+        padding: 0.55rem 0.4rem;
+        border: 1px solid rgba(139, 92, 246, 0.35);
+        border-radius: 0.5rem;
+        background: rgba(139, 92, 246, 0.14);
+        color: #ece9f7;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 650;
+
+        &:hover:not(:disabled) {
+            background: rgba(139, 92, 246, 0.28);
+            color: #fff;
+        }
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+    }
+}
+
+.selection-batch-error {
+    margin-top: 0.45rem;
+    color: #fca5a5;
+    font-size: 0.82rem;
+}
+
+.info-notes {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 0.65rem;
+    background: rgba(255, 255, 255, 0.03);
+    overflow: hidden;
 }
 
 @media (max-width: 700px) {

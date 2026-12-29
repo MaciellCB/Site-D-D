@@ -49,7 +49,7 @@ function close(): void {
     position: absolute;
     display: grid;
     justify-items: center;
-    padding-top: 10vh;
+    padding-top: 4vh;
     align-items: start;
     width: 100vw;
     height: 100vh;
@@ -62,12 +62,13 @@ function close(): void {
 
     padding: 1.5rem 2rem;
     border-radius: 1rem;
-    max-height: 80vh;
-    width: min(92vw, 90rem);
-    height: 78vh;
+    max-height: 84vh;
+    width: min(94vw, 68.75rem);
+    height: min(84vh, 56rem);
     box-sizing: border-box;
 
-    background-color: white;
+    background-color: #10131f;
+    color: #ece9f7;
 
     pointer-events: all;
 

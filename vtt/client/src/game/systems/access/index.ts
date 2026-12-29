@@ -44,8 +44,16 @@ class AccessSystem implements ShapeSystem<AccessMap | undefined> {
         }
     }
 
-    import(id: LocalId, data: AccessMap | undefined, _mode: SystemInformMode): void {
+    import(id: LocalId, data: AccessMap | undefined, mode: SystemInformMode): void {
         if (data === undefined) return;
+        if (mode === "duplicate") {
+            // Copia nasce sem dono jogador: so o acesso padrao acompanha.
+            const defaultAccess = data.get(DEFAULT_ACCESS_SYMBOL);
+            data = defaultAccess === undefined
+                ? undefined
+                : new Map([[DEFAULT_ACCESS_SYMBOL, defaultAccess]]);
+            if (data === undefined) return;
+        }
         mutable.access.set(id, data);
 
         if ($.id === id) {

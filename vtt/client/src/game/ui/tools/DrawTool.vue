@@ -219,8 +219,8 @@ const alerts = computed(() => {
                         <ToggleGroup
                             v-model="drawTool.state.selectedMode"
                             :options="arrToToggleGroup(modes, translationMapping.modes)"
-                            active-color="#82c8a0"
-                            color="white"
+                            active-color="#8b5cf6"
+                            color="rgba(139, 92, 246, 0.15)"
                             style="width: max-content"
                             :multi-select="false"
                         />
@@ -242,8 +242,8 @@ const alerts = computed(() => {
                             "
                             :disabled="drawTool.state.selectedMode !== 'normal'"
                             :multi-select="false"
-                            active-color="#82c8a0"
-                            color="white"
+                            active-color="#8b5cf6"
+                            color="rgba(139, 92, 246, 0.15)"
                             style="width: max-content"
                         />
                     </div>
@@ -549,7 +549,7 @@ const alerts = computed(() => {
 
 .selection-box > div:hover,
 .selection-box-active {
-    background-color: #82c8a0;
+    background-color: #8b5cf6;
     cursor: pointer;
 }
 </style>

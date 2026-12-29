@@ -397,7 +397,7 @@ header {
     > :first-child {
         flex-grow: 1;
         margin-right: 1rem;
-        border-bottom: solid 1px black;
+        border-bottom: solid 1px rgba(148, 163, 184, 0.35);
         font-weight: bold;
         font-size: 1.75em;
     }
@@ -412,7 +412,7 @@ header {
         display: flex;
         align-items: center;
         height: 2.7rem;
-        border: solid 2px black;
+        border: solid 1px rgba(139, 92, 246, 0.4);
         border-radius: 1rem;
 
         > #kind-selector {
@@ -420,15 +420,15 @@ header {
             height: calc(100% + 4px); // 2px border on top and bottom
             margin-left: -2px; // 2px border on left
             border-radius: 1rem;
-            border: solid 2px black;
+            border: solid 1px rgba(139, 92, 246, 0.4);
             outline: none;
             text-transform: capitalize;
             font-size: 1.25em;
             text-align-last: center;
             padding: 0 0.5em;
-            background-color: rgba(238, 244, 255, 1);
+            background-color: #171a2b;
             > option {
-                background-color: rgba(245, 245, 245, 1);
+                background-color: #1e2238;
             }
         }
 
@@ -497,10 +497,10 @@ header {
 
             padding: 1rem;
             padding-top: 2rem;
-            border: solid 2px black;
+            border: solid 1px rgba(139, 92, 246, 0.4);
             border-radius: 1rem;
 
-            background-color: white;
+            background-color: #171a2b;
 
             label {
                 display: inline-block;
@@ -514,7 +514,7 @@ header {
         flex-wrap: wrap;
         row-gap: 0.5rem;
         align-items: center;
-        border-bottom: solid 2px black;
+        border-bottom: solid 1px rgba(139, 92, 246, 0.4);
 
         > #filter-bubbles {
             flex: 5 0 0;
@@ -528,7 +528,7 @@ header {
 
             > .shape-name {
                 font-weight: bold;
-                border: solid 2px black;
+                border: solid 1px rgba(139, 92, 246, 0.4);
             }
 
             > div {
@@ -561,15 +561,15 @@ header {
 
         &:hover {
             cursor: pointer;
-            background-color: lightblue;
+            background-color: rgba(139, 92, 246, 0.35);
         }
     }
 
     .header {
         position: sticky;
         top: 0;
-        border-bottom: solid 1px black;
-        background-color: white;
+        border-bottom: solid 1px rgba(148, 163, 184, 0.35);
+        background-color: #171a2b;
 
         &:first-child {
             margin-left: 1rem;
@@ -578,7 +578,7 @@ header {
 
     .kind {
         padding: 0.25rem 0.5rem;
-        background-color: lightcoral;
+        background-color: rgba(248, 113, 113, 0.35);
         border-radius: 0.25rem;
     }
 
@@ -638,15 +638,15 @@ footer {
     }
 
     #new-note-selector {
-        background-color: lightblue;
-        border: solid 2px lightblue;
+        background-color: rgba(139, 92, 246, 0.35);
+        border: solid 1px rgba(139, 92, 246, 0.5);
         border-radius: 1rem;
 
         padding: 0.5rem 0.75rem;
 
         &:hover {
             cursor: pointer;
-            background-color: rgba(173, 216, 230, 0.5);
+            background-color: rgba(139, 92, 246, 0.3);
         }
     }
 }

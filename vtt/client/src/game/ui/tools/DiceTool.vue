@@ -18,23 +18,18 @@ import DiceMacros from "./dice/DiceMacros.vue";
 <style scoped lang="scss">
 #dice {
     display: flex;
-    flex-direction: row;
-    align-items: flex-end;
+    flex-direction: column;
+    align-items: stretch;
     gap: 0.6rem;
 
-    // Unset some tool-detail styles that are moved to dice-main
-    background-color: unset;
-    border: none;
-    padding: unset;
-
     > .container {
+        box-sizing: border-box;
+        width: 100%;
         overflow: hidden;
-        width: 26rem;
-
-        background-color: white;
-        border: solid 1px #2b2b2b;
-        border-radius: 1rem;
-        padding: 1rem;
+        padding: 0.25rem 0;
+        border: 0;
+        background: transparent;
+        color: var(--shell-text);
     }
 }
 </style>

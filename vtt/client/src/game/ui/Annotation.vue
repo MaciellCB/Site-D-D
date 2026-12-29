@@ -13,22 +13,33 @@ import { uiState } from "../systems/ui/state";
 
 <style scoped>
 #annotation {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    margin: auto;
-    z-index: 10;
-    width: -moz-fit-content;
-    width: fit-content;
-    height: -moz-fit-content;
-    height: fit-content;
+    position: fixed;
+    top: 4.6rem;
+    left: 50%;
+    z-index: 48;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(36rem, calc(100vw - 2rem));
+    max-height: 28vh;
+    overflow-y: auto;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    border-radius: 0.7rem;
+    background: rgba(13, 16, 27, 0.94);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+    color: #ece9f7;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    pointer-events: auto;
+    transform: translateX(-50%);
+    backdrop-filter: blur(12px);
+    scrollbar-color: #5b4ca0 transparent;
+}
 
-    border: solid 1px #9c455e;
-    border-top: none;
-    padding: 0.5em;
-    border-bottom-left-radius: 15px;
-    border-bottom-right-radius: 15px;
-    background-color: white;
+@media (max-width: 700px) {
+    #annotation {
+        top: 4.1rem;
+        max-width: calc(100vw - 1rem);
+    }
 }
 </style>

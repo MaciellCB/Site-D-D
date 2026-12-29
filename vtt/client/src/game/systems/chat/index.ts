@@ -12,14 +12,15 @@ class ChatSystem implements System {
         if (reason === "full-loading") $.messages = [];
     }
 
-    addMessage(id: string, author: string, data: string[], sync: boolean): void {
+    addMessage(id: string, author: string, data: string[], sync: boolean, to?: string): void {
         const message = {
             id,
             author,
             content: chatMarkDown.render(data.join("")),
+            ...(to ? { to } : {}),
         };
 
-        if (sync) sendChatMessage({ id, author, data });
+        if (sync) sendChatMessage({ id, author, data, ...(to ? { to } : {}) });
 
         $.messages.push(message);
     }

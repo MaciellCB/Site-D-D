@@ -47,19 +47,21 @@ watch(
 .notes-workspace-tabs {
     display: flex;
     gap: 0.5rem;
-    border-bottom: 1px solid #aeb8c2;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
 
     button {
         border: 0;
         border-bottom: 3px solid transparent;
+        min-height: 2.75rem;
         padding: 0.65rem 0.9rem;
         background: transparent;
-        color: #202b35;
+        color: #a7a3c0;
         font: inherit;
         cursor: pointer;
 
         &.active {
-            border-bottom-color: #263746;
+            border-bottom-color: #c4b5fd;
+            color: #fff;
             font-weight: 700;
         }
     }

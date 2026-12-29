@@ -44,9 +44,15 @@ function hideModal(): void {
         <template #header="m">
             <div class="modal-header" draggable="true" @dragstart="m.dragStart" @dragend="m.dragEnd">
                 <div><slot name="title"></slot></div>
-                <div class="header-close" :title="t('common.close')" @click.stop="hideModal">
-                    <font-awesome-icon :icon="['far', 'window-close']" />
-                </div>
+                <button
+                    type="button"
+                    class="header-close"
+                    :title="t('common.close')"
+                    :aria-label="t('common.close')"
+                    @click.stop="hideModal"
+                >
+                    <font-awesome-icon icon="xmark" />
+                </button>
             </div>
         </template>
         <div class="modal-body">
@@ -61,7 +67,7 @@ function hideModal(): void {
                     {{ tab.label }}
                 </div>
             </div>
-            <div style="display: flex; flex-direction: column">
+            <div class="modal-content">
                 <template v-if="activeTab">
                     <KeepAlive>
                         <component :is="activeTab.component" v-bind="activeTab.props" @close="hideModal" />
@@ -75,10 +81,10 @@ function hideModal(): void {
 <style scoped lang="scss">
 .modal-header {
     position: relative;
-    padding: 0.85rem 2.5rem 0.85rem 1rem;
+    padding: 0.85rem 3.25rem 0.85rem 1rem;
     border-bottom: 1px solid rgba(192, 132, 212, 0.24);
     border-radius: 0.85rem 0.85rem 0 0;
-    background: linear-gradient(110deg, #32183e, #1a1321);
+    background: linear-gradient(120deg, rgba(76, 29, 149, 0.85), rgba(30, 27, 75, 0.92));
     color: #f5eafa;
     font-size: 1.05rem;
     font-weight: bold;
@@ -87,16 +93,37 @@ function hideModal(): void {
 
 .header-close {
     position: absolute;
-    top: 5px;
-    right: 5px;
+    top: 50%;
+    right: 0.45rem;
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 0.55rem;
+    background: transparent;
+    color: #ddd6fe;
+    cursor: pointer;
+    font: inherit;
+    transform: translateY(-50%);
+
+    &:hover,
+    &:focus-visible {
+        border-color: rgba(196, 181, 253, 0.5);
+        background: rgba(139, 92, 246, 0.3);
+        color: #fff;
+        outline: none;
+    }
 }
 
 .modal-body {
     display: flex;
     flex-direction: row;
-    max-height: min(78vh, 760px);
+    max-width: calc(100vw - 1rem);
+    max-height: min(82dvh, 760px);
     overflow: auto;
-    background: #120e18;
+    background: #10131f;
     color: #eee3f3;
 }
 
@@ -109,10 +136,20 @@ function hideModal(): void {
     flex: 0 0 10rem;
     padding: 0.6rem;
     border-right: 1px solid rgba(192, 132, 212, 0.18);
-    background: #0e0b13;
+    background: rgba(6, 8, 15, 0.55);
+}
+
+.modal-content {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
 }
 
 .category {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
     margin: 0.2rem 0;
     padding: 0.65rem 0.75rem;
     border: 1px solid transparent;
@@ -137,7 +174,7 @@ function hideModal(): void {
 :deep() {
     @layer base-modals {
         .panel {
-            min-width: 24rem;
+            min-width: min(24rem, calc(100vw - 12rem));
             padding: 1.1rem;
             border: 1px solid rgba(192, 132, 212, 0.14);
             border-radius: 0 0 0.85rem 0;
@@ -243,10 +280,10 @@ function hideModal(): void {
         }
 
         .danger {
-            color: #ff7052;
+            color: #7c3aed;
 
             &:hover {
-                text-shadow: 0px 0px 1px #ff7052;
+                text-shadow: 0px 0px 1px #7c3aed;
                 cursor: pointer;
             }
         }
@@ -265,9 +302,46 @@ function hideModal(): void {
             display: inline-block;
         }
 
+        @media (max-width: 700px) {
+            .panel {
+                min-width: 0;
+                grid-template-columns: [setting] minmax(0, 1fr) [value] minmax(0, 1fr) [end];
+                padding: 0.85rem;
+            }
+        }
+
         .color-picker {
             margin: 0.5em 0 !important;
         }
+    }
+}
+
+@media (max-width: 700px) {
+    .modal-body {
+        flex-direction: column;
+        max-height: 88dvh;
+    }
+
+    #categories {
+        display: flex;
+        width: auto;
+        flex: 0 0 auto;
+        gap: 0.35rem;
+        overflow-x: auto;
+        padding: 0.5rem;
+        border-right: 0;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .category {
+        flex: 0 0 auto;
+        margin: 0;
+        white-space: nowrap;
     }
 }
 </style>

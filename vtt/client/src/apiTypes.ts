@@ -184,6 +184,7 @@ export interface ApiChatMessage {
   id: string;
   author: string;
   data: string[];
+  to?: string | null;
 }
 export interface ApiChatMessageUpdate {
   id: string;

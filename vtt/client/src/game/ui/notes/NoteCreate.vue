@@ -139,7 +139,7 @@ header {
         flex-grow: 1;
         margin-right: 1rem;
         border: none;
-        border-bottom: solid 1px black;
+        border-bottom: solid 1px rgba(148, 163, 184, 0.35);
         font-weight: bold;
         font-size: inherit;
         padding: 0.5rem;
@@ -174,7 +174,7 @@ header {
         display: flex;
 
         padding: 1rem;
-        border: solid 1px black;
+        border: solid 1px rgba(148, 163, 184, 0.35);
 
         &:hover {
             cursor: pointer;
@@ -209,8 +209,8 @@ header {
     }
 
     button {
-        background-color: lightblue;
-        border: solid 2px lightblue;
+        background-color: rgba(139, 92, 246, 0.35);
+        border: solid 1px rgba(139, 92, 246, 0.5);
         border-width: 1px;
         border-radius: 1rem;
         padding: 0.5rem 0.75rem;
@@ -221,7 +221,7 @@ header {
 
         &:hover {
             cursor: pointer;
-            background-color: rgba(173, 216, 230, 0.5);
+            background-color: rgba(139, 92, 246, 0.3);
         }
     }
 }

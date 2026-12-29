@@ -28,6 +28,8 @@ import type { CharacterId } from "../systems/characters/models";
 import { floorSystem } from "../systems/floors";
 import { floorState } from "../systems/floors/state";
 import { groupSystem } from "../systems/groups";
+import { gameState } from "../systems/game/state";
+import { initiativeState } from "../systems/initiative/state";
 import { propertiesSystem } from "../systems/properties";
 import { getProperties } from "../systems/properties/state";
 import type { ShapeProperties } from "../systems/properties/types";
@@ -484,6 +486,25 @@ export abstract class Shape implements IShape {
                     x + markHeight / 2,
                     topLeft.y + markHeight / 2,
                 );
+            }
+        }
+        if (initiativeState.raw.isActive) {
+            const actor = initiativeState.raw.locationData[initiativeState.raw.turnCounter];
+            const dmView = gameState.raw.isDm && !gameState.raw.isFakePlayer;
+            if (actor?.localId === this.id && (actor.isVisible || dmView)) {
+                if (bbox === undefined) bbox = this.getBoundingBox();
+                const center = g2l(bbox.center);
+                const radius = Math.max(g2lz(bbox.w), g2lz(bbox.h)) / 2 + 7;
+                ctx.beginPath();
+                ctx.arc(center.x, center.y, radius, 0, 2 * Math.PI);
+                ctx.strokeStyle = "rgba(196, 181, 253, 0.95)";
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(center.x, center.y, radius + 4, 0, 2 * Math.PI);
+                ctx.strokeStyle = "rgba(139, 92, 246, 0.45)";
+                ctx.lineWidth = 2;
+                ctx.stroke();
             }
         }
         if (props.showBadge) {

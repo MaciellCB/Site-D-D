@@ -129,6 +129,11 @@ export function instantiateCompactForm(
     // A character is linked to a single shape
     if (mode === "duplicate") {
         compact.core.character = null;
+        // Copia nao herda o vinculo com a ficha nem a ficha privada:
+        // senao duas copias sincronizariam HP e anotacoes da mesma ficha.
+        delete compact.core.options.dndchanCharacterId;
+        delete compact.core.options.dndchanConditions;
+        delete compact.core.options.dndchanFicha;
     }
 
     const newShape = createShapeInstanceFromCore(compact);

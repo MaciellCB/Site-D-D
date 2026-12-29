@@ -186,6 +186,12 @@
         .map-edit-access:hover { border-color: #9c27b0; color: #fff; }
         .map-revoke-access { margin: 10px 0 0 8px; padding: 5px 9px; border: 1px solid #7a3434; border-radius: 5px; background: #351919; color: #ffcaca; cursor: pointer; font-size: 11px; }
         .map-revoke-access:hover { border-color: #d34b4b; background: #4a2020; color: #fff; }
+        .map-presentation-location { padding: 6px 10px; border: 1px solid #444; border-radius: 5px; background: #242424; color: #ddd; font-size: 11px; font-weight: 700; cursor: pointer; }
+        .map-presentation-location:hover { border-color: #9c27b0; color: #fff; }
+        .map-presentation-location:disabled { cursor: wait; opacity: .65; }
+        .map-reassociate-access { margin: 10px 0 0 8px; padding: 5px 9px; border: 1px solid #8e2ca4; border-radius: 5px; background: #2a1233; color: #f3d9ff; cursor: pointer; font-size: 11px; }
+        .map-reassociate-access:hover { background: #3d1a4a; color: #fff; }
+        .map-legacy-warning { color: #ffcf8a; }
         .map-access-details { margin: 11px 0 0 22px; padding-top: 11px; border-top: 1px solid #303030; }
         .map-access-details[hidden] { display: none; }
         .map-access-summary { margin: 0 0 10px; color: #b6e2b6; font-size: 12px; overflow-wrap: anywhere; }
@@ -1219,7 +1225,13 @@
             openButton.className = 'map-open-location';
             openButton.textContent = 'Entrar no mapa';
             openButton.addEventListener('click', () => abrirMapaPlanarAlly(mapa, location, openButton));
-            actions.append(tokenCount, openButton);
+            const presentationButton = document.createElement('button');
+            presentationButton.type = 'button';
+            presentationButton.className = 'map-presentation-location';
+            presentationButton.textContent = 'Apresentação/OBS';
+            presentationButton.title = 'Abre o mapa sem a interface e copia o link limpo para o OBS';
+            presentationButton.addEventListener('click', () => abrirMapaPlanarAlly(mapa, location, presentationButton, true));
+            actions.append(tokenCount, openButton, presentationButton);
             title.append(locationName, actions);
             section.appendChild(title);
 
@@ -1335,9 +1347,13 @@
                         });
                         const summary = document.createElement('p');
                         summary.className = 'map-access-summary';
+                        const vinculoAntigo = link.username && link.username.toLowerCase() !== account.username.toLowerCase();
                         summary.textContent = linkTokenExists
-                            ? `Conta no PlanarAlly: ${link.username} · Token: ${link.personagem}`
+                            ? vinculoAntigo
+                                ? `Vínculo antigo: o token pertence a "${link.username}", mas o jogador entra com a conta "${account.username}". Use Reassociar para corrigir. Token: ${link.personagem}`
+                                : `Conta no VTT: ${account.username} · Token: ${link.personagem}`
                             : `Vínculo salvo para ${link.username}, mas o token "${link.personagem}" não existe mais nesta localização.`;
+                        if (vinculoAntigo && linkTokenExists) summary.classList.add('map-legacy-warning');
                         details.appendChild(summary);
                         const note = document.createElement('p');
                         note.className = 'map-access-note';
@@ -1362,11 +1378,13 @@
                     const personagemNome = characterDetail?.personagem || fichaNome;
                     const playerInput = document.createElement('input');
                     playerInput.type = 'text';
-                    playerInput.placeholder = 'Usuário no PlanarAlly';
-                    playerInput.value = link ? link.username : personagemNome;
+                    playerInput.placeholder = 'Conta do jogador';
+                    // O jogador entra no VTT com a conta do site (SSO),
+                    // entao o dono do token e sempre essa conta.
+                    playerInput.value = account.username;
                     playerInput.readOnly = true;
                     const playerLabel = document.createElement('label');
-                    playerLabel.textContent = 'Conta no PlanarAlly (automática)';
+                    playerLabel.textContent = 'Conta do jogador no VTT (automática)';
                     playerLabel.appendChild(playerInput);
 
                     const tokenSelect = document.createElement('select');
@@ -1386,7 +1404,7 @@
                     submit.textContent = link ? 'Salvar alterações' : 'Vincular ficha a este grid';
                     submit.onclick = async () => {
                         if (!playerInput.value.trim() || !tokenSelect.value) {
-                            mostrarAviso('Informe a conta no PlanarAlly e selecione um token desta localização.');
+                            mostrarAviso('Selecione um token desta localização.');
                             return;
                         }
                         submit.disabled = true;
@@ -1397,7 +1415,6 @@
                                 body: JSON.stringify({
                                     ficha: fichaNome,
                                     accountUsername: account.username,
-                                    username: playerInput.value.trim(),
                                     personagem: personagemNome,
                                     creator: mapa.creator,
                                     room_name: mapa.room_name,
@@ -1422,6 +1439,25 @@
                     form.append(playerLabel, tokenLabel, submit);
                     details.appendChild(form);
                     if (link) {
+                        const reassociateButton = document.createElement('button');
+                        reassociateButton.type = 'button';
+                        reassociateButton.className = 'map-reassociate-access';
+                        const precisaReassociar = link.username && link.username.toLowerCase() !== account.username.toLowerCase();
+                        reassociateButton.textContent = precisaReassociar
+                            ? 'Reassociar para a conta do jogador'
+                            : 'Reparar vínculo';
+                        reassociateButton.title = precisaReassociar
+                            ? 'Cria o vínculo com a conta do jogador e só depois remove o antigo'
+                            : 'Recarimba o token e garante as permissões do jogador';
+                        reassociateButton.onclick = async () => {
+                            reassociateButton.disabled = true;
+                            try {
+                                await reassociarVinculoMapa(fichaNome, account.username, link, locationName.textContent);
+                            } finally {
+                                reassociateButton.disabled = false;
+                            }
+                        };
+                        details.appendChild(reassociateButton);
                         const revokeButton = document.createElement('button');
                         revokeButton.type = 'button';
                         revokeButton.className = 'map-revoke-access';
@@ -1445,7 +1481,7 @@
             return section;
         }
 
-        async function abrirMapaPlanarAlly(mapa, location, button) {
+        async function abrirMapaPlanarAlly(mapa, location, button, apresentacao = false) {
             const redirectPath = typeof mapa.redirect_path === 'string' ? mapa.redirect_path : '';
             if (!redirectPath.startsWith('/') || redirectPath.startsWith('//')) {
                 mostrarAviso('Este grid não possui um caminho válido para o VTT.');
@@ -1459,6 +1495,22 @@
                 const locationId = Number(location.id);
                 if (Number.isSafeInteger(locationId) && locationId > 0) {
                     targetUrl.searchParams.set('locationId', String(locationId));
+                }
+                if (apresentacao) {
+                    targetUrl.searchParams.set('presentation', '1');
+                } else {
+                    // Iniciativa do site ligada na abertura do mestre: o
+                    // VTT escuta o tracker do site e casa ficha com token
+                    // pelos vinculos desta localizacao.
+                    targetUrl.searchParams.set('initiativeSocket', window.APP_CONFIG.serverUrl);
+                    const links = associacoesPlanarAlly
+                        .filter(link => link.creator === mapa.creator
+                            && link.room_name === mapa.room_name
+                            && String(link.location_id) === String(location.id))
+                        .map(link => ({ ficha: link.ficha, personagem: link.personagem }));
+                    if (links.length) {
+                        targetUrl.searchParams.set('initiativeLinks', JSON.stringify(links));
+                    }
                 }
                 const response = await fetchComAuth(
                     `${API_URL}/mapa-sso?redirect=${encodeURIComponent(`${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`)}`
@@ -1479,12 +1531,66 @@
                 }
                 if (vttWindow) vttWindow.location = vttUrl.toString();
                 else window.location.href = vttUrl.toString();
+                if (apresentacao) {
+                    // Link limpo, sem token: quem abrir precisa ja estar
+                    // logado no VTT naquele navegador (o acesso pelo
+                    // painel dura 2 minutos e nao vai no link). No OBS,
+                    // abra uma vez pelo painel dentro dele para logar e
+                    // depois use este link na fonte de navegador.
+                    const cleanUrl = new URL(`${targetUrl.pathname}${targetUrl.search}`, vttUrl.origin);
+                    let copiado = false;
+                    try {
+                        await navigator.clipboard.writeText(cleanUrl.toString());
+                        copiado = true;
+                    } catch (e) { /* sem permissao de area de transferencia */ }
+                    mostrarAviso(copiado
+                        ? 'Mapa de apresentação aberto e link limpo copiado. No OBS, abra uma vez pelo painel dentro dele para logar e depois use o link copiado.'
+                        : `Mapa de apresentação aberto. Link limpo: ${cleanUrl.toString()} (quem abrir precisa já estar logado no VTT naquele navegador).`);
+                }
             } catch (error) {
                 if (vttWindow) vttWindow.close();
                 if (error && error.message === 'AUTH_EXPIRED') return;
                 mostrarAviso('Erro de conexão ao abrir o mapa.');
             } finally {
                 button.disabled = false;
+            }
+        }
+
+        async function reassociarVinculoMapa(ficha, accountUsername, link, locationName) {
+            const antigo = link.username && link.username.toLowerCase() !== accountUsername.toLowerCase();
+            const confirmed = window.confirm(
+                antigo
+                    ? `Reassociar o token "${link.personagem}" da ficha "${ficha}" em "${locationName}"?\n\nPrimeiro o vínculo novo é criado para a conta "${accountUsername}" e só depois o antigo ("${link.username}") é removido. Se algo falhar, nada é removido e dá para tentar de novo.`
+                    : `Reparar o vínculo do token "${link.personagem}" da ficha "${ficha}" em "${locationName}"?\n\nO token é recarimbado com a ficha e as permissões de "${accountUsername}" são garantidas.`
+            );
+            if (!confirmed) return false;
+
+            try {
+                const response = await fetchComAuth(`${API_URL}/mapas/reassociar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ficha,
+                        accountUsername,
+                        creator: link.creator,
+                        room_name: link.room_name,
+                        location_id: link.location_id
+                    })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    mostrarAviso(result.error || 'Não foi possível reassociar o acesso ao token.');
+                    return false;
+                }
+                mostrarAviso(result.jaCorreto
+                    ? `Vínculo de ${result.ficha} reparado; ${result.tokens_vinculados || 0} token(s) atualizado(s).`
+                    : `Ficha ${result.ficha} reassociada para a conta ${result.username}; ${result.tokens_vinculados || 0} token(s) atualizado(s).`);
+                await carregarMapasPlanarAlly(false, true);
+                return true;
+            } catch (error) {
+                if (error && error.message === 'AUTH_EXPIRED') return false;
+                mostrarAviso('Erro de conexão ao reassociar o acesso no PlanarAlly.');
+                return false;
             }
         }
 

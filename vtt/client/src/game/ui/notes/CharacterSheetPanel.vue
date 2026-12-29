@@ -10,6 +10,7 @@ import { accessState } from "../../systems/access/state";
 import { noteState } from "../../systems/notes/state";
 import { getProperties } from "../../systems/properties/state";
 import { selectedState } from "../../systems/selected/state";
+import HpAdjust from "../HpAdjust.vue";
 
 interface NoteTopic {
     id: string;
@@ -337,6 +338,11 @@ function displayValue(value: number | string | null | undefined): string {
                             <dd>{{ displayValue(linkedShape.ficha.classeArmadura) }}</dd>
                         </div>
                     </dl>
+                    <HpAdjust
+                        :shape="linkedShape.id"
+                        :character-id="linkedShape.characterId"
+                        :disabled="!canEditNotes"
+                    />
                     <div class="inventory-quick">
                         <strong>{{ t("game.ui.notes.CharacterSheetPanel.quick_inventory") }}</strong>
                         <ul v-if="inventoryItems.length">
@@ -365,24 +371,34 @@ function displayValue(value: number | string | null | undefined): string {
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid #536474;
+    border: 1px solid rgba(139, 92, 246, 0.28);
     border-radius: 0.65rem;
-    background: #fff;
-    color: #202b35;
+    background: rgba(255, 255, 255, 0.035);
+    color: #ece9f7;
 
     > header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         padding: 0.75rem 1rem;
-        border-bottom: 1px solid #c8d0d8;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.18);
         font-weight: 700;
 
         button {
+            display: grid;
+            width: 2.25rem;
+            height: 2.25rem;
+            place-items: center;
             border: 0;
+            border-radius: 0.5rem;
             background: transparent;
             color: inherit;
             cursor: pointer;
+
+            &:hover {
+                background: rgba(139, 92, 246, 0.22);
+                color: #fff;
+            }
         }
     }
 }
@@ -398,12 +414,12 @@ function displayValue(value: number | string | null | undefined): string {
 
 .linked-character {
     font-weight: 700;
-    color: #263746;
+    color: #c4b5fd;
 }
 
 .linked-empty,
 .inventory-quick p {
-    color: #536474;
+    color: #a7a3c0;
 }
 
 .topic-tabs {
@@ -414,35 +430,35 @@ function displayValue(value: number | string | null | undefined): string {
 
 .topic-tab {
     display: flex;
-    border: 1px solid #8a98a6;
+    border: 1px solid rgba(139, 92, 246, 0.35);
     border-radius: 0.4rem;
     overflow: hidden;
 
     button {
         border: 0;
         padding: 0.4rem 0.6rem;
-        background: #eef2f5;
-        color: #202b35;
+        background: rgba(255, 255, 255, 0.05);
+        color: #ece9f7;
         cursor: pointer;
 
         &.active {
-            background: #263746;
+            background: linear-gradient(145deg, rgba(99, 102, 241, 0.55), rgba(139, 92, 246, 0.4));
             color: #fff;
         }
     }
 
     .topic-remove {
-        border-left: 1px solid #8a98a6;
+        border-left: 1px solid rgba(139, 92, 246, 0.35);
         padding-inline: 0.45rem;
     }
 }
 
 .topic-add {
-    border: 1px dashed #536474;
+    border: 1px dashed rgba(139, 92, 246, 0.45);
     border-radius: 0.4rem;
     padding: 0.4rem 0.65rem;
-    background: #fff;
-    color: #202b35;
+    background: rgba(255, 255, 255, 0.035);
+    color: #ece9f7;
     cursor: pointer;
 }
 
@@ -450,21 +466,21 @@ textarea {
     flex: 1;
     min-height: 12rem;
     resize: vertical;
-    border: 1px solid #8a98a6;
+    border: 1px solid rgba(139, 92, 246, 0.35);
     border-radius: 0.4rem;
     padding: 0.75rem;
     font: inherit;
-    color: #202b35;
-    background: #fff;
+    color: #ece9f7;
+    background: #0c0e18;
 
     &:disabled {
-        background: #f0f2f4;
+        background: rgba(255, 255, 255, 0.04);
     }
 }
 
 .save-status {
     min-height: 1.2em;
-    color: #3c5265;
+    color: #a7a3c0;
     font-size: 0.85rem;
 }
 
@@ -477,11 +493,11 @@ textarea {
     > div {
         padding: 0.7rem;
         border-radius: 0.45rem;
-        background: #edf2f6;
+        background: rgba(139, 92, 246, 0.14);
     }
 
     dt {
-        color: #536474;
+        color: #a7a3c0;
         font-size: 0.85rem;
     }
 
@@ -493,7 +509,7 @@ textarea {
 }
 
 .inventory-quick {
-    border-top: 1px solid #c8d0d8;
+    border-top: 1px solid rgba(148, 163, 184, 0.18);
     padding-top: 0.75rem;
 
     ul {

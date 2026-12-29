@@ -26,6 +26,7 @@ from ...models.shape.options import (
     ShapeSetTeleportLocationValue,
 )
 from ...models.tracker import ApiOptionalTracker, ApiTracker, ShapeSetTrackerValue, TrackerMove, TrackerSwapOrdering
+from ...http.auth import hp_values_from_shape, set_shape_hp
 from ..character import send_character_update
 from ..constants import GAME_NS
 from .utils import create_tracker_from_data, get_owner_sids, get_shape_or_none
@@ -492,6 +493,7 @@ async def update_tracker(sid: str, raw_data: Any):
         return
 
     tracker = Tracker.get_by_id(data.uuid)
+    previous_value = tracker.value
 
     changed_visible = False
     if data.visible is not MISSING and data.visible != tracker.visible:
@@ -520,8 +522,26 @@ async def update_tracker(sid: str, raw_data: Any):
                     ShapeSetTrackerValue(shape=shape.uuid, value=tracker.uuid),
                     room=psid,
                 )
-        else:
+        elif tracker.visible:
             await _send_game("Shape.Options.Tracker.Update", raw_data, room=psid)
+        # Tracker invisivel: quem nao e dono nem DM nao recebe nada.
+
+    # HP editado direto no tracker volta para a ficha do site, igual ao
+    # ajuste rapido. So quando o valor muda, para nao gerar eco.
+    if (
+        tracker.name in ("HP", "HP Temp")
+        and isinstance(raw_data, dict)
+        and "value" in raw_data
+        and tracker.value != previous_value
+    ):
+        try:
+            character_id = shape.get_options().get("dndchanCharacterId")
+        except (TypeError, ValueError):
+            character_id = None
+        current = hp_values_from_shape(shape)
+        if character_id and current is not None:
+            vida_atual, _vida_max, vida_temp = current
+            await set_shape_hp(shape, vida_atual, vida_temp)
 
 
 @sio.on("Shape.Options.Tracker.Move", namespace=GAME_NS)
@@ -630,8 +650,9 @@ async def update_aura(sid: str, raw_data: Any):
                     ShapeSetAuraValue(shape=shape.uuid, value=aura.uuid),
                     room=psid,
                 )
-        else:
+        elif aura.visible:
             await _send_game("Shape.Options.Aura.Update", raw_data, room=psid)
+        # Aura invisivel: quem nao e dono nem DM nao recebe nada.
 
 
 @sio.on("Shape.Options.Aura.Move", namespace=GAME_NS)

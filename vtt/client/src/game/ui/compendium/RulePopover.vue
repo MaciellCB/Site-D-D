@@ -43,25 +43,26 @@ onUnmounted(() => document.removeEventListener("pointerdown", onPointerDown));
 
 <style lang="scss">
 a.pa-rule {
-    color: #7a2940;
+    color: #c4b5fd;
     text-decoration: underline dotted;
     cursor: pointer;
 
     &.is-missing {
-        color: #888;
+        color: #a7a3c0;
     }
 }
 
 #rule-popover {
     position: fixed;
-    z-index: 30;
+    z-index: 85;
     width: min(22rem, 80vw);
     max-height: 16rem;
     overflow: auto;
     padding: 0.75rem 1rem;
     border-radius: 0.5rem;
-    background: white;
-    color: #222;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    background: rgba(13, 16, 27, 0.97);
+    color: #ece9f7;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.33);
     pointer-events: auto;
 

@@ -56,11 +56,11 @@ async function copy(): Promise<void> {
     margin: 0.1em;
 }
 #input-copy:hover {
-    border-color: #ff7052;
-    background-color: #ff7052;
+    border-color: #7c3aed;
+    background-color: #7c3aed;
 }
 #show-popup {
-    background-color: #ff7052;
+    background-color: #7c3aed;
     right: 20px;
     position: absolute;
 }

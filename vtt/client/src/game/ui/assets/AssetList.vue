@@ -385,7 +385,7 @@ header {
         display: flex;
         align-items: center;
         height: 2.7rem;
-        border: solid 2px black;
+        border: solid 1px rgba(139, 92, 246, 0.4);
         border-radius: 1rem;
 
         > #kind-selector {
@@ -393,7 +393,7 @@ header {
             height: calc(100% + 4px); // 2px border on top and bottom
             margin-left: -2px; // 2px border on left
             border-radius: 1rem;
-            border: solid 2px black;
+            border: solid 1px rgba(139, 92, 246, 0.4);
             outline: none;
             text-transform: capitalize;
             font-size: 1.25em;
@@ -470,10 +470,11 @@ header {
 
             padding: 1rem;
             padding-top: 2rem;
-            border: solid 2px black;
+            border: solid 1px rgba(139, 92, 246, 0.4);
             border-radius: 1rem;
 
-            background-color: white;
+            background-color: #171a2b;
+            color: #ece9f7;
 
             label {
                 display: inline-block;

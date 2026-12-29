@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { onBeforeUnmount, onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import { POSITION, useToast } from "vue-toastification";
 
-import SliderComponent from "../../core/components/slider/SliderComponent.vue";
-import { baseAdjust } from "../../core/http";
 import { activeShapeStore } from "../../store/activeShape";
 import { coreStore } from "../../store/core";
-import { locationStore } from "../../store/location";
-import { gameState } from "../systems/game/state";
 import { initializeSiteInitiativeSync } from "../systems/initiative/siteSync";
 import { closeInitiativeDialog } from "../systems/initiative/ui";
 import { positionSystem } from "../systems/position";
 import { positionState } from "../systems/position/state";
 import { roomState } from "../systems/room/state";
-import { locationSettingsState } from "../systems/settings/location/state";
+import {
+    closeChat,
+    closeDrawer,
+    closeScenes,
+    closeToolPanel,
+    shellCanvasClick,
+    shellEscape,
+} from "../systems/ui/shell";
 import { uiState } from "../systems/ui/state";
 
 import Annotation from "./Annotation.vue";
@@ -23,37 +26,23 @@ import RulePopover from "./compendium/RulePopover.vue";
 import DefaultContext from "./contextmenu/DefaultContext.vue";
 import ShapeContext from "./contextmenu/ShapeContext.vue";
 import { showDefaultContextMenu, showShapeContextMenu } from "./contextmenu/state";
-import Floors from "./Floors.vue";
-import LocationBar from "./menu/LocationBar.vue";
-import MenuBar from "./menu/MenuBar.vue";
 import ModalStack from "./ModalStack.vue";
 import SelectionInfo from "./SelectionInfo.vue";
+import Dock from "./shell/Dock.vue";
+import HandoutOverlay from "./shell/HandoutOverlay.vue";
+import InitiativeChip from "./shell/InitiativeChip.vue";
+import TopBar from "./shell/TopBar.vue";
+import ZoomChip from "./shell/ZoomChip.vue";
 import UpdateToast from "./toasts/UpdateToast.vue";
 import CreateTokenDialog from "./tokendialog/CreateTokenDialog.vue";
 import { tokenDialogVisible } from "./tokendialog/state";
 import TokenDirections from "./TokenDirections.vue";
-import EquippedDicePanel from "./tools/EquippedDicePanel.vue";
 import Tools from "./tools/Tools.vue";
-
-const uiEl = ref<HTMLDivElement | null>(null);
 
 const coreState = coreStore.state;
 const { t } = useI18n();
 const toast = useToast();
 let stopSiteInitiativeSync: (() => void) | undefined;
-
-const visible = reactive({
-    locations: false,
-    settings: false,
-});
-
-const releaseVersion = computed(() => coreState.version.release);
-const currentSceneName = computed(
-    () =>
-        locationStore.activeLocations.value.find(
-            (location) => location.id === locationSettingsState.reactive.activeLocation,
-        )?.name ?? "Mapa Grid",
-);
 
 // Strips the patch part (2026.1.2 -> 2026.1), as only these major releases get a blog post.
 // Returns undefined for versions that are not a release (e.g. dev builds).
@@ -91,6 +80,28 @@ function notifyNewVersion(): void {
     );
 }
 
+function onKeyDown(event: KeyboardEvent): void {
+    if (event.key !== "Escape") return;
+    // Não rouba o Esc de campos de texto, onde ele costuma cancelar a edição.
+    const target = event.target;
+    if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        (target instanceof HTMLElement && target.isContentEditable)
+    ) {
+        return;
+    }
+    if (shellEscape()) event.preventDefault();
+}
+
+function onPointerDown(event: PointerEvent): void {
+    const target = event.target;
+    if (target instanceof Element && target.closest("#layers, #babylon") !== null) {
+        shellCanvasClick();
+    }
+}
+
 onMounted(() => {
     notifyNewVersion();
     stopSiteInitiativeSync = initializeSiteInitiativeSync((message) => toast.error(t(message)));
@@ -100,115 +111,44 @@ onMounted(() => {
     showDefaultContextMenu.value = false;
     showShapeContextMenu.value = false;
     tokenDialogVisible.value = false;
+    closeToolPanel();
+    closeScenes();
+    closeDrawer();
+    closeChat();
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown, true);
 });
 
-onBeforeUnmount(() => stopSiteInitiativeSync?.());
-
-function toggleLocations(): void {
-    visible.locations = !visible.locations;
-}
-
-function toggleMenu(): void {
-    visible.settings = !visible.settings;
-    let i = 0;
-    const interval = setInterval(() => {
-        if (uiEl.value === null) return;
-        i += 0.625;
-        uiEl.value.style.gridTemplateColumns = `${visible.settings ? i : 12.5 - i}rem repeat(3, 1fr)`;
-        if (i >= 12.5) {
-            clearInterval(interval);
-        }
-    }, 20);
-}
-
-const zoomDisplay = computed({
-    get(): number {
-        return positionState.reactive.zoomDisplay;
-    },
-    set(zoom: number) {
-        positionSystem.setZoomDisplay(zoom, { invalidate: true, updateSectors: true, sync: true });
-    },
+onBeforeUnmount(() => {
+    stopSiteInitiativeSync?.();
+    window.removeEventListener("keydown", onKeyDown);
+    document.removeEventListener("pointerdown", onPointerDown, true);
 });
-
-function setTempZoomDisplay(value: number): void {
-    positionSystem.setZoomDisplay(value, { invalidate: true, updateSectors: true, sync: false });
-}
 </script>
 
 <template>
-    <div v-show="uiState.reactive.showUi" id="ui" ref="uiEl">
-        <div id="logo">
-            <div id="logo-icons">
-                <img :src="baseAdjust('/static/favicon.png')" alt="Mapa Grid" />
-            </div>
-            <div id="logo-version">
-                <strong>{{ currentSceneName }}</strong>
-                <span>Mapa Grid<span v-if="releaseVersion"> · {{ releaseVersion }}</span></span>
-            </div>
-            <div id="logo-actions">
-                <button
-                    v-if="gameState.reactive.isDm"
-                    type="button"
-                    :title="t('game.ui.ui.open_loc_menu')"
-                    :aria-label="t('game.ui.ui.open_loc_menu')"
-                    :aria-expanded="visible.locations"
-                    @click="toggleLocations"
-                >
-                    <font-awesome-icon :icon="['far', 'compass']" />
-                </button>
-                <button
-                    type="button"
-                    :title="t('game.ui.ui.open_settings')"
-                    :aria-label="t('game.ui.ui.open_settings')"
-                    :aria-expanded="visible.settings"
-                    @click="toggleMenu"
-                >
-                    <font-awesome-icon icon="cog" />
-                </button>
-            </div>
-        </div>
-        <div v-if="positionState.reactive.outOfBounds" id="oob" @click="positionSystem.returnToBounds">
-            {{ t("game.ui.ui.return_to_content") }}
-        </div>
-        <TokenDirections />
-        <!-- Core overlays -->
-        <MenuBar />
+    <div v-show="uiState.reactive.showUi" id="ui">
+        <TopBar />
         <Tools />
-        <LocationBar v-if="gameState.reactive.isDm" :active="visible.locations" :menu-active="visible.settings" />
-        <div id="floor-and-chat">
-            <Chat v-if="roomState.reactive.enableChat" />
-            <Floors />
-        </div>
-        <DefaultContext />
-        <ShapeContext />
-        <EquippedDicePanel />
+        <Dock />
+        <Chat v-if="roomState.reactive.enableChat" />
+        <InitiativeChip />
+        <ZoomChip />
         <Annotation />
         <RulePopover />
         <SelectionInfo />
-        <!-- When updating zoom boundaries, also update store updateZoom function;
-            should probably do this using a store variable-->
-        <div id="zoom-control">
-            <SliderComponent
-                id="zoom"
-                v-model="zoomDisplay"
-                height="6px"
-                width="150px"
-                :dot-size="[8, 20]"
-                :rail-style="{
-                    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                    'box-shadow': '0 1px 3px rgba(0, 0, 0, 0.36)',
-                }"
-                :dot-style="{
-                    'border-radius': '50%',
-                    backgroundColor: '#a78bfa',
-                    border: '2px solid #1e1b4b',
-                    'box-shadow': '0 0 8px rgba(139, 92, 246, 0.8)',
-                }"
-                :min="0"
-                :max="1"
-                @change="setTempZoomDisplay"
-            />
-        </div>
+        <TokenDirections />
+        <button
+            v-if="positionState.reactive.outOfBounds"
+            id="oob"
+            type="button"
+            class="shell-surface"
+            @click="positionSystem.returnToBounds"
+        >
+            {{ t("game.ui.ui.return_to_content") }}
+        </button>
+        <DefaultContext />
+        <ShapeContext />
         <!-- Modals that can be rearranged -->
         <ModalStack />
         <!-- Modals that require immediate attention -->
@@ -216,80 +156,37 @@ function setTempZoomDisplay(value: number): void {
         <div id="teleport-modals"></div>
         <!-- end of main modals -->
     </div>
+    <HandoutOverlay />
 </template>
 
 <style scoped lang="scss">
 #ui {
-    pointer-events: none;
     position: absolute;
-    display: grid;
-    grid-template-areas:
-        "topleft locations locations locations"
-        "menu    menutoggle  annotation   zoom     "
-        "menu        .           .          .      "
-        "menu    floor-chat      .        tools    ";
-    grid-template-rows: 0 auto 1fr auto;
-    grid-template-columns: 0 repeat(3, 1fr);
-    width: 100%;
-    height: 100%;
-
+    inset: 0;
     z-index: 0;
-}
-
-#floor-and-chat {
-    grid-area: floor-chat;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-}
-
-#logo {
-    pointer-events: auto;
-    grid-area: topleft;
-    display: flex;
-    align-items: center;
-}
-
-#zoom {
-    pointer-events: auto;
-    position: relative;
-    top: auto;
-    right: auto;
-    grid-area: auto;
-}
-
-#zoom-control {
-    pointer-events: auto;
-    grid-area: zoom;
+    pointer-events: none;
 }
 
 #oob {
     position: fixed;
-    bottom: 50px;
+    bottom: calc(var(--shell-dock-height) + 1.5rem);
     left: 50%;
+    z-index: 48;
+    min-height: 2.75rem;
+    padding: 0.6rem 1.4rem;
+    color: var(--shell-text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 650;
     transform: translateX(-50%);
-    pointer-events: auto;
 
-    padding: 20px 50px;
-    border-radius: 15px;
-
-    &:hover {
-        font-weight: bold;
-        cursor: pointer;
+    &:hover,
+    &:focus-visible {
+        border-color: rgba(196, 181, 253, 0.6);
+        color: #fff;
+        outline: none;
     }
-}
-
-.settingsfade-enter-active,
-.settingsfade-leave-active {
-    transition: width 500ms;
-}
-.settingsfade-leave-to,
-.settingsfade-enter {
-    width: 0;
-}
-.settingsfade-enter-to,
-.settingsfade-leave {
-    width: 200px;
 }
 </style>
 
@@ -314,7 +211,7 @@ function setTempZoomDisplay(value: number): void {
         cursor: pointer;
 
         &::before {
-            box-shadow: 0 0 0.5em #333;
+            box-shadow: 0 0 0.5em rgba(139, 92, 246, 0.55);
         }
 
         &::after {
@@ -336,9 +233,9 @@ function setTempZoomDisplay(value: number): void {
 
     &::before {
         width: 2.6em;
-        border: 0.2em solid #767676;
+        border: 0.2em solid #5b5570;
         top: -0.2em;
-        background: #767676;
+        background: #5b5570;
         border-radius: 1.1em;
     }
 
@@ -347,20 +244,20 @@ function setTempZoomDisplay(value: number): void {
         background-position: center center;
         border-radius: 50%;
         width: 1.1em;
-        border: 0.15em solid #767676;
+        border: 0.15em solid #5b5570;
         top: -0.15em;
     }
 
     &[aria-pressed="true"] {
         &::after {
             left: 1.6em;
-            border-color: #36a829;
-            color: #36a829;
+            border-color: #8b5cf6;
+            color: #8b5cf6;
         }
 
         &::before {
-            background-color: #36a829;
-            border-color: #36a829;
+            background-color: #8b5cf6;
+            border-color: #8b5cf6;
         }
     }
 }

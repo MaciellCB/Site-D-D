@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { getImageSrcFromHash } from "../../assets/utils";
@@ -14,7 +14,6 @@ import { gameState } from "../systems/game/state";
 import { assetCategoryDefinitions } from "./assets/categories";
 
 const { t } = useI18n();
-const toolbarCollapsed = ref(false);
 
 const activeCategory = computed(() => assetGameState.reactive.activeCategory);
 
@@ -59,45 +58,28 @@ function startAssetDrag(event: DragEvent, asset: (typeof recentAssets.value)[num
 </script>
 
 <template>
-    <div v-if="gameState.isDmOrFake.value" id="floor-layer" :class="{ collapsed: toolbarCollapsed }">
-        <button
-            type="button"
-            class="layer-toolbar-button collapse-button"
-            :title="t(toolbarCollapsed ? 'game.ui.FloorSelect.expand_layers' : 'game.ui.FloorSelect.collapse_layers')"
-            :aria-label="
-                t(toolbarCollapsed ? 'game.ui.FloorSelect.expand_layers' : 'game.ui.FloorSelect.collapse_layers')
-            "
-            :aria-expanded="!toolbarCollapsed"
-            @click="toolbarCollapsed = !toolbarCollapsed"
-        >
-            <font-awesome-icon :icon="toolbarCollapsed ? 'chevron-right' : 'chevron-left'" />
-        </button>
-        <button
-            v-show="!toolbarCollapsed"
-            type="button"
-            class="layer-toolbar-button"
-            :title="t('assets.search')"
-            :aria-label="t('assets.search')"
-            @click="openAssetManagerSearch"
-        >
+    <div v-if="gameState.isDmOrFake.value" id="assets-drawer-content">
+        <button type="button" class="assets-search-button" @click="openAssetManagerSearch">
             <font-awesome-icon icon="magnifying-glass" />
+            <span>{{ t("assets.search") }}</span>
         </button>
-        <button
-            v-for="category in assetCategoryDefinitions"
-            v-show="!toolbarCollapsed"
-            :key="category.folderName"
-            type="button"
-            class="layer-toolbar-button"
-            :title="t(category.label)"
-            :aria-label="t(category.label)"
-            :aria-pressed="activeCategory === category.folderName"
-            :class="{ active: activeCategory === category.folderName }"
-            @click="toggleCategory(category.folderName)"
-        >
-            <font-awesome-icon :icon="category.icon" />
-        </button>
-        <div v-if="activeCategory !== null && !toolbarCollapsed" class="recent-assets" @click.stop>
-            <div class="recent-assets-title">{{ t("assets.recent_in_category") }}</div>
+        <div class="assets-section-label">{{ t("game.ui.shell.categories") }}</div>
+        <div class="assets-categories">
+            <button
+                v-for="category in assetCategoryDefinitions"
+                :key="category.folderName"
+                type="button"
+                class="assets-category-button"
+                :aria-pressed="activeCategory === category.folderName"
+                :class="{ active: activeCategory === category.folderName }"
+                @click="toggleCategory(category.folderName)"
+            >
+                <font-awesome-icon :icon="category.icon" />
+                <span>{{ t(category.label) }}</span>
+            </button>
+        </div>
+        <div v-if="activeCategory !== null" class="recent-assets">
+            <div class="assets-section-label">{{ t("assets.recent_in_category") }}</div>
             <div v-if="recentAssets.length > 0" class="recent-assets-grid">
                 <img
                     v-for="asset in recentAssets"
@@ -115,79 +97,94 @@ function startAssetDrag(event: DragEvent, asset: (typeof recentAssets.value)[num
 </template>
 
 <style scoped lang="scss">
-#floor-layer {
-    position: relative;
+#assets-drawer-content {
     display: flex;
-    margin-top: 1rem;
-    margin-left: 1.5rem;
-    margin-bottom: 1.5rem;
-    padding: 0.35rem;
-    gap: 0.2rem;
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    border-radius: 0.65rem;
-    background: rgba(15, 23, 42, 0.92);
-    box-shadow: 0 0.35rem 1.1rem rgba(0, 0, 0, 0.35);
-    -webkit-user-drag: none !important;
+    flex-direction: column;
+    gap: 0.8rem;
 
     * {
         user-select: none !important;
     }
 }
 
-.layer-toolbar-button {
-    pointer-events: auto;
+.assets-search-button {
     display: flex;
+    min-height: 2.75rem;
     align-items: center;
-    justify-content: center;
-    width: 2.65rem;
-    height: 2.65rem;
-    border: 1px solid transparent;
-    border-radius: 0.45rem;
-    background: transparent;
-    color: #94a3b8;
+    gap: 0.6rem;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid rgba(139, 92, 246, 0.4);
+    border-radius: 0.65rem;
+    background: rgba(99, 102, 241, 0.16);
+    color: var(--shell-text);
     cursor: pointer;
-    font-size: 1.1rem;
-    transition:
-        background-color 0.2s ease,
-        color 0.2s ease,
-        border-color 0.2s ease;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 650;
+    text-align: left;
 
     &:hover,
     &:focus-visible {
-        border-color: rgba(167, 139, 250, 0.45);
-        background: rgba(139, 92, 246, 0.22);
+        border-color: rgba(196, 181, 253, 0.65);
+        background: rgba(139, 92, 246, 0.28);
         color: #fff;
         outline: none;
     }
 }
 
-.layer-toolbar-button.active {
-    border-color: rgba(167, 139, 250, 0.65);
-    background: rgba(139, 92, 246, 0.34);
-    color: #fff;
+.assets-section-label {
+    color: var(--shell-text-dim);
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.assets-categories {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+}
+
+.assets-category-button {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--shell-border-soft);
+    border-radius: 0.65rem;
+    background: var(--shell-bg-soft);
+    color: var(--shell-text-dim);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 650;
+    text-align: left;
+    transition:
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease;
+
+    &:hover,
+    &:focus-visible {
+        border-color: var(--shell-border);
+        background: var(--shell-accent-soft);
+        color: #fff;
+        outline: none;
+    }
+
+    &.active {
+        border-color: rgba(196, 181, 253, 0.6);
+        background: linear-gradient(145deg, rgba(99, 102, 241, 0.42), rgba(139, 92, 246, 0.28));
+        color: #fff;
+    }
 }
 
 .recent-assets {
-    position: absolute;
-    bottom: calc(100% + 0.75rem);
-    left: 0;
-    width: min(22rem, calc(100vw - 3rem));
-    box-sizing: border-box;
-    padding: 0.75rem;
-    border: 1px solid rgba(148, 163, 184, 0.28);
-    border-radius: 0.65rem;
-    background: rgba(15, 23, 42, 0.96);
-    box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.45);
-    pointer-events: auto;
-}
-
-.recent-assets-title {
-    margin-bottom: 0.65rem;
-    color: #e2e8f0;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
 }
 
 .recent-assets-grid {
@@ -199,24 +196,20 @@ function startAssetDrag(event: DragEvent, asset: (typeof recentAssets.value)[num
         width: 100%;
         aspect-ratio: 1;
         object-fit: cover;
-        border: 1px solid rgba(148, 163, 184, 0.32);
-        border-radius: 0.45rem;
-        background: #020617;
+        border: 1px solid var(--shell-border-soft);
+        border-radius: 0.5rem;
+        background: #070912;
         cursor: grab;
 
         &:hover {
-            border-color: #a78bfa;
+            border-color: var(--shell-accent-light);
             transform: translateY(-1px);
         }
     }
 }
 
 .recent-assets-empty {
-    color: #94a3b8;
-    font-size: 0.82rem;
-}
-
-.collapse-button {
-    color: #c4b5fd;
+    color: var(--shell-text-dim);
+    font-size: 0.84rem;
 }
 </style>

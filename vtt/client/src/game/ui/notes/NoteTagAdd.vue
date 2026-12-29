@@ -103,7 +103,7 @@ function onFocusOut(event: FocusEvent): void {
         position: relative;
 
         &:hover {
-            background-color: #f5f5f5;
+            background-color: rgba(139, 92, 246, 0.18);
         }
 
         .note-filter-menu {
@@ -113,26 +113,26 @@ function onFocusOut(event: FocusEvent): void {
             left: 0;
             right: 0;
             margin-top: 0.25rem;
-            border: solid 1px black;
+            border: solid 1px rgba(148, 163, 184, 0.35);
             border-radius: 0.25rem;
-            background-color: white;
+            background-color: #171a2b;
             box-shadow: 0 0.1rem 0.675rem 0 rgba(0, 0, 0, 0.5);
             z-index: 10;
 
             .note-filter-search {
                 padding: 0.5rem;
-                border-bottom: solid 1px #e0e0e0;
+                border-bottom: solid 1px rgba(148, 163, 184, 0.2);
 
                 input {
                     width: 100%;
                     padding: 0.25rem 0.5rem;
-                    border: solid 1px #ccc;
+                    border: solid 1px rgba(148, 163, 184, 0.35);
                     border-radius: 0.25rem;
                     font-size: 0.9em;
                     outline: none;
 
                     &:focus {
-                        border-color: lightblue;
+                        border-color: rgba(196, 181, 253, 0.6);
                     }
                 }
             }
@@ -160,7 +160,7 @@ function onFocusOut(event: FocusEvent): void {
 
                     &:hover,
                     &.is-active {
-                        background-color: lightblue;
+                        background-color: rgba(139, 92, 246, 0.35);
                     }
                 }
 

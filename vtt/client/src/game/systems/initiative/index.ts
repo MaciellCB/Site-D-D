@@ -96,6 +96,8 @@ class InitiativeSystem implements ShapeSystem<CommonInitiativeData | undefined> 
                 if (actor.globalId === globalId) actor.localId = id;
             }
         } else if (mode === "create" && data !== undefined) {
+            // So desfazer uma remocao restaura a entrada. Copia nova
+            // (duplicate) entra na iniciativa quando o mestre mandar.
             this.restoreInitiative(id, globalId, data);
         }
     }
@@ -147,8 +149,15 @@ class InitiativeSystem implements ShapeSystem<CommonInitiativeData | undefined> 
 
     // ACTIVE
 
+    private invalidateTurnRing(): void {
+        const actor = $.locationData[$.turnCounter];
+        if (actor?.localId === undefined) return;
+        getShape(actor.localId)?.invalidate(true);
+    }
+
     setActive(isActive: boolean, openDialogOnActivate = true): void {
         $.isActive = isActive;
+        this.invalidateTurnRing();
         if (playerSettingsState.raw.initiativeOpenOnActivate.value && (!isActive || openDialogOnActivate)) {
             if (isActive) openInitiativeDialog(false);
             else closeInitiativeDialog();
@@ -280,7 +289,12 @@ class InitiativeSystem implements ShapeSystem<CommonInitiativeData | undefined> 
             if (nextActor !== undefined)
                 updateActorEffects(direction, nextActor, InitiativeEffectUpdateTiming.TurnStart);
         }
+        const previousActor = this.getDataSet()[$.turnCounter];
         $.turnCounter = turn;
+        if (previousActor?.localId !== undefined) {
+            getShape(previousActor.localId)?.invalidate(true);
+        }
+        this.invalidateTurnRing();
 
         this.handleCameraLock();
         this.handleVisionLock();
@@ -481,6 +495,7 @@ class InitiativeSystem implements ShapeSystem<CommonInitiativeData | undefined> 
         const actor = this.getDataSet()[index];
         if (actor === undefined || !this.owns(actor.globalId)) return;
         actor[option] = !actor[option];
+        if (actor.localId !== undefined) getShape(actor.localId)?.invalidate(true);
         sendInitiativeOptionSet({ shape: actor.globalId, option, value: actor[option] });
     }
 
@@ -488,6 +503,7 @@ class InitiativeSystem implements ShapeSystem<CommonInitiativeData | undefined> 
         const actor = this.getDataSet().find((i) => i.globalId === globalId);
         if (actor === undefined) return;
         actor[option] = value;
+        if (actor.localId !== undefined) getShape(actor.localId)?.invalidate(true);
     }
 }
 

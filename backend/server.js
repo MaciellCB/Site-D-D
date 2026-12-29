@@ -215,6 +215,50 @@ function characterRoom(characterId) {
     return `character:${characterId}`;
 }
 
+// Inventario rapido do VTT derivado da ficha: itens equipados e magias
+// preparadas (mesmos filtros da aba Combate), com teto de 30 nomes de
+// ate 120 caracteres, que e o limite aceito pelo servidor do VTT.
+function derivarInventarioRapido(ficha) {
+    const nomes = [];
+    const vistos = new Set();
+    const adicionar = (valor) => {
+        if (typeof valor !== 'string') return;
+        const nome = valor.trim().slice(0, 120);
+        if (!nome) return;
+        const chave = nome.toLowerCase();
+        if (vistos.has(chave)) return;
+        vistos.add(chave);
+        nomes.push(nome);
+    };
+    if (Array.isArray(ficha.inventory)) {
+        ficha.inventory.filter(item => item && item.equip === true)
+            .forEach(item => adicionar(item.name));
+    }
+    if (Array.isArray(ficha.spells)) {
+        ficha.spells.filter(spell => spell && spell.active === true)
+            .forEach(spell => adicionar(spell.name));
+    }
+    if (!nomes.length && Array.isArray(ficha.inventarioRapido)) {
+        ficha.inventarioRapido.forEach(adicionar);
+    }
+    return nomes.slice(0, 30);
+}
+
+// HP vindo do VTT sempre dentro dos limites da ficha.
+function clampHpFicha(ficha, vidaAtual, vidaTempAtual) {
+    const maximoBruto = Number(ficha.vidaTotalCalculada);
+    const maximo = Number.isFinite(maximoBruto) && maximoBruto > 0
+        ? Math.floor(maximoBruto) : null;
+    let vida = Math.floor(Number(vidaAtual));
+    if (!Number.isFinite(vida)) vida = 0;
+    vida = Math.max(0, vida);
+    if (maximo !== null) vida = Math.min(vida, maximo);
+    let temp = Math.floor(Number(vidaTempAtual));
+    if (!Number.isFinite(temp)) temp = 0;
+    temp = Math.max(0, temp);
+    return { vidaAtual: vida, vidaTempAtual: temp };
+}
+
 async function syncFichaToPlanarAlly(ficha) {
     if (!SSO_SECRET) return false;
     try {
@@ -233,7 +277,7 @@ async function syncFichaToPlanarAlly(ficha) {
                 vidaTempAtual: ficha.vidaTempAtual,
                 conditions: Array.isArray(ficha.conditions) ? ficha.conditions : [],
                 classeArmadura: ficha.classeArmadura,
-                inventarioRapido: Array.isArray(ficha.inventarioRapido) ? ficha.inventarioRapido : [],
+                inventarioRapido: derivarInventarioRapido(ficha),
                 anotacoes: ficha.description?.anotacoes || '',
                 anotacoesTopicos: Array.isArray(ficha.description?.anotacoesTopicos)
                     ? ficha.description.anotacoesTopicos
@@ -781,6 +825,11 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
         if (!nome) return res.status(400).json({ error: 'Missing name' });
         const fichaData = { ...req.body };
         delete fichaData.collapsedSections;
+        // hpRev e o relogio do HP: so o /api/sync-hp incrementa. Se o
+        // cliente salva com revisao velha, o HP do banco vence e o resto
+        // da ficha salva normalmente.
+        const clientHpRev = Number.isInteger(req.body.hpRev) ? req.body.hpRev : undefined;
+        delete fichaData.hpRev;
         // Campos de controle nunca vem do cliente.
         ['_id', '__v', 'senha', 'senhaHash', 'passwordHash', 'isMaster', 'createdAt', 'updatedAt']
             .forEach(campo => delete fichaData[campo]);
@@ -815,6 +864,16 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
             // Ficha nova nasce vinculada a quem cria, ou a quem o mestre indicar.
             fichaData.accountUsername = req.account.isMaster && requestedAccount
                 ? requestedAccount : req.account.username;
+        }
+        if (existing) {
+            const dbHpRev = Number.isInteger(existing.hpRev) ? existing.hpRev : 0;
+            if (clientHpRev !== undefined && clientHpRev !== dbHpRev) {
+                fichaData.vidaAtual = existing.vidaAtual;
+                fichaData.vidaTempAtual = existing.vidaTempAtual;
+            }
+            fichaData.hpRev = dbHpRev;
+        } else {
+            fichaData.hpRev = 0;
         }
         const savedFicha = await Ficha.findOneAndUpdate(
             { nome: { $regex: exactRegex(nome) } },
@@ -928,6 +987,45 @@ app.post('/api/sync-notes', async (req, res) => {
     } catch (error) {
         console.error('Falha ao sincronizar anotações do PlanarAlly:', error.message);
         res.status(500).json({ error: 'Failed to sync notes' });
+    }
+});
+
+// HP editado no VTT volta para a ficha. Grava so vidaAtual,
+// vidaTempAtual e hpRev (incrementado), sem tocar no resto da ficha.
+app.post('/api/sync-hp', async (req, res) => {
+    if (!SSO_SECRET || req.headers.authorization !== `Bearer ${SSO_SECRET}`) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { characterId, vidaAtual, vidaTempAtual } = req.body || {};
+    if (
+        !mongoose.Types.ObjectId.isValid(characterId) ||
+        !Number.isFinite(Number(vidaAtual)) ||
+        !Number.isFinite(Number(vidaTempAtual))
+    ) {
+        return res.status(400).json({ error: 'Invalid hp update' });
+    }
+
+    try {
+        const ficha = await Ficha.findById(characterId);
+        if (!ficha) return res.status(404).json({ error: 'Character not found' });
+
+        const clamped = clampHpFicha(ficha, vidaAtual, vidaTempAtual);
+        const updatedFicha = await Ficha.findByIdAndUpdate(
+            characterId,
+            { $set: clamped, $inc: { hpRev: 1 } },
+            { new: true, lean: true, runValidators: false }
+        );
+        emitFichaAtualizada({ ...updatedFicha, conditions: undefined });
+        res.json({
+            ok: true,
+            vidaAtual: updatedFicha.vidaAtual,
+            vidaTempAtual: updatedFicha.vidaTempAtual,
+            hpRev: updatedFicha.hpRev
+        });
+    } catch (error) {
+        console.error('Falha ao sincronizar HP do PlanarAlly:', error.message);
+        res.status(500).json({ error: 'Failed to sync hp' });
     }
 });
 
@@ -1059,10 +1157,12 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
     if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
     if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
 
-    const { ficha: fichaNome, accountUsername, username, personagem, creator, room_name: roomName, location_id: locationId, create_token: createToken } = req.body;
-    if (![fichaNome, accountUsername, username, personagem, creator, roomName].every(value => typeof value === 'string' && value.trim())
+    // O usuario no VTT e sempre a conta do site (SSO entra com ela).
+    // Qualquer username no corpo e ignorado de proposito.
+    const { ficha: fichaNome, accountUsername, personagem, creator, room_name: roomName, location_id: locationId, create_token: createToken } = req.body;
+    if (![fichaNome, accountUsername, personagem, creator, roomName].every(value => typeof value === 'string' && value.trim())
         || (typeof locationId !== 'string' && typeof locationId !== 'number')) {
-        return res.status(400).json({ error: 'Informe ficha, conta, usuário PlanarAlly, personagem, campanha e localização.' });
+        return res.status(400).json({ error: 'Informe ficha, conta, personagem, campanha e localização.' });
     }
 
     try {
@@ -1082,7 +1182,7 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
                 'Authorization': `Bearer ${SSO_SECRET}`
             },
             body: JSON.stringify({
-                username: username.trim(),
+                username: account.username,
                 personagem: personagem.trim(),
                 creator: creator.trim(),
                 room_name: roomName.trim(),
@@ -1099,7 +1199,7 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
         }
 
         const planarAllyMap = {
-            username: username.trim(),
+            username: account.username,
             personagem: personagem.trim(),
             creator: creator.trim(),
             room_name: roomName.trim(),
@@ -1139,6 +1239,198 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
     }
 });
 
+// Migracao de vinculo antigo: o token pertencia a um usuario do VTT com
+// nome de personagem, mas o SSO entra com a conta do site. Cria primeiro
+// o vinculo novo (conta do jogador) e so depois remove o antigo. Se
+// qualquer etapa falhar, o vinculo salvo nao muda e da para tentar de
+// novo pelo painel, sem o jogador perder o acesso no meio do caminho.
+app.post('/api/mapas/reassociar', authenticateToken, async (req, res) => {
+    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+    if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
+
+    const {
+        ficha: fichaNome,
+        accountUsername,
+        creator,
+        room_name: roomName,
+        location_id: locationId
+    } = req.body;
+    if (![fichaNome, accountUsername, creator, roomName].every(value => typeof value === 'string' && value.trim())
+        || (typeof locationId !== 'string' && typeof locationId !== 'number')
+        || !Number.isSafeInteger(Number(locationId)) || Number(locationId) < 1) {
+        return res.status(400).json({ error: 'Informe ficha, conta, campanha e localização.' });
+    }
+
+    try {
+        const account = await Account.findOne({ username: { $regex: exactRegex(accountUsername.trim()) } });
+        if (!account) return res.status(404).json({ error: 'Conta não encontrada.' });
+
+        const ficha = await Ficha.findOne({
+            nome: fichaNome.trim(),
+            accountUsername: { $regex: exactRegex(account.username) }
+        });
+        if (!ficha) return res.status(404).json({ error: 'Ficha não pertence à conta selecionada.' });
+
+        const linksByKey = new Map();
+        [
+            ...(Array.isArray(ficha.planarAllyMaps) ? ficha.planarAllyMaps : []),
+            ficha.planarAllyMap
+        ].filter(Boolean).forEach(link => {
+            const key = [link.creator, link.room_name, String(link.location_id)].join('\u0000');
+            linksByKey.set(key, link);
+        });
+        const currentKey = [creator.trim(), roomName.trim(), String(locationId)].join('\u0000');
+        const link = linksByKey.get(currentKey);
+        if (!link) {
+            return res.status(404).json({ error: 'Este vínculo não está salvo para a ficha selecionada.' });
+        }
+
+        // Conflito: outra ficha aponta para o mesmo token nesta
+        // localizacao. Nao mexe em nada e lista quem e, para o mestre
+        // resolver antes.
+        const otherFichas = await Ficha.find({}, 'nome planarAllyMap planarAllyMaps').lean();
+        const conflitos = [];
+        otherFichas.forEach(otherFicha => {
+            if (otherFicha.nome === ficha.nome) return;
+            const otherLinks = [
+                ...(Array.isArray(otherFicha.planarAllyMaps) ? otherFicha.planarAllyMaps : []),
+                otherFicha.planarAllyMap
+            ].filter(Boolean);
+            otherLinks.forEach(otherLink => {
+                if (otherLink.creator === link.creator
+                    && otherLink.room_name === link.room_name
+                    && String(otherLink.location_id) === String(link.location_id)
+                    && String(otherLink.personagem || '').toLowerCase() === String(link.personagem || '').toLowerCase()) {
+                    conflitos.push(otherFicha.nome);
+                }
+            });
+        });
+        if (conflitos.length) {
+            return res.status(409).json({
+                error: `Outra ficha também aponta para o token "${link.personagem}" nesta localização: ${conflitos.join(', ')}. Resolva esse vínculo antes de reassociar.`,
+                conflitos
+            });
+        }
+
+        // 1. Vinculo novo primeiro, com a conta do jogador.
+        const assocResponse = await fetch(`${PLANARALLY_INTERNAL_URL}/api/associar-mapa`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${SSO_SECRET}`
+            },
+            body: JSON.stringify({
+                username: account.username,
+                personagem: link.personagem,
+                creator: link.creator,
+                room_name: link.room_name,
+                location_id: Number(link.location_id),
+                create_token: false,
+                character_id: String(ficha._id)
+            }),
+            signal: AbortSignal.timeout(10000)
+        });
+        const assocData = await assocResponse.json().catch(() => ({}));
+        if (!assocResponse.ok || !assocData.ok) {
+            return res.status(502).json({
+                error: assocData.error || 'PlanarAlly não confirmou o vínculo novo. Nada foi removido.'
+            });
+        }
+        if (!Number(assocData.tokens_vinculados)) {
+            return res.status(409).json({
+                error: `O token "${link.personagem}" não existe mais nesta localização. Recrie o token ou revogue o vínculo antigo antes de reassociar. Nada foi removido.`
+            });
+        }
+
+        // 2. So com o novo de pe, remove o usuario antigo, preservando
+        // outras localizacoes onde o mesmo acesso antigo ainda vale.
+        const jaCorreto = String(link.username || '').toLowerCase() === account.username.toLowerCase();
+        if (!jaCorreto) {
+            const preserveLocationIds = new Set();
+            otherFichas.forEach(otherFicha => {
+                const otherLinks = [
+                    ...(Array.isArray(otherFicha.planarAllyMaps) ? otherFicha.planarAllyMaps : []),
+                    otherFicha.planarAllyMap
+                ].filter(Boolean);
+                otherLinks.forEach(otherLink => {
+                    const isSameOldAccess = String(otherLink.username || '').toLowerCase() === String(link.username || '').toLowerCase()
+                        && String(otherLink.personagem || '').toLowerCase() === String(link.personagem || '').toLowerCase()
+                        && otherLink.creator === link.creator
+                        && otherLink.room_name === link.room_name;
+                    const isCurrentLink = otherFicha.nome === ficha.nome
+                        && String(otherLink.location_id) === String(link.location_id);
+                    if (isSameOldAccess && !isCurrentLink) {
+                        const preserveLocationId = Number(otherLink.location_id);
+                        if (Number.isSafeInteger(preserveLocationId)) preserveLocationIds.add(preserveLocationId);
+                    }
+                });
+            });
+
+            const revokeResponse = await fetch(`${PLANARALLY_INTERNAL_URL}/api/revogar-mapa`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${SSO_SECRET}`
+                },
+                body: JSON.stringify({
+                    username: link.username,
+                    personagem: link.personagem,
+                    creator: link.creator,
+                    room_name: link.room_name,
+                    location_id: Number(link.location_id),
+                    scope: link.scope === 'location' ? 'location' : 'room',
+                    preserve_location_ids: Array.from(preserveLocationIds)
+                }),
+                signal: AbortSignal.timeout(10000)
+            });
+            const revokeData = await revokeResponse.json().catch(() => ({}));
+            if (!revokeResponse.ok || !revokeData.ok) {
+                return res.status(502).json({
+                    error: 'O vínculo novo foi criado, mas o antigo não foi removido. O jogador já entra com a conta dele; tente reassociar de novo para limpar o antigo.'
+                });
+            }
+        }
+
+        // 3. Atualiza o vinculo salvo para a conta do jogador.
+        const updatedLink = {
+            ...link,
+            username: account.username,
+            accountUsername: account.username,
+            redirect_path: assocData.redirect_path || link.redirect_path,
+            location: assocData.location || link.location,
+            scope: 'location'
+        };
+        linksByKey.set(currentKey, updatedLink);
+        const savedLinks = Array.from(linksByKey.values());
+        await Ficha.findOneAndUpdate(
+            { _id: ficha._id },
+            { $set: { planarAllyMaps: savedLinks, planarAllyMap: updatedLink } },
+            { runValidators: false }
+        );
+
+        await auditLog(req.account, { ip: req.ip }, 'reassociate_map_access', ficha.nome, {
+            usernameAntigo: link.username,
+            usernameNovo: account.username,
+            personagem: link.personagem,
+            creator: link.creator,
+            room_name: link.room_name,
+            location_id: link.location_id,
+            tokens_vinculados: Number(assocData.tokens_vinculados) || 0
+        });
+        res.json({
+            ok: true,
+            ficha: ficha.nome,
+            jaCorreto,
+            usernameAntigo: link.username,
+            username: account.username,
+            tokens_vinculados: Number(assocData.tokens_vinculados) || 0
+        });
+    } catch (error) {
+        console.error('Erro ao reassociar acesso ao mapa:', error.message);
+        res.status(502).json({ error: 'Erro de conexão ao reassociar acesso no PlanarAlly.' });
+    }
+});
+
 app.post('/api/mapas/revogar', authenticateToken, async (req, res) => {
     if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
     if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
@@ -1148,14 +1440,12 @@ app.post('/api/mapas/revogar', authenticateToken, async (req, res) => {
         accountUsername,
         creator,
         room_name: roomName,
-        location_id: locationId,
-        username,
-        personagem
+        location_id: locationId
     } = req.body;
-    if (![fichaNome, accountUsername, creator, roomName, username, personagem].every(value => typeof value === 'string' && value.trim())
+    if (![fichaNome, accountUsername, creator, roomName].every(value => typeof value === 'string' && value.trim())
         || (typeof locationId !== 'string' && typeof locationId !== 'number')
         || !Number.isSafeInteger(Number(locationId)) || Number(locationId) < 1) {
-        return res.status(400).json({ error: 'Informe ficha, conta, usuário, token, campanha e localização.' });
+        return res.status(400).json({ error: 'Informe ficha, conta, campanha e localização.' });
     }
 
     let remoteRevoked = false;
@@ -1178,10 +1468,10 @@ app.post('/api/mapas/revogar', authenticateToken, async (req, res) => {
             linksByKey.set(key, link);
         });
         const currentKey = [creator.trim(), roomName.trim(), String(locationId)].join('\u0000');
+        // A verdade e o vinculo salvo: username e personagem revogados
+        // sao os dele, nunca os que vierem no corpo do pedido.
         const link = linksByKey.get(currentKey);
-        if (!link
-            || String(link.username).toLowerCase() !== username.trim().toLowerCase()
-            || String(link.personagem).toLowerCase() !== personagem.trim().toLowerCase()) {
+        if (!link) {
             return res.status(404).json({ error: 'Este vínculo não está salvo para a ficha selecionada.' });
         }
 

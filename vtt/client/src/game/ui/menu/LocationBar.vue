@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SortableEvent } from "sortablejs";
-import { computed, ref, toRef, watchEffect } from "vue";
+import { computed, ref, toRef } from "vue";
 import { VueDraggable } from "vue-draggable-plus";
 import { useI18n } from "vue-i18n";
 
@@ -16,12 +16,8 @@ import { playerState } from "../../systems/players/state";
 import { locationSettingsState } from "../../systems/settings/location/state";
 import { uiSystem } from "../../systems/ui";
 
-const props = defineProps<{ active: boolean; menuActive: boolean }>();
-
 const { t } = useI18n();
 const modals = useModal();
-
-const locations = ref<{ $el: HTMLDivElement } | null>(null);
 
 const activeLocations = computed({
     get() {
@@ -30,22 +26,6 @@ const activeLocations = computed({
     set(locs: Location[]) {
         locationStore.setActiveLocations(locs, true);
     },
-});
-
-// could not figure out how to use the @scroll events on the draggable in vue3
-// used to work fine in vue2, played around with component-data but to no avail
-watchEffect(() => {
-    if (locations.value) {
-        locations.value.$el.addEventListener("scroll", () => fixDisplays());
-        locations.value.$el.addEventListener("wheel", (e) => horizontalWheel(e), { passive: true });
-    }
-});
-
-// :style with `menuActive` did not update properly on the draggable
-watchEffect(() => {
-    if (locations.value !== null) {
-        locations.value.$el.style.maxWidth = `calc(100vw - 6.6rem - ${props.menuActive ? "12.5rem" : "0rem"})`;
-    }
 });
 
 const expanded = ref<Set<number>>(new Set());
@@ -127,64 +107,59 @@ function endPlayersDrag(e: SortableEvent): void {
     }
 }
 
-function horizontalWheel(event: WheelEvent): void {
-    if (locations.value === null) return;
-
-    const el = locations.value.$el;
-
-    if (event.deltaY > 0) el.scrollLeft += 100;
-    else el.scrollLeft -= 100;
-    fixDisplays();
-}
-
-function fixDisplays(): void {
-    if (locations.value === null) return;
-
-    const el = locations.value.$el;
-
-    for (const expandEl of el.querySelectorAll(".player-collapse-content")) {
-        const hEl = expandEl as HTMLElement;
-        hEl.style.marginLeft = `calc(0.5em - ${el.scrollLeft}px)`;
-        if (expanded.value.has(Number.parseInt(hEl.dataset.loc ?? "-1"))) {
-            if (hEl.style.display === "none") hEl.style.removeProperty("display");
-        } else {
-            continue;
-        }
-        if (hEl.getBoundingClientRect().right > window.innerWidth) {
-            hEl.style.display = "none";
-        }
-    }
-}
-
 const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
 </script>
 
 <template>
-    <div v-if="gameState.reactive.isDm" id="location-bar" :class="{ 'is-open': active }">
-        <div id="location-actions">
-            <div id="create-location" :title="t('game.ui.menu.LocationBar.add_new_location')" @click="createLocation">
-                +
-            </div>
-            <div
-                id="archive-locations"
-                title="Show archived locations"
-                :class="{ noArchived: !hasArchivedLocations }"
-                @click="showArchivedLocations"
-            >
-                <font-awesome-icon icon="archive" />
+    <div v-if="gameState.reactive.isDm" id="location-bar" class="shell-surface">
+        <div class="location-bar-header">
+            <h2>{{ t("game.ui.shell.scenes") }}</h2>
+            <div class="location-bar-actions">
+                <button
+                    type="button"
+                    class="shell-icon-button"
+                    :title="t('game.ui.menu.LocationBar.add_new_location')"
+                    :aria-label="t('game.ui.menu.LocationBar.add_new_location')"
+                    @click="createLocation"
+                >
+                    <font-awesome-icon icon="plus" />
+                </button>
+                <button
+                    type="button"
+                    class="shell-icon-button"
+                    title="Cenas arquivadas"
+                    aria-label="Cenas arquivadas"
+                    :disabled="!hasArchivedLocations"
+                    @click="showArchivedLocations"
+                >
+                    <font-awesome-icon icon="archive" />
+                </button>
             </div>
         </div>
-        <VueDraggable id="locations" ref="locations" v-model="activeLocations" handle=".drag-handle">
+        <VueDraggable id="locations" v-model="activeLocations" handle=".drag-handle">
             <template v-for="location of activeLocations" :key="location.id">
-                <div class="location">
-                    <div class="location-name" :class="{ 'active-location': activeLocation === location.id }">
-                        <div class="drag-handle"></div>
-                        <div class="location-name-label" @click.self="changeLocation(location.id)">
+                <div class="location" :class="{ 'is-active': activeLocation === location.id }">
+                    <div class="location-name">
+                        <div class="drag-handle" aria-hidden="true">
+                            <font-awesome-icon icon="grip-vertical" />
+                        </div>
+                        <button
+                            type="button"
+                            class="location-name-label"
+                            :title="location.name"
+                            @click="changeLocation(location.id)"
+                        >
                             {{ location.name }}
-                        </div>
-                        <div class="location-settings-icon" @click="openLocationSettings(location.id)">
+                        </button>
+                        <button
+                            type="button"
+                            class="location-icon-button"
+                            :title="t('game.ui.shell.settings')"
+                            :aria-label="t('game.ui.shell.settings')"
+                            @click="openLocationSettings(location.id)"
+                        >
                             <font-awesome-icon icon="cog" />
-                        </div>
+                        </button>
                     </div>
                     <VueDraggable
                         v-show="locationStore.state.playerLocations.has(location.id)"
@@ -197,22 +172,21 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
                         @end="endPlayersDrag"
                     >
                         <div :key="location.id" class="player-collapse-header">
-                            {{ t("common.players") }}
-                            <div
+                            <span>{{ t("common.players") }}</span>
+                            <button
+                                type="button"
+                                class="location-icon-button"
                                 :title="t('game.ui.menu.LocationBar.show_specific_pl')"
+                                :aria-label="t('game.ui.menu.LocationBar.show_specific_pl')"
+                                :aria-expanded="expanded.has(location.id)"
                                 @click="toggleExpanded(location.id)"
                             >
-                                <span v-show="expanded.has(location.id)">
-                                    <font-awesome-icon icon="chevron-up" />
-                                </span>
-                                <span v-show="!expanded.has(location.id)">
-                                    <font-awesome-icon icon="chevron-down" />
-                                </span>
-                            </div>
+                                <font-awesome-icon :icon="expanded.has(location.id) ? 'chevron-up' : 'chevron-down'" />
+                            </button>
                         </div>
                     </VueDraggable>
                     <VueDraggable
-                        v-show="active && expanded.has(location.id)"
+                        v-show="expanded.has(location.id)"
                         class="player-collapse-content"
                         :model-value="[...(locationStore.state.playerLocations.get(location.id) ?? [])]"
                         :data-loc="location.id"
@@ -245,189 +219,175 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
 
 <style scoped lang="scss">
 #location-bar {
-    --primary: #7c253e;
-    --secondary: 156, 69, 94;
-    --primaryBG: #7c253e50;
+    position: fixed;
+    top: 4.25rem;
+    left: 0.75rem;
+    z-index: 46;
     display: flex;
-    grid-area: locations;
-    border-bottom: solid 1px rgb(var(--secondary));
-    background-color: var(--primaryBG);
-    pointer-events: auto;
-}
-
-#location-actions {
-    display: flex;
+    width: min(22.5rem, calc(100vw - 1.5rem));
+    max-height: min(70vh, 36rem);
     flex-direction: column;
     overflow: hidden;
-    flex-shrink: 0;
+}
 
-    #create-location,
-    #archive-locations {
-        box-sizing: border-box;
-        display: inline-grid;
-        width: 5.3rem;
-        color: white;
-        border: solid 2px transparent;
-        background-color: rgb(var(--secondary));
-        font-size: 1.875em;
-        place-items: center center;
-        margin: 0.625rem;
-        padding: 0.625rem 0;
+.location-bar-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0.4rem 0.4rem 1rem;
+    border-bottom: 1px solid var(--shell-border-soft);
 
-        &:hover {
-            font-weight: bold;
-            cursor: pointer;
-            text-shadow: 0 0 20px rgba(0, 0, 0, 1);
-            border-color: white;
-        }
+    h2 {
+        margin: 0;
+        color: #fff;
+        font-size: 0.92rem;
+        font-weight: 700;
+    }
+}
 
-        &.noArchived {
-            background-color: rgba(var(--secondary), 0.4);
+.location-bar-actions {
+    display: flex;
+    gap: 0.15rem;
 
-            &:hover,
-            &:hover * {
-                cursor: not-allowed;
-                border-color: transparent;
-            }
-        }
+    .shell-icon-button {
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 0.95rem;
     }
 }
 
 #locations {
-    pointer-events: auto;
-    display: grid;
-    grid-auto-flow: column;
-    grid-gap: 0.625rem;
-    overflow-y: hidden;
-    max-width: calc(100vw - 6.6rem); /* 105 = width of the #create-location div */
-
-    scrollbar-width: thin;
-    scrollbar-color: rgb(var(--secondary)) var(--primary);
-
-    &::-webkit-scrollbar {
-        height: 11px;
-    }
-
-    &::-webkit-scrollbar-track {
-        background: rgb(var(--secondary));
-        border-radius: 6px;
-    }
-
-    &::-webkit-scrollbar-thumb {
-        background-color: var(--primary);
-        border-radius: 6px;
-    }
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0.45rem;
+    overflow-y: auto;
+    padding: 0.65rem;
+    scrollbar-color: #5b4ca0 transparent;
 }
 
 .location {
-    display: flex;
-    margin-top: 0.625rem;
-    flex-direction: column;
+    border: 1px solid var(--shell-border-soft);
+    border-radius: 0.7rem;
+    background: var(--shell-bg-soft);
     user-select: none;
+
+    &.is-active {
+        border-color: rgba(196, 181, 253, 0.55);
+        background: linear-gradient(120deg, rgba(99, 102, 241, 0.32), rgba(139, 92, 246, 0.14));
+        box-shadow: inset 3px 0 var(--shell-accent-light);
+    }
 }
 
 .location-name {
-    padding: 1em;
-    color: #fca5be;
-    background-color: var(--primary);
     display: flex;
-    position: relative;
+    min-height: 2.75rem;
     align-items: center;
-}
-
-.location-name-label {
-    flex-grow: 2;
-}
-
-.location-settings-icon {
-    padding-left: 0.625rem;
-
-    svg {
-        transition: transform 0.8s ease-in-out;
-    }
-
-    &:hover svg {
-        transform: rotate(180deg);
-        transform-origin: center center;
-    }
+    gap: 0.25rem;
+    padding: 0.2rem 0.35rem 0.2rem 0.5rem;
 }
 
 .drag-handle {
-    flex-shrink: 0; // prevent multiline location names to butt into the handle
-    width: 1.6rem;
-    height: 1.25rem;
+    display: grid;
+    width: 1.5rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+    place-items: center;
+    color: var(--shell-text-dim);
+    cursor: grab;
 
-    &::before {
-        position: absolute;
-        top: 8px;
-        content: ".";
-        color: white;
-        font-size: 1.25em;
-        line-height: 1.25rem;
-        text-shadow:
-            0 5px white,
-            0 10px white,
-            5px 0 white,
-            5px 5px white,
-            5px 10px white,
-            10px 0 white,
-            10px 5px white,
-            10px 10px white;
+    &:active {
+        cursor: grabbing;
     }
+}
+
+.location-name-label {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    padding: 0.45rem 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--shell-text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 650;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 
     &:hover,
-    *:hover {
-        cursor: grab;
+    &:focus-visible {
+        color: #fff;
+        outline: none;
     }
 }
 
-.location-players {
-    margin-bottom: 0.5em;
-    margin-left: 0.5em;
-    margin-right: 0.5em;
-    color: white;
-    border-top: 0;
-    display: flex;
-    flex-direction: column;
-    min-width: 9.375rem;
-}
+.location-icon-button {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 0.55rem;
+    background: transparent;
+    color: var(--shell-text-dim);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.85rem;
 
-.location-players-empty {
-    height: 1.6rem;
+    &:hover,
+    &:focus-visible {
+        border-color: var(--shell-border);
+        background: var(--shell-accent-soft);
+        color: #fff;
+        outline: none;
+    }
 }
 
 .player-collapse-header {
     display: flex;
+    min-height: 2.25rem;
     align-items: center;
     justify-content: space-between;
-    padding: 0.5em 1em;
-    border-bottom-left-radius: 5px;
-    border-bottom-right-radius: 5px;
-    background-color: rgb(var(--secondary));
+    padding: 0 0.35rem 0.25rem 1rem;
+    color: var(--shell-text-dim);
+    font-size: 0.78rem;
+    font-weight: 650;
 }
 
 .player-collapse-content {
-    position: absolute;
-    margin-top: 5.625rem;
-    margin-left: 0.5em;
-    color: white;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0 0.65rem 0.65rem 1rem;
 }
 
 .player-collapse-item {
-    margin-top: 0.625rem;
-    padding: 0.5em 1em;
-    border-radius: 5px;
-    background-color: rgb(var(--secondary));
+    padding: 0.45rem 0.65rem;
+    border: 1px solid var(--shell-border-soft);
+    border-radius: 0.5rem;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--shell-text);
+    font-size: 0.82rem;
+    cursor: grab;
 }
 
-.active-location {
-    color: white;
-    background-color: var(--primary);
+.location-players-empty {
+    min-height: 0.35rem;
 }
 
-.location:hover .location-name {
-    cursor: pointer;
-    color: white;
-    background-color: var(--primary);
+@media (max-width: 700px) {
+    #location-bar {
+        top: 3.9rem;
+        left: 0.5rem;
+        width: calc(100vw - 1rem);
+        max-height: 62vh;
+    }
 }
 </style>

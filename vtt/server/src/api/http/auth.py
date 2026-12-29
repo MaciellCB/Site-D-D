@@ -30,8 +30,12 @@ from ...db.models.shape_owner import ShapeOwner
 from ...db.models.tracker import Tracker
 from ...db.models.user import User
 from ...mail import send_mail
+from ...api.models.shape import ApiShapeWithLayer
+from ...models.access import has_ownership
 from ...models.role import Role
 from ...state.auth import auth_state
+from ...state.game import game_state
+from ...transform.to_api.shape import transform_shape
 
 
 def ensure_master_room_access(user: User, redirect_to: str) -> None:
@@ -302,6 +306,171 @@ async def sync_notes_to_site(data: dict) -> bool:
         return False
 
 
+async def sync_hp_to_site(data: dict) -> bool:
+    if not DNDCHAN_INTERNAL_URL:
+        logger.warning("DNDCHAN_INTERNAL_URL nao configurada; HP nao sincronizado com a ficha.")
+        return False
+
+    try:
+        timeout = aiohttp.ClientTimeout(total=5)
+        async with aiohttp.ClientSession(timeout=timeout) as client:
+            async with client.post(
+                f"{DNDCHAN_INTERNAL_URL}/api/sync-hp",
+                json=data,
+                headers={"Authorization": f"Bearer {SSO_SECRET}"},
+            ) as response:
+                if not response.ok:
+                    logger.warning(
+                        f"Site rejeitou a sincronizacao do HP (HTTP {response.status}): "
+                        f"{await response.text()}"
+                    )
+                    return False
+        return True
+    except (aiohttp.ClientError, asyncio.TimeoutError):
+        logger.exception("Falha ao sincronizar o HP com o site.")
+        return False
+
+
+def owner_sids_for_shape(shape: Shape) -> list[str]:
+    """Sids conectados que podem editar o token (dono e DM)."""
+    location = shape.layer.floor.location if shape.layer is not None else None
+    sids = []
+    for psid, pr in game_state.get_t():
+        if location is not None and pr.active_location.id != location.id:
+            continue
+        if has_ownership(shape, pr, edit=True):
+            sids.append(psid)
+    return sids
+
+
+async def send_to_shape_owners(shape: Shape, event: str, data: Any) -> None:
+    for psid in owner_sids_for_shape(shape):
+        await _send_game(event, data, room=psid)
+
+
+async def send_tracker_update(shape: Shape, tracker: Tracker, created: bool) -> None:
+    # Tracker visivel vai para a localizacao; invisivel, so dono e DM.
+    event = "Shape.Options.Tracker.Create" if created else "Shape.Options.Tracker.Update"
+    if tracker.visible:
+        if shape.layer is not None:
+            await _send_game(event, tracker.as_pydantic(), room=shape.layer.floor.location.get_path())
+    else:
+        await send_to_shape_owners(shape, event, tracker.as_pydantic())
+
+
+def hp_values_from_shape(shape: Shape) -> tuple[int, int, int] | None:
+    """(vidaAtual, vidaMax, vidaTemp) dos trackers HP e HP Temp."""
+    hp = Tracker.get_or_none(shape=shape, name="HP")
+    if hp is None:
+        return None
+    temp = Tracker.get_or_none(shape=shape, name="HP Temp")
+    return hp.value, hp.maxvalue, temp.value if temp is not None else 0
+
+
+def apply_hp_adjust(
+    vida_atual: int, vida_max: int, vida_temp: int, kind: str, amount: int
+) -> tuple[int, int]:
+    """Dano consome o temporario primeiro, cura respeita o teto e
+    temporario novo fica com o maior valor. Retorna (vida, temp)."""
+    amount = max(0, int(amount))
+    vida = max(0, int(vida_atual))
+    temp = max(0, int(vida_temp))
+    if kind == "damage":
+        absorbed = min(temp, amount)
+        temp -= absorbed
+        vida = max(0, vida - (amount - absorbed))
+    elif kind == "heal":
+        vida = vida + amount
+        if vida_max and vida_max > 0:
+            vida = min(vida, int(vida_max))
+    elif kind == "temp":
+        temp = max(temp, amount)
+    return vida, temp
+
+
+async def set_shape_hp(
+    shape: Shape, vida_atual: int, vida_temp: int, *, sync_site: bool = True
+) -> bool:
+    """Grava HP e HP Temp nos trackers, avisa a sala e volta para a ficha.
+
+    Retorna se a ficha do site confirmou a sincronizacao.
+    """
+    location_room = shape.layer.floor.location.get_path() if shape.layer is not None else None
+
+    hp_tracker, hp_created = Tracker.get_or_create(
+        shape=shape,
+        name="HP",
+        defaults={
+            "uuid": secrets.token_hex(16),
+            "visible": True,
+            "value": vida_atual,
+            "maxvalue": max(vida_atual, 1),
+            "draw": True,
+            "primary_color": "#e53935",
+            "secondary_color": "#4a1515",
+            "index": 0,
+        },
+    )
+    if not hp_created and hp_tracker.value != vida_atual:
+        hp_tracker.value = vida_atual
+        hp_tracker.save()
+    if location_room is not None:
+        await send_tracker_update(shape, hp_tracker, hp_created)
+
+    temp_tracker = Tracker.get_or_none(shape=shape, name="HP Temp")
+    if temp_tracker is not None or vida_temp > 0:
+        temp_created = False
+        if temp_tracker is None:
+            temp_created = True
+            temp_tracker = Tracker.create(
+                uuid=secrets.token_hex(16),
+                shape=shape,
+                visible=True,
+                name="HP Temp",
+                value=vida_temp,
+                maxvalue=max(vida_temp, 1),
+                draw=True,
+                primary_color="#00acc1",
+                secondary_color="#004d40",
+                index=1,
+            )
+        else:
+            temp_tracker.value = vida_temp
+            if vida_temp > temp_tracker.maxvalue:
+                temp_tracker.maxvalue = vida_temp
+            temp_tracker.save()
+        if location_room is not None:
+            await send_tracker_update(shape, temp_tracker, temp_created)
+
+    # A ficha resumida dentro do token acompanha, so para dono e DM.
+    try:
+        options = shape.get_options()
+    except (TypeError, ValueError):
+        options = {}
+    character_id = options.get("dndchanCharacterId")
+    ficha = options.get("dndchanFicha")
+    if isinstance(ficha, dict):
+        ficha["vidaAtual"] = vida_atual
+        ficha["vidaTempAtual"] = vida_temp
+        options["dndchanFicha"] = ficha
+        shape.set_options(options)
+        shape.save()
+        if character_id:
+            await send_to_shape_owners(
+                shape,
+                "Character.Ficha.Sync",
+                {"shape": shape.uuid, "characterId": character_id, "ficha": ficha},
+            )
+
+    if sync_site and isinstance(character_id, str) and character_id:
+        return await sync_hp_to_site({
+            "characterId": character_id,
+            "vidaAtual": vida_atual,
+            "vidaTempAtual": vida_temp,
+        })
+    return True
+
+
 async def sso_login(request: web.Request) -> web.Response:
     token = request.query.get("token")
     redirect_to = request.query.get("redirect", "/")
@@ -382,12 +551,14 @@ async def sync_ficha(request: web.Request) -> web.Response:
     vida_max = int(data.get("vidaTotalCalculada", 10))
     vida_temp = int(data.get("vidaTempAtual", 0))
 
-    linked_shapes = [
+    # So tokens ja carimbados com esta ficha. Sem carimbo, nao adivinha
+    # por nome varrendo o banco inteiro: o vinculo nasce no painel do
+    # mestre, que carimba o token existente.
+    shapes = [
         shape
         for shape in Shape.select()
         if character_id and shape.get_options().get("dndchanCharacterId") == character_id
     ]
-    shapes = linked_shapes or list(Shape.select().where(Shape.name ** personagem))
     updated_count = 0
 
     for shape in shapes:
@@ -426,14 +597,15 @@ async def sync_ficha(request: web.Request) -> web.Response:
                     },
                     room=location_room,
                 )
-                await _send_game(
+                # Ficha resumida e privada: so dono do token e DM.
+                await send_to_shape_owners(
+                    shape,
                     "Character.Ficha.Sync",
                     {
                         "shape": shape.uuid,
                         "characterId": character_id,
                         "ficha": shape_options["dndchanFicha"],
                     },
-                    room=location_room,
                 )
 
         hp_tracker, created = Tracker.get_or_create(
@@ -455,11 +627,7 @@ async def sync_ficha(request: web.Request) -> web.Response:
             hp_tracker.maxvalue = vida_max
             hp_tracker.save()
 
-        await _send_game(
-            "Shape.Options.Tracker.Create" if created else "Shape.Options.Tracker.Update",
-            hp_tracker.as_pydantic(),
-            room=location_room,
-        )
+        await send_tracker_update(shape, hp_tracker, created)
 
         temp_tracker = Tracker.get_or_none(shape=shape, name="HP Temp")
         if temp_tracker or vida_temp > 0:
@@ -484,11 +652,7 @@ async def sync_ficha(request: web.Request) -> web.Response:
                     temp_tracker.maxvalue = vida_temp
                 temp_tracker.save()
 
-            await _send_game(
-                "Shape.Options.Tracker.Create" if temp_created else "Shape.Options.Tracker.Update",
-                temp_tracker.as_pydantic(),
-                room=location_room,
-            )
+            await send_tracker_update(shape, temp_tracker, temp_created)
 
         updated_count += 1
 
@@ -696,7 +860,9 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
     matching_shapes = [
         shape
         for shape in Shape.select().where(Shape.name ** personagem)
-        if shape.layer and shape.layer.floor.location.id == target_loc.id
+        if shape.name == personagem
+        and shape.layer
+        and shape.layer.floor.location.id == target_loc.id
     ]
     if not matching_shapes and create_token and personagem:
         token_layer = Layer.get_or_none(floor=target_loc.floors[0], name="tokens")
@@ -740,11 +906,58 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
         matching_shapes = [shape]
 
     for shape in matching_shapes:
-        ShapeOwner.get_or_create(
+        # Token existente tambem recebe o carimbo da ficha, sem apagar
+        # as outras opcoes que ele ja tinha.
+        if character_id:
+            try:
+                shape_options = shape.get_options()
+            except (TypeError, ValueError):
+                shape_options = {}
+            if shape_options.get("dndchanCharacterId") != character_id:
+                shape_options["dndchanCharacterId"] = character_id
+                shape.set_options(shape_options)
+                shape.save()
+
+        owner, owner_created = ShapeOwner.get_or_create(
             shape=shape,
             user=player,
             defaults={"edit_access": True, "movement_access": True, "vision_access": True},
         )
+        if not owner_created and not (
+            owner.edit_access and owner.movement_access and owner.vision_access
+        ):
+            owner.edit_access = True
+            owner.movement_access = True
+            owner.vision_access = True
+            owner.save()
+
+        # Quem ja esta na sala aprende o dono novo na hora, e o proprio
+        # jogador recebe o token ja com a ficha privada liberada.
+        location_path = shape.layer.floor.location.get_path() if shape.layer is not None else None
+        if location_path is not None:
+            await _send_game(
+                "Shape.Owner.Add" if owner_created else "Shape.Owner.Update",
+                {
+                    "shape": shape.uuid,
+                    "user": player.name,
+                    "edit_access": True,
+                    "movement_access": True,
+                    "vision_access": True,
+                },
+                room=location_path,
+            )
+            for psid, tpr in game_state.get_t(player=player):
+                if tpr.active_location.id != shape.layer.floor.location.id:
+                    continue
+                await _send_game(
+                    "Shape.Set",
+                    ApiShapeWithLayer(
+                        shape=transform_shape(shape, tpr),
+                        floor=shape.layer.floor.name,
+                        layer=shape.layer.name,
+                    ),
+                    room=psid,
+                )
         tokens_vinculados += 1
 
     return web.json_response({
@@ -800,7 +1013,7 @@ async def revogar_acesso_mapa(request: web.Request) -> web.Response:
     preserve_locations = set(preserve_location_ids)
     tokens_revogados = 0
     for shape in Shape.select().where(Shape.name ** personagem.strip()):
-        if not shape.layer:
+        if shape.name != personagem.strip() or not shape.layer:
             continue
         shape_location = shape.layer.floor.location
         if shape_location.room_id != room.id:

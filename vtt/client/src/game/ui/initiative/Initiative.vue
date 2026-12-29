@@ -381,11 +381,12 @@ function n(e: any): number {
     <Modal
         :visible="initiativeState.reactive.showInitiative"
         :mask="false"
+        colour="#10131f"
         extra-class="initiative-modal"
         @close="close"
     >
-        <template #header="m">
-            <div class="modal-header" draggable="true" @dragstart="m.dragStart" @dragend="m.dragEnd">
+        <template #header>
+            <div class="modal-header">
                 <div>{{ t("common.initiative") }}</div>
                 <div class="header-close" :title="t('common.close')" @click.stop="close">
                     <font-awesome-icon :icon="['far', 'window-close']" />
@@ -674,6 +675,16 @@ function n(e: any): number {
                 </div>
                 <div id="meta-bar-dm">
                     <div
+                        class="initiative-bar-button initiative-active-toggle"
+                        :class="{ 'is-active': initiativeState.reactive.isActive }"
+                        :title="t('game.ui.tools.tools.INI_title')"
+                        role="button"
+                        :aria-pressed="initiativeState.reactive.isActive"
+                        @click="initiativeSystem.toggleActive()"
+                    >
+                        <font-awesome-icon :icon="initiativeState.reactive.isActive ? 'circle-xmark' : 'play'" />
+                    </div>
+                    <div
                         class="initiative-bar-button"
                         :title="t('game.ui.initiative.clear_entries')"
                         @click="clearInitiativeEntries"
@@ -721,33 +732,73 @@ function n(e: any): number {
 </template>
 
 <style lang="scss">
+/* Iniciativa fixa e recolhível à esquerda, abaixo do chip de cena. */
 .initiative-modal {
-    position: relative;
-    width: fit-content;
-    height: auto;
+    position: absolute !important;
+    top: 7.75rem !important;
+    left: 0.75rem !important;
+    display: flex;
+    width: min(20rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 13.5rem);
+    flex-direction: column;
     overflow: hidden;
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    border-radius: 0.9rem;
+    box-shadow: 0 14px 42px rgba(0, 0, 0, 0.52);
+    color: #ece9f7;
+}
+
+@media (max-width: 700px) {
+    .initiative-modal {
+        top: 4.1rem !important;
+        right: 0.5rem;
+        left: 0.5rem !important;
+        width: auto;
+        max-height: 58dvh;
+    }
 }
 </style>
 
 <style scoped lang="scss">
 .modal-header {
-    background-color: #ff7052;
-    padding: 10px;
-    font-size: 20px;
-    font-weight: bold;
-    cursor: move;
-    min-width: 150px;
+    position: relative;
+    flex: 0 0 auto;
+    padding: 0.8rem 3rem 0.8rem 1rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    background: linear-gradient(120deg, rgba(76, 29, 149, 0.85), rgba(30, 27, 75, 0.9));
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 750;
 }
 
 .header-close {
     position: absolute;
-    top: 5px;
-    right: 5px;
+    top: 50%;
+    right: 0.45rem;
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    border-radius: 0.55rem;
+    color: #ddd6fe;
+    cursor: pointer;
+    transform: translateY(-50%);
+
+    &:hover {
+        background: rgba(139, 92, 246, 0.3);
+        color: #fff;
+    }
 }
 
 .modal-body {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
     overflow: hidden;
-    padding: 10px;
+    padding: 0.6rem;
+    background: rgba(13, 16, 27, 0.94);
+    color: #ece9f7;
 }
 
 #initiative-border-container {
@@ -772,14 +823,13 @@ function n(e: any): number {
 }
 
 #initiative-container {
-    overflow-y: scroll;
+    min-height: 7rem;
+    flex: 1;
+    overflow-y: auto;
     overflow-x: hidden;
-    min-width: 300px;
-    min-height: 100px;
-    height: 200px;
-    resize: vertical;
     scrollbar-width: thin;
-    padding: 5px 0;
+    scrollbar-color: #5b4ca0 transparent;
+    padding: 0.25rem 0;
 }
 
 #empty-placeholder {
@@ -789,7 +839,7 @@ function n(e: any): number {
     height: 100%;
     font-style: italic;
     user-select: none;
-    min-width: 275px;
+    min-width: 0;
     margin: 0 10px;
 }
 
@@ -799,13 +849,12 @@ function n(e: any): number {
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 275px;
-    margin: 2px 0;
-    scrollbar-color: #82c8a0 white;
+    min-width: 0;
+    margin: 0;
+    padding: 0.2rem 0.35rem;
 
     > div:nth-child(odd) {
-        background-color: #e1eae5;
-        scrollbar-color: #82c8a0 #e1eae5;
+        background-color: rgba(255, 255, 255, 0.03);
     }
 }
 
@@ -814,15 +863,15 @@ function n(e: any): number {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    margin: 2px 10px;
-    outline: solid 2px rgba(130, 200, 160, 0.4);
+    margin: 0.25rem 0;
+    outline: solid 1px rgba(139, 92, 246, 0.25);
     transition: box-shadow 0.2s ease;
     margin-bottom: 4px;
 
     &.owned-actor {
         box-shadow:
-            15px 0px 8px -10px #82c8a0,
-            -15px 0px 8px -10px #82c8a0;
+            15px 0px 8px -10px #8b5cf6,
+            -15px 0px 8px -10px #8b5cf6;
     }
 }
 
@@ -839,8 +888,9 @@ function n(e: any): number {
     box-shadow: 0px 12px 5px -14px rgba(0, 0, 0, 0.75);
     margin: 0;
 
-    min-width: 275px;
-    max-width: 275px;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
 
     transition:
         background-color 0.15s linear,
@@ -853,7 +903,7 @@ function n(e: any): number {
 
         position: absolute;
         user-select: none;
-        color: red;
+        color: #f87171;
         font-size: 25px;
         font-weight: bold;
         cursor: pointer;
@@ -862,7 +912,7 @@ function n(e: any): number {
     }
 
     &:hover {
-        outline: solid 2px #82c8a0;
+        outline: solid 2px #8b5cf6;
 
         > .remove {
             display: block;
@@ -938,6 +988,7 @@ function n(e: any): number {
         padding: 2px;
         text-align: end;
         background-color: transparent;
+        color: inherit;
         outline: none;
         border: solid 1px transparent;
         border-radius: 5px;
@@ -957,8 +1008,8 @@ function n(e: any): number {
             border-color: transparent;
         }
         &:focus {
-            border: solid 1px gray;
-            box-shadow: 0px 0px 5px 2px lightblue;
+            border: solid 1px rgba(196, 181, 253, 0.6);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.45);
         }
     }
     .drag-handle {
@@ -972,7 +1023,9 @@ function n(e: any): number {
         padding: 0 2px;
     }
     &.initiative-selected {
-        background-color: #82c8a0;
+        background: linear-gradient(120deg, rgba(109, 40, 217, 0.75), rgba(76, 29, 149, 0.65));
+        color: #fff;
+        outline: solid 1px rgba(221, 214, 254, 0.7);
         box-shadow: 0px 8px 10px -10px rgba(0, 0, 0, 0.75);
         scale: 103%;
     }
@@ -1034,7 +1087,7 @@ function n(e: any): number {
     &:hover:not(.disabled) {
         transform: scale(105%);
         cursor: pointer;
-        background-color: rgba(104, 125, 113, 0.5);
+        background-color: rgba(139, 92, 246, 0.3);
     }
     &:hover.disabled {
         cursor: auto;
@@ -1081,9 +1134,11 @@ function n(e: any): number {
         max-height 0.2s ease;
 
     &.initiative-selected {
-        background-color: #82c8a0;
+        background: linear-gradient(120deg, rgba(109, 40, 217, 0.75), rgba(76, 29, 149, 0.65));
+        color: #fff;
+        outline: solid 1px rgba(221, 214, 254, 0.7);
         box-shadow: -2px 5px 6px -6px rgba(0, 0, 0, 0.75);
-        scrollbar-color: #e1eae5 #82c8a0;
+        scrollbar-color: #e1eae5 #8b5cf6;
     }
     > .initiative-effect-info:not(:nth-last-child(1 of .initiative-effect-info)) {
         z-index: 1;
@@ -1126,6 +1181,7 @@ function n(e: any): number {
     > input {
         border: none;
         background-color: inherit;
+        color: inherit;
         text-align: right;
         margin: 0 3px;
 
@@ -1200,20 +1256,30 @@ function n(e: any): number {
         rotate: 180deg;
         scale: 105%;
         transform-origin: center center;
-        filter: drop-shadow(0px 0px 3px #82c8a0);
+        filter: drop-shadow(0px 0px 3px #8b5cf6);
     }
     &:active svg {
         scale: 95%;
     }
 }
 
+.initiative-bar-button.initiative-active-toggle.is-active {
+    border-color: rgba(74, 222, 128, 0.7);
+    background: rgba(22, 101, 52, 0.45);
+    color: #bbf7d0;
+}
+
 .initiative-bar-button {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: solid 2px #82c8a0;
-    border-radius: 5px;
-    padding: 5px;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    border: solid 1px rgba(139, 92, 246, 0.55);
+    border-radius: 0.55rem;
+    padding: 0.35rem;
+    background: rgba(139, 92, 246, 0.14);
+    color: #e9e5ff;
 
     transition:
         transform 0.1s linear,
@@ -1225,7 +1291,7 @@ function n(e: any): number {
     &:hover:not(.disabled) {
         transform: scale(110%);
         color: white;
-        background-color: #82c8a0;
+        background-color: #8b5cf6;
         cursor: pointer;
     }
     &:hover.disabled {
@@ -1266,12 +1332,12 @@ function n(e: any): number {
         display: flex;
         > button {
             border-radius: 5px;
-            border: solid 2px #82c8a0;
+            border: solid 2px #8b5cf6;
             margin: 5px;
             font-size: 1.1rem;
             transition: all 0.1s ease;
             &:hover {
-                background-color: #82c8a0;
+                background-color: #8b5cf6;
                 color: white;
                 transform: scale(102%);
                 cursor: pointer;

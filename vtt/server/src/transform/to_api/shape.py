@@ -1,3 +1,5 @@
+import json
+
 from ...api.models.shape.shape import ApiCoreShape
 from ...api.models.shape.subtypes import ApiShapeSubType
 from ...db.models.aura import Aura
@@ -36,6 +38,19 @@ def transform_shape(shape: Shape, pr: PlayerRoom) -> ApiShapeSubType:
         assetrect = shape.assetrect_set.get()
         if assetrect:
             variants = [v.as_pydantic() for v in assetrect.variants]
+    # Opcoes do token: a ficha resumida (anotacoes, CA, inventario) e
+    # privada, so dono e DM recebem. Id da ficha e condicoes ficam
+    # publicos, senao o cliente dos outros nao casa as atualizacoes.
+    options = shape.options or "[]"
+    if not edit_access:
+        try:
+            parsed_options = dict(json.loads(options))
+        except (TypeError, ValueError):
+            parsed_options = {}
+        if "dndchanFicha" in parsed_options:
+            del parsed_options["dndchanFicha"]
+            options = json.dumps([[key, value] for key, value in parsed_options.items()])
+
     # Subtype
     shape_model = ApiCoreShape(
         uuid=shape.uuid,
@@ -49,7 +64,7 @@ def transform_shape(shape: Shape, pr: PlayerRoom) -> ApiShapeSubType:
         vision_obstruction=shape.vision_obstruction,
         movement_obstruction=shape.movement_obstruction,
         draw_operator=shape.draw_operator,
-        options=shape.options or "[]",
+        options=options,
         badge=shape.badge,
         show_badge=shape.show_badge,
         default_edit_access=shape.default_edit_access,

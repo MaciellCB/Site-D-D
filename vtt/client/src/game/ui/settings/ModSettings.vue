@@ -233,7 +233,7 @@ function setEnabled(mod: ApiRoomMod, enabled: boolean): void {
     gap: 1rem;
     align-items: center;
     padding: 0.75rem 2rem 0.75rem 1rem;
-    background-color: #ff7052;
+    background-color: #7c3aed;
     font-weight: bold;
     cursor: move;
 }

@@ -133,7 +133,7 @@ canvas {
 }
 
 .modal-header {
-    background-color: #ff7052;
+    background-color: #7c3aed;
     padding: 10px;
     font-size: 20px;
     font-weight: bold;

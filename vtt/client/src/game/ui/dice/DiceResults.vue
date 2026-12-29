@@ -51,7 +51,9 @@ defineExpose({ close });
     border-radius: 1rem;
     max-height: 80vh;
 
-    background-color: white;
+    background-color: #10131f;
+    color: #ece9f7;
+    border: 1px solid rgba(139, 92, 246, 0.35);
 
     pointer-events: all;
 

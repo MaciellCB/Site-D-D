@@ -10,6 +10,7 @@ from ...auth import get_authorized_user
 from ...db.models.location import Location
 from ...db.models.player_room import PlayerRoom
 from ...db.models.room import Room
+from ...db.models.shape_owner import ShapeOwner
 from ...db.models.user import User
 from ...logs import logger
 from ...models.role import Role
@@ -45,14 +46,34 @@ async def connect(sid, environ):
 
     pr: PlayerRoom = PlayerRoom.get(room=room, player=user)
     if "locationId" in ref:
+        # locationId do cliente nao e confiavel: DM entra onde quiser,
+        # jogador so onde tem token proprio ou onde o mestre o deixou
+        # (active_location, que o Location.Change atualiza ao mover o
+        # grupo). Pedido invalido cai na localizacao gravada, sem
+        # derrubar a conexao.
         try:
             location_id = int(ref["locationId"])
         except ValueError:
-            return False
-        location = Location.get_or_none(id=location_id, room=room)
-        if location is None:
-            return False
-        pr.active_location = location
+            location_id = None
+        location = (
+            Location.get_or_none(id=location_id, room=room) if location_id is not None else None
+        )
+        if location is not None and location.id != pr.active_location.id:
+            if pr.role == Role.DM:
+                pr.active_location = location
+            else:
+                owns_token_there = any(
+                    owner.shape.layer is not None
+                    and owner.shape.layer.floor.location.id == location.id
+                    for owner in ShapeOwner.select().where(ShapeOwner.user == user)
+                )
+                if owns_token_there:
+                    pr.active_location = location
+                else:
+                    logger.warning(
+                        f"{user.name} tentou entrar na localizacao {location.id} sem token proprio; "
+                        f"mantido em {pr.active_location.id}."
+                    )
     pr.last_played = datetime.now(tz=UTC).date()
     pr.save()
     game_state.add_sid(sid, pr)

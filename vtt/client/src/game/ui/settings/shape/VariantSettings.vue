@@ -141,7 +141,7 @@ async function storeAsVariant(): Promise<void> {
     flex-direction: column;
 
     padding: 1rem 1rem;
-    background-color: white;
+    background-color: rgba(255, 255, 255, 0.06);
 
     height: 100%;
 

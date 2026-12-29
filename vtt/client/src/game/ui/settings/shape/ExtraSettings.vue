@@ -260,7 +260,7 @@ async function applyDDraft(): Promise<void> {
     position: relative;
     flex-direction: row;
     align-items: center;
-    background-color: white;
+    background-color: rgba(255, 255, 255, 0.06);
     font-size: 13px;
     margin: 5px;
 }
@@ -291,7 +291,7 @@ textarea {
         cursor: pointer;
         color: white;
         font-weight: bold;
-        background-color: #ff7052;
+        background-color: #7c3aed;
     }
 
     > .label-main::before {
@@ -302,8 +302,8 @@ textarea {
 .label-user {
     border-top-left-radius: 10px;
     border-bottom-left-radius: 10px;
-    background-color: #ff7052;
-    border: solid 1px #ff7052;
+    background-color: #7c3aed;
+    border: solid 1px #7c3aed;
     padding: 5px;
 
     + .label-main {
@@ -313,7 +313,7 @@ textarea {
 }
 
 .label-main {
-    border: solid 1px #ff7052;
+    border: solid 1px #7c3aed;
     border-radius: 10px;
     padding: 5px;
     pointer-events: none;

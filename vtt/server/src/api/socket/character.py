@@ -12,7 +12,15 @@ from ...db.models.shape import Shape
 from ...logs import logger
 from ...models.access import has_ownership
 from ...state.game import game_state
-from ..http.auth import normalize_character_notes, sync_condition_to_site, sync_notes_to_site
+from ..http.auth import (
+    apply_hp_adjust,
+    hp_values_from_shape,
+    normalize_character_notes,
+    send_to_shape_owners,
+    set_shape_hp,
+    sync_condition_to_site,
+    sync_notes_to_site,
+)
 from ..helpers import _send_game
 from ..models.character import CONDITION_IDS, CharacterConditionToggle, CharacterCreate
 
@@ -202,9 +210,85 @@ async def update_character_notes(sid: str, raw_data: Any):
         "characterId": character_id,
         "topics": topics,
     }
-    await _send_game("Character.Notes.Sync", update, room=shape.layer.floor.location.get_path())
+    # Anotacoes sao privadas: so dono do token e DM recebem.
+    await send_to_shape_owners(shape, "Character.Notes.Sync", update)
     site_synced = await sync_notes_to_site({
         "characterId": character_id,
         "topics": topics,
     })
     return {"ok": True, "siteSynced": site_synced}
+
+
+@sio.on("Character.Hp.Adjust", namespace=GAME_NS)
+@auth.login_required(app, sio, "game")
+async def adjust_character_hp(sid: str, raw_data: Any):
+    """Dano, cura e HP temporario rapidos no token da ficha.
+
+    Dano consome o temporario primeiro, cura respeita o teto do tracker
+    HP e temporario novo fica com o maior valor. HP em 0 nao dispara
+    death saves aqui: isso continua na ficha do site.
+    """
+    if not isinstance(raw_data, dict):
+        return {"ok": False, "error": "invalid_request"}
+
+    character_id = raw_data.get("characterId")
+    shape_id = raw_data.get("shape")
+    kind = raw_data.get("kind")
+    amount = raw_data.get("amount")
+    if (
+        not isinstance(character_id, str)
+        or not character_id.strip()
+        or len(character_id) > 64
+        or not isinstance(shape_id, str)
+        or not shape_id.strip()
+        or len(shape_id) > 128
+        or kind not in ("damage", "heal", "temp")
+        or isinstance(amount, bool)
+        or not isinstance(amount, (int, float))
+        or amount != amount
+        or amount in (float("inf"), float("-inf"))
+        or amount < 0
+        or amount > 100000
+    ):
+        return {"ok": False, "error": "invalid_request"}
+
+    pr: PlayerRoom = game_state.get(sid)
+    shape = Shape.get_or_none(Shape.uuid == shape_id)
+    if shape is None or shape.layer is None:
+        return {"ok": False, "error": "token_not_found"}
+    if not has_ownership(shape, pr, edit=True):
+        logger.warning("Attempt to adjust character HP without edit access")
+        return {"ok": False, "error": "forbidden"}
+
+    try:
+        options = shape.get_options()
+    except (TypeError, ValueError):
+        logger.exception("Could not read token options for HP adjust")
+        return {"ok": False, "error": "invalid_token_options"}
+    if options.get("dndchanCharacterId") != character_id:
+        return {"ok": False, "error": "character_mismatch"}
+
+    current = hp_values_from_shape(shape)
+    if current is None:
+        ficha = options.get("dndchanFicha")
+        if not isinstance(ficha, dict):
+            return {"ok": False, "error": "hp_not_found"}
+        try:
+            current = (
+                int(ficha.get("vidaAtual", 0)),
+                int(ficha.get("vidaTotalCalculada", 0)),
+                int(ficha.get("vidaTempAtual", 0)),
+            )
+        except (TypeError, ValueError):
+            return {"ok": False, "error": "hp_not_found"}
+
+    vida_atual, vida_max, vida_temp = current
+    new_vida, new_temp = apply_hp_adjust(vida_atual, vida_max, vida_temp, kind, int(amount))
+    site_synced = await set_shape_hp(shape, new_vida, new_temp)
+    return {
+        "ok": True,
+        "siteSynced": site_synced,
+        "vidaAtual": new_vida,
+        "vidaTotalCalculada": vida_max,
+        "vidaTempAtual": new_temp,
+    }

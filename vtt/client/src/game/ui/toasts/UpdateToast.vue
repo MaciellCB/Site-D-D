@@ -19,13 +19,13 @@ defineProps<{ title: string; message: string }>();
     min-width: 320px;
     max-width: 400px;
     padding: 0.9rem 1rem;
-    border-left: solid 6px #fa5a5a;
-    background-color: white;
-    color: black;
+    border-left: solid 6px #8b5cf6;
+    background-color: #14172a;
+    color: #ece9f7;
     cursor: default;
 
     .Vue-Toastification__close-button {
-        color: black;
+        color: #ece9f7;
         align-self: start;
     }
 
@@ -50,7 +50,7 @@ defineProps<{ title: string; message: string }>();
 
         > .icon {
             margin-right: 0.3rem;
-            color: #fa5a5a;
+            color: #8b5cf6;
             animation: update-toast-pop 0.3s cubic-bezier(0.04, 0.97, 0.84, 1.305);
         }
     }

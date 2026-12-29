@@ -235,7 +235,8 @@ header {
     padding-left: 2rem;
     padding-right: 0.5rem;
 
-    background-color: white;
+    background-color: #14172a;
+    color: #ece9f7;
 
     &:hover {
         cursor: move;
@@ -247,7 +248,7 @@ header {
         > :first-child {
             flex-grow: 1;
             margin-right: 1rem;
-            border-bottom: solid 1px black;
+            border-bottom: solid 1px rgba(148, 163, 184, 0.35);
             font-weight: bold;
             font-size: 1.75em;
         }

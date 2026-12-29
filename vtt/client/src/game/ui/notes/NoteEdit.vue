@@ -504,7 +504,7 @@ header {
         flex-grow: 1;
         margin-right: 1rem;
         border: none;
-        border-bottom: solid 1px black;
+        border-bottom: solid 1px rgba(148, 163, 184, 0.35);
         font-weight: bold;
         font-size: inherit;
         padding: 0.5rem;
@@ -554,7 +554,7 @@ header {
 
             &:hover {
                 opacity: 1;
-                background-color: rgba(0, 0, 0, 0.1);
+                background-color: rgba(139, 92, 246, 0.2);
             }
         }
 
@@ -576,13 +576,13 @@ header {
 
         margin-left: 0.5rem;
         padding: 0.75rem;
-        border: solid 2px lightblue;
+        border: solid 1px rgba(139, 92, 246, 0.5);
         border-radius: 1rem;
-        background-color: rgba(173, 216, 230, 0.25);
+        background-color: rgba(139, 92, 246, 0.16);
 
         &.active,
         &:hover {
-            background-color: rgba(255, 228, 196, 0.25);
+            background-color: rgba(251, 191, 36, 0.16);
         }
 
         &:hover {
@@ -615,7 +615,7 @@ header {
 }
 
 .tab-container {
-    border: solid 1px black;
+    border: solid 1px rgba(148, 163, 184, 0.35);
     padding: 1rem;
     border-radius: 1rem;
 
@@ -648,7 +648,7 @@ header {
 
     > :not(:nth-child(4) ~ div) {
         font-weight: bold;
-        border-bottom: solid 1px black;
+        border-bottom: solid 1px rgba(148, 163, 184, 0.35);
         margin-bottom: 0.5rem;
     }
 
@@ -690,7 +690,7 @@ header {
             font-weight: bold;
             cursor: pointer;
 
-            border-color: black;
+            border-color: rgba(196, 181, 253, 0.6);
             border-radius: 0.5rem;
 
             svg {
@@ -722,7 +722,7 @@ header {
 
         > div {
             font-weight: bold;
-            border-bottom: solid 1px black;
+            border-bottom: solid 1px rgba(148, 163, 184, 0.35);
             margin-bottom: 0.5rem;
         }
     }
@@ -736,15 +736,15 @@ header {
 }
 
 .button {
-    background-color: lightblue;
-    border: solid 2px lightblue;
+    background-color: rgba(139, 92, 246, 0.35);
+    border: solid 1px rgba(139, 92, 246, 0.5);
     border-width: 1px;
     border-radius: 1rem;
     padding: 0.5rem 0.75rem;
 
     &:hover {
         cursor: pointer;
-        background-color: rgba(173, 216, 230, 0.5);
+        background-color: rgba(139, 92, 246, 0.3);
     }
 }
 </style>

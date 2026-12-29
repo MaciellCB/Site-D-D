@@ -147,7 +147,7 @@ function hideModal(): void {
 
 <style lang="scss" scoped>
 .modal-header {
-    background-color: #ff7052;
+    background-color: #7c3aed;
     padding: 10px;
     padding-right: 35px;
     font-size: 20px;

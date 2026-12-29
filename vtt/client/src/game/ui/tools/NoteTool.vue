@@ -75,7 +75,9 @@ function attach(): void {
     padding: 2rem;
     border-radius: 1rem;
 
-    background-color: white;
+    background-color: rgba(13, 16, 27, 0.95);
+    border: 1px solid rgba(139, 92, 246, 0.35);
+    color: #ece9f7;
 
     header {
         margin-bottom: 1rem;

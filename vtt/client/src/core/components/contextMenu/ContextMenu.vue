@@ -82,7 +82,8 @@ const visibleSections = computed(() => props.sections.filter((section) => isVisi
 
         ul {
             border-radius: 5px;
-            background: white;
+            background: #14172a;
+            color: #ece9f7;
             list-style: none;
             padding: 0.5rem 0;
             margin: 0;
@@ -103,7 +104,7 @@ const visibleSections = computed(() => props.sections.filter((section) => isVisi
                 }
 
                 &:not(.divider):hover {
-                    background-color: lightblue;
+                    background-color: rgba(139, 92, 246, 0.25);
                 }
 
                 &.divider {

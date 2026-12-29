@@ -7,6 +7,8 @@ import { equippedDiceState } from "../../systems/dice/equipment";
 import type { EquippedDiceAction, EquippedDiceItem } from "../../systems/dice/equipment";
 import { diceTool } from "../../tools/variants/dice";
 
+const { embedded = false } = defineProps<{ embedded?: boolean }>();
+
 const { t } = useI18n();
 const toast = useToast();
 const messageType = "MAPA_GRID_EQUIPPED_DICE";
@@ -135,13 +137,14 @@ async function roll(item: EquippedDiceItem, action: EquippedDiceAction): Promise
 
 <template>
     <section
-        v-if="equippedDiceState.open"
+        v-if="embedded || equippedDiceState.open"
         class="equipped-dice-panel"
+        :class="{ 'is-embedded': embedded }"
         role="dialog"
         aria-modal="false"
         :aria-label="t('game.ui.tools.EquippedDicePanel.title')"
     >
-        <header class="panel-header">
+        <header v-if="!embedded" class="panel-header">
             <div>
                 <strong>{{ t("game.ui.tools.EquippedDicePanel.title") }}</strong>
                 <span>{{ t("game.ui.tools.EquippedDicePanel.subtitle") }}</span>
@@ -268,7 +271,7 @@ async function roll(item: EquippedDiceItem, action: EquippedDiceAction): Promise
     gap: 0.4rem;
 
     button {
-        min-height: 2rem;
+        min-height: 2.25rem;
         padding: 0.35rem 0.55rem;
         border: 1px solid rgba(139, 92, 246, 0.35);
         border-radius: 0.5rem;
@@ -291,11 +294,15 @@ async function roll(item: EquippedDiceItem, action: EquippedDiceAction): Promise
     }
 }
 
-@media (max-width: 720px) {
-    .equipped-dice-panel {
-        right: 0.65rem;
-        bottom: calc(58vh + 0.65rem);
-        max-height: 38vh;
-    }
+.equipped-dice-panel.is-embedded {
+    position: static;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
 }
 </style>

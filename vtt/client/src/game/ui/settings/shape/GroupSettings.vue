@@ -367,7 +367,7 @@ input[type="text"] {
 
 .selection-box > div:hover,
 .selection-box-active {
-    background-color: #82c8a0;
+    background-color: #8b5cf6;
     cursor: pointer;
 }
 </style>
