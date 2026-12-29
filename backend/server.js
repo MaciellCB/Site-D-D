@@ -461,19 +461,34 @@ const CATALOG_TYPES = new Set([
     'classes', 'classes_db', 'items', 'monsters', 'monsters_db',
     'races', 'races_db', 'spells'
 ]);
+// Cache do catalogo: le e processa o JSON uma vez e so relê se o arquivo
+// mudar no disco, conferindo a data de modificacao a cada pedido.
+const catalogCache = new Map();
 app.get('/api/catalog/:tipo', (req, res) => {
     const tipo = req.params.tipo;
     if (!CATALOG_TYPES.has(tipo)) return res.status(404).json([]);
-    let possiblePaths = [ path.join(__dirname, 'data', `${tipo}.json`), path.join(__dirname, 'data', `${tipo}_db.json`) ];
-    let fileData = [];
-    let found = false;
-    for (let p of possiblePaths) {
-        if (fs.existsSync(p)) {
-            try { fileData = JSON.parse(fs.readFileSync(p, 'utf-8')); found = true; break; } 
-            catch (e) { console.error(`Erro arquivo ${p}:`, e); }
+    const possiblePaths = [ path.join(__dirname, 'data', `${tipo}.json`), path.join(__dirname, 'data', `${tipo}_db.json`) ];
+    for (const p of possiblePaths) {
+        let stat;
+        try { stat = fs.statSync(p); } catch { continue; }
+        const cached = catalogCache.get(tipo);
+        if (!cached || cached.path !== p || cached.mtimeMs !== stat.mtimeMs) {
+            try {
+                const fileData = JSON.parse(fs.readFileSync(p, 'utf-8'));
+                catalogCache.set(tipo, { path: p, mtimeMs: stat.mtimeMs, body: JSON.stringify(fileData) });
+            } catch (e) {
+                console.error(`Erro arquivo ${p}:`, e);
+                continue;
+            }
         }
+        const entry = catalogCache.get(tipo);
+        const etag = `"${tipo}-${entry.mtimeMs}"`;
+        res.set('Cache-Control', 'public, max-age=300');
+        res.set('ETag', etag);
+        if (req.headers['if-none-match'] === etag) return res.status(304).end();
+        return res.type('application/json').send(entry.body);
     }
-    res.json(found ? fileData : []); 
+    res.json([]);
 });
 
 app.get('/api/layout', async (req, res) => {
