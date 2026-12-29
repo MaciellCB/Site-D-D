@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function getModificadorDoState(attrKey) {
-        const val = parseInt(state.atributos?.[attrKey] || 10);
+        const val = parseInt(state.atributos?.[attrKey] ?? 10);
         return Math.floor((val - 10) / 2);
     }
 
@@ -69,19 +69,19 @@ document.addEventListener("DOMContentLoaded", () => {
             
             // Adicionei a classe 'col-icon' na imagem para o CSS global bloquear o menu nativo do celular
             li.innerHTML = `
-                <img src="img/imagem-no-site/dado.png" class="col-icon" style="cursor:pointer; transition: transform 0.2s;" title="Toque: Rolar | Segurar: Vantagem">
+                <button type="button" class="col-icon pericia-roll-btn" style="cursor:pointer; transition: transform 0.2s; background:none; border:none; padding:0;" title="Toque: Rolar | Segurar: Vantagem" aria-label="Rolar ${nome}"><img src="img/imagem-no-site/dado.png" alt="" style="width:100%; height:100%; display:block;"></button>
                 <div class="col-nome" title="${nome}">${nome}</div>
                 <div class="col-dados">
-                    <select class="atributo-select">
+                    <select class="atributo-select" aria-label="Atributo de ${nome}">
                         ${atributosOpcoes.map(attr => `<option value="${attr}" ${dados.atributo === attr ? 'selected' : ''}>${attr}</option>`).join('')}
                     </select>
                 </div>
                 <div class="col-bonus"><span class="bonus-span">(${bonusTotal >= 0 ? '+' : ''}${bonusTotal})</span></div>
                 <div class="col-treino">
-                    <input type="checkbox" class="treino" title="${dados.especializacao ? 'Proficiente com especialização (bônus dobrado)' : 'Proficiência'}" ${dados.treinado ? 'checked' : ''}>
+                    <input type="checkbox" class="treino" aria-label="Proficiência em ${nome}" title="${dados.especializacao ? 'Proficiente com especialização (bônus dobrado)' : 'Proficiência'}" ${dados.treinado ? 'checked' : ''}>
                 </div>
                 <div class="col-outros">
-                    <input type="number" class="outros" value="${dados.outros || 0}">
+                    <input type="number" class="outros" aria-label="Outros bônus de ${nome}" value="${dados.outros || 0}">
                 </div>
             `;
 
@@ -202,14 +202,14 @@ document.addEventListener("DOMContentLoaded", () => {
             const c = currencies.find(x => x.id === key);
             html += `
                 <div class="money-slot" style="display:flex; flex-direction:column; align-items:center; gap:3px;">
-                    <span title="${c.name}" style="
+                    <label for="input-money-${c.id}" title="${c.name}" style="
                         font-weight:900; 
                         font-size:11px; 
                         color:${c.color}; 
                         cursor:help; 
                         text-shadow: 0 1px 2px #000;
                         letter-spacing: 1px;
-                    ">${c.label}</span>
+                    ">${c.label}</label>
                     <input type="number" id="input-money-${c.id}" value="0" style="
                         width: 50px; 
                         text-align: center; 
@@ -227,12 +227,12 @@ document.addEventListener("DOMContentLoaded", () => {
         // Adiciona os DOIS botões
         html += `
             <div style="display:flex; flex-direction:column; gap:4px; margin-left: 8px;">
-                <div title="Converter: Agrupa moedas menores em maiores (Base 100)" id="btn-money-up" style="
-                    cursor: pointer; opacity: 0.8; font-size: 14px; line-height: 1; user-select: none;
-                ">⬆️</div>
-                <div title="Desconverter: Quebra em cascata se > 100" id="btn-money-down" style="
-                    cursor: pointer; opacity: 0.8; font-size: 14px; line-height: 1; user-select: none;
-                ">⬇️</div>
+                <button type="button" title="Converter: Agrupa moedas menores em maiores (Base 100)" id="btn-money-up" aria-label="Agrupar moedas" style="
+                    cursor: pointer; opacity: 0.8; font-size: 14px; line-height: 1; user-select: none; background:none; border:none; padding:0;
+                ">⬆️</button>
+                <button type="button" title="Desconverter: Quebra em cascata se > 100" id="btn-money-down" aria-label="Quebrar moedas" style="
+                    cursor: pointer; opacity: 0.8; font-size: 14px; line-height: 1; user-select: none; background:none; border:none; padding:0;
+                ">⬇️</button>
             </div>
         `;
 
@@ -336,12 +336,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // HTML com o Tooltip dentro do label interativo
         wrap.innerHTML = `
-        <img src="img/imagem-no-site/sanidade.webp" id="btn-open-sanidade" class="btn-sanidade-img" alt="Abrir Sanidade" />
+        <button type="button" id="btn-open-sanidade" class="btn-sanidade-img" aria-label="Abrir Sanidade" style="background:none; border:none; padding:0; cursor:pointer;"><img src="img/imagem-no-site/sanidade.webp" alt="" style="display:block; max-width:100%;" /></button>
         
         <div id="sanidade-panel" class="sanidade-panel" style="display: none;">
             
             <div class="sanidade-row">
-                <div class="sanidade-label-interactive" tabindex="0">
+                <label for="input-estresse" class="sanidade-label-interactive" tabindex="0">
                     Estresse
                     <div class="estresse-tooltip">
                         <div><strong>25%</strong> Teste Mental <span class="txt-verde">[Verde]</span></div>
@@ -351,7 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             <strong>100%</strong> Crise Completa <span class="txt-roxo">(Destruição ou Virtude)</span>
                         </div>
                     </div>
-                </div>
+                </label>
                 <input type="number" id="input-estresse" class="sanidade-input" value="0" />
             </div>
             
@@ -361,11 +361,11 @@ document.addEventListener("DOMContentLoaded", () => {
             <div id="estresse-footer" class="estresse-footer">0 / 0</div>
 
             <div class="sanidade-row" id="row-vazio" style="margin-top: 15px;">
-                <div class="sanidade-label" style="font-size:13px; font-weight:700; color:#ccc; text-transform:uppercase;">Vazio</div>
+                <label for="input-vazio" class="sanidade-label" style="font-size:13px; font-weight:700; color:#ccc; text-transform:uppercase;">Vazio</label>
                 <input type="text" id="input-vazio" class="sanidade-input" value="0" />
             </div>
 
-            <img src="img/imagem-no-site/sanidade.webp" id="btn-close-sanidade" class="btn-sanidade1-img" alt="Fechar" style="margin-top: 10px; width: 500px;" />
+            <button type="button" id="btn-close-sanidade" class="btn-sanidade1-img" aria-label="Fechar Sanidade" style="margin-top: 10px; width: 500px; max-width:100%; background:none; border:none; padding:0; cursor:pointer;"><img src="img/imagem-no-site/sanidade.webp" alt="" style="display:block; width:100%;" /></button>
         </div>
     `;
         containerCentro.appendChild(wrap);
@@ -483,7 +483,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // --- 1. CÁLCULO MÁXIMO ESTRESSE (LENDO DO STATE) ---
         // (Sabedoria x 5) + (Proficiência x 10)
 
-        const sabScore = parseInt(state.atributos?.n3 || 10);
+        const sabScore = parseInt(state.atributos?.n3 ?? 10);
 
         // Função auxiliar para proficiência (mesma lógica usada antes)
         const getProficiencia = () => {

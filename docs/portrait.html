@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OBS Portrait - HUD Pro</title>
     <script src="config.js"></script>
-    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js" integrity="sha384-Gr6Lu2Ajx28mzwyVR8CFkULdCU7kMlZ9UthllibdOSo6qAiN+yXNHqtgdTvFXMT4" crossorigin="anonymous"></script>
     <link
         href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Roboto:wght@500;900&display=swap"
         rel="stylesheet">
@@ -367,13 +367,18 @@
         .death-text {
             position: absolute;
             font-size: 10px;
-            color: #555;
+            color: #bbb;
             font-weight: bold;
             letter-spacing: 2px;
             top: -12px;
             left: 50%;
             transform: translateX(-50%);
             white-space: nowrap;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .d-icon, .dice-result-box, .roll-card.fade-out { animation: none; }
+            .dice-result-box { opacity: 1; transform: none; }
+            .hp-fill, .mini-fill, .dice-area { transition: none; }
         }
     </style>
 </head>
@@ -452,7 +457,8 @@
 
         // --- ATUALIZAÇÃO DA FICHA ---
         socket.on('ficha_atualizada', (novaFicha) => {
-            if (novaFicha.nome && novaFicha.nome.toLowerCase() === nomeOriginalURL.toLowerCase()) {
+            // O overlay recebe so o resumo publico da ficha.
+            if (nomeOriginalURL && novaFicha && novaFicha.nome && novaFicha.nome.toLowerCase() === nomeOriginalURL.toLowerCase()) {
                 atualizarInterface(novaFicha);
             }
         });
@@ -516,7 +522,7 @@
 
         // --- ROLAGEM DE DADOS ---
         socket.on('dados_rolados', (data) => {
-            if (data.personagem && data.personagem.toLowerCase() === nomeOriginalURL.toLowerCase()) {
+            if (nomeOriginalURL && data && data.personagem && data.personagem.toLowerCase() === nomeOriginalURL.toLowerCase()) {
                 criarPopUpDado(data);
             }
         });
@@ -583,7 +589,7 @@
 
                     conteudoHTML += `
                         <div class="dice-result-box" style="animation-delay: ${delay}s">
-                            <img src="${iconeUsado}" class="d-icon" onerror="this.src='${imgPadrao}'">
+                            <img src="${iconeUsado}" class="d-icon" alt="" onerror="this.src='${imgPadrao}'">
                             <div class="d-val ${classeCor}">${numLimpo}</div>
                             ${index === 0 ? '<div class="d-label"></div>' : ''}
                         </div>
@@ -601,7 +607,7 @@
 
                 conteudoHTML += `
                     <div class="dice-result-box" style="animation-delay: ${delayDano}s">
-                        <img src="${iconeUsado}" class="d-icon" onerror="this.src='${imgPadrao}'">
+                        <img src="${iconeUsado}" class="d-icon" alt="" onerror="this.src='${imgPadrao}'">
                         <div class="d-val ${valClass}">${data.dano.text}</div>
                         <div class="d-label"></div>
                     </div>
@@ -620,8 +626,10 @@
         async function carregarDados() {
             if (!nomeOriginalURL) return;
             try {
+                const token = localStorage.getItem('authToken');
                 const res = await fetch(`${window.APP_CONFIG.apiUrl}/load-ficha-mestre`, {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) },
                     body: JSON.stringify({ nome: nomeOriginalURL })
                 });
                 if (res.ok) atualizarInterface(await res.json());

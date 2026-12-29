@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Iniciativa - Web View</title>
     <script src="config.js"></script>
-    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js" integrity="sha384-Gr6Lu2Ajx28mzwyVR8CFkULdCU7kMlZ9UthllibdOSo6qAiN+yXNHqtgdTvFXMT4" crossorigin="anonymous"></script>
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@500;900&display=swap" rel="stylesheet">
     <style>
         /* Fundo Verde Chroma Key */
@@ -103,6 +103,30 @@
             text-shadow: 1px 1px 0 #000;
         }
 
+        .turn-highlight {
+            border-color: #e0aaff !important;
+            box-shadow: 0 0 0 2px #9c27b0, 0 0 18px rgba(224, 170, 255, 0.75);
+            background: #24102e;
+        }
+        .turn-highlight .init-name { color: #e0aaff; }
+        #round-counter {
+            position: fixed; top: 10px; right: 10px; z-index: 10;
+            background: #111; color: #e0aaff; border: 2px solid #9c27b0;
+            border-radius: 999px; padding: 6px 14px;
+            font-size: 14px; font-weight: 900; text-transform: uppercase;
+        }
+        #btn-next-turn {
+            position: fixed; left: 10px; bottom: 10px; z-index: 10;
+            background: #9c27b0; color: #fff; border: 2px solid #e0aaff;
+            border-radius: 8px; padding: 12px 18px; min-height: 48px;
+            font-size: 14px; font-weight: 900; cursor: pointer;
+        }
+        #btn-next-turn:hover { background: #7b1fa2; }
+        #btn-next-turn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            .init-card { animation: none; opacity: 1; }
+        }
+
         .empty-msg {
             font-size: 24px; font-weight: 900; color: rgba(0,0,0,0.4);
             text-align: center; width: 100%; margin-top: 50px;
@@ -112,6 +136,8 @@
 </head>
 <body>
 
+    <div id="round-counter" role="status" aria-label="Rodada atual">Rodada 1</div>
+    <button id="btn-next-turn" type="button" hidden>Próxima vez</button>
     <div id="tracker-container">
         <div class="empty-msg">Aguardando...</div>
     </div>
@@ -135,7 +161,25 @@
 
         let listaMembros = [];
         let filtroPronto = gruposSelecionados.length === 0;
-        let trackerDataAtual = [];
+        let trackerDataAtual = { list: [], turnIndex: 0, round: 1 };
+
+        // Aceita o array antigo e o objeto novo { list, turnIndex, round }.
+        // O servidor e a fonte da verdade do turno e da rodada.
+        function normalizarTracker(dados) {
+            if (Array.isArray(dados)) {
+                return { list: dados, turnIndex: 0, round: 1 };
+            }
+            const list = dados && Array.isArray(dados.list) ? dados.list : [];
+            const turnIndex = Number.isInteger(dados && dados.turnIndex) ? dados.turnIndex : 0;
+            const round = Number.isInteger(dados && dados.round) && dados.round > 0 ? dados.round : 1;
+            return { list, turnIndex, round };
+        }
+
+        if (params.get('master') === 'true') {
+            const btnNext = document.getElementById('btn-next-turn');
+            btnNext.hidden = false;
+            btnNext.addEventListener('click', () => socket.emit('tracker_next_turn'));
+        }
 
         async function init() {
             try {
@@ -155,18 +199,23 @@
                 }
             } catch(e) {}
             filtroPronto = true;
-            if (trackerDataAtual.length > 0) {
+            if (trackerDataAtual.list.length > 0) {
                 render(trackerDataAtual);
             }
         }
         init();
 
-        socket.on('sync_tracker_update', (lista) => {
-            trackerDataAtual = Array.isArray(lista) ? lista : [];
+        // Array antigo e objeto novo { list, turnIndex, round }.
+        const receberTracker = (dados) => {
+            trackerDataAtual = normalizarTracker(dados);
             render(trackerDataAtual);
-        });
+        };
+        socket.on('sync_tracker_update', receberTracker);
+        socket.on('sync_tracker_state', receberTracker);
 
-        function render(lista) {
+        function render(estado) {
+            const lista = estado.list;
+            document.getElementById('round-counter').textContent = `Rodada ${estado.round}`;
             const container = document.getElementById('tracker-container');
             container.innerHTML = "";
 
@@ -180,10 +229,13 @@
                 return;
             }
 
-            // Ordena
-            lista.sort((a, b) => b.val - a.val);
+            // Quem e a vez vem do indice na lista do servidor, antes de ordenar
+            // para exibicao, para o destaque nao trocar de dono.
+            const itemDaVez = lista[estado.turnIndex] || null;
+            const listaOrdenada = [...lista].sort((a, b) => b.val - a.val);
+            let indiceVisivel = 0;
 
-            lista.forEach((item, index) => {
+            listaOrdenada.forEach((item) => {
                 const nomeItem = normalizarNome(item.name || "");
 
                 let mostrar = false;
@@ -199,16 +251,27 @@
 
                 if (mostrar) {
                     const div = document.createElement('div');
-                    div.className = `init-card ${cssClass}`;
-                    div.style.animationDelay = `${index * 0.05}s`; // Cascata rápida
-                    
-                    div.innerHTML = `
-                        <div class="init-val">${item.val}</div>
-                        <img class="init-img" src="${item.img}" onerror="this.src='img/imagem-no-site/dado.png'">
-                        <div class="init-info">
-                            <div class="init-name">${item.name}</div>
-                        </div>
-                    `;
+                    const ehAVez = item === itemDaVez;
+                    div.className = `init-card ${cssClass}${ehAVez ? ' turn-highlight' : ''}`;
+                    if (ehAVez) div.setAttribute('aria-current', 'true');
+                    div.style.animationDelay = `${indiceVisivel * 0.05}s`; // Cascata rápida
+                    indiceVisivel++;
+
+                    const val = document.createElement('div');
+                    val.className = 'init-val';
+                    val.textContent = item.val;
+                    const img = document.createElement('img');
+                    img.className = 'init-img';
+                    img.alt = '';
+                    img.src = item.img || 'img/imagem-no-site/dado.png';
+                    img.onerror = () => { img.onerror = null; img.src = 'img/imagem-no-site/dado.png'; };
+                    const info = document.createElement('div');
+                    info.className = 'init-info';
+                    const nome = document.createElement('div');
+                    nome.className = 'init-name';
+                    nome.textContent = item.name || '';
+                    info.appendChild(nome);
+                    div.append(val, img, info);
                     container.appendChild(div);
                 }
             });

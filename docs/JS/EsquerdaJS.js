@@ -147,9 +147,58 @@ const CONDICOES_FICHA = [
     ['restrained', 'Impedido', 'Seu deslocamento fica 0; tem desvantagem em ataques e testes de resistência de Destreza.'],
     ['stunned', 'Atordoado', 'Não pode se mover e falha em testes de resistência de Força e Destreza.'],
     ['unconscious', 'Inconsciente', 'Não pode agir, cai no chão e não percebe o que acontece ao redor.'],
-    ['exhaustion', 'Exaustão', 'Acumula níveis que aplicam penalidades progressivas conforme as regras da mesa.'],
+    ['exhaustion', 'Exaustão', 'Nível 1: desvantagem em testes de habilidade. 2: deslocamento pela metade. 3: desvantagem em ataques e testes de resistência. 4: vida máxima pela metade. 5: deslocamento 0. 6: morte.'],
     ['concentrating', 'Concentrando', 'Mantém uma magia; sofrer dano pode exigir um teste para não perdê-la.']
 ];
+
+const EFEITOS_EXAUSTAO = [
+    '',
+    'Desvantagem em testes de habilidade',
+    'Deslocamento reduzido pela metade',
+    'Desvantagem em jogadas de ataque e testes de resistência',
+    'Pontos de vida máximos reduzidos pela metade',
+    'Deslocamento reduzido a 0',
+    'Morte'
+];
+window.EFEITOS_EXAUSTAO = EFEITOS_EXAUSTAO;
+
+function nivelExaustaoAtual() {
+    const bruto = parseInt(state?.exhaustionLevel, 10);
+    if (!Number.isNaN(bruto)) return Math.max(0, Math.min(6, bruto));
+    return Array.isArray(state?.conditions) && state.conditions.includes('exhaustion') ? 1 : 0;
+}
+window.nivelExaustaoAtual = nivelExaustaoAtual;
+
+function sincronizarExaustaoNaFicha() {
+    const nivel = nivelExaustaoAtual();
+    state.exhaustionLevel = nivel;
+    const conditions = new Set(Array.isArray(state.conditions) ? state.conditions : []);
+    if (nivel > 0) conditions.add('exhaustion'); else conditions.delete('exhaustion');
+    state.conditions = [...conditions];
+    return nivel;
+}
+window.sincronizarExaustaoNaFicha = sincronizarExaustaoNaFicha;
+
+function definirNivelExaustao(nivel, opcoes = {}) {
+    state.exhaustionLevel = Math.max(0, Math.min(6, parseInt(nivel, 10) || 0));
+    sincronizarExaustaoNaFicha();
+    renderizarCondicoesFicha();
+    // Mesmo caminho das outras condicoes: socket avisa ficha e token.
+    if (!opcoes.semSocket && state._id && window.socket?.connected) {
+        window.socket.emit('character:condition_toggle', {
+            characterId: String(state._id),
+            condition: 'exhaustion',
+            active: state.exhaustionLevel > 0,
+            exhaustionLevel: state.exhaustionLevel
+        }, (result) => {
+            if (result && !result.ok && typeof exibirAvisoTemporario === 'function') {
+                exibirAvisoTemporario('Exaustão salva na ficha, mas não sincronizou com o grid.');
+            }
+        });
+    }
+    if (!opcoes.semSalvar && typeof saveStateToServer === 'function') saveStateToServer();
+}
+window.definirNivelExaustao = definirNivelExaustao;
 
 function renderizarCondicoesFicha() {
     const container = document.getElementById('conditions-list');
@@ -157,10 +206,22 @@ function renderizarCondicoesFicha() {
 
     const activeConditions = new Set(Array.isArray(state.conditions) ? state.conditions : []);
     const canEdit = !!state._id && !!localStorage.getItem('authToken') && !!window.socket?.connected;
+    const nivelExaustao = nivelExaustaoAtual();
     container.innerHTML = CONDICOES_FICHA.map(([id, label]) => {
-        const active = activeConditions.has(id);
-        return `<button type="button" class="condition-chip${active ? ' is-active' : ''}" data-condition="${id}" aria-pressed="${active}" ${canEdit ? '' : 'disabled'}>${label}</button>`;
-    }).join('');
+        const active = id === 'exhaustion' ? nivelExaustao > 0 : activeConditions.has(id);
+        const texto = id === 'exhaustion' && nivelExaustao > 0 ? `${label} ${nivelExaustao}` : label;
+        return `<button type="button" class="condition-chip${active ? ' is-active' : ''}" data-condition="${id}" aria-pressed="${active}" ${canEdit ? '' : 'disabled'}>${texto}</button>`;
+    }).join('') + `
+        <div class="exhaustion-level" role="group" aria-label="Nível de exaustão">
+            <span>Exaustão</span>
+            <button type="button" data-exhaustion-delta="-1" aria-label="Diminuir exaustão" ${nivelExaustao <= 0 ? 'disabled' : ''}>−</button>
+            <strong>${nivelExaustao}</strong>
+            <button type="button" data-exhaustion-delta="1" aria-label="Aumentar exaustão" ${nivelExaustao >= 6 ? 'disabled' : ''}>+</button>
+            ${nivelExaustao > 0 ? `<span class="exhaustion-effects">${EFEITOS_EXAUSTAO.slice(1, nivelExaustao + 1).join('; ')}</span>` : ''}
+        </div>`;
+    container.querySelectorAll('[data-exhaustion-delta]').forEach(btn => {
+        btn.onclick = () => definirNivelExaustao(nivelExaustaoAtual() + parseInt(btn.dataset.exhaustionDelta, 10));
+    });
 }
 
 document.addEventListener('contextmenu', (event) => {
@@ -179,6 +240,10 @@ document.addEventListener('click', (event) => {
     if (!button || button.disabled || typeof state === 'undefined' || !state._id) return;
 
     const condition = button.dataset.condition;
+    if (condition === 'exhaustion') {
+        definirNivelExaustao(Math.min(6, nivelExaustaoAtual() + 1));
+        return;
+    }
     const conditions = new Set(Array.isArray(state.conditions) ? state.conditions : []);
     const active = !conditions.has(condition);
     if (active) conditions.add(condition);
@@ -374,7 +439,8 @@ function toggleEditMode() {
         n.setAttribute('contenteditable', editMode);
         if (!editMode) {
             const id = n.classList[1];
-            const val = parseInt(n.textContent) || 10;
+            const bruto = parseInt(n.textContent, 10);
+            const val = Number.isNaN(bruto) ? 10 : bruto;
             state.atributos[id] = val;
             n.dataset.attrValue = val;
         }
@@ -485,7 +551,7 @@ function renderizarPainelDadosVida(container) {
                 <span class="dv-count">Disponível: <strong style="color:${restantes > 0 ? '#fff' : '#d32f2f'}">${restantes}</strong> / ${nivel}</span>
             </div>
             <button class="btn-rolar-dv" ${disabledAttr} onclick="usarDadoVida('${key}', '${dadoTipo}')">
-                <img src="img/imagem-no-site/dado.png" style="width:14px;"> ${textoBotao}
+                <img src="img/imagem-no-site/dado.png" alt="" style="width:14px;"> ${textoBotao}
             </button>
         `;
         container.appendChild(div);
@@ -500,9 +566,15 @@ function renderizarPainelDadosVida(container) {
     divReset.style.paddingTop = '10px';
     divReset.style.borderTop = '1px solid #333';
     divReset.innerHTML = `
-        <button onclick="realizarDescansoLongo()" style="width:100%; background:#111; color:#aaa; border:1px solid #444; padding:8px; border-radius:4px; cursor:pointer; font-size:12px;">
-            Realizar Descanso Longo (Recuperar DV/2 e Vida)
-        </button>
+        <div class="rest-buttons" style="display:flex; gap:8px;">
+            <button type="button" onclick="realizarDescansoCurto()" style="flex:1; background:#111; color:#aaa; border:1px solid #444; padding:8px; border-radius:4px; cursor:pointer; font-size:12px;">
+                Descanso Curto
+            </button>
+            <button type="button" onclick="realizarDescansoLongo()" style="flex:1; background:#111; color:#aaa; border:1px solid #444; padding:8px; border-radius:4px; cursor:pointer; font-size:12px;">
+                Descanso Longo
+            </button>
+        </div>
+        <div style="color:#777; font-size:11px; margin-top:6px;">No descanso curto, gaste dados de vida pelos botões acima.</div>
     `;
     container.appendChild(divReset);
 }
@@ -514,7 +586,7 @@ window.usarDadoVida = function(classKey, dadoTipo) {
 
     const faces = parseInt(dadoTipo.replace('d', ''));
     const resultadoDado = Math.floor(Math.random() * faces) + 1;
-    const conScore = state.atributos?.n1 || 10;
+    const conScore = state.atributos?.n1 ?? 10;
     const modCon = Math.floor((parseInt(conScore) - 10) / 2);
     const curaTotal = Math.max(0, resultadoDado + modCon);
 
@@ -550,28 +622,77 @@ window.usarDadoVida = function(classKey, dadoTipo) {
     }
 };
 
-window.realizarDescansoLongo = function() {
-    if (window.dsSaveTimer) { clearTimeout(window.dsSaveTimer); window.dsSaveTimer = null; }
-    ativarBloqueioUI();
-
-    state.vidaAtual = state.vidaTotalCalculada;
-    state.deathSaves = { successes: [false, false, false], failures: [false, false, false] };
-    const ordem = state.ordemClasses || Object.keys(state.niveisClasses);
+function recuperarDadosDeVidaDescansoLongo() {
+    const ordem = state.ordemClasses || Object.keys(state.niveisClasses || {});
+    const nivelTotal = ordem.reduce((acc, key) => acc + (parseInt(state.niveisClasses[key]) || 0), 0);
+    let recuperar = Math.max(1, Math.floor(nivelTotal / 2));
+    let recuperados = 0;
     ordem.forEach(key => {
-        const nivel = parseInt(state.niveisClasses[key]) || 0;
-        const gastos = state.dadosVidaGastos[key] || 0;
-        if (nivel > 0 && gastos > 0) {
-            const recuperar = Math.max(1, Math.ceil(nivel / 2));
-            state.dadosVidaGastos[key] = Math.max(0, gastos - recuperar);
+        if (recuperar <= 0) return;
+        const gastos = parseInt(state.dadosVidaGastos[key]) || 0;
+        const volta = Math.min(gastos, recuperar);
+        if (volta > 0) {
+            state.dadosVidaGastos[key] = gastos - volta;
+            recuperar -= volta;
+            recuperados += volta;
         }
     });
+    return recuperados;
+}
+
+window.realizarDescansoCurto = function() {
+    if (window.dsSaveTimer) { clearTimeout(window.dsSaveTimer); window.dsSaveTimer = null; }
+    ativarBloqueioUI();
+    const linhas = typeof window.aplicarDescansoRecursos === 'function'
+        ? window.aplicarDescansoRecursos('curto')
+        : [];
     registrarInteracaoLocal();
     saveStateToServer();
     atualizarTudoVisual();
     const container = document.getElementById('listaDadosVida');
-    if(container) renderizarPainelDadosVida(container);
+    if (container) renderizarPainelDadosVida(container);
+    if (typeof renderActiveTab === 'function') renderActiveTab();
     if (typeof exibirAvisoTemporario === 'function') {
-        exibirAvisoTemporario("Descanso Longo Concluído.");
+        exibirAvisoTemporario('Descanso curto concluído.' + (linhas.length ? '<br>' + linhas.join('<br>') : '') + '<br>Você pode gastar dados de vida.');
+    }
+};
+
+window.realizarDescansoLongo = function() {
+    const nivelExaustao = nivelExaustaoAtual();
+    const resumo = [
+        'Vida restaurada por completo',
+        'Metade dos dados de vida recuperada (mínimo 1)',
+        'Espaços de magia, pacto, Ki e recursos restaurados',
+        'Vida temporária e dano necrótico zerados',
+        nivelExaustao > 0 ? `Exaustão reduzida de ${nivelExaustao} para ${nivelExaustao - 1}` : 'Sem exaustão para reduzir'
+    ];
+    if (!confirm('Realizar descanso longo?\n\n' + resumo.join('\n'))) return;
+
+    if (window.dsSaveTimer) { clearTimeout(window.dsSaveTimer); window.dsSaveTimer = null; }
+    ativarBloqueioUI();
+
+    atualizarVidaCalculada();
+    state.vidaAtual = state.vidaTotalCalculada;
+    state.vidaTempAtual = 0;
+    state.danoNecroAtual = 0;
+    state.deathSaves = { successes: [false, false, false], failures: [false, false, false] };
+    const dadosRecuperados = recuperarDadosDeVidaDescansoLongo();
+    if (nivelExaustao > 0) definirNivelExaustao(nivelExaustao - 1, { semSalvar: true });
+    const linhas = typeof window.aplicarDescansoRecursos === 'function'
+        ? window.aplicarDescansoRecursos('longo')
+        : [];
+    registrarInteracaoLocal();
+    saveStateToServer();
+    atualizarTudoVisual();
+    const container = document.getElementById('listaDadosVida');
+    if (container) renderizarPainelDadosVida(container);
+    if (typeof renderActiveTab === 'function') renderActiveTab();
+    if (typeof exibirAvisoTemporario === 'function') {
+        exibirAvisoTemporario(
+            'Descanso longo concluído.<br>' +
+            `Dados de vida recuperados: ${dadosRecuperados}.` +
+            (linhas.length ? '<br>' + linhas.join('<br>') : '')
+        );
     }
 };
 
@@ -625,11 +746,13 @@ window.salvarNivelClasse = (key, val) => {
     if (!state.niveisClasses) state.niveisClasses = {};
     state.niveisClasses[key] = nivelNumerico;
 
-    const totalNiv = Object.values(state.niveisClasses).reduce((a, b) => a + (parseInt(b) || 0), 0);
     if (state.vidaDadosSalvos) {
         Object.keys(state.vidaDadosSalvos).forEach(k => {
-            const numNivel = parseInt(k.replace('v', ''));
-            if (numNivel > totalNiv) delete state.vidaDadosSalvos[k];
+            const [classeChave, nivelChave] = k.split(':');
+            if (nivelChave !== undefined) {
+                const nivelDaClasse = parseInt(state.niveisClasses[classeChave]) || 0;
+                if ((parseInt(nivelChave) || 0) > nivelDaClasse) delete state.vidaDadosSalvos[k];
+            }
         });
     }
 
@@ -655,7 +778,32 @@ if (btnVida) {
     };
 }
 
+function migrarChavesDadosVida() {
+    if (!state.vidaDadosSalvos) state.vidaDadosSalvos = {};
+    const temNova = Object.keys(state.vidaDadosSalvos).some(k => k.includes(':'));
+    const temAntiga = Object.keys(state.vidaDadosSalvos).some(k => /^v\d+$/.test(k));
+    if (temNova || !temAntiga) return;
+    if (typeof syncOrdemClasses === 'function') syncOrdemClasses();
+    const ordem = state.ordemClasses || Object.keys(state.niveisClasses || {});
+    let counter = 1;
+    ordem.forEach(key => {
+        const nivel = parseInt(state.niveisClasses[key]) || 0;
+        for (let i = 1; i <= nivel; i++) {
+            const antiga = `v${counter}`;
+            if (state.vidaDadosSalvos[antiga] !== undefined) {
+                state.vidaDadosSalvos[`${key}:${i}`] = state.vidaDadosSalvos[antiga];
+            }
+            counter++;
+        }
+    });
+    Object.keys(state.vidaDadosSalvos).forEach(k => {
+        if (/^v\d+$/.test(k)) delete state.vidaDadosSalvos[k];
+    });
+}
+window.migrarChavesDadosVida = migrarChavesDadosVida;
+
 function renderizarDadosVida() {
+    migrarChavesDadosVida();
     const lista = document.getElementById('classesLista');
     if (!lista) return;
     lista.innerHTML = '';
@@ -670,7 +818,7 @@ function renderizarDadosVida() {
         if (!classeRef || nivel <= 0) return;
 
         for (let i = 1; i <= nivel; i++) {
-            const vidId = `v${counter}`;
+            const vidId = `${key}:${i}`;
             const faces = parseInt(classeRef.dado.replace('d', ''));
             if (counter === 1 && (!state.vidaDadosSalvos[vidId])) state.vidaDadosSalvos[vidId] = faces;
 
@@ -681,7 +829,7 @@ function renderizarDadosVida() {
             li.style.cssText = "display: flex; align-items: center; gap: 10px; padding: 4px 0;";
             li.innerHTML = `
                 <span style="min-width:90px; font-size:12px; font-weight:bold;">${classeRef.nome}</span>
-                <img src="img/imagem-no-site/dado.png" style="width:18px; cursor:pointer" onclick="rolarDadoVida('${vidId}', '${classeRef.dado}')">
+                <img src="img/imagem-no-site/dado.png" alt="Rolar dado de vida" style="width:18px; cursor:pointer" onclick="rolarDadoVida('${vidId}', '${classeRef.dado}')">
                 <select onchange="salvarDadoVida('${vidId}', this.value)" style="background:#000; color:#fff; border:1px solid #9c27b0; border-radius:4px; font-size:12px; width:50px;">
                     <option value="0" ${valorSalvo == 0 ? 'selected' : ''}>-</option>
                     ${opcoes.map(n => `<option value="${n}" ${valorSalvo == n ? 'selected' : ''}>${n}</option>`).join('')}
@@ -711,12 +859,27 @@ window.salvarDadoVida = (id, val) => {
     saveStateToServer();
 };
 
+function bonusVidaAnaoColina(nivelTotal) {
+    const normalizar = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const racaTexto = normalizar(`${state.raca || ''} ${state.subRaca || ''}`);
+    const temTenacidade = (state.abilities || []).some(a => normalizar(a.title).includes('tenacidade ana'));
+    return (racaTexto.includes('colina') || temTenacidade) ? nivelTotal : 0;
+}
+
 function atualizarVidaCalculada() {
-    const somaDados = Object.values(state.vidaDadosSalvos || {}).reduce((acc, val) => acc + (parseInt(val) || 0), 0);
-    const conScore = state.atributos?.n1 || 10; 
-    const modCon = Math.floor((parseInt(conScore) - 10) / 2);
+    migrarChavesDadosVida();
+    let somaDados = 0;
+    Object.entries(state.niveisClasses || {}).forEach(([key, nivelBruto]) => {
+        const nivel = parseInt(nivelBruto) || 0;
+        for (let i = 1; i <= nivel; i++) {
+            somaDados += parseInt(state.vidaDadosSalvos?.[`${key}:${i}`]) || 0;
+        }
+    });
+    const conBruto = state.atributos?.n1;
+    const conScore = conBruto === undefined || conBruto === null || conBruto === '' ? 10 : parseInt(conBruto, 10);
+    const modCon = Math.floor(((Number.isNaN(conScore) ? 10 : conScore) - 10) / 2);
     const nivelTotal = Object.values(state.niveisClasses || {}).reduce((a, b) => a + (parseInt(b) || 0), 0);
-    let vidaMax = somaDados + (modCon * nivelTotal);
+    let vidaMax = somaDados + (modCon * nivelTotal) + bonusVidaAnaoColina(nivelTotal);
     if (vidaMax < 1) vidaMax = 1;
     state.vidaTotalCalculada = vidaMax; 
     const elVidaTotal = document.getElementById('vida-total');
@@ -841,7 +1004,7 @@ function atualizarBarraUI(prefixo, atual, total) {
                 </div>
             </div>
             <button class="btn-reviver" onclick="voltarVidaUm()">
-                <img src="img/imagem-no-site/coracao.png"> LEVANTAR (1 PV)
+                <img src="img/imagem-no-site/coracao.png" alt=""> LEVANTAR (1 PV)
             </button>
         `;
         containerBarra.parentNode.insertBefore(containerDS, containerBarra.nextSibling);
@@ -880,7 +1043,7 @@ function atualizarPassiva() {
     const dados = state.pericias["Percepção"];
     const mapAtributos = { "FOR": "n6", "DEX": "n2", "CON": "n1", "INT": "n5", "SAB": "n3", "CAR": "n4" };
     const attrKey = mapAtributos[dados.atributo] || "n3"; 
-    const atributoValor = parseInt(state.atributos[attrKey] || 10);
+    const atributoValor = parseInt(state.atributos[attrKey] ?? 10);
     const modAtributo = Math.floor((atributoValor - 10) / 2);
     let bonusProf = 0;
     if (dados.treinado) {
@@ -964,6 +1127,7 @@ function inicializarDadosEsquerda() {
     state.metros = parseFloat(state.metros) || 0;
     state.deslocamentoVoo = parseFloat(state.deslocamentoVoo) || 0;
     state.deslocamentoNado = parseFloat(state.deslocamentoNado) || 0;
+    state.deslocamentoEscalada = parseFloat(state.deslocamentoEscalada ?? state.climbSpeed) || 0;
 
     const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
     const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -985,6 +1149,8 @@ function inicializarDadosEsquerda() {
         let containerVooQ = document.getElementById('container-voo-q');
         let containerNadoM = document.getElementById('container-nado-m');
         let containerNadoQ = document.getElementById('container-nado-q');
+        let containerEscaladaM = document.getElementById('container-escalada-m');
+        let containerEscaladaQ = document.getElementById('container-escalada-q');
         
         if (!containerVooM) {
             const linhaPai = elQuadrados.parentNode.parentNode; 
@@ -992,33 +1158,73 @@ function inicializarDadosEsquerda() {
             containerVooM = document.createElement('div');
             containerVooM.id = 'container-voo-m';
             containerVooM.className = 'metros-box';
-            containerVooM.innerHTML = `<label style="color:#4fc3f7;">Voo (m)</label><input id="voo-metros" type="number" style="border-color:#4fc3f7; color:#4fc3f7;">`;
+            containerVooM.innerHTML = `<label for="voo-metros" style="color:#4fc3f7;">Voo (m)</label><input id="voo-metros" type="number" style="border-color:#4fc3f7; color:#4fc3f7;">`;
             
             containerVooQ = document.createElement('div');
             containerVooQ.id = 'container-voo-q';
             containerVooQ.className = 'quadrados-box';
-            containerVooQ.innerHTML = `<label style="color:#4fc3f7;">Voo (q)</label><input id="voo-quadrados" type="number" style="border-color:#4fc3f7; color:#4fc3f7;">`;
+            containerVooQ.innerHTML = `<label for="voo-quadrados" style="color:#4fc3f7;">Voo (q)</label><input id="voo-quadrados" type="number" style="border-color:#4fc3f7; color:#4fc3f7;">`;
 
             containerNadoM = document.createElement('div');
             containerNadoM.id = 'container-nado-m';
             containerNadoM.className = 'metros-box';
-            containerNadoM.innerHTML = `<label style="color:#5dd0d6;">Nado (m)</label><input id="nado-metros" type="number" style="border-color:#5dd0d6; color:#5dd0d6;">`;
+            containerNadoM.innerHTML = `<label for="nado-metros" style="color:#5dd0d6;">Nado (m)</label><input id="nado-metros" type="number" style="border-color:#5dd0d6; color:#5dd0d6;">`;
 
             containerNadoQ = document.createElement('div');
             containerNadoQ.id = 'container-nado-q';
             containerNadoQ.className = 'quadrados-box';
-            containerNadoQ.innerHTML = `<label style="color:#5dd0d6;">Nado (q)</label><input id="nado-quadrados" type="number" style="border-color:#5dd0d6; color:#5dd0d6;">`;
+            containerNadoQ.innerHTML = `<label for="nado-quadrados" style="color:#5dd0d6;">Nado (q)</label><input id="nado-quadrados" type="number" style="border-color:#5dd0d6; color:#5dd0d6;">`;
             
             linhaPai.appendChild(containerVooM);
             linhaPai.appendChild(containerVooQ);
             linhaPai.appendChild(containerNadoM);
             linhaPai.appendChild(containerNadoQ);
         }
+        if (!containerEscaladaM) {
+            const linhaPai = elQuadrados.parentNode.parentNode;
+            containerEscaladaM = document.createElement('div');
+            containerEscaladaM.id = 'container-escalada-m';
+            containerEscaladaM.className = 'metros-box';
+            containerEscaladaM.innerHTML = `<label for="escalada-metros" style="color:#a5d6a7;">Escalada (m)</label><input id="escalada-metros" type="number" style="border-color:#a5d6a7; color:#a5d6a7;">`;
+            containerEscaladaQ = document.createElement('div');
+            containerEscaladaQ.id = 'container-escalada-q';
+            containerEscaladaQ.className = 'quadrados-box';
+            containerEscaladaQ.innerHTML = `<label for="escalada-quadrados" style="color:#a5d6a7;">Escalada (q)</label><input id="escalada-quadrados" type="number" style="border-color:#a5d6a7; color:#a5d6a7;">`;
+            linhaPai.appendChild(containerEscaladaM);
+            linhaPai.appendChild(containerEscaladaQ);
+        }
 
         const inputVooM = document.getElementById('voo-metros');
         const inputVooQ = document.getElementById('voo-quadrados');
         const inputNadoM = document.getElementById('nado-metros');
         const inputNadoQ = document.getElementById('nado-quadrados');
+        const inputEscaladaM = document.getElementById('escalada-metros');
+        const inputEscaladaQ = document.getElementById('escalada-quadrados');
+        if (state.deslocamentoEscalada > 0) {
+            inputEscaladaM.value = state.deslocamentoEscalada;
+            inputEscaladaQ.value = (state.deslocamentoEscalada / 1.5).toFixed(1);
+            containerEscaladaM.style.display = 'flex';
+            containerEscaladaQ.style.display = 'flex';
+        } else {
+            inputEscaladaM.value = '';
+            inputEscaladaQ.value = '';
+            containerEscaladaM.style.display = 'none';
+            containerEscaladaQ.style.display = 'none';
+        }
+        inputEscaladaM.oninput = (e) => {
+            const val = parseFloat(e.target.value) || 0;
+            state.deslocamentoEscalada = val;
+            state.climbSpeed = val;
+            inputEscaladaQ.value = (val / 1.5).toFixed(1);
+            saveStateToServer();
+        };
+        inputEscaladaQ.oninput = (e) => {
+            const metros = (parseFloat(e.target.value) || 0) * 1.5;
+            state.deslocamentoEscalada = metros;
+            state.climbSpeed = metros;
+            inputEscaladaM.value = metros;
+            saveStateToServer();
+        };
         if (state.deslocamentoVoo > 0) {
             inputVooM.value = state.deslocamentoVoo;
             inputVooQ.value = (state.deslocamentoVoo / 1.5).toFixed(1);
@@ -1078,7 +1284,7 @@ function inicializarDadosEsquerda() {
 
     numerosHex.forEach(n => {
         const id = n.classList[1];
-        const val = state.atributos[id] || 10;
+        const val = state.atributos[id] ?? 10;
         n.dataset.attrValue = val;
         n.textContent = mostrandoAtributos ? val : formatMod(calcularModificador(val));
         n.addEventListener('keydown', (e) => {
@@ -1091,17 +1297,28 @@ function inicializarDadosEsquerda() {
 }
 
 function atualizarMarcosEXP() {
-    const nivelTotal = Object.values(state.niveisClasses).reduce((a, b) => a + b, 0) || 1;
+    const nivelTotal = Object.values(state.niveisClasses || {}).reduce((a, b) => a + (parseInt(b) || 0), 0) || 1;
     const tabela = xpPorNivel[Math.min(20, Math.max(1, nivelTotal))];
+    const travado = nivelTotal >= 20;
+    const xpInput = document.getElementById('xpAtual');
+    const marcoInput = document.getElementById('marcoAtual');
+    if (xpInput) {
+        xpInput.disabled = travado;
+        xpInput.title = travado ? 'XP travado no nível 20. Subir além disso é manual, no painel de classes.' : '';
+    }
+    if (marcoInput) {
+        marcoInput.disabled = travado;
+        marcoInput.title = travado ? 'Pontos de marco travados no nível 20. Subir além disso é manual, no painel de classes.' : '';
+    }
     const elXPText = document.getElementById('xpTotalText');
     if (elXPText) elXPText.textContent = `/ ${tabela.max}`;
     const elXPBar = document.getElementById('xpBar');
-    if (elXPBar) elXPBar.style.width = Math.min(100, (parseInt(state.xp || 0) / tabela.max) * 100) + "%";
+    if (elXPBar) elXPBar.style.width = (nivelTotal >= 20 ? 100 : Math.min(100, (parseInt(state.xp || 0) / tabela.max) * 100)) + "%";
     const marcoMax = tabela.marco;
     const elMarcoMax = document.getElementById('marcoMax');
     if (elMarcoMax) elMarcoMax.value = marcoMax;
     const elMarcoBar = document.getElementById('marcoBar');
-    if (elMarcoBar) elMarcoBar.style.width = marcoMax > 0 ? Math.min(100, (parseInt(state.marco || 0) / marcoMax) * 100) + "%" : "0%";
+    if (elMarcoBar) elMarcoBar.style.width = nivelTotal >= 20 ? "100%" : (marcoMax > 0 ? Math.min(100, (parseInt(state.marco || 0) / marcoMax) * 100) + "%" : "0%");
 }
 
 function atualizarFocoClasseRotativo() {
@@ -1127,7 +1344,7 @@ function atualizarFocoClasseRotativo() {
 }
 
 function atualizarIniciativaTotal() {
-    const dexScore = state.atributos?.n2 || 10;
+    const dexScore = state.atributos?.n2 ?? 10;
     const dexMod = Math.floor((dexScore - 10) / 2);
     const bonus = parseInt(state.iniciativaBonus) || 0;
     const total = dexMod + bonus;
@@ -1142,9 +1359,31 @@ function atualizarIniciativaTotal() {
 ============================================================= */
 function atualizarAC() {
     if (!state || !state.atributos) return;
-    
+    if (typeof window.calculateArmorClassDetails === 'function') {
+        const detalhe = window.calculateArmorClassDetails();
+        const elValorUnico = document.getElementById('armaduraValor');
+        if (elValorUnico) elValorUnico.textContent = detalhe.total;
+        const elTipoUnico = document.querySelector('.armadura-tag');
+        if (elTipoUnico) {
+            elTipoUnico.textContent = detalhe.tipoVisual;
+            elTipoUnico.className = 'armadura-tag ' + detalhe.classeCss;
+        }
+        const formulaUnica = document.querySelector('.inline-formula');
+        if (formulaUnica) {
+            const bloco = (val, lbl) => `<div class="zero-pair"><span class="zero-num">${val}</span><div class="zero-divider"></div><span class="zero-label">${lbl}</span></div>`;
+            let html = bloco(detalhe.valorBase, detalhe.labelBase);
+            if (detalhe.valorAttr1 !== null) html += `<span class="formula-plus">+</span>` + bloco(detalhe.valorAttr1, detalhe.labelAttr1);
+            if (detalhe.valorAttr2 !== 0) html += `<span class="formula-plus">+</span>` + bloco(detalhe.valorAttr2, detalhe.labelAttr2);
+            if (detalhe.bonusItens !== 0) html += `<span class="formula-plus">+</span>` + bloco(detalhe.bonusItens, 'ITENS');
+            if (detalhe.bonusHabs !== 0) html += `<span class="formula-plus">+</span>` + bloco(detalhe.bonusHabs, 'HABIL.');
+            html += `<span class="formula-plus plus-extra">+</span><div class="zero-pair"><input type="number" class="zero-input" value="${detalhe.bonusManual}" aria-label="Bônus extra de CA" onchange="window.updateACManual(this.value)" onclick="this.select()"><div class="zero-divider"></div><span class="zero-label">EXTRA</span></div>`;
+            formulaUnica.innerHTML = html;
+        }
+        return;
+    }
+
     // 1. Preparação dos Modificadores
-    const getMod = (n) => Math.floor((parseInt(state.atributos?.[n] || 10) - 10) / 2);
+    const getMod = (n) => Math.floor((parseInt(state.atributos?.[n] ?? 10) - 10) / 2);
     const modDex = getMod('n2');
     const modCon = getMod('n1');
     const modSab = getMod('n3');
@@ -1363,9 +1602,11 @@ function atualizarTudoVisual() {
 }
 
 function calcularProficiencia(nivel) {
-    if (nivel <= 0) return 2;
-    return Math.floor((nivel - 1) / 4) + 2;
+    const n = parseInt(nivel, 10) || 0;
+    if (n <= 0) return 2;
+    return Math.floor((n - 1) / 4) + 2;
 }
+window.calcularProficiencia = calcularProficiencia;
 
 function atualizarProficiencia() {
     const nivelTotal = Object.values(state.niveisClasses || {}).reduce((a, b) => a + (parseInt(b) || 0), 0) || 1;
@@ -1514,7 +1755,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         const getExpr = () => {
             const bonus = parseInt(document.getElementById('iniciativaBonus').value) || 0;
-            const dexScore = state.atributos?.n2 || 10;
+            const dexScore = state.atributos?.n2 ?? 10;
             const dexMod = Math.floor((parseInt(dexScore) - 10) / 2);
             const totalBonus = dexMod + bonus;
             const sinal = totalBonus >= 0 ? "+" : "";
@@ -1571,63 +1812,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-/* =============================================================
-   LÓGICA DO BOTÃO DE INICIATIVA (ESQUERDA)
-============================================================= */
-document.addEventListener('DOMContentLoaded', () => {
-    const btnIni = document.getElementById('btn-roll-ini');
-    if (btnIni) {
-        
-        const getExpr = () => {
-            const bonus = parseInt(document.getElementById('iniciativaBonus').value) || 0;
-            const dexScore = state.atributos?.n2 || 10;
-            const dexMod = Math.floor((parseInt(dexScore) - 10) / 2);
-            return `1d20 + ${dexMod + bonus}`;
-        };
-
-        // 1. CLIQUE ESQUERDO: Rola Normal + Adiciona ao Tracker
-        btnIni.addEventListener('click', (e) => {
-            e.preventDefault();
-            // Animação
-            btnIni.style.transform = "scale(0.95)";
-            setTimeout(() => btnIni.style.transform = "scale(1)", 100);
-
-            const expressao = getExpr();
-
-            // Rola direto
-            if (typeof rollDiceExpression === 'function' && typeof showCombatResults === 'function') {
-                // Rola normal (0 vantagem, 0 desvantagem)
-                const res = (typeof rollDiceWithAdvantage === 'function') 
-                    ? rollDiceWithAdvantage(expressao, 0, 0)
-                    : rollDiceExpression(expressao);
-                
-                showCombatResults("Iniciativa", res, null);
-
-                // --- ADICIONA DIRETO AO TRACKER ---
-                if (typeof window.adicionarAoTrackerExterno === 'function') {
-                    window.adicionarAoTrackerExterno(res.total);
-                }
-            }
-        });
-
-        // 2. BOTÃO DIREITO / SEGURAR: Abre Menu
-        if (typeof window.addLongPressListener === 'function') {
-            window.addLongPressListener(btnIni, (e) => {
-                const expressao = getExpr();
-                if (typeof window.abrirMenuRolagem === 'function') {
-                    window.abrirMenuRolagem(e, "Iniciativa", expressao, null);
-                }
-            });
-        } else {
-            // Fallback
-            btnIni.addEventListener('contextmenu', (e) => {
-                e.preventDefault();
-                const expressao = getExpr();
-                window.abrirMenuRolagem(e, "Iniciativa", expressao, null);
-            });
-        }
-    }
-});
 function escapeHtml(str) {
   if (str === 0) return '0';
   if (!str) return '';

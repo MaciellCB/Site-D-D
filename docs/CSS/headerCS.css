@@ -1222,3 +1222,192 @@
     overflow-x: clip;
   }
 }
+
+/* ==========================================================================
+   Correcoes confirmadas: salvamento, conexao, descanso, exaustao, turno,
+   contraste de texto pequeno, foco visivel e toque no celular.
+   Este arquivo carrega por ultimo na ficha, entao vence a cascata.
+   ========================================================================== */
+
+/* Selo discreto de salvamento da ficha */
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 2px 10px;
+  border: 1px solid #333;
+  border-radius: 999px;
+  background: #141414;
+  color: #aaa;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.save-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #666;
+  flex: 0 0 auto;
+}
+.save-status.is-saving { color: #e0aaff; border-color: #562060; }
+.save-status.is-saving::before { background: #c34bd6; animation: save-status-pulse 1s ease-in-out infinite; }
+.save-status.is-saved { color: #a5d6a7; border-color: #2e4a2e; }
+.save-status.is-saved::before { background: #66bb6a; }
+.save-status.is-error { color: #ffcdd2; border-color: #7a2a2a; background: #2a1212; }
+.save-status.is-error::before { background: #ef5350; }
+@keyframes save-status-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Faixa de aviso de conexao, acima do conteudo e abaixo dos modais */
+.connection-banner {
+  position: sticky;
+  top: 0;
+  z-index: 8500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: #3a1414;
+  border-bottom: 1px solid #b71c1c;
+  color: #ffcdd2;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.connection-banner button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #ef9a9a;
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Botoes de descanso curto e longo */
+.rest-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rest-buttons button {
+  flex: 1 1 120px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #562060;
+  border-radius: 6px;
+  background: #1d1024;
+  color: #e0aaff;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.rest-buttons button:hover { background: #2a1736; border-color: #9c27b0; color: #fff; }
+.rest-buttons button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Nivel de exaustao */
+.exhaustion-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 3px 12px;
+  border: 1px solid #562060;
+  border-radius: 999px;
+  background: #1d1024;
+  color: #e0aaff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.exhaustion-level[data-level="0"] { border-color: #333; background: #141414; color: #aaa; }
+.exhaustion-level[data-level="4"],
+.exhaustion-level[data-level="5"],
+.exhaustion-level[data-level="6"] { border-color: #7a2a2a; background: #2a1212; color: #ffcdd2; }
+
+/* Quem e a vez no tracker de iniciativa */
+.turn-highlight {
+  border-color: #e0aaff !important;
+  background: #24102e !important;
+  box-shadow: 0 0 0 2px #9c27b0, 0 0 14px rgba(224, 170, 255, 0.55);
+}
+.turn-highlight .init-name { color: #e0aaff; }
+
+/* Texto pequeno roxo claro; roxo escuro continua em borda e fundo */
+.card-body strong,
+.caret-triangle,
+.versatile-check-inline .v-box,
+.item-tags-line,
+.slots-title,
+.rich-content strong,
+.modal-tab-btn.active,
+.catalog-card-dmg,
+#catalog-subclasses-row .ability-sub-btn[data-sub="__class__"].active,
+.purple,
+.purple-label,
+.class-select-toggle .caret-small,
+.spec-label,
+.hab-highlight,
+.btn-mini:hover,
+.btn-add-trait,
+.mobile-nav-btn.active {
+  color: #e0aaff;
+}
+
+/* Foco visivel mesmo onde o componente apagava o outline */
+*:focus-visible {
+  outline: 2px solid #e0aaff !important;
+  outline-offset: 2px;
+}
+
+/* Bolinha de espaco de magia: desenho pequeno, area de toque de 40px */
+.slot-pip { position: relative; }
+.ds-circle { position: relative; }
+@media (max-width: 768px) {
+  .slot-pip::after {
+    content: "";
+    position: absolute;
+    inset: -13px;
+    border-radius: 50%;
+  }
+  .ds-circle::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+  }
+  .btn-config-gear,
+  .mini-btn-res,
+  .filter-pill,
+  .modal-tab-btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .rest-buttons button { min-height: 44px; }
+  .connection-banner {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .save-status.is-saving::before { animation: none; }
+}

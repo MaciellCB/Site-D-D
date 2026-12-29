@@ -606,25 +606,17 @@ var BASE_API_URL = (typeof API_URL !== 'undefined') ? API_URL : window.APP_CONFI
 
 async function carregarDadosHeader() {
     try {
-        const raceRes = await fetch(`${BASE_API_URL}/catalog/races_db`);
-        if (raceRes.ok) RACES_DB = await raceRes.json();
-
-        const bgRes = await fetch(`${BASE_API_URL}/catalog/backgrounds_db`);
-        if (bgRes.ok) BACKGROUNDS_DB = await bgRes.json();
-
-        const classRes = await fetch(`${BASE_API_URL}/catalog/classes_db`);
-        if (classRes.ok) {
-            CLASSES_DB = await classRes.json();
-        } else {
-            try {
-                const classLocal = await fetch('backend/data/classes_db.json');
-                if (classLocal.ok) CLASSES_DB = await classLocal.json();
-            } catch (e) { }
-        }
-
-        const itemRes = await fetch(`${BASE_API_URL}/catalog/items`);
-        if (itemRes.ok) items = await itemRes.json();
-
+        const [races, backgrounds, classes, catalogItems] = await Promise.all([
+            window.carregarCatalogoCompartilhado('races_db'),
+            window.carregarCatalogoCompartilhado('backgrounds_db'),
+            window.carregarCatalogoCompartilhado('classes_db'),
+            window.carregarCatalogoCompartilhado('items')
+        ]);
+        RACES_DB = races;
+        BACKGROUNDS_DB = backgrounds;
+        CLASSES_DB = classes;
+        items = catalogItems;
+        itemCatalog = catalogItems;
     } catch (e) {
         console.warn("Erro ao carregar dados:", e);
     }
@@ -735,6 +727,56 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
+
+/* =============================================================
+   TROCA DE RACA E ANTECEDENTE: prompt e remocao do concedido
+============================================================= */
+function registrarConcessao(fonte, tipo, valores) {
+    if (!fonte || !valores?.length) return;
+    if (!state._grantsBySource) state._grantsBySource = {};
+    if (!state._grantsBySource[fonte]) state._grantsBySource[fonte] = {};
+    const registro = state._grantsBySource[fonte];
+    if (!registro[tipo]) registro[tipo] = [];
+    valores.forEach(valor => {
+        if (!registro[tipo].includes(valor)) registro[tipo].push(valor);
+    });
+}
+
+function removerConcessoes(fonte) {
+    const registro = state._grantsBySource?.[fonte];
+    if (!registro) return;
+    const tirar = (lista, valores) => {
+        if (!Array.isArray(state[lista]) || !valores?.length) return;
+        state[lista] = state[lista].filter(item => !valores.includes(item));
+    };
+    tirar('proficienciasList', registro.proficienciasList);
+    tirar('idiomasList', (registro.idiomasList || []).filter(idioma => idioma !== 'Comum'));
+    tirar('resistenciasList', registro.resistenciasList);
+    tirar('imunidadesList', registro.imunidadesList);
+    (registro.pericias || []).forEach(pericia => {
+        if (state.pericias?.[pericia]) state.pericias[pericia].treinado = false;
+    });
+    if (registro.inventoryIds?.length && Array.isArray(state.inventory)) {
+        const ids = new Set(registro.inventoryIds.map(String));
+        state.inventory = state.inventory.filter(item => !ids.has(String(item.id)));
+    }
+    if (registro.money && state.money) {
+        Object.entries(registro.money).forEach(([moeda, qtd]) => {
+            state.money[moeda] = Math.max(0, (parseInt(state.money[moeda], 10) || 0) - qtd);
+        });
+    }
+    delete state._grantsBySource[fonte];
+}
+
+// Retorna true para remover o antigo, false para manter. Sem antigo, remove.
+function perguntarRemoverAntigo(tipo, atual, novo) {
+    if (!atual || atual === novo) return true;
+    return confirm(
+        `Trocar ${tipo} de "${atual}" para "${novo}"?\n\n` +
+        'OK: remover o que a escolha anterior concedeu.\n' +
+        'Cancelar: manter o que a escolha anterior concedeu.'
+    );
+}
 
 /* =============================================================
    SISTEMA DE ANTECEDENTES
@@ -895,11 +937,13 @@ function openBackgroundSelectionModal() {
                         radio.checked = false;
                         radio.setAttribute('data-checked', 'false');
                         currentVariant = null;
+                        selectedBgVariant = null;
                         btnSelect.textContent = `Selecionar ${bg.name}`;
                     } else {
                         radio.checked = true;
                         radio.setAttribute('data-checked', 'true');
                         currentVariant = bg.variants[idx];
+                        selectedBgVariant = currentVariant;
                         btnSelect.textContent = `Selecionar ${currentVariant.name}`;
                         detailsContainer.querySelectorAll('.variation-card-wrapper').forEach(c => c.classList.remove('open'));
                         radio.closest('.variation-card-wrapper').classList.add('open');
@@ -914,17 +958,23 @@ function aplicarAntecedenteNaFicha(bgBase, bgVariant) {
     if (typeof state === 'undefined') return;
 
     const nomeFinal = bgVariant ? `${bgBase.name} (${bgVariant.name})` : bgBase.name;
+    const removerAntigo = perguntarRemoverAntigo('antecedente', state.antecedente, nomeFinal);
+    if (removerAntigo && state.antecedente && state.antecedente !== nomeFinal) {
+        removerConcessoes(state.antecedente);
+    }
     state.antecedente = nomeFinal;
 
     const featureData = (bgVariant && bgVariant.feature) ? bgVariant.feature : bgBase.feature;
     const equipData = (bgVariant && bgVariant.equipment) ? bgVariant.equipment : bgBase.equipment;
 
     if (!state.abilities) state.abilities = [];
-    const oldBackgroundAbilities = state.abilities.filter(a => a.category === 'Antecedente');
-    state.abilities = state.abilities.filter(a => a.category !== 'Antecedente');
-    oldBackgroundAbilities.forEach(ability => {
-        if (typeof removeTalentAttributeBonus === 'function') removeTalentAttributeBonus(ability);
-    });
+    if (removerAntigo) {
+        const oldBackgroundAbilities = state.abilities.filter(a => a.category === 'Antecedente');
+        state.abilities = state.abilities.filter(a => a.category !== 'Antecedente');
+        oldBackgroundAbilities.forEach(ability => {
+            if (typeof removeTalentAttributeBonus === 'function') removeTalentAttributeBonus(ability);
+        });
+    }
 
     const backgroundAbility = {
         id: Date.now(),
@@ -942,6 +992,8 @@ function aplicarAntecedenteNaFicha(bgBase, bgVariant) {
         if (!state.inventory) state.inventory = [];
         if (!state.money) state.money = { pc: 0, pp: 0, pd: 0, po: 0, pl: 0 };
 
+        const idsConcedidos = [];
+        const dinheiroConcedido = {};
         equipData.forEach(itemStr => {
             const moneyRegex = /^(\d+)\s*(PO|PP|PC|PL|PD|po|pp|pc|pl|pd)/i;
             const match = itemStr.match(moneyRegex);
@@ -949,39 +1001,51 @@ function aplicarAntecedenteNaFicha(bgBase, bgVariant) {
             if (match) {
                 const qtd = parseInt(match[1]);
                 const tipo = match[2].toLowerCase();
-                if (state.money[tipo] !== undefined) state.money[tipo] += qtd;
+                if (state.money[tipo] !== undefined) {
+                    state.money[tipo] += qtd;
+                    dinheiroConcedido[tipo] = (dinheiroConcedido[tipo] || 0) + qtd;
+                }
             } else {
                 const itemDoBanco = buscarItemNoBanco(itemStr);
-                if (itemDoBanco) {
-                    state.inventory.push(itemDoBanco);
-                } else {
-                    state.inventory.push({
-                        id: Date.now() + Math.floor(Math.random() * 100000),
-                        name: itemStr,
-                        type: "Geral",
-                        description: "Item de Antecedente",
-                        expanded: false,
-                        equip: false,
-                        weight: 0,
-                        quantity: 1
-                    });
-                }
+                const itemConcedido = itemDoBanco || {
+                    id: Date.now() + Math.floor(Math.random() * 100000),
+                    name: itemStr,
+                    type: "Geral",
+                    description: "Item de Antecedente",
+                    expanded: false,
+                    equip: false,
+                    weight: 0,
+                    quantity: 1
+                };
+                state.inventory.push(itemConcedido);
+                idsConcedidos.push(itemConcedido.id);
             }
         });
+        registrarConcessao(nomeFinal, 'inventoryIds', idsConcedidos);
+        if (Object.keys(dinheiroConcedido).length) {
+            if (!state._grantsBySource) state._grantsBySource = {};
+            if (!state._grantsBySource[nomeFinal]) state._grantsBySource[nomeFinal] = {};
+            state._grantsBySource[nomeFinal].money = dinheiroConcedido;
+        }
     }
 
     let mecanicas = { name: nomeFinal };
+    const fonteMecanicas = {
+        languages: bgVariant?.languages ?? bgBase.languages,
+        skills: bgVariant?.skills ?? bgBase.skills,
+        tools: bgVariant?.tools ?? bgBase.tools
+    };
 
-    if (Number.isInteger(bgBase.languages) && bgBase.languages > 0) mecanicas.chooseLanguages = bgBase.languages;
-    else if (Array.isArray(bgBase.languages)) mecanicas.languages = bgBase.languages;
+    if (Number.isInteger(fonteMecanicas.languages) && fonteMecanicas.languages > 0) mecanicas.chooseLanguages = fonteMecanicas.languages;
+    else if (Array.isArray(fonteMecanicas.languages)) mecanicas.languages = fonteMecanicas.languages;
 
-    if (bgBase.skills) mecanicas.skills = bgBase.skills;
+    if (fonteMecanicas.skills) mecanicas.skills = fonteMecanicas.skills;
 
-    if (bgBase.tools) {
+    if (fonteMecanicas.tools) {
         let toolsFixed = [];
         let toolChoices = [];
 
-        bgBase.tools.forEach(t => {
+        fonteMecanicas.tools.forEach(t => {
             const tLower = t.toLowerCase();
             if (tLower.includes("instrumento musical")) toolChoices.push({ count: 1, list: LISTA_INSTRUMENTOS, title: "Instrumento Musical" });
             else if (tLower.includes("jogo") || tLower.includes("jogos")) toolChoices.push({ count: 1, list: LISTA_JOGOS, title: "Conjunto de Jogo" });
@@ -1066,9 +1130,13 @@ function processarMecanicas(...sources) {
         }
     });
 
+    const fonteConcessao = mechanicSources.find(source => source?.name)?.name
+        || state.raca || state.antecedente || null;
     const addUnique = (targetList, items) => {
         if (!state[targetList]) state[targetList] = [];
-        items.forEach(i => { if (!state[targetList].includes(i)) state[targetList].push(i); });
+        const novos = items.filter(i => !state[targetList].includes(i));
+        novos.forEach(i => state[targetList].push(i));
+        if (fonteConcessao && novos.length) registrarConcessao(fonteConcessao, targetList, novos);
     };
 
     addUnique('resistenciasList', resToAdd);
@@ -1078,9 +1146,11 @@ function processarMecanicas(...sources) {
 
     if (skillsToTrain.length > 0) {
         if (!state.pericias) state.pericias = {};
+        const novas = skillsToTrain.filter(skill => state.pericias[skill] && !state.pericias[skill].treinado);
         skillsToTrain.forEach(skill => {
             if (state.pericias[skill]) state.pericias[skill].treinado = true;
         });
+        if (fonteConcessao && novas.length) registrarConcessao(fonteConcessao, 'pericias', novas);
     }
 
     saveStateToServer();
@@ -1097,7 +1167,9 @@ function processarMecanicas(...sources) {
         if (choice.type === 'skill') {
             openGenericSelector(modalTitle, choice.count, choice.list, (selected) => {
                 if (!state.pericias) state.pericias = {};
+                const novas = selected.filter(skill => state.pericias[skill] && !state.pericias[skill].treinado);
                 selected.forEach(s => { if (state.pericias[s]) state.pericias[s].treinado = true; });
+                if (novas.length) registrarConcessao(choice.source || fonteConcessao, 'pericias', novas);
                 saveStateToServer();
                 runNextChoice();
             });
@@ -1615,92 +1687,6 @@ function openClassSelectionModal() {
    SISTEMA DE NOTIFICAÇÃO PERSONALIZADA (TOAST)
    Adicione isso em qualquer lugar do seu arquivo (sugiro na seção UTILS)
 ============================================================= */
-
-function exibirAvisoTemporario(mensagem) {
-    // 1. Remove aviso anterior se houver (para não empilhar)
-    const existente = document.querySelector('.custom-toast-warning');
-    if (existente) existente.remove();
-
-    // 2. Cria o CSS dinamicamente (se ainda não existir)
-    if (!document.getElementById('toast-style')) {
-        const style = document.createElement('style');
-        style.id = 'toast-style';
-        style.innerHTML = `
-            .custom-toast-warning {
-                position: fixed;
-                top: 20px;
-                left: 50%;
-                transform: translateX(-50%);
-                background-color: #1a1a1a;
-                color: #fff;
-                border: 1px solid #444;
-                border-radius: 6px;
-                padding: 15px 20px;
-                box-shadow: 0 5px 20px rgba(0,0,0,0.8);
-                z-index: 20000;
-                min-width: 300px;
-                max-width: 90%;
-                text-align: center;
-                font-family: sans-serif;
-                font-size: 14px;
-                overflow: hidden;
-                animation: slideDown 0.3s ease-out;
-            }
-            .toast-progress {
-                position: absolute;
-                top: 0;
-                left: 0;
-                height: 4px;
-                background-color: #9c27b0; /* Roxo */
-                width: 100%;
-                transition: width 5s linear; /* 5 segundos */
-            }
-            .toast-content {
-                margin-top: 5px;
-                line-height: 1.4;
-            }
-            @keyframes slideDown {
-                from { top: -100px; opacity: 0; }
-                to { top: 20px; opacity: 1; }
-            }
-            @keyframes fadeOut {
-                from { opacity: 1; }
-                to { opacity: 0; }
-            }
-        `;
-        document.head.appendChild(style);
-    }
-
-    // 3. Cria o Elemento HTML
-    const toast = document.createElement('div');
-    toast.className = 'custom-toast-warning';
-    toast.innerHTML = `
-        <div class="toast-progress"></div>
-        <div class="toast-content">
-            <strong style="color:#e0aaff; display:block; margin-bottom:4px;">ATENÇÃO</strong>
-            ${mensagem.replace(/\n/g, '<br>')}
-        </div>
-    `;
-
-    document.body.appendChild(toast);
-
-    // 4. Inicia a animação da barra
-    // Pequeno delay para garantir que o CSS renderizou a largura 100% antes de ir a 0
-    setTimeout(() => {
-        const barra = toast.querySelector('.toast-progress');
-        if(barra) barra.style.width = '0%';
-    }, 50);
-
-    // 5. Remove após 5 segundos
-    setTimeout(() => {
-        if (toast.parentElement) {
-            toast.style.animation = 'fadeOut 0.5s ease-out';
-            setTimeout(() => {
-                if (toast.parentElement) toast.remove();
-            }, 450);
-        }
-    }, 5000);
-}
 
 function normalizarTextoClasse(valor) {
     return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -2883,6 +2869,11 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
 
     if (extras.length > 0) nomeFinal += ` (${extras.join(' - ')})`;
 
+    const removerAntigo = perguntarRemoverAntigo('raça', state.raca, nomeFinal);
+    if (removerAntigo && state.raca && state.raca !== nomeFinal) {
+        removerConcessoes(state.raca);
+        removerConcessoes(state.raca.split(' (')[0]);
+    }
     state.raca = nomeFinal;
     state.subRaca = variationData ? variationData.name : (lineageData ? lineageData.name : "");
 
@@ -2902,12 +2893,20 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
         : ((variationData && variationData.swimSpeed) ? variationData.swimSpeed : ((raceData && raceData.swimSpeed) ? raceData.swimSpeed : 0));
     state.deslocamentoNado = parseFloat(swimValue) || 0;
 
+    const climbValue = [lineageData, variationData, raceData]
+        .map(source => source?.climbSpeed ?? source?.climbingSpeed ?? source?.escalada)
+        .find(value => value !== undefined && value !== null) ?? 0;
+    state.deslocamentoEscalada = parseFloat(climbValue) || 0;
+    state.climbSpeed = state.deslocamentoEscalada;
+
     if (!state.abilities) state.abilities = [];
-    const oldRaceAbilities = state.abilities.filter(a => a.category === 'Raça');
-    state.abilities = state.abilities.filter(a => a.category !== 'Raça');
-    oldRaceAbilities.forEach(ability => {
-        if (typeof removeTalentAttributeBonus === 'function') removeTalentAttributeBonus(ability);
-    });
+    if (removerAntigo) {
+        const oldRaceAbilities = state.abilities.filter(a => a.category === 'Raça');
+        state.abilities = state.abilities.filter(a => a.category !== 'Raça');
+        oldRaceAbilities.forEach(ability => {
+            if (typeof removeTalentAttributeBonus === 'function') removeTalentAttributeBonus(ability);
+        });
+    }
 
     let traitsToRemove = [];
     if (variationData && variationData.replaces) traitsToRemove = traitsToRemove.concat(variationData.replaces);
@@ -2976,11 +2975,6 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
     atualizarHeader();
     if (typeof saveStateToServer === 'function') saveStateToServer();
     window.dispatchEvent(new CustomEvent('sheet-updated'));
-}
-
-function checkScrollLock() {
-    const activeModals = document.querySelectorAll('.spell-modal-overlay, .race-modal-overlay, .lightbox-overlay');
-    document.body.style.overflow = activeModals.length > 0 ? 'hidden' : '';
 }
 
 function openCustomRaceCreator(editMode = false) {
@@ -3374,15 +3368,11 @@ async function abrirAjudaSistema(consultaInicial = '', topicoDireto = '') {
 
     // Busca os dados do seu JSON
     try {
-        const res = await fetch(`${BASE_API_URL}/catalog/ajuda`);
         let ajudaData = [];
-        
-        if (res.ok) {
-            ajudaData = await res.json();
-        } else {
-            // Tenta caminho local de fallback
-            const resLocal = await fetch('backend/data/ajuda_db.json');
-            if(resLocal.ok) ajudaData = await resLocal.json();
+        try {
+            ajudaData = await window.carregarCatalogoCompartilhado('ajuda');
+        } catch (e) {
+            console.warn('Erro ao carregar ajuda:', e);
         }
 
         if (topicoDireto) {
@@ -3649,41 +3639,57 @@ window.adicionarAoHistorico = function(titulo, ataqueResult, danoResult) {
    SISTEMA DE TRACKER DE INICIATIVA (POPUP INTERNO + SOCKET)
 ============================================================= */
 let trackerListGlobal = [];
+let trackerTurnIndex = -1;
+let trackerRound = 1;
 let tempImgSrc = "img/imagem-no-site/dado.png";
 
-// 1. GARANTIR CONEXÃO SOCKET
-// Se o script do index.html já criou, reaproveita; caso contrário, cria aqui.
-const socketGlobal = typeof socket !== 'undefined' ? socket : null;
-if (socketGlobal && !window.socket) {
-    window.socket = socketGlobal;
+function normalizarEstadoTracker(payload) {
+    if (Array.isArray(payload)) {
+        return { list: payload, turnIndex: -1, round: 1 };
+    }
+    if (payload && typeof payload === 'object') {
+        return {
+            list: Array.isArray(payload.list) ? payload.list : [],
+            turnIndex: Number.isInteger(payload.turnIndex) ? payload.turnIndex : -1,
+            round: Math.max(1, parseInt(payload.round, 10) || 1)
+        };
+    }
+    return { list: [], turnIndex: -1, round: 1 };
 }
-if (typeof io !== 'undefined' && !window.socket) {
-    window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
-}
+window.normalizarEstadoTracker = normalizarEstadoTracker;
 
-if (window.socket) {
-    window.socket.on('sync_tracker_update', (novaLista) => {
-        trackerListGlobal = novaLista;
-        
-        // NOVA LÓGICA: Limpar a iniciativa local se o personagem foi removido do tracker
-        if (typeof state !== 'undefined' && state.iniciativaAtual !== undefined && state.iniciativaAtual !== null) {
-            const meuNome = (state.personagem || state.nome || "Personagem").toLowerCase();
-            const aindaNaLista = trackerListGlobal.some(x => x.name.toLowerCase() === meuNome);
-            
-            // Se a lista global não tem mais meu nome, limpa do meu banco de dados
-            if (!aindaNaLista) {
-                state.iniciativaAtual = null;
-                if (typeof saveStateToServer === 'function') saveStateToServer();
-            }
-        }
+function aplicarEstadoTracker(payload) {
+    const estado = normalizarEstadoTracker(payload);
+    trackerListGlobal = estado.list;
+    trackerTurnIndex = estado.turnIndex;
+    trackerRound = estado.round;
 
-        // Se o popup estiver visível no HTML, atualiza o conteúdo
-        const el = document.getElementById('tracker-overlay');
-        if (el && el.style.display !== 'none') {
-            renderTrackerPopup();
+    if (typeof state !== 'undefined' && state.iniciativaAtual !== undefined && state.iniciativaAtual !== null) {
+        const meuNome = (state.personagem || state.nome || "Personagem").toLowerCase();
+        const aindaNaLista = trackerListGlobal.some(x => String(x.name || '').toLowerCase() === meuNome);
+        if (!aindaNaLista && trackerListGlobal.length > 0) {
+            state.iniciativaAtual = null;
+            if (typeof saveStateToServer === 'function') saveStateToServer();
         }
-    });
+    }
+
+    const el = document.getElementById('tracker-overlay');
+    if (el && el.style.display !== 'none') renderTrackerPopup();
 }
+window.aplicarEstadoTracker = aplicarEstadoTracker;
+
+// Socket unico: criado no index.html. Aqui so registra o listener do tracker.
+window.registrarListenerTracker = function (socket) {
+    if (!socket || socket.__trackerListenerBound) return;
+    socket.__trackerListenerBound = true;
+    socket.on('sync_tracker_update', aplicarEstadoTracker);
+    socket.on('sync_tracker_state', aplicarEstadoTracker);
+};
+if (window.socket) window.registrarListenerTracker(window.socket);
+
+window.proximaVezTracker = function () {
+    if (window.socket) window.socket.emit('tracker_next_turn');
+};
 
 // 2. ABRIR/FECHAR POPUP
 window.toggleTracker = function() {
@@ -3712,9 +3718,21 @@ function renderTrackerPopup() {
     if(!container) return;
     container.innerHTML = "";
 
-    // Ordena maior para menor
-    let listaExibicao = [...trackerListGlobal];
-    listaExibicao.sort((a, b) => b.val - a.val);
+    const listaOrdenada = [...trackerListGlobal].sort((a, b) => b.val - a.val);
+    const itemDaVez = trackerTurnIndex >= 0 ? trackerListGlobal[trackerTurnIndex] : null;
+    const cabecalho = document.createElement('div');
+    cabecalho.className = 'tracker-round';
+    cabecalho.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; color:#ddd;';
+    cabecalho.innerHTML = `<span>Rodada <strong>${trackerRound}</strong>${itemDaVez ? ` · Vez de <strong>${escapeHtml(itemDaVez.name || '')}</strong>` : ''}</span>`;
+    const btnProxima = document.createElement('button');
+    btnProxima.type = 'button';
+    btnProxima.className = 'btn-add tracker-next-turn';
+    btnProxima.textContent = 'Próxima vez';
+    btnProxima.onclick = () => window.proximaVezTracker();
+    cabecalho.appendChild(btnProxima);
+    container.appendChild(cabecalho);
+
+    let listaExibicao = listaOrdenada;
 
     if (listaExibicao.length === 0) {
         container.innerHTML = '<div style="color:#666; text-align:center; padding:10px;">Vazio</div>';
@@ -3733,14 +3751,16 @@ function renderTrackerPopup() {
         }
 
         const div = document.createElement('div');
-        div.className = 'init-row';
-        div.style = `display:flex; align-items:center; background:#1a1a1a; padding:5px; margin-bottom:5px; border-radius:4px; ${styleBorder}`;
+        const ehVez = itemDaVez && String(item.id) === String(itemDaVez.id);
+        div.className = 'init-row' + (ehVez ? ' turn-highlight' : '');
+        if (ehVez) div.setAttribute('aria-current', 'true');
+        div.style = `display:flex; align-items:center; background:${ehVez ? '#2a1a3a' : '#1a1a1a'}; padding:5px; margin-bottom:5px; border-radius:4px; ${styleBorder}${ehVez ? ' outline:2px solid #9c27b0;' : ''}`;
         
         div.innerHTML = `
             <div class="init-val" style="width:30px; height:30px; background:#000; border:1px solid #555; color:#fff; display:flex; justify-content:center; align-items:center; border-radius:50%; font-weight:bold; margin-right:10px;">${item.val}</div>
-            <img src="${item.img}" class="init-img" id="tracker-img-${item.id}" title="Alterar Imagem" style="width:30px; height:30px; border-radius:50%; object-fit:cover; border:1px solid #555; cursor:pointer; margin-right:10px;">
+            <img src="${item.img}" class="init-img" id="tracker-img-${item.id}" alt="${escapeHtml(item.name || '')}" title="Alterar Imagem" style="width:30px; height:30px; border-radius:50%; object-fit:cover; border:1px solid #555; cursor:pointer; margin-right:10px;">
             <div class="init-name" style="flex:1; font-weight:bold; color:#ddd; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.name}</div>
-            <button onclick="removeTrackerItem(${item.id})" style="background:none; border:none; color:#f44336; font-weight:bold; cursor:pointer; font-size:16px;">×</button>
+            <button type="button" onclick="removeTrackerItem(${item.id})" aria-label="Remover ${escapeHtml(item.name || '')} do tracker" style="background:none; border:none; color:#f44336; font-weight:bold; cursor:pointer; font-size:16px;">×</button>
         `;
         
         container.appendChild(div);
@@ -3798,17 +3818,16 @@ window.addMobToTracker = function() {
 // 5. FUNÇÕES AUXILIARES
 window.removeTrackerItem = function(id) {
     const novaLista = trackerListGlobal.filter(x => x.id !== id);
-    if(window.socket) window.socket.emit('update_tracker', novaLista);
+    if(window.socket) window.socket.emit('update_tracker', { list: novaLista, turnIndex: trackerTurnIndex, round: trackerRound });
 };
 
 window.limparTracker = function() {
-    // Limpa direto sem confirmação
-    if(window.socket) window.socket.emit('update_tracker', []);
+    if(window.socket) window.socket.emit('update_tracker', { list: [], turnIndex: -1, round: 1 });
 };
 
 window.sortTracker = function() {
     trackerListGlobal.sort((a, b) => b.val - a.val);
-    if(window.socket) window.socket.emit('update_tracker', trackerListGlobal);
+    if(window.socket) window.socket.emit('update_tracker', { list: trackerListGlobal, turnIndex: trackerTurnIndex, round: trackerRound });
 };
 
 // 6. FUNÇÃO DE ARRASTAR

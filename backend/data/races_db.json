@@ -1347,7 +1347,7 @@
     "type": "Humanoide",
     "size": "Pequeno",
     "speed": 9.0,
-    "climbSpeed": 9.0,
+    "climbSpeed": 9,
     "flySpeed": 0,
     "swimSpeed": 0,
     "description": "Pequenos humanoides anfíbios com pele venenosa, nativos de florestas tropicais. Embora pequenos, são ferozmente territoriais e organizados em uma sociedade rígida de castas.",

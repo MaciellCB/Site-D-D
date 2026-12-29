@@ -186,34 +186,38 @@ function consumeBloodCurseUse() {
   return true;
 }
 
-// --- CARREGAMENTO IMEDIATO DOS DADOS (Correção do Erro) ---
+// --- CATALOGOS COMPARTILHADOS: uma promessa por catalogo, sem baixar em duplicidade ---
+const catalogPromises = {};
+window.carregarCatalogoCompartilhado = function (nome) {
+  if (!catalogPromises[nome]) {
+    catalogPromises[nome] = (async () => {
+      const response = await fetch(`${API_URL}/catalog/${nome}`);
+      if (!response.ok) throw new Error(`Catalogo ${nome}: HTTP ${response.status}`);
+      const dados = await response.json();
+      return nome === 'items' && Array.isArray(dados)
+        ? dados.filter(item => item.disabled !== true)
+        : dados;
+    })().catch(error => {
+      delete catalogPromises[nome];
+      throw error;
+    });
+  }
+  return catalogPromises[nome];
+};
+
 async function carregarCatalogosDireita() {
   try {
-    console.log("Buscando catálogos de itens, magias e habilidades...");
-
-    // Faz as 3 requisições ao mesmo tempo
-    const [resSpells, resAbilities, resItems] = await Promise.all([
-      fetch(`${API_URL}/catalog/spells`),
-      fetch(`${API_URL}/catalog/abilities`),
-      fetch(`${API_URL}/catalog/items`)
+    const [spells, abilities, items] = await Promise.all([
+      window.carregarCatalogoCompartilhado('spells'),
+      window.carregarCatalogoCompartilhado('abilities'),
+      window.carregarCatalogoCompartilhado('items')
     ]);
-
-    if (resSpells.ok) spellCatalog = await resSpells.json();
-    if (resAbilities.ok) abilityCatalog = await resAbilities.json();
-    if (resItems.ok) {
-      const items = await resItems.json();
-      itemCatalog = items.filter(item => item.disabled !== true);
-    }
-
-    console.log("Catálogos carregados:", {
-      Magias: spellCatalog.length,
-      Habilidades: abilityCatalog.length,
-      Itens: itemCatalog.length
-    });
-
+    spellCatalog = spells;
+    abilityCatalog = abilities;
+    itemCatalog = items;
   } catch (e) {
     console.error("Erro ao carregar catálogos da Direita:", e);
-    alert("Erro: Não foi possível carregar Itens/Magias/Habilidades. Verifique se o servidor está rodando e se os arquivos .json existem na pasta data.");
+    alert("Erro: Não foi possível carregar Itens/Magias/Habilidades. Verifique se o servidor está rodando.");
   }
 }
 
@@ -263,11 +267,6 @@ function saveLocalUiState() {
     inventoryExpanded: Object.fromEntries((state.inventory || []).map(item => [String(item.id), !!item.expanded])),
     spellsExpanded: Object.fromEntries((state.spells || []).map(spell => [String(spell.id), !!spell.expanded])),
     abilitiesExpanded: Object.fromEntries((state.abilities || []).map(ability => [String(ability.id), !!ability.expanded])),
-    favorites: {
-      inventory: Object.fromEntries((state.inventory || []).map(item => [String(item.id), !!item.favorite])),
-      spells: Object.fromEntries((state.spells || []).map(spell => [String(spell.id), !!spell.favorite])),
-      abilities: Object.fromEntries((state.abilities || []).map(ability => [String(ability.id), !!ability.favorite]))
-    },
     listFilters: getLocalUiState().listFilters || {},
     minimizedPreparedSpells: !!state.minimizedPreparedSpells,
     minimizedPreparedAbilities: !!state.minimizedPreparedAbilities,
@@ -279,14 +278,13 @@ function saveLocalUiState() {
 function toggleFavorite(collection, id) {
   const item = (state[collection] || []).find(entry => String(entry.id) === String(id));
   if (!item) return;
-  item.favorite = !isFavorite(item, collection);
-  saveLocalUiState();
+  item.favorite = !item.favorite;
+  saveStateToServer();
   renderActiveTab();
 }
 
-function isFavorite(item, collection) {
-  const savedCollection = collection === 'combat' ? 'inventory' : (collection === 'prepared' ? 'spells' : collection);
-  return !!item.favorite || getLocalUiState().favorites?.[savedCollection]?.[String(item.id)] === true;
+function isFavorite(item) {
+  return !!item?.favorite;
 }
 
 const ITEM_IMAGE_ALIASES = {
@@ -494,12 +492,12 @@ function getDefaultSpellImage(spell) {
 
 function renderItemImage(item, className = 'item-card-image') {
   const fallback = escapeHtml(getDefaultItemImage(item));
-  return `<img class="${className}" src="${escapeHtml(getItemImage(item))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
+  return `<img class="${className}" src="${escapeHtml(getItemImage(item))}" alt="${escapeHtml(item?.name || item?.title || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
 }
 
 function renderSpellImage(spell, className = 'spell-card-image') {
   const fallback = escapeHtml(getDefaultSpellImage(spell));
-  return `<img class="${className}" src="${escapeHtml(getSpellImage(spell))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
+  return `<img class="${className}" src="${escapeHtml(getSpellImage(spell))}" alt="${escapeHtml(spell?.name || spell?.title || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
 }
 
 function renderSpellSchoolIcon(spell) {
@@ -586,6 +584,11 @@ function getNormalizedSkillNames(skill) {
 
 function skillNameAppearsInText(text, skill) {
   return getNormalizedSkillNames(skill).some(name => new RegExp(`\\b${name}\\b`).test(text));
+}
+
+function valorAtributoSeguro(chave) {
+  const valor = parseInt(state.atributos?.[chave], 10);
+  return Number.isNaN(valor) ? 10 : valor;
 }
 
 function getAbilityScoreIncreaseConfig(ability) {
@@ -818,7 +821,7 @@ function getTalentAttributeBonus(ability) {
 function syncTalentAttributeBonus(ability, previousAbility = null) {
   const previousBonus = previousAbility?.attributeBonusApplied;
   if (previousBonus && state.atributos) {
-    const previousValue = parseInt(state.atributos[previousBonus.attributeKey]) || 10;
+    const previousValue = valorAtributoSeguro(previousBonus.attributeKey);
     state.atributos[previousBonus.attributeKey] = previousValue - previousBonus.amount;
   }
 
@@ -826,7 +829,7 @@ function syncTalentAttributeBonus(ability, previousAbility = null) {
   ability.attributeBonusApplied = bonus;
   if (bonus) {
     if (!state.atributos) state.atributos = { n1: 10, n2: 10, n3: 10, n4: 10, n5: 10, n6: 10 };
-    state.atributos[bonus.attributeKey] = (parseInt(state.atributos[bonus.attributeKey]) || 10) + bonus.amount;
+    state.atributos[bonus.attributeKey] = valorAtributoSeguro(bonus.attributeKey) + bonus.amount;
     ability.acquisitionEffects = [
       ...(ability.acquisitionEffects || []).filter(effect => effect.source !== 'legacy-talent'),
       {
@@ -854,7 +857,7 @@ function removeTalentAttributeBonus(ability) {
   ];
   bonuses.forEach(bonus => {
     if (!state.atributos || !bonus.attributeKey) return;
-    const currentValue = parseInt(state.atributos[bonus.attributeKey], 10) || 10;
+    const currentValue = valorAtributoSeguro(bonus.attributeKey);
     state.atributos[bonus.attributeKey] = currentValue - (Number(bonus.appliedAmount) || 0);
   });
 
@@ -1036,9 +1039,7 @@ function sortOrganizedList(items, listKey) {
   const config = getOrganizationConfig(listKey);
   const result = [...items];
   const customOrder = getLocalUiState().organization?.[listKey]?.customOrder || [];
-  const favoriteCollection = listKey === 'combat' ? 'inventory' : (listKey === 'prepared' ? 'spells' : listKey);
-  const favorites = getLocalUiState().favorites?.[favoriteCollection] || {};
-  const favorite = item => !!item.favorite || favorites[String(item.id)] === true;
+  const favorite = item => !!item.favorite;
   const text = value => String(value || '').toLowerCase();
   const damageScore = value => {
     const expression = String(value || '').replace(/,/g, '.');
@@ -1500,17 +1501,22 @@ window.aplicarEstadoVisualLocal = function (target = state) {
   target.minimizedPreparedSpells = !!uiState.minimizedPreparedSpells;
   target.minimizedPreparedAbilities = !!uiState.minimizedPreparedAbilities;
 
+  let favoritosMigrados = 0;
   const applyLocalItemState = (collection, expandedKey, favoriteKey) => {
     const expanded = uiState[expandedKey] || {};
     const favorites = uiState.favorites?.[favoriteKey] || {};
     (target[collection] || []).forEach(item => {
       item.expanded = expanded[String(item.id)] === true;
-      item.favorite = favorites[String(item.id)] === true;
+      if (!item.favorite && favorites[String(item.id)] === true) {
+        item.favorite = true;
+        favoritosMigrados++;
+      }
     });
   };
   applyLocalItemState('inventory', 'inventoryExpanded', 'inventory');
   applyLocalItemState('spells', 'spellsExpanded', 'spells');
   applyLocalItemState('abilities', 'abilitiesExpanded', 'abilities');
+  return favoritosMigrados;
 };
 
 function rememberExpanded(collection, id, value) {
@@ -1519,35 +1525,253 @@ function rememberExpanded(collection, id, value) {
   saveLocalUiState();
 }
 
+/* =============================================================
+   SALVAMENTO COM REVISAO E MESCLA POR CAMPO
+   Cliente guarda _rev e snapshot do ultimo estado salvo, manda
+   _baseRev e _changedFields. Servidor responde {ok, rev, merged}.
+============================================================= */
+let lastSavedRev = null;
+let lastSavedSnapshot = null;
+let saveFailed = false;
+let saveInFlight = false;
+
+function limparFichaParaSnapshot(ficha) {
+  const copia = JSON.parse(JSON.stringify(ficha || {}));
+  delete copia.collapsedSections;
+  delete copia._rev;
+  delete copia._baseRev;
+  delete copia._changedFields;
+  ['inventory', 'spells', 'abilities'].forEach(collection => {
+    if (Array.isArray(copia[collection])) {
+      copia[collection].forEach(item => { delete item.expanded; });
+    }
+  });
+  return copia;
+}
+
+function montarFichaParaSalvar() {
+  const ficha = limparFichaParaSnapshot(state);
+  const classeArmadura = Number(calculateArmorClass());
+  if (Number.isFinite(classeArmadura)) ficha.classeArmadura = classeArmadura;
+  if (typeof sincronizarExaustaoNaFicha === 'function') {
+    sincronizarExaustaoNaFicha();
+    ficha.exhaustionLevel = state.exhaustionLevel;
+    ficha.conditions = [...(state.conditions || [])];
+  }
+  // Nivel do pacto gravado junto do gasto, para o consumo nao depender de recalculo.
+  try {
+    const recursos = calcularRecursosTotais(state.niveisClasses || {}, state.abilities || [], state.atributos || {});
+    if (recursos.pact.qtd > 0) {
+      if (!ficha.spellSlots) ficha.spellSlots = {};
+      if (!ficha.spellSlots.pact) ficha.spellSlots.pact = { status: [] };
+      ficha.spellSlots.pact.level = recursos.pact.nivel;
+      ficha.spellSlots.pact.max = recursos.pact.qtd;
+    }
+  } catch (e) { /* sem recursos calculados, mantem o que ja estava gravado */ }
+  return ficha;
+}
+
+function camposAlterados(atual, snapshot) {
+  if (!snapshot) return Object.keys(atual);
+  const chaves = new Set([...Object.keys(atual), ...Object.keys(snapshot)]);
+  return [...chaves].filter(chave =>
+    JSON.stringify(atual[chave]) !== JSON.stringify(snapshot[chave]));
+}
+
+function atualizarSeloSalvamento(estadoSelo) {
+  let selo = document.querySelector('.save-status');
+  if (!selo) {
+    selo = document.createElement('div');
+    selo.className = 'save-status';
+    selo.setAttribute('role', 'status');
+    selo.setAttribute('aria-live', 'polite');
+    selo.style.cssText = 'position:fixed; right:12px; bottom:12px; z-index:100001; display:flex; gap:8px; align-items:center;';
+    document.body.appendChild(selo);
+  }
+  selo.classList.remove('is-saving', 'is-saved', 'is-error');
+  if (estadoSelo === 'saving') {
+    selo.classList.add('is-saving');
+    selo.textContent = 'Salvando...';
+  } else if (estadoSelo === 'error') {
+    selo.classList.add('is-error');
+    selo.innerHTML = '<span>Erro ao salvar</span>';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Tentar de novo';
+    btn.onclick = () => saveStateToServer();
+    selo.appendChild(btn);
+  } else {
+    selo.classList.add('is-saved');
+    selo.textContent = 'Salvo';
+  }
+}
+window.atualizarSeloSalvamento = atualizarSeloSalvamento;
+
+function temEdicaoPendente() {
+  if (saveTimer || saveInFlight || saveFailed) return true;
+  if (!state.nome || !lastSavedSnapshot) return false;
+  return camposAlterados(montarFichaParaSalvar(), lastSavedSnapshot).length > 0;
+}
+window.temEdicaoPendente = temEdicaoPendente;
+
+window.addEventListener('beforeunload', (event) => {
+  if (temEdicaoPendente()) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
+
+const PERICIAS_CANONICAS = [
+  ['Acrobacia', 'DEX'], ['Lidar com animais', 'SAB'], ['Arcanismo', 'INT'],
+  ['Atletismo', 'FOR'], ['Atuação', 'CAR'], ['Enganação', 'CAR'],
+  ['Furtividade', 'DEX'], ['História', 'INT'], ['Intimidação', 'CAR'],
+  ['Intuição', 'SAB'], ['Investigação', 'INT'], ['Medicina', 'SAB'],
+  ['Natureza', 'INT'], ['Percepção', 'SAB'], ['Persuasão', 'CAR'],
+  ['Prestidigitação', 'DEX'], ['Religião', 'INT'], ['Sobrevivência', 'SAB']
+];
+const PERICIA_ALIASES = {
+  'Performance': 'Atuação',
+  'LidarComAnimais': 'Lidar com animais',
+  'Adestrar Animais': 'Lidar com animais',
+  'Ladinagem': 'Prestidigitação'
+};
+
+function normalizarPericiasFicha(target = state) {
+  const antes = JSON.stringify(target.pericias || null);
+  const origem = (target.pericias && typeof target.pericias === 'object') ? target.pericias : {};
+  const resultado = {};
+  const converter = (valor, atributoPadrao) => {
+    if (valor && typeof valor === 'object') {
+      return {
+        atributo: valor.atributo || atributoPadrao,
+        treinado: !!valor.treinado,
+        ...(valor.especializacao ? { especializacao: true } : {}),
+        outros: parseInt(valor.outros, 10) || 0
+      };
+    }
+    const numero = parseInt(valor, 10) || 0;
+    return { atributo: atributoPadrao, treinado: false, outros: numero };
+  };
+  PERICIAS_CANONICAS.forEach(([nome, atributo]) => {
+    let valor = origem[nome];
+    if (valor === undefined) {
+      const alias = Object.keys(PERICIA_ALIASES).find(a => PERICIA_ALIASES[a] === nome && origem[a] !== undefined);
+      if (alias) valor = origem[alias];
+    }
+    resultado[nome] = converter(valor, atributo);
+  });
+  // Mantem entradas extras (ex.: salvaguardas) que nao sao alias nem canonicas.
+  Object.entries(origem).forEach(([nome, valor]) => {
+    if (resultado[nome] || PERICIA_ALIASES[nome]) return;
+    resultado[nome] = valor && typeof valor === 'object' ? valor : converter(valor, 'DEX');
+  });
+  target.pericias = resultado;
+  return JSON.stringify(resultado) !== antes;
+}
+window.normalizarPericiasFicha = normalizarPericiasFicha;
+
+window.aoCarregarFicha = function (dados, opcoes = {}) {
+  if (!dados || !dados.nome) return;
+  lastSavedRev = dados._rev ?? null;
+  lastSavedSnapshot = limparFichaParaSnapshot(dados);
+  saveFailed = false;
+  if (opcoes.somenteSnapshot) {
+    normalizarPericiasFicha(state);
+    atualizarSeloSalvamento('saved');
+    return;
+  }
+  const periciasMudaram = normalizarPericiasFicha(state);
+  if (typeof sincronizarExaustaoNaFicha === 'function') sincronizarExaustaoNaFicha();
+  const favoritosMigrados = typeof window.aplicarEstadoVisualLocal === 'function'
+    ? (window.aplicarEstadoVisualLocal(state) || 0)
+    : 0;
+  if (favoritosMigrados > 0) saveLocalUiState();
+  atualizarSeloSalvamento('saved');
+  if (periciasMudaram || favoritosMigrados > 0) saveStateToServer();
+};
+
+async function buscarEstadoAtualServidor() {
+  const token = localStorage.getItem('authToken');
+  if (!token || !state.nome) return null;
+  try {
+    const response = await fetch(`${API_URL}/load-ficha-account`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ nome: state.nome })
+    });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (e) {
+    return null;
+  }
+}
+
+function aplicarEstadoServidorSemApagarPendente(fichaServidor, rev) {
+  if (!fichaServidor) return;
+  const pendentes = new Set(camposAlterados(montarFichaParaSalvar(), lastSavedSnapshot));
+  const focado = campoFocadoAtual();
+  if (focado) pendentes.add(focado);
+  Object.entries(fichaServidor).forEach(([chave, valor]) => {
+    if (chave === '_rev' || pendentes.has(chave)) return;
+    state[chave] = JSON.parse(JSON.stringify(valor));
+  });
+  lastSavedSnapshot = limparFichaParaSnapshot(fichaServidor);
+  if (rev !== undefined && rev !== null) lastSavedRev = rev;
+  else if (fichaServidor._rev !== undefined) lastSavedRev = fichaServidor._rev;
+  normalizarPericiasFicha(state);
+  if (typeof window.aplicarEstadoVisualLocal === 'function') window.aplicarEstadoVisualLocal(state);
+}
+
+function campoFocadoAtual() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  const id = el.id || '';
+  if (id.startsWith('desc-') || el.closest?.('.desc-grid')) return 'description';
+  if (id === 'vida-atual') return 'vidaAtual';
+  if (id === 'vida-temp-atual') return 'vidaTempAtual';
+  if (id === 'dano-necro-atual') return 'danoNecroAtual';
+  const mapa = {
+    'input-personagem': 'personagem', 'input-jogador': 'jogador',
+    'input-raca': 'raca', 'input-antecedente': 'antecedente',
+    'xpAtual': 'xp', 'marcoAtual': 'marco', 'metros': 'metros',
+    'quadrados': 'metros', 'iniciativaBonus': 'iniciativaBonus'
+  };
+  if (mapa[id]) return mapa[id];
+  if (id.startsWith('input-money-')) return 'money';
+  if (id === 'input-estresse' || id === 'input-vazio') return 'sanidade';
+  if (el.closest?.('.pericias')) return 'pericias';
+  if (el.closest?.('.hexagrama')) return 'atributos';
+  return null;
+}
+window.campoFocadoAtual = campoFocadoAtual;
+
 async function saveStateToServer() {
   if (!state.nome) return;
 
   const generation = ++saveGeneration;
   window.isUserInteracting = true;
   isUserInteracting = true;
+  atualizarSeloSalvamento('saving');
 
-  if (saveTimer) {
-    clearTimeout(saveTimer);
-  }
+  if (saveTimer) clearTimeout(saveTimer);
 
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    const fichaParaSalvar = JSON.parse(JSON.stringify(state));
-    delete fichaParaSalvar.collapsedSections;
-    const classeArmadura = Number(calculateArmorClass());
-    if (Number.isFinite(classeArmadura)) fichaParaSalvar.classeArmadura = classeArmadura;
-    ['inventory', 'spells', 'abilities'].forEach(collection => {
-      if (Array.isArray(fichaParaSalvar[collection])) {
-        fichaParaSalvar[collection].forEach(item => {
-          delete item.expanded;
-          delete item.favorite;
-        });
-      }
-    });
-
     saveQueue = saveQueue.catch(error => {
       console.error("Erro em salvamento anterior da ficha:", error);
     }).then(async () => {
+      const fichaParaSalvar = montarFichaParaSalvar();
+      const changedFields = camposAlterados(fichaParaSalvar, lastSavedSnapshot);
+      if (lastSavedSnapshot && changedFields.length === 0) {
+        saveFailed = false;
+        atualizarSeloSalvamento('saved');
+        if (generation === saveGeneration) {
+          window.isUserInteracting = false;
+          isUserInteracting = false;
+        }
+        return;
+      }
+      saveInFlight = true;
       try {
         const token = localStorage.getItem('authToken');
         const headers = { 'Content-Type': 'application/json' };
@@ -1555,30 +1779,47 @@ async function saveStateToServer() {
         const response = await fetch(`${API_URL}/save-ficha`, {
           method: 'POST',
           headers,
-          body: JSON.stringify(fichaParaSalvar)
+          body: JSON.stringify({
+            ...fichaParaSalvar,
+            _baseRev: lastSavedRev,
+            _changedFields: changedFields
+          })
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const resultado = await response.json().catch(() => ({}));
+        saveFailed = false;
+        if (resultado.merged) {
+          const atual = await buscarEstadoAtualServidor();
+          if (atual) aplicarEstadoServidorSemApagarPendente(atual, resultado.rev);
+          else {
+            lastSavedSnapshot = fichaParaSalvar;
+            if (resultado.rev !== undefined) lastSavedRev = resultado.rev;
+          }
+        } else {
+          lastSavedSnapshot = fichaParaSalvar;
+          if (resultado.rev !== undefined && resultado.rev !== null) lastSavedRev = resultado.rev;
+        }
+        atualizarSeloSalvamento('saved');
       } catch (error) {
         console.error("Erro ao salvar a ficha:", error);
-        if (generation === saveGeneration && !saveTimer) {
-          window.isUserInteracting = false;
-          isUserInteracting = false;
+        saveFailed = true;
+        atualizarSeloSalvamento('error');
+        if (typeof exibirAvisoTemporario === 'function') {
+          exibirAvisoTemporario('Erro ao salvar a ficha. Use o botão Tentar de novo.');
         }
-        return;
-      }
-
-      if (generation === saveGeneration && !saveTimer) {
-        setTimeout(() => {
-          if (generation !== saveGeneration || saveTimer) return;
-          window.isUserInteracting = false;
-          isUserInteracting = false;
-        }, 500);
+      } finally {
+        saveInFlight = false;
+        if (generation === saveGeneration && !saveTimer) {
+          setTimeout(() => {
+            if (generation !== saveGeneration || saveTimer) return;
+            window.isUserInteracting = false;
+            isUserInteracting = false;
+          }, 500);
+        }
       }
     });
   }, 100);
 }
-
-
 
 async function carregarDadosIniciais(nome, senha) {
   try {
@@ -1620,6 +1861,7 @@ async function carregarDadosIniciais(nome, senha) {
         }
       }
       Object.assign(state, data);
+      window.aoCarregarFicha(data);
       if (typeof window.normalizePassiveAbilityActivation === 'function') {
         window.normalizePassiveAbilityActivation();
       }
@@ -1776,19 +2018,18 @@ function uid() {
 
 /* --- FUNÇÃO AUXILIAR PARA TRAVAR/LIBERAR SCROLL (CORRIGIDA) --- */
 function checkScrollLock() {
-  const modais = document.querySelectorAll('.spell-modal-overlay, .catalog-overlay-large, .ajuda-modal-overlay, .historico-modal-overlay');
-
-  let temModalAberto = false;
-  modais.forEach(modal => {
-    if (window.getComputedStyle(modal).display !== 'none') {
-      temModalAberto = true;
-    }
-  });
-
-  // Remove as classes antigas e usa o estilo direto
-  document.body.classList.remove('no-scroll');
+  const seletores = [
+    '.spell-modal-overlay', '.catalog-overlay-large', '.ajuda-modal-overlay',
+    '.historico-modal-overlay', '.race-modal-overlay', '.lightbox-overlay',
+    '.organization-overlay', '.ability-choice-overlay', '#modal-crop-overlay',
+    '#map-picker-overlay'
+  ].join(', ');
+  const temModalAberto = [...document.querySelectorAll(seletores)].some(modal =>
+    window.getComputedStyle(modal).display !== 'none');
+  document.body.classList.toggle('no-scroll', temModalAberto);
   document.body.style.overflow = temModalAberto ? 'hidden' : '';
 }
+window.checkScrollLock = checkScrollLock;
 
 
 function setActiveTab(tabName) {
@@ -1824,6 +2065,11 @@ function getItemDamageDetails(item) {
   (item.moreDmgList || []).forEach(extra => {
     if (extra.dano) terms.push({ value: extra.dano, source: 'Extra' });
   });
+
+  const bonusMagico = parseInt(item.attackBonus, 10) || 0;
+  if (item.type === 'Arma' && bonusMagico !== 0) {
+    terms.push({ value: bonusMagico, source: 'Bônus' });
+  }
 
   let damageAttribute = item.damageAttribute;
   if (!damageAttribute || damageAttribute === 'Nenhum') {
@@ -3113,7 +3359,10 @@ function openItemModal(existingItem = null) {
 
   renderBody(currentTab);
   if (btns.length > 0) btns.forEach(b => b.addEventListener('click', () => renderBody(b.getAttribute('data-tab'))));
-  document.addEventListener('click', (e) => { if (!e.target.closest('.multi-select-field')) document.querySelectorAll('.panel').forEach(p => p.style.display = 'none'); });
+  if (!window.__fecharPaineisMultiSelectBound) {
+    window.__fecharPaineisMultiSelectBound = true;
+    document.addEventListener('click', (e) => { if (!e.target.closest('.multi-select-field')) document.querySelectorAll('.panel').forEach(p => p.style.display = 'none'); });
+  }
 
   const closeMe = () => { modal.remove(); checkScrollLock(); };
   modal.querySelector('.modal-close').addEventListener('click', closeMe);
@@ -3521,7 +3770,7 @@ function getSkillState(skill) {
 
 function addAbilityAttributeBonus(ability, bonus, source) {
   if (!state.atributos) state.atributos = { n1: 10, n2: 10, n3: 10, n4: 10, n5: 10, n6: 10 };
-  const currentValue = parseInt(state.atributos[bonus.attributeKey], 10) || 10;
+  const currentValue = valorAtributoSeguro(bonus.attributeKey);
   const appliedAmount = Math.max(0, Math.min(bonus.amount, bonus.max - currentValue));
   if (appliedAmount > 0) state.atributos[bonus.attributeKey] = currentValue + appliedAmount;
 
@@ -3584,7 +3833,7 @@ function removeAbilityChoiceEffects(ability, choiceKey = null) {
   const attributesToRemove = (ability.choiceAttributeApplications || [])
     .filter(application => !choiceKey || application.choiceKey === choiceKey);
   attributesToRemove.forEach(application => {
-    const currentValue = parseInt(state.atributos?.[application.attributeKey], 10) || 10;
+    const currentValue = valorAtributoSeguro(application.attributeKey);
     state.atributos[application.attributeKey] = currentValue - application.appliedAmount;
   });
   const skillsToRemove = (ability.choiceSkillApplications || [])
@@ -4366,139 +4615,6 @@ function bindAbilityEvents() {
 }
 
 // --- FUNÇÃO DE ABERTURA DO CATÁLOGO DE HABILIDADES (CORRIGIDA PARA SALVAR CATEGORIA) ---
-function openAbilityCatalogOverlay() {
-  const existing = document.querySelector('.catalog-overlay-large-abilities');
-  if (existing) {
-    existing.remove();
-    cancelPendingASISelection();
-    return;
-  }
-
-  let activeClass = CLASSES_AVAILABLE.includes('Talentos') ? 'Talentos' : CLASSES_AVAILABLE[0];
-  let activeClassHabilitySelected = true;
-  let activeSubclass = null;
-  let isSubclassesExpanded = false;
-
-  const overlay = document.createElement('div');
-  overlay.className = 'catalog-overlay-large catalog-overlay-large-abilities';
-
-  const classesHtml = CLASSES_AVAILABLE.map(c =>
-    `<button class="ability-class-btn ${c === activeClass ? 'active' : ''}" data-class="${c}">${c}</button>`
-  ).join('');
-
-  overlay.innerHTML = `
-      <div class="catalog-large" role="dialog" aria-modal="true">
-        <div class="catalog-fixed-header" style="flex-shrink: 0;">
-          <div class="catalog-large-header">
-            <h3>Adicionar Habilidades</h3>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <button id="catalog-new-hab" class="btn-add" style="background:#222;border:1px solid rgba(255,255,255,0.04);">Nova Habilidade</button>
-              <div class="catalog-large-close" title="Fechar" style="cursor:pointer;">✖</div>
-            </div>
-          </div>
-          <div class="catalog-large-classes">${classesHtml}</div>
-          <div id="catalog-class-habilities-row" style="display:flex; align-items:center; margin-top:6px;"></div>
-          <div id="catalog-subclasses-row" style="display:flex; margin-top:8px; padding-bottom:6px;"></div>
-          <div class="catalog-large-search" style="margin-top:6px;">
-            <input id="catalogAbilitySearch" placeholder="Ex: ataque, guerreiro..." />
-          </div>
-        </div>
-        <div class="catalog-large-list abilities-list-large"></div>
-      </div>
-    `;
-
-  document.body.appendChild(overlay);
-  checkScrollLock();
-
-  overlay.querySelector('.catalog-large-close').onclick = () => {
-    overlay.remove();
-    checkScrollLock();
-    cancelPendingASISelection();
-  };
-
-  overlay.querySelector('#catalog-new-hab').onclick = () => {
-    overlay.remove();
-    cancelPendingASISelection();
-    openNewAbilityModal(null);
-  };
-
-  overlay.querySelectorAll('.ability-class-btn').forEach(btn => {
-    btn.onclick = () => {
-      overlay.querySelectorAll('.ability-class-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeClass = btn.dataset.class;
-      activeClassHabilitySelected = true;
-      activeSubclass = null;
-      renderClassHabilitiesRow();
-      renderSubclassesRow();
-      renderCatalogList();
-      btn.scrollIntoView({ inline: 'center', behavior: 'smooth' });
-    };
-  });
-
-  function renderClassHabilitiesRow() {
-    const row = overlay.querySelector('#catalog-class-habilities-row');
-    if (!activeClass) { row.style.display = 'none'; return; }
-    const subs = CLASSES_WITH_SUBCLASSES[activeClass] || [];
-    const hasSubclasses = subs.length > 0;
-    row.style.display = 'flex';
-    let html = '';
-    if (activeClass !== 'Antecedentes') {
-      html += `<button class="catalog-class-hability-pill ${activeClassHabilitySelected ? 'active' : ''}">Habilidades de ${activeClass}</button>`;
-    }
-    if (hasSubclasses) {
-      html += `<button id="toggle-sub-expansion" class="toggle-expansion-btn" title="Alternar">${isSubclassesExpanded ? '⇄' : '⊞'}</button>`;
-    }
-    row.innerHTML = html;
-
-    const pillBtn = row.querySelector('.catalog-class-hability-pill');
-    if (pillBtn) {
-      pillBtn.onclick = function () {
-        activeClassHabilitySelected = true;
-        activeSubclass = null;
-        renderClassHabilitiesRow();
-        overlay.querySelectorAll('.ability-sub-btn').forEach(b => b.classList.remove('active'));
-        renderCatalogList();
-      };
-    }
-    if (hasSubclasses) {
-      row.querySelector('#toggle-sub-expansion').onclick = () => {
-        isSubclassesExpanded = !isSubclassesExpanded;
-        renderClassHabilitiesRow();
-        renderSubclassesRow();
-      };
-    }
-  }
-
-  function renderSubclassesRow() {
-    const row = overlay.querySelector('#catalog-subclasses-row');
-    const subs = CLASSES_WITH_SUBCLASSES[activeClass] || [];
-    if (!subs.length) { row.style.display = 'none'; return; }
-    row.style.display = 'flex';
-    if (isSubclassesExpanded) { row.style.flexWrap = 'wrap'; row.style.overflowX = 'visible'; }
-    else { row.style.flexWrap = 'nowrap'; row.style.overflowX = 'auto'; }
-
-    row.innerHTML = subs.map(s => `<button class="ability-sub-btn ${s === activeSubclass ? 'active' : ''}" data-sub="${s}">${s}</button>`).join('');
-    row.querySelectorAll('.ability-sub-btn').forEach(b => {
-      b.onclick = () => {
-        overlay.querySelectorAll('.ability-sub-btn').forEach(x => x.classList.remove('active'));
-        overlay.querySelector('.catalog-class-hability-pill')?.classList.remove('active');
-        b.classList.add('active');
-        activeClassHabilitySelected = false;
-        activeSubclass = b.dataset.sub;
-        renderCatalogList();
-      };
-    });
-  }
-
-
-
-  overlay.querySelector('#catalogAbilitySearch').oninput = renderCatalogList;
-  renderClassHabilitiesRow();
-  renderSubclassesRow();
-  renderCatalogList();
-}
-
 /* ---------------- FORMATAR CARD DE MAGIA (COM SUPORTE A RAJADA MÍSTICA) ---------------- */
 function formatMySpellCard(s) {
   const isBloodCurse = s.isBloodCurse || isBloodCurseAbility(s);
@@ -4566,6 +4682,8 @@ function formatMySpellCard(s) {
           <select id="spell-slot-${s.id}" class="slot-select upcast-select spell-slot-selector" data-id="${s.id}" data-base-dmg="${s.damage || ''}" data-base-lvl="${baseLevel}" data-scaling="${s.scaling || ''}">
               ${levelOptions}
           </select>
+          ${s.concentration ? '<span class="spell-tag tag-conc" title="Requer concentração">Concentração</span>' : ''}
+          ${s.ritual ? `<label class="cast-label" for="spell-ritual-${s.id}"><input type="checkbox" id="spell-ritual-${s.id}" class="spell-ritual-toggle" data-id="${s.id}"> Ritual (sem espaço)</label>` : ''}
       </div>
   ` : '';
 
@@ -4740,8 +4858,11 @@ function renderSpellSlotsHTML() {
                 <span class="slots-title">Recursos de Classe</span>
             </div>
             <div style="display:flex; gap: 5px; align-items:center;">
-                <button id="btnConfigRes" class="btn-config-gear" title="Adicionar/Editar Slots Extras">⚙️</button>
-                <button id="btnRestSlots" class="mini-btn-res" title="Recuperar Tudo" style="padding:4px 8px; width:auto; font-size:11px;">🌙</button>
+                <span class="rest-buttons" style="display:flex; gap:5px;">
+                    <button type="button" id="btnShortRestSlots" class="mini-btn-res" title="Descanso curto: pacto, Ki e recursos de descanso curto" style="padding:4px 8px; width:auto; font-size:11px;">Curto</button>
+                    <button type="button" id="btnRestSlots" class="mini-btn-res" title="Descanso longo completo" style="padding:4px 8px; width:auto; font-size:11px;">🌙 Longo</button>
+                </span>
+                <button type="button" id="btnConfigRes" class="btn-config-gear" title="Adicionar/Editar Slots Extras" aria-label="Configurar recursos extras">⚙️</button>
             </div>
         </div>
         
@@ -4769,7 +4890,7 @@ function renderSpellSlotsHTML() {
         for (let i = 0; i < maxVal; i++) {
           const isSpent = slotState.status[i];
           // DATA-KEY AQUI É CRUCIAL PARA A SEPARAÇÃO
-          pips += `<span class="slot-pip ${colorClass} ${isSpent ? 'used' : 'available'}" data-key="${key}" data-idx="${i}"></span>`;
+          pips += `<button type="button" class="slot-pip ${colorClass} ${isSpent ? 'used' : 'available'}" data-key="${key}" data-idx="${i}" aria-pressed="${isSpent}" aria-label="${label}, espaço ${i + 1} de ${maxVal}, ${isSpent ? 'gasto' : 'disponível'}" style="min-width:28px; min-height:28px; padding:6px; background-clip:content-box;"></button>`;
         }
         contentHtml = `<div class="slot-pips" style="flex-wrap: wrap;">${pips}</div>`;
       }
@@ -4787,12 +4908,16 @@ function renderSpellSlotsHTML() {
   for (let i = 1; i <= 9; i++) renderPips(String(i), recursosTotais.slots[i - 1], `${i}º Círculo`, '');
 
   // 2. Pacto e Classe
-  if (recursosTotais.pact.qtd > 0) renderPips('pact', recursosTotais.pact.qtd, `Pacto (${recursosTotais.pact.nivel}º)`, 'pact');
+  if (recursosTotais.pact.qtd > 0) {
+    state.spellSlots.pact.level = recursosTotais.pact.nivel;
+    state.spellSlots.pact.max = recursosTotais.pact.qtd;
+    renderPips('pact', recursosTotais.pact.qtd, `Pacto (${recursosTotais.pact.nivel}º)`, 'pact');
+  }
   renderPips('ki', recursosTotais.ki, 'Ki', 'ki-pip');
   renderPips('furia', recursosTotais.furia, 'Fúria', 'rage-pip');
   renderPips('sorcery', recursosTotais.sorcery, 'Feitiçaria', 'sorc-pip');
   renderPips('mutagen', recursosTotais.mutagen, 'Mutagênicos', 'mut-pip');
-  renderPips('infusions', recursosTotais.infusions, 'Infusões', 'infusion-pip');
+  renderPips('infusions', recursosTotais.infusions, 'Itens Infundidos', 'infusion-pip');
   renderPips('blood_curse', recursosTotais.blood_curse, 'Maldições', 'curse-pip');
 
   // 3. Recursos Customizados (Chaves "custom_X")
@@ -4815,12 +4940,22 @@ function renderSpellSlotsHTML() {
       if (info.truques !== undefined) partes.push(`${info.truques} Truques`);
       if (info.tipo === 'preparadas') partes.push(`${info.preparadas} Preparadas`);
       else if (info.tipo === 'conhecidas' && info.conhecidas > 0) partes.push(`${info.conhecidas} Conhecidas`);
-      if (info.maldicoes !== undefined) partes.push(`${info.maldicoes} Maldições`);
+      if (info.maldicoes !== undefined) partes.push(`${info.maldicoes} Maldições Conhecidas`);
       if (info.extra) partes.push(info.extra);
       texto += partes.join(' • ');
       html += `<div style="font-size:12px; color:#ccc; margin-bottom:4px;">${texto}</div>`;
     });
     html += `</div>`;
+  }
+
+  const limitePreparadas = recursosTotais.infoConjuracao
+    .filter(info => info.tipo === 'preparadas')
+    .reduce((acc, info) => acc + (parseInt(info.preparadas, 10) || 0), 0);
+  if (limitePreparadas > 0) {
+    const preparadas = (state.spells || []).filter(spell => spell.active && (spell.levelNumber || 0) > 0).length;
+    if (preparadas > limitePreparadas) {
+      html += `<div class="prepared-limit-warning" role="alert" style="font-size:12px; color:#ffb74d; margin-top:8px;">Preparadas acima do limite: ${preparadas} de ${limitePreparadas}. A ficha antiga não foi travada, ajuste quando puder.</div>`;
+    }
   }
 
   html += `</div></div>`;
@@ -4829,124 +4964,41 @@ function renderSpellSlotsHTML() {
   return html;
 }
 
-function renderSpellSlotsHTML() {
-  initSpellSlotsState();
-
-  // Calcula Recursos Totais
-  const recursosTotais = calcularRecursosTotais(state.niveisClasses, state.abilities, state.atributos);
-
-  // Estado do Accordion
-  if (typeof state.isSlotsCollapsed === 'undefined') state.isSlotsCollapsed = false;
-  const isCollapsed = state.isSlotsCollapsed;
-  const arrowIcon = isCollapsed ? '▸' : '▾';
-
-  // CLASSE DINÂMICA PARA O CONTAINER
-  const containerClass = isCollapsed ? 'slots-container collapsed' : 'slots-container';
-
-  let html = `<div class="${containerClass}" style="border: 1px solid rgba(156, 39, 176, 0.3); background: #121212;">`;
-
-  // Cabeçalho
-  html += `
-        <div class="slots-header-actions" id="headerSlotsToggle" style="cursor:pointer; user-select:none;">
-            <div style="display:flex; align-items:center; gap:8px;">
-                <span style="color:#9c27b0; font-size:18px; width:15px;">${arrowIcon}</span>
-                <span class="slots-title">Recursos de Classe</span>
-            </div>
-            <div style="display:flex; gap: 5px; align-items:center;">
-                <button id="btnConfigRes" class="btn-config-gear" title="Adicionar/Editar Slots Extras">⚙️</button>
-                <button id="btnRestSlots" class="mini-btn-res" title="Recuperar Tudo" style="padding:4px 8px; width:auto; font-size:11px;">🌙</button>
-            </div>
-        </div>
-        
-        <div class="slots-body-content">
-            <div class="slots-grid">
-    `;
-
-  let hasAnySlot = false;
-
-  // Função Auxiliar de Renderização
-  const renderPips = (key, maxVal, label, colorClass) => {
-    if (maxVal > 0) {
-      hasAnySlot = true;
-      const slotState = state.spellSlots[key];
-
-      // Garante tamanho do array de status
-      while (slotState.status.length < maxVal) slotState.status.push(false);
-
-      let contentHtml = '';
-
-      if (maxVal === 99) {
-        contentHtml = `<div class="slot-pips"><span style="color:#fff; font-weight:bold; font-size:12px;">ILIMITADO</span></div>`;
-      } else {
-        let pips = '';
-        for (let i = 0; i < maxVal; i++) {
-          const isSpent = slotState.status[i];
-          pips += `<span class="slot-pip ${colorClass} ${isSpent ? 'used' : 'available'}" data-key="${key}" data-idx="${i}"></span>`;
-        }
-        contentHtml = `<div class="slot-pips" style="flex-wrap: wrap;">${pips}</div>`;
-      }
-
-      html += `
-                <div class="slot-group ${key === 'pact' ? 'pact-group' : ''}">
-                    <div class="slot-label" style="${key === 'pact' ? 'color:#e0aaff;' : ''}">${label}</div>
-                    ${contentHtml}
-                </div>
-            `;
-    }
-  };
-
-  // Renderiza Slots e Recursos
-  for (let i = 1; i <= 9; i++) renderPips(String(i), recursosTotais.slots[i - 1], `${i}º Círculo`, '');
-  if (recursosTotais.pact.qtd > 0) renderPips('pact', recursosTotais.pact.qtd, `Pacto (${recursosTotais.pact.nivel}º)`, 'pact');
-
-  renderPips('ki', recursosTotais.ki, 'Ki', 'ki-pip');
-  renderPips('furia', recursosTotais.furia, 'Fúria', 'rage-pip');
-  renderPips('sorcery', recursosTotais.sorcery, 'Feitiçaria', 'sorc-pip');
-  renderPips('mutagen', recursosTotais.mutagen, 'Mutagênicos', 'mut-pip');
-  renderPips('infusions', recursosTotais.infusions, 'Itens Infundidos', 'infusion-pip');
-  renderPips('blood_curse', recursosTotais.blood_curse, 'Maldições', 'curse-pip');
-
-  // --- RENDERIZA RECURSOS CUSTOMIZADOS (ADICIONADOS PELO USUÁRIO) ---
-  if (state.customResources && state.customResources.length > 0) {
-    state.customResources.forEach((res, idx) => {
-      renderPips(`custom_${idx}`, parseInt(res.max), res.name, 'custom-pip');
-    });
-  }
-
-  html += `</div>`; // Fecha grid
-
-  // --- ÁREA DE INFORMAÇÕES ---
-  if (recursosTotais.infoConjuracao.length > 0) {
-    html += `<div class="spell-info-footer" style="margin-top:15px; border-top:1px solid rgba(255,255,255,0.1); padding-top:10px;">`;
-
-    const infosUnicas = recursosTotais.infoConjuracao.filter((v, i, a) => a.findIndex(t => (t.classe === v.classe)) === i);
-
-    infosUnicas.forEach(info => {
-      let texto = `<strong style="color:#9c27b0;">${info.classe}</strong>: `;
-      let partes = [];
-
-      if (info.truques !== undefined) partes.push(`${info.truques} Truques`);
-      if (info.tipo === 'preparadas') partes.push(`${info.preparadas} Preparadas`);
-      else if (info.tipo === 'conhecidas' && info.conhecidas > 0) partes.push(`${info.conhecidas} Conhecidas`);
-      if (info.maldicoes !== undefined) partes.push(`${info.maldicoes} Maldições Conhecidas`);
-      if (info.extra) partes.push(info.extra);
-
-      texto += partes.join(' • ');
-      html += `<div style="font-size:12px; color:#ccc; margin-bottom:4px;">${texto}</div>`;
-    });
-    html += `</div>`;
-  }
-
-  html += `</div></div>`; // Fecha container
-
-  // Se não tiver nada e nem customizados, esconde
-  if (!hasAnySlot && (!state.customResources || state.customResources.length === 0) && recursosTotais.infoConjuracao.length === 0) return '';
-  return html;
-}
-
 /* =============================================================
    CORREÇÃO 3: EVENTOS DE SLOTS (ANTI-CLIQUE DUPLO)
 ============================================================= */
+window.aplicarDescansoRecursos = function (tipo) {
+  initSpellSlotsState();
+  const linhas = [];
+  const limpar = (key, rotulo) => {
+    const slot = state.spellSlots[key];
+    if (!slot) return;
+    const gastos = (slot.status || []).filter(Boolean).length;
+    slot.status = (slot.status || []).map(() => false);
+    if (slot.used) slot.used = 0;
+    if (gastos > 0) linhas.push(`${rotulo} restaurado (${gastos})`);
+  };
+  if (tipo === 'longo') {
+    for (let i = 1; i <= 9; i++) limpar(String(i), `Espaços de ${i}º círculo`);
+    limpar('pact', 'Pacto');
+    limpar('ki', 'Ki');
+    limpar('furia', 'Fúria');
+    limpar('sorcery', 'Feitiçaria');
+    limpar('mutagen', 'Mutagênicos');
+    limpar('infusions', 'Itens Infundidos');
+    limpar('blood_curse', 'Maldições');
+    (state.customResources || []).forEach((res, idx) => limpar(`custom_${idx}`, res.name || 'Recurso'));
+  } else {
+    limpar('pact', 'Pacto');
+    limpar('ki', 'Ki');
+    limpar('blood_curse', 'Maldições');
+    (state.customResources || []).forEach((res, idx) => {
+      if (res.rest === 'curto') limpar(`custom_${idx}`, res.name || 'Recurso');
+    });
+  }
+  return linhas;
+};
+
 function bindSlotEvents() {
   // 1. Toggle Minimizar
   const headerToggle = document.getElementById('headerSlotsToggle');
@@ -4974,22 +5026,19 @@ function bindSlotEvents() {
     });
   }
 
-  // 3. Descanso Longo
-  const btnRest = document.getElementById('btnRestSlots');
-  if (btnRest) {
-    const newRest = btnRest.cloneNode(true);
-    btnRest.parentNode.replaceChild(newRest, btnRest);
-    newRest.onclick = (e) => {
+  // 3. Descansos: longo completo e curto com botão próprio
+  const ligarBotaoDescanso = (id, acao) => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    const novo = btn.cloneNode(true);
+    btn.parentNode.replaceChild(novo, btn);
+    novo.onclick = (e) => {
       e.stopPropagation();
-      if (confirm("Recuperar todos os espaços de magia e recursos?")) {
-        for (let key in state.spellSlots) {
-          state.spellSlots[key].status = []; // Limpa tudo
-        }
-        saveStateToServer();
-        renderActiveTab();
-      }
+      if (typeof acao === 'function') acao();
     };
-  }
+  };
+  ligarBotaoDescanso('btnRestSlots', () => window.realizarDescansoLongo?.());
+  ligarBotaoDescanso('btnShortRestSlots', () => window.realizarDescansoCurto?.());
 
   // 4. CLIQUE NAS BOLINHAS (CORREÇÃO PRINCIPAL)
   document.querySelectorAll('.slot-pip').forEach(pip => {
@@ -5020,6 +5069,7 @@ function bindSlotEvents() {
         pip.classList.remove('used');
         pip.classList.add('available');
       }
+      pip.setAttribute('aria-pressed', String(!currentVal));
 
       saveStateToServer();
     };
@@ -5062,6 +5112,11 @@ function openResourceConfigModal() {
                     <div style="display:flex; gap:8px; margin-top:5px;">
                         <input id="new-res-name" type="text" placeholder="Nome (ex: Varinha)" style="flex:2;">
                         <input id="new-res-max" type="number" placeholder="Qtd" min="1" style="flex:1;">
+                    <label for="new-res-rest" style="align-self:center;">Descanso</label>
+                    <select id="new-res-rest" style="flex:1;">
+                        <option value="longo">Longo</option>
+                        <option value="curto">Curto</option>
+                    </select>
                     </div>
                     <button id="btn-add-res" class="btn-add" style="width:100%; margin-top:8px; background:#2e7d32;">+ Adicionar</button>
                 </div>
@@ -5086,7 +5141,7 @@ function openResourceConfigModal() {
     const max = parseInt(document.getElementById('new-res-max').value);
 
     if (name && max > 0) {
-      state.customResources.push({ name, max });
+      state.customResources.push({ name, max, rest: document.getElementById('new-res-rest')?.value || 'longo' });
       saveStateToServer();
       renderSpells(); // Atualiza a tela de trás
 
@@ -5103,24 +5158,16 @@ function openResourceConfigModal() {
   function bindRemoveBtns() {
     overlay.querySelectorAll('.remove-res-btn').forEach(btn => {
       btn.onclick = (e) => {
-        const idx = parseInt(e.target.dataset.idx);
-
-        // Remove do state
+        const idx = parseInt(e.target.dataset.idx, 10);
+        // Preserva o uso dos outros recursos remapeando as chaves custom_N.
+        const usos = (state.customResources || []).map((res, i) =>
+          JSON.parse(JSON.stringify(state.spellSlots?.[`custom_${i}`] || { status: [] })));
         state.customResources.splice(idx, 1);
-
-        // Limpa também o estado de "usados" (slots) para não ficar lixo na memória
-        // Nota: Isso é um pouco mais complexo pois os índices mudam. 
-        // Para simplificar, vamos limpar a chave específica do custom removido e renomear as outras?
-        // Solução simples: Resetar todos os custom slots no spellSlots object.
-        // Mas isso perderia o progresso dos outros.
-        // Melhor: Recriar o objeto de spellSlots para custom.
-
-        // Limpeza rápida (reseta customs para evitar bugs de índice)
-        // Se quiser manter o estado, teria que remapear as chaves custom_1 -> custom_0, etc.
-        // Vamos resetar por segurança.
-        Object.keys(state.spellSlots).forEach(k => {
+        usos.splice(idx, 1);
+        Object.keys(state.spellSlots || {}).forEach(k => {
           if (k.startsWith('custom_')) delete state.spellSlots[k];
         });
+        usos.forEach((uso, i) => { state.spellSlots[`custom_${i}`] = uso; });
 
         saveStateToServer();
         renderSpells();
@@ -5150,94 +5197,6 @@ window.changeResource = (key, delta, max) => {
 };
 
 // --- MODAL DE CONFIGURAÇÃO DE SLOTS ---
-function openSlotConfigModal() {
-  const existing = document.querySelector('.slots-modal-overlay');
-  if (existing) existing.remove();
-
-  const overlay = document.createElement('div');
-  overlay.className = 'spell-modal-overlay slots-modal-overlay';
-  overlay.style.zIndex = '13000'; // Acima de tudo
-
-  // Gera inputs de 1 a 9
-  let inputsHtml = '';
-  for (let i = 1; i <= 9; i++) {
-    const val = state.spellSlots[i].max;
-    inputsHtml += `
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; background:#111; padding:6px 10px; border-radius:4px;">
-                <span style="color:#ddd; font-weight:bold;">${i}º Círculo</span>
-                <input type="number" min="0" max="10" class="slot-cfg-input" data-level="${i}" value="${val}" style="width:50px; text-align:center;"/>
-            </div>
-        `;
-  }
-
-  // Pact Magic
-  const pactVal = state.spellSlots['pact'].max;
-  const pactLvl = state.spellSlots['pact'].level;
-
-  const pactHtml = `
-        <div style="margin-top:15px; border-top:1px solid #333; padding-top:10px;">
-            <div style="color:#e0aaff; font-weight:800; margin-bottom:8px;">Magia de Pacto (Bruxo)</div>
-            <div style="display:flex; gap:10px;">
-                <div style="flex:1;">
-                    <label style="font-size:11px;">Qtd. Slots</label>
-                    <input type="number" min="0" max="10" id="pact-max" value="${pactVal}" style="width:100%;"/>
-                </div>
-                <div style="flex:1;">
-                    <label style="font-size:11px;">Nível do Slot</label>
-                    <input type="number" min="1" max="9" id="pact-lvl" value="${pactLvl}" style="width:100%;"/>
-                </div>
-            </div>
-        </div>
-    `;
-
-  overlay.innerHTML = `
-        <div class="spell-modal" style="width:340px;">
-            <div class="modal-header">
-                <h3>Configurar Espaços</h3>
-                <button class="modal-close">✖</button>
-            </div>
-            <div class="modal-body">
-                <p style="font-size:12px; color:#aaa; margin-top:-10px; margin-bottom:15px;">Defina a quantidade máxima de espaços de magia por círculo.</p>
-                <div style="max-height:400px; overflow-y:auto; padding-right:5px;">
-                    ${inputsHtml}
-                    ${pactHtml}
-                </div>
-            </div>
-            <div class="modal-actions">
-                <button class="btn-add btn-save-slots">Salvar Configuração</button>
-            </div>
-        </div>
-    `;
-
-  document.body.appendChild(overlay);
-  checkScrollLock();
-
-  overlay.querySelector('.modal-close').onclick = () => { overlay.remove(); checkScrollLock(); };
-
-  overlay.querySelector('.btn-save-slots').onclick = () => {
-    // Salva 1-9
-    overlay.querySelectorAll('.slot-cfg-input').forEach(inp => {
-      const lvl = inp.dataset.level;
-      state.spellSlots[lvl].max = parseInt(inp.value) || 0;
-      // Se reduziu max abaixo do usado, ajusta usado
-      if (state.spellSlots[lvl].used > state.spellSlots[lvl].max) {
-        state.spellSlots[lvl].used = state.spellSlots[lvl].max;
-      }
-    });
-
-    // Salva Pacto
-    const pMax = parseInt(document.getElementById('pact-max').value) || 0;
-    const pLvl = parseInt(document.getElementById('pact-lvl').value) || 1;
-    state.spellSlots['pact'].max = pMax;
-    state.spellSlots['pact'].level = pLvl;
-    if (state.spellSlots['pact'].used > pMax) state.spellSlots['pact'].used = pMax;
-
-    saveStateToServer();
-    renderSpells();
-    overlay.remove();
-    checkScrollLock();
-  };
-}
 function calculateNewDamage(baseDamage, scalingDamage, baseLevel, targetLevel) {
   if (!scalingDamage || targetLevel <= baseLevel) return baseDamage;
 
@@ -5429,6 +5388,27 @@ function renderSpells() {
 }
 
 /* --- SUBSTITUA A FUNÇÃO bindSpellEvents INTEIRA POR ESTA --- */
+function limitePreparadasAtual() {
+  try {
+    const recursos = calcularRecursosTotais(state.niveisClasses || {}, state.abilities || [], state.atributos || {});
+    return recursos.infoConjuracao
+      .filter(info => info.tipo === 'preparadas')
+      .reduce((acc, info) => acc + (parseInt(info.preparadas, 10) || 0), 0);
+  } catch (e) {
+    return 0;
+  }
+}
+
+function avisarLimitePreparadas() {
+  const limite = limitePreparadasAtual();
+  if (limite <= 0) return;
+  const preparadas = (state.spells || []).filter(spell => spell.active && (spell.levelNumber || 0) > 0).length;
+  if (preparadas > limite && typeof exibirAvisoTemporario === 'function') {
+    exibirAvisoTemporario(`Preparadas acima do limite: ${preparadas} de ${limite}. Nada foi travado, ajuste quando puder.`);
+  }
+}
+window.avisarLimitePreparadas = avisarLimitePreparadas;
+
 function bindSpellEvents() {
   // 1. Botões do topo
   const botAdd = document.getElementById('botAddSpell');
@@ -5494,7 +5474,10 @@ function bindSpellEvents() {
         damageTextEl.style.color = '#e040fb';
       }
       const spell = (state.spells || []).find(entry => String(entry.id) === String(ev.target.dataset.id));
-      if (spell) spell.selectedCircle = targetLvl;
+      if (spell) {
+        spell.selectedCircle = targetLvl;
+        saveStateToServer();
+      }
       const levelTag = card.querySelector('.tag-level');
       if (levelTag) levelTag.textContent = `${targetLvl}º Círculo`;
       const rollButton = card.querySelector('.spell-roll-button');
@@ -5562,6 +5545,7 @@ function bindSpellEvents() {
           source.active = ev.target.checked;
           saveStateToServer();
           renderActiveTab();
+          if (ev.target.checked) avisarLimitePreparadas();
         }
       };
       ch.onclick = ev => ev.stopPropagation();
@@ -5966,6 +5950,7 @@ function openSpellCatalogOverlay(parentModal = null) {
   const overlay = document.createElement('div');
   overlay.className = 'catalog-overlay-large catalog-overlay-large-spells item-catalog-prototype catalogs-text-first';
   const catalogEntries = getSpellCatalogEntries();
+  const catalogById = new Map(catalogEntries.map(entry => [String(entry.id), entry]));
 
   // --- 1. EXTRAIR ESCOLAS E CLASSES ÚNICAS DO JSON ---
   const escolasUnicas = [...new Set(catalogEntries.map(s => s.school).filter(Boolean))].sort();
@@ -6137,7 +6122,11 @@ function openSpellCatalogOverlay(parentModal = null) {
 
   // BUSCA (Texto)
   const inputSearch = overlay.querySelector('#catalogLargeSearch');
-  inputSearch.oninput = triggerSearch;
+  let searchDebounce = null;
+  inputSearch.oninput = () => {
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(triggerSearch, 180);
+  };
 
   function renderSpellInspector(spell) {
     const inspector = overlay.querySelector('#spellCatalogInspector');
@@ -6171,7 +6160,7 @@ function openSpellCatalogOverlay(parentModal = null) {
   }
 
   function addCatalogSpell(id, button) {
-    const spell = catalogEntries.find(entry => entry.id === id);
+    const spell = catalogById.get(String(id));
     if (!spell) return;
     const originalLabel = button.textContent;
     const showAddedFeedback = () => {
@@ -6212,7 +6201,7 @@ function openSpellCatalogOverlay(parentModal = null) {
     const cards = [...overlay.querySelectorAll('.catalog-card-item')];
     cards.forEach(card => {
       const id = card.dataset.id;
-      const spell = catalogEntries.find(s => s.id === id);
+      const spell = catalogById.get(String(id));
 
       let show = true;
 
@@ -6266,7 +6255,7 @@ function openSpellCatalogOverlay(parentModal = null) {
       selectedSpellId = visibleCards[0]?.dataset.id || null;
     }
     cards.forEach(card => card.classList.toggle('selected', card.dataset.id === selectedSpellId));
-    renderSpellInspector(catalogEntries.find(spell => spell.id === selectedSpellId));
+    renderSpellInspector(catalogById.get(String(selectedSpellId)));
   }
   // BOTÃO ADICIONAR (+)
   overlay.querySelectorAll('.catalog-add-btn').forEach(btn => {
@@ -6334,63 +6323,6 @@ function openSpellCatalogOverlay(parentModal = null) {
   }
 
   triggerSearch();
-}
-
-function formatCatalogSpellCard(c) {
-  const v = c.components?.V ? 'V' : '';
-  const s = c.components?.S ? 'S' : '';
-  const m = c.components?.M ? 'M' : '';
-  const comps = [v, s, m].filter(x => x).join(' ') || '-';
-
-  return `
-      <div class="catalog-card-item card" data-id="${c.id}" data-level="${c.isBloodCurse ? 'blood-curses' : ((c.levelNumber !== undefined && c.levelNumber !== null) ? c.levelNumber : '')}">
-        <div class="catalog-card-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
-          <div class="left" style="display:flex;gap:12px;align-items:center;min-width:0;cursor:pointer;">
-            ${renderSpellImage(c, 'catalog-card-image')}
-            <button class="catalog-card-toggle">▸</button>
-            <div style="min-width:0;">
-              <div class="catalog-card-title" style="font-weight:800;font-size:18px;white-space:normal;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
-              <div style="font-size:13px;color:#bbb;margin-top:6px;">${c.school || '-'} • Nível ${c.levelNumber || 0}</div>
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:12px;">
-            <div class="catalog-card-dmg" style="font-weight:800;color:#9c27b0;font-size:18px;">${c.damage || '-'}</div>
-            <button class="catalog-add-btn plus-btn" data-id="${c.id}" title="Adicionar">+</button>
-          </div>
-        </div>
-        <div style="height:2px;background:linear-gradient(90deg,#9c27b0,#7b1fa2);margin-top:10px;border-radius:4px;"></div>
-        
-        <div class="catalog-card-body" style="display:none;margin-top:12px;color:#ddd;">
-          <div style="font-size:13px; color:#ccc; margin-bottom:10px;">
-              <div style="margin-bottom:8px;">
-                <span style="margin-right:12px;"><strong style="color:#9c27b0">Classe:</strong> ${c.spellClass || '-'}</span>
-              </div>
-
-              <div class="spell-attrs" style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
-                <div><span class="purple">Execução:</span> ${c.attrs?.execucao || '-'}</div>
-                <div><span class="purple">Alcance:</span> ${c.attrs?.alcance || '-'}</div>
-                <div><span class="purple">Área:</span> ${c.attrs?.area || '-'}</div>
-                <div><span class="purple">Alvo:</span> ${c.attrs?.alvo || '-'}</div>
-                <div><span class="purple">Duração:</span> ${c.attrs?.duracao || '-'}</div>
-                <div><span class="purple">Resistência:</span> ${c.attrs?.resistencia || '-'}</div>
-              </div>
-
-              <div style="margin-top:10px;">
-                <div><span class="purple">Componentes:</span> ${comps}</div>
-                <div><span class="purple">Material:</span> ${c.material || '-'}</div>
-              </div>
-
-              <div style="margin-top:8px;">
-                <span class="purple">Damage / Observações:</span> ${c.damage || '-'}
-              </div>
-          </div>
-
-          <div style="border-top:1px solid rgba(255,255,255,0.05); padding-top:8px;">
-            <p style="line-height:1.4;color:#ddd;">${c.description || '-'}</p>
-          </div>
-        </div>
-      </div>
-    `;
 }
 
 function formatCatalogSpellTextCard(spell, selected = false) {
@@ -6685,6 +6617,7 @@ function renderPreparedSpells() {
         s.active = ev.target.checked;
         saveStateToServer();
         renderActiveTab();
+        if (ev.target.checked) avisarLimitePreparadas();
       }
     });
     ch.addEventListener('click', e => e.stopPropagation());
@@ -7009,17 +6942,6 @@ window.openItemCatalogOverlay = () => {
 };
 
 
-// Conectar ao botão "Lista Padrão" dentro do Modal de Itens
-document.addEventListener('click', (e) => {
-  if (e.target && e.target.id === 'btnListaPadrao') {
-    e.preventDefault();
-    const modal = document.querySelector('.spell-modal-overlay');
-    if (modal) modal.remove(); // Fecha o modal de criação manual
-    checkScrollLock();
-    openItemCatalogOverlay(); // Abre o catálogo
-  }
-});
-
 window.toggleCatalogItemDetails = (el) => {
   const body = el.parentElement.parentElement.querySelector('.catalog-body-detail');
   const btn = el.querySelector('.catalog-card-toggle');
@@ -7093,24 +7015,27 @@ window.adicionarItemDoCatalogo = (id) => {
   window.dispatchEvent(new CustomEvent('sheet-updated'));
 };
 
-// Conectar ao botão "Lista Padrão" dentro do Modal de Itens
-// (Certifique-se de que isso é chamado dentro de openItemModal ou globalmente se o modal for estático)
-document.addEventListener('click', (e) => {
-  if (e.target && e.target.id === 'btnListaPadrao') {
-    e.preventDefault();
-    const modal = document.querySelector('.spell-modal-overlay');
-    if (modal) modal.remove();
-    openItemCatalogOverlay();
-  }
-});
-
 
 /* ---------------- HABILIDADES CATALOG / NOVA HABILIDADE ---------------- */
 function openAbilityCatalogOverlay() {
   const existing = document.querySelector('.catalog-overlay-large-abilities');
-  if (existing) { existing.remove(); return; }
+  if (existing) { existing.remove(); checkScrollLock(); cancelPendingASISelection(); return; }
 
-  let activeClass = CLASSES_AVAILABLE.includes('Talentos') ? 'Talentos' : CLASSES_AVAILABLE[0];
+  const classesDoCatalogo = {};
+  (abilityCatalog || []).forEach(entry => {
+    const classe = String(entry.class || '').trim();
+    if (!classe) return;
+    if (!classesDoCatalogo[classe]) classesDoCatalogo[classe] = new Set();
+    const sub = String(entry.subclass || '').trim();
+    if (sub) classesDoCatalogo[classe].add(sub);
+  });
+  const mapaSubclasses = Object.keys(classesDoCatalogo).length
+    ? Object.fromEntries(Object.entries(classesDoCatalogo).map(([classe, subs]) => [classe, [...subs].sort()]))
+    : Object.fromEntries(Object.entries(CLASSES_WITH_SUBCLASSES).map(([classe, subs]) => [
+        classe, [...new Set((subs || []).map(sub => String(sub || '').trim()).filter(Boolean))]
+      ]));
+  const classesDisponiveis = Object.keys(mapaSubclasses).filter(classe => classe.trim());
+  let activeClass = classesDisponiveis.includes('Talentos') ? 'Talentos' : classesDisponiveis[0];
   let activeClassHabilitySelected = true;
   let activeSubclass = null;
 
@@ -7121,8 +7046,8 @@ function openAbilityCatalogOverlay() {
   overlay.className = 'catalog-overlay-large catalog-overlay-large-abilities item-catalog-prototype catalogs-text-first';
 
   // Botões das classes (topo)
-  const classesHtml = CLASSES_AVAILABLE.map(c =>
-    `<button class="ability-class-btn ${c === activeClass ? 'active' : ''}" data-class="${c}">${c}</button>`
+  const classesHtml = classesDisponiveis.map(c =>
+    `<button type="button" class="ability-class-btn ${c === activeClass ? 'active' : ''}" data-class="${escapeHtml(c)}">${escapeHtml(c)}</button>`
   ).join('');
 
   overlay.innerHTML = `
@@ -7163,10 +7088,16 @@ function openAbilityCatalogOverlay() {
   document.body.appendChild(overlay);
   checkScrollLock();
 
-  overlay.querySelector('.catalog-large-close').onclick = () => { overlay.remove(); checkScrollLock(); };
+  overlay.querySelector('.catalog-large-close').onclick = () => {
+    overlay.remove();
+    checkScrollLock();
+    cancelPendingASISelection();
+  };
 
   overlay.querySelector('#catalog-new-hab').onclick = () => {
     overlay.remove();
+    checkScrollLock();
+    cancelPendingASISelection();
     openNewAbilityModal(null);
   };
 
@@ -7191,7 +7122,7 @@ function openAbilityCatalogOverlay() {
     const row = overlay.querySelector('#catalog-class-habilities-row');
     if (!activeClass) { row.style.display = 'none'; return; }
 
-    const subs = CLASSES_WITH_SUBCLASSES[activeClass] || [];
+    const subs = mapaSubclasses[activeClass] || [];
     const hasSubclasses = subs.length > 0;
 
     row.style.display = 'flex';
@@ -7236,7 +7167,7 @@ function openAbilityCatalogOverlay() {
 
   function renderSubclassesRow() {
     const row = overlay.querySelector('#catalog-subclasses-row');
-    const subs = CLASSES_WITH_SUBCLASSES[activeClass] || [];
+    const subs = mapaSubclasses[activeClass] || [];
 
     if (!subs.length) { row.style.display = 'none'; return; }
 
@@ -7251,7 +7182,7 @@ function openAbilityCatalogOverlay() {
       row.style.overflowX = 'auto';
     }
 
-    row.innerHTML = subs.map(s => `<button class="ability-sub-btn ${s === activeSubclass ? 'active' : ''}" data-sub="${s}">${s}</button>`).join('');
+    row.innerHTML = subs.filter(sub => String(sub || '').trim()).map(s => `<button type="button" class="ability-sub-btn ${s === activeSubclass ? 'active' : ''}" data-sub="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
 
     row.querySelectorAll('.ability-sub-btn').forEach(b => {
       b.onclick = () => {
@@ -7382,97 +7313,108 @@ function openAbilityCatalogOverlay() {
 }
 
 
-function calculateArmorClass() {
-  // 1. Pega os Modificadores necessários
-  const modDex = getAttributeMod('dex');
-  const modCon = getAttributeMod('con');
-  const modSab = getAttributeMod('sab');
+/* CA unica: tela, salvamento (classeArmadura) e VTT usam esta conta. */
+function calculateArmorClassDetails() {
+  const modDoEstado = (chave, apelido) => {
+    const bruto = state.atributos?.[chave];
+    if (bruto !== undefined && bruto !== null && bruto !== '') {
+      const valor = parseInt(bruto, 10);
+      if (!Number.isNaN(valor)) return Math.floor((valor - 10) / 2);
+    }
+    return typeof getAttributeMod === 'function' ? getAttributeMod(apelido) : 0;
+  };
+  const modDex = modDoEstado('n2', 'dex');
+  const modCon = modDoEstado('n3', 'con');
+  const modSab = modDoEstado('n5', 'sab');
+  const inventario = state.inventory || [];
+  const habilidades = state.abilities || [];
 
-  // 2. Verifica Inventário (Itens equipados)
-  const equippedArmor = state.inventory.find(i =>
+  const armadura = inventario.find(i =>
     i.equip && (i.type === 'Proteção' || i.type === 'protecao') &&
-    (i.tipoItem || '').toLowerCase() === 'armadura'
-  );
-
-  const equippedShield = state.inventory.find(i =>
+    (i.tipoItem || '').toLowerCase() === 'armadura');
+  const escudo = inventario.find(i =>
     i.equip && (i.type === 'Proteção' || i.type === 'protecao') &&
-    (i.tipoItem || '').toLowerCase() === 'escudo'
-  );
+    (i.tipoItem || '').toLowerCase() === 'escudo');
 
-  // 3. Verifica Habilidades Ativas (Busca por texto exato ou parcial)
-  const normalizeAbilityText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const hasUnarmoredDefense = ability => ability.active && normalizeAbilityText(ability.title).includes('defesa sem armadura');
-  const barbDefense = state.abilities.find(a =>
-    hasUnarmoredDefense(a) &&
-    (normalizeAbilityText(a.class) === 'barbaro' || normalizeAbilityText(a.title).includes('barbaro'))
-  );
-  const monkDefense = state.abilities.find(a =>
-    hasUnarmoredDefense(a) &&
-    (normalizeAbilityText(a.class) === 'monge' || normalizeAbilityText(a.title).includes('monge'))
-  );
+  const normalizar = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const defesaSemArmadura = (classe) => habilidades.some(a =>
+    a.active && normalizar(a.title).includes('defesa sem armadura') &&
+    (normalizar(a.class) === classe || normalizar(a.title).includes(classe)));
+  const barbDef = defesaSemArmadura('barbaro');
+  const monkDef = defesaSemArmadura('monge');
 
-  let ac = 10; // Base padrão (sem nada)
+  let valorBase = 10;
+  let valorAttr1 = modDex;
+  let labelAttr1 = 'DES';
+  let valorAttr2 = 0;
+  let labelAttr2 = '';
+  let labelBase = 'BASE';
+  let tipoVisual = 'SEM ARMADURA';
+  let classeCss = 'nenhuma';
 
-  // --- LÓGICA DE PRIORIDADE ---
-
-  if (equippedArmor) {
-    // CASO 1: TEM ARMADURA EQUIPADA
-    // Regra: Armadura anula Defesa sem Armadura de Monge e Bárbaro
-
-    let baseArmor = parseInt(equippedArmor.defense) || 10;
-    let prof = (equippedArmor.proficiency || '').toLowerCase();
-
-    // Cálculo base da armadura + destreza limitada
-    if (prof.includes('pesada')) {
-      ac = baseArmor; // Armadura pesada não usa Des
-    } else if (prof.includes('media') || prof.includes('média')) {
-      ac = baseArmor + Math.min(modDex, 2); // Média limita Des em +2
+  if (armadura) {
+    let baseArmor = parseInt(armadura.defense, 10);
+    if (Number.isNaN(baseArmor)) baseArmor = 10;
+    if (baseArmor < 5) baseArmor = 10 + baseArmor;
+    valorBase = baseArmor;
+    labelBase = 'ARMADURA';
+    const prof = normalizar(armadura.proficiency);
+    const dexMode = normalizar(armadura.dexMode);
+    if (prof.includes('pesada') || dexMode === 'none') {
+      valorAttr1 = null;
+      tipoVisual = 'PESADA';
+      classeCss = 'pesado';
+    } else if (prof.includes('media') || dexMode === 'max2') {
+      valorAttr1 = Math.min(modDex, 2);
+      tipoVisual = 'MÉDIA';
+      classeCss = 'media';
     } else {
-      ac = baseArmor + modDex; // Leve usa Des total
+      tipoVisual = 'LEVE';
+      classeCss = 'leve';
     }
-
-  } else {
-    // CASO 2: SEM ARMADURA (Verifica habilidades)
-
-    if (barbDefense) {
-      // Bárbaro: 10 + Des + Con (Permite escudo)
-      ac = 10 + modDex + modCon;
-      // Nota: Bárbaro soma escudo normalmente no final
-    }
-    else if (monkDefense) {
-      // Monge: 10 + Des + Sab
-      // Regra: Monge perde o benefício se usar escudo
-      if (equippedShield) {
-        // Se tiver escudo, a habilidade "quebra" e vira CA base normal (10 + Des)
-        ac = 10 + modDex;
-      } else {
-        ac = 10 + modDex + modSab;
-      }
-    }
-    else {
-      // Nenhuma habilidade especial: 10 + Des
-      ac = 10 + modDex;
-    }
+  } else if (barbDef) {
+    valorAttr2 = modCon;
+    labelAttr2 = 'CON';
+    tipoVisual = 'DEF. BÁRBARO';
+    classeCss = 'barbaro';
+  } else if (monkDef && !escudo) {
+    valorAttr2 = modSab;
+    labelAttr2 = 'SAB';
+    tipoVisual = 'DEF. MONGE';
+    classeCss = 'monge';
   }
 
-  // 4. Adiciona Bônus do Escudo (Se houver)
-  if (equippedShield) {
-    let shieldBonus = parseInt(equippedShield.defense) || 2;
-    ac += shieldBonus;
-  }
-
-  // 5. Verifica itens mágicos ou outros bônus de "Defesa" que não sejam armadura/escudo
-  // Ex: Anel de Proteção (+1 na CA) - Itens do tipo "Geral" com defenseBonus
-  state.inventory.filter(i => i.equip && i.type === 'Geral' && i.defenseBonus).forEach(item => {
-    ac += (parseInt(item.defenseBonus) || 0);
+  let bonusItens = 0;
+  if (escudo) bonusItens += parseInt(escudo.defense, 10) || 2;
+  inventario.forEach(i => {
+    if (i.equip && i.type === 'Geral' && i.defenseBonus) {
+      bonusItens += parseInt(i.defenseBonus, 10) || 0;
+    }
   });
 
-  return ac;
+  let bonusHabs = 0;
+  habilidades.forEach(hab => {
+    if (hab.active && hab.defenseBonus) {
+      bonusHabs += parseInt(String(hab.defenseBonus).replace(/[^0-9-]/g, ''), 10) || 0;
+    }
+  });
+
+  const bonusManual = parseInt(state.acOutros, 10) || 0;
+  const total = valorBase + (valorAttr1 !== null ? valorAttr1 : 0) + valorAttr2 +
+    bonusItens + bonusHabs + bonusManual;
+
+  return {
+    total, valorBase, labelBase, valorAttr1, labelAttr1,
+    valorAttr2, labelAttr2, bonusItens, bonusHabs, bonusManual,
+    tipoVisual, classeCss
+  };
 }
+window.calculateArmorClassDetails = calculateArmorClassDetails;
 
-
-
-
+function calculateArmorClass() {
+  return calculateArmorClassDetails().total;
+}
+window.calculateArmorClass = calculateArmorClass;
 
 
 
@@ -7670,42 +7612,6 @@ function renderAbilityCatalogIcon(ability) {
   return icons[icon];
 }
 
-function formatCatalogAbilityCard(c) {
-  const levelLabel = Number.isFinite(c.level)
-    ? `Nível ${c.level}`
-    : Array.isArray(c.levels) && c.levels.length
-      ? `Níveis ${c.levels.join(', ')}`
-      : '';
-  return `
-    <div class="catalog-card-ability card" data-id="${c.id}" data-cat="${c.category || 'Gerais'}" style="background:#1b1b1b; border:1px solid rgba(255,255,255,0.05); padding: 0; margin-bottom:8px; overflow:hidden;">
-      
-      <div class="catalog-card-header" style="display:flex; justify-content:space-between; align-items:center; padding:12px;">
-        <div class="left" style="display:flex; gap:12px; align-items:center; cursor:pointer; flex:1;">
-           <button class="catalog-ability-toggle" style="background:transparent; border:none; color:#9c27b0; font-weight:800; font-size:18px; cursor:pointer;">▸</button>
-           
-           <div style="display:flex; flex-direction:column;">
-              <div class="catalog-card-title" style="font-weight:800; font-size:18px; color:#fff;">${escapeHtml(c.name)}</div>
-              <div style="font-size:13px; color:#bbb; margin-top:4px;">${escapeHtml([c.category || 'Geral', levelLabel].filter(Boolean).join(' · '))}</div>
-           </div>
-        </div>
-
-        <div style="display:flex; align-items:center;">
-           <button class="catalog-add-ability-btn plus-btn" data-id="${c.id}" title="Adicionar" style="background:#9c27b0; border:none; color:#fff; width:38px; height:38px; border-radius:6px; font-size:20px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center;">+</button>
-        </div>
-      </div>
-      
-      <div style="height:3px; background:#9c27b0; width: calc(100% - 24px); margin: 0 auto 8px auto; border-radius:2px;"></div>
-
-      <div class="catalog-card-ability-body" style="display:none; padding: 0 12px 12px 12px; color:#ddd; font-size:14px; line-height:1.5;">
-        ${formatCatalogAbilityDescription(c) || '<p>Sem descrição.</p>'}
-      </div>
-    </div>
-  `;
-}
-
-/* =============================================================
-   CORREÇÃO: MODAL DE NOVA HABILIDADE (COM STATUS SOMADO NO DANO)
-============================================================= */
 function openNewAbilityModal(existingAbility = null, options = {}) {
   const isCatalogCopy = options.createCopy === true;
   const modal = document.createElement('div');
@@ -8315,9 +8221,9 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
           <div class="card-body ${a.expanded ? '' : 'hidden'}">
             ${statsHtml}
             <div class="hab-specs-grid">
-              <div class="spec-box"><span class="spec-label">Categoria</span><span class="spec-val" title="${escapeHtml(a.category || '—')}">${escapeHtml(a.category || '—')}</span></div>
-              <div class="spec-box"><span class="spec-label">Classe</span><span class="spec-val" title="${escapeHtml(a.class || '—')}">${escapeHtml(a.class || '—')}</span></div>
-              <div class="spec-box"><span class="spec-label">Subclasse</span><span class="spec-val" title="${escapeHtml(a.subclass || a.damageType || '—')}">${escapeHtml(a.subclass || a.damageType || '—')}</span></div>
+              <div class="spec-box"><span class="spec-label">Categoria</span><span class="spec-val" title="${escapeHtml(a.category || '-')}">${escapeHtml(a.category || '-')}</span></div>
+              <div class="spec-box"><span class="spec-label">Classe</span><span class="spec-val" title="${escapeHtml(a.class || '-')}">${escapeHtml(a.class || '-')}</span></div>
+              <div class="spec-box"><span class="spec-label">Subclasse</span><span class="spec-val" title="${escapeHtml(a.subclass || a.damageType || '-')}">${escapeHtml(a.subclass || a.damageType || '-')}</span></div>
             </div>
             <div class="hab-desc-text">${abilityDescription}</div>
             ${acquisitionEffectsHtml}
@@ -9080,6 +8986,9 @@ document.addEventListener('click', function (e) {
       const selectSlot = spellCard.querySelector('.spell-slot-selector');
       const selectedLevel = selectSlot ? parseInt(selectSlot.value) : (s.levelNumber || 0);
       const baseLevel = s.levelNumber || 0;
+      const comoRitual = !!spellCard.querySelector('.spell-ritual-toggle')?.checked;
+      const nivelEfetivo = baseLevel > 0 ? Math.max(baseLevel, selectedLevel || baseLevel) : 0;
+      if (!podeConjurarMagia(s, nivelEfetivo, comoRitual)) return;
 
       const critRange = state.spellDCConfig.critRange || 20;
       const critMult = state.spellDCConfig.critMult || 2;
@@ -9175,7 +9084,7 @@ document.addEventListener('click', function (e) {
         };
 
         showCombatResults(spellTitle, attackRes, damageRes);
-        consumirSlotSeNecessario(selectedLevel > 0 ? selectedLevel : 2);
+        consumirSlotSeNecessario(selectedLevel > 0 ? selectedLevel : 2, s, comoRitual);
         return;
       }
 
@@ -9203,7 +9112,7 @@ document.addEventListener('click', function (e) {
         };
 
         showCombatResults(spellTitle, null, damageRes);
-        consumirSlotSeNecessario(selectedLevel);
+        consumirSlotSeNecessario(nivelEfetivo, s, comoRitual);
         return;
       }
 
@@ -9259,7 +9168,7 @@ document.addEventListener('click', function (e) {
       }
 
       showCombatResults(spellTitle, attackRes, damageRes);
-      consumirSlotSeNecessario(selectedLevel);
+      consumirSlotSeNecessario(nivelEfetivo, s, comoRitual);
       return;
     }
 
@@ -9427,130 +9336,201 @@ document.addEventListener('click', function (e) {
    CORREÇÃO 2: MESCLAGEM INTELIGENTE (PROTEGE SLOTS)
 ============================================================= */
 window.mesclarEstadoVisual = function (estadoAntigo, estadoNovo) {
-  // 1. Preserva Aba Ativa
-  if (state.nome) {
-    const savedTab = localStorage.getItem(`activeTab_${state.nome}`);
+  if (!estadoNovo) return estadoAntigo;
+
+  // Campos com edicao local pendente ou focados em digitacao nao sao
+  // sobrescritos pela atualizacao externa.
+  const pendentes = new Set(
+    lastSavedSnapshot ? camposAlterados(montarFichaParaSalvar(), lastSavedSnapshot) : []
+  );
+  const focado = campoFocadoAtual();
+  if (focado) pendentes.add(focado);
+  if (window.isUserInteracting) {
+    ['spellSlots', 'inventory', 'abilities', 'spells'].forEach(campo => pendentes.add(campo));
+  }
+  const protegidos = [
+    'vidaAtual', 'vidaTempAtual', 'danoNecroAtual', 'atributos',
+    'pericias', 'money', 'sanidade', 'description', 'deathSaves'
+  ];
+  protegidos.forEach(campo => {
+    if (pendentes.has(campo) || focado === campo) {
+      if (estadoAntigo[campo] !== undefined) {
+        estadoNovo[campo] = JSON.parse(JSON.stringify(estadoAntigo[campo]));
+      }
+    }
+  });
+  pendentes.forEach(campo => {
+    if (estadoAntigo[campo] !== undefined) {
+      estadoNovo[campo] = JSON.parse(JSON.stringify(estadoAntigo[campo]));
+    }
+  });
+
+  // Snapshot e revisao avancam nos campos que vieram do servidor.
+  if (lastSavedSnapshot) {
+    Object.entries(limparFichaParaSnapshot(estadoNovo)).forEach(([chave, valor]) => {
+      if (!pendentes.has(chave)) lastSavedSnapshot[chave] = valor;
+    });
+  } else {
+    lastSavedSnapshot = limparFichaParaSnapshot(estadoNovo);
+  }
+  if (estadoNovo._rev !== undefined && estadoNovo._rev !== null) {
+    lastSavedRev = estadoNovo._rev;
+  }
+
+  if (estadoAntigo.nome) {
+    const savedTab = localStorage.getItem(`activeTab_${estadoAntigo.nome}`);
     if (savedTab) estadoNovo.activeTab = savedTab;
     else if (estadoAntigo.activeTab) estadoNovo.activeTab = estadoAntigo.activeTab;
   }
-
-  // 2. PROTEÇÃO CONTRA "VOLTA NO TEMPO" DOS SLOTS
-  // Se o usuário clicou recentemente (isUserInteracting), ignoramos 
-  // a atualização de slots vinda do servidor e mantemos a local.
-  if (window.isUserInteracting && estadoAntigo.spellSlots) {
-    console.log("Protegendo slots locais contra sobrescrita do servidor...");
-    estadoNovo.spellSlots = JSON.parse(JSON.stringify(estadoAntigo.spellSlots));
-  }
-
-  // Checkboxes alteram estas coleções localmente; uma resposta antiga não pode desfazer o clique.
-  if (window.isUserInteracting) {
-    ['inventory', 'abilities', 'spells'].forEach(collection => {
-      if (estadoAntigo[collection]) {
-        estadoNovo[collection] = JSON.parse(JSON.stringify(estadoAntigo[collection]));
-      }
-    });
-  }
-
-  // 3. Preserva Seções Colapsadas
   if (estadoAntigo.collapsedSections) {
     estadoNovo.collapsedSections = { ...estadoAntigo.collapsedSections };
   }
+  ['inventory', 'spells', 'abilities'].forEach(collection => {
+    if (Array.isArray(estadoAntigo[collection]) && Array.isArray(estadoNovo[collection])) {
+      estadoNovo[collection].forEach(item => {
+        const antigo = estadoAntigo[collection].find(entry => String(entry.id) === String(item.id));
+        item.expanded = antigo ? !!antigo.expanded : false;
+      });
+    }
+  });
 
-  // 4. Preserva Itens Expandidos (Inventário)
-  if (estadoAntigo.inventory && estadoNovo.inventory) {
-    estadoNovo.inventory.forEach(newItem => {
-      const oldItem = estadoAntigo.inventory.find(old => String(old.id) === String(newItem.id));
-      if (oldItem) newItem.expanded = oldItem.expanded;
-      else newItem.expanded = false;
-    });
-  }
-
-  // 5. Preserva Magias Expandidas
-  if (estadoAntigo.spells && estadoNovo.spells) {
-    estadoNovo.spells.forEach(newSpell => {
-      const oldSpell = estadoAntigo.spells.find(old => String(old.id) === String(newSpell.id));
-      if (oldSpell) newSpell.expanded = oldSpell.expanded;
-      else newSpell.expanded = false;
-    });
-  }
-
-  // 6. Preserva Habilidades Expandidas
-  if (estadoAntigo.abilities && estadoNovo.abilities) {
-    estadoNovo.abilities.forEach(newHab => {
-      const oldHab = estadoAntigo.abilities.find(old => String(old.id) === String(newHab.id));
-      if (oldHab) newHab.expanded = oldHab.expanded;
-      else newHab.expanded = false;
-    });
-  }
-
+  normalizarPericiasFicha(estadoNovo);
   if (typeof window.normalizePassiveAbilityActivation === 'function') {
-    const abilities = estadoNovo.abilities;
-    estadoNovo.abilities = Array.isArray(abilities) ? abilities : [];
+    estadoNovo.abilities = Array.isArray(estadoNovo.abilities) ? estadoNovo.abilities : [];
     window.normalizePassiveAbilityActivation(estadoNovo.abilities);
   }
-
   return estadoNovo;
-}
+};
 
 /* =============================================================
    CORREÇÃO 1: CONSUMO DE SLOT BLINDADO (SEM GASTO DUPLO)
 ============================================================= */
 window.isConsumingSlot = false; // Trava global
 
-function consumirSlotSeNecessario(selectedLevel) {
-  // 1. Bloqueio de Segurança (Debounce)
-  if (window.isConsumingSlot) return;
-  if (!selectedLevel || selectedLevel <= 0) return;
+function nivelPactoAtual() {
+  const gravado = parseInt(state.spellSlots?.pact?.level, 10);
+  if (!Number.isNaN(gravado) && gravado > 0) return gravado;
+  try {
+    return calcularRecursosTotais(state.niveisClasses || {}, state.abilities || [], state.atributos || {}).pact.nivel || 0;
+  } catch (e) {
+    return 0;
+  }
+}
 
-  window.isConsumingSlot = true; // Ativa a trava
+function espacoDisponivel(selectedLevel) {
+  initSpellSlotsState();
+  const normal = state.spellSlots[String(selectedLevel)]?.status || [];
+  if (normal.includes(false)) return 'normal';
+  const pactLvl = nivelPactoAtual();
+  const pacto = state.spellSlots.pact?.status || [];
+  if (pactLvl >= selectedLevel && pacto.includes(false)) return 'pacto';
+  return null;
+}
 
-  // Libera a trava após 500ms (tempo suficiente para animação e salvar)
-  setTimeout(() => { window.isConsumingSlot = false; }, 500);
-
-  const key = String(selectedLevel);
-  let slotGasto = false;
-  let tipoGasto = "";
-
-  // A. Tenta Slot Normal
-  if (state.spellSlots[key] && Array.isArray(state.spellSlots[key].status)) {
-    // Pega o primeiro false (disponível)
-    const idx = state.spellSlots[key].status.indexOf(false);
-    if (idx !== -1) {
-      state.spellSlots[key].status[idx] = true; // Marca usado
-      slotGasto = true;
-      tipoGasto = `${selectedLevel}º Círculo`;
+// Confere preparo e espaco ANTES de rolar. Retorna true se pode conjurar.
+function podeConjurarMagia(spell, selectedLevel, comoRitual = false) {
+  if (!spell || (spell.levelNumber || 0) <= 0) return true;
+  if (!spell.active && !spell.alwaysPrepared) {
+    const msg = `${spell.name || 'Magia'} não está preparada. Prepare a magia antes de conjurar.`;
+    if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
+    else alert(msg);
+    return false;
+  }
+  if (comoRitual) {
+    if (!spell.ritual) {
+      const msg = `${spell.name || 'Magia'} não pode ser conjurada como ritual.`;
+      if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
+      else alert(msg);
+      return false;
     }
+    return true;
+  }
+  if (!espacoDisponivel(selectedLevel)) {
+    const msg = `Sem espaços de ${selectedLevel}º círculo disponíveis!`;
+    if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
+    else alert(msg);
+    return false;
+  }
+  return true;
+}
+window.podeConjurarMagia = podeConjurarMagia;
+
+function ligarConcentracaoSePreciso(spell) {
+  if (!spell?.concentration) return;
+  const conditions = new Set(Array.isArray(state.conditions) ? state.conditions : []);
+  if (conditions.has('concentrating')) return;
+  conditions.add('concentrating');
+  state.conditions = [...conditions];
+  if (typeof renderizarCondicoesFicha === 'function') renderizarCondicoesFicha();
+  if (state._id && window.socket?.connected) {
+    window.socket.emit('character:condition_toggle', {
+      characterId: String(state._id),
+      condition: 'concentrating',
+      active: true
+    });
+  }
+}
+
+function consumirSlotSeNecessario(selectedLevel, spell = null, comoRitual = false) {
+  if (window.isConsumingSlot) return false;
+  if (!selectedLevel || selectedLevel <= 0) {
+    ligarConcentracaoSePreciso(spell);
+    return true;
+  }
+  if (comoRitual) {
+    ligarConcentracaoSePreciso(spell);
+    saveStateToServer();
+    if (typeof exibirAvisoTemporario === 'function') {
+      exibirAvisoTemporario('Conjurada como ritual, sem gastar espaço.');
+    }
+    return true;
   }
 
-  // B. Se falhar, tenta Pacto (Bruxo)
-  if (!slotGasto && state.spellSlots['pact'] && Array.isArray(state.spellSlots['pact'].status)) {
-    const pactLvl = state.spellSlots['pact'].level || 0;
-    if (pactLvl >= selectedLevel) {
-      const idx = state.spellSlots['pact'].status.indexOf(false);
+  window.isConsumingSlot = true;
+  setTimeout(() => { window.isConsumingSlot = false; }, 500);
+  initSpellSlotsState();
+
+  // Ordem de consumo: pacto primeiro quando o nivel do pacto e o circulo
+  // escolhido, senao espaco normal primeiro e pacto como reserva.
+  const pactLvl = nivelPactoAtual();
+  const ordem = pactLvl === selectedLevel ? ['pacto', 'normal'] : ['normal', 'pacto'];
+  let tipoGasto = '';
+
+  for (const tipo of ordem) {
+    if (tipo === 'normal') {
+      const status = state.spellSlots[String(selectedLevel)]?.status || [];
+      const idx = status.indexOf(false);
       if (idx !== -1) {
-        state.spellSlots['pact'].status[idx] = true;
-        slotGasto = true;
+        status[idx] = true;
+        tipoGasto = `${selectedLevel}º Círculo`;
+        break;
+      }
+    } else if (pactLvl >= selectedLevel) {
+      const status = state.spellSlots.pact?.status || [];
+      const idx = status.indexOf(false);
+      if (idx !== -1) {
+        status[idx] = true;
+        state.spellSlots.pact.level = pactLvl;
         tipoGasto = `Pacto (${pactLvl}º)`;
+        break;
       }
     }
   }
 
-  if (slotGasto) {
-    // Salva e atualiza imediatamente
-    saveStateToServer();
-    renderActiveTab();
-
-    if (typeof exibirAvisoTemporario === 'function') {
-      exibirAvisoTemporario(`Gasto: Espaço de ${tipoGasto}`);
-    }
-  } else {
+  if (!tipoGasto) {
     const msg = `Sem espaços de ${selectedLevel}º Círculo disponíveis!`;
-    if (typeof exibirAvisoTemporario === 'function') {
-      exibirAvisoTemporario(msg);
-    } else {
-      alert(msg);
-    }
+    if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
+    else alert(msg);
+    return false;
   }
+
+  ligarConcentracaoSePreciso(spell);
+  saveStateToServer();
+  renderActiveTab();
+  if (typeof exibirAvisoTemporario === 'function') {
+    exibirAvisoTemporario(`Gasto: Espaço de ${tipoGasto}`);
+  }
+  return true;
 }
 
 /* =============================================================

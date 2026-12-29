@@ -4,7 +4,7 @@
   "description": "Herdeiros do Caos: ficha, painel do mestre, mapa e VTT do RPG",
   "private": true,
   "scripts": {
-    "test": "node --check backend/server.js && node --check docs/config.js && node --check docs/JS/DireitaJS.js && node --check docs/JS/EsquerdaJS.js && node --check docs/JS/HeaderJS.js && node --check docs/JS/MeioJS.js && node --check docs/JS/MagicSystem.js",
+    "test": "node --check backend/server.js && node --check backend/create_admin.js && node --check docs/config.js && node --check docs/JS/DireitaJS.js && node --check docs/JS/EsquerdaJS.js && node --check docs/JS/HeaderJS.js && node --check docs/JS/MeioJS.js && node --check docs/JS/MagicSystem.js && node -e \"const fs=require('fs');for(const f of fs.readdirSync('backend/data').filter(f=>f.endsWith('.json'))){JSON.parse(fs.readFileSync('backend/data/'+f,'utf8'))}console.log('catalogos JSON ok')\"",
     "dev:frontend": "serve docs -l 5500 --no-clipboard --no-port-switching",
     "dev:backend": "npm --prefix backend run dev",
     "dev:mongo": "docker compose up -d mongo"

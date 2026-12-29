@@ -15,10 +15,7 @@
   <link rel="stylesheet" href="CSS/headerCS.css">
 
   <script src="config.js"></script>
-  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
-
- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js" integrity="sha384-Gr6Lu2Ajx28mzwyVR8CFkULdCU7kMlZ9UthllibdOSo6qAiN+yXNHqtgdTvFXMT4" crossorigin="anonymous"></script>
 
   <style>
     /* CSS DO AVISO CUSTOMIZADO (TOAST) - Mantido inline para garantir carregamento */
@@ -315,7 +312,7 @@
     <div style="height: 1px; background: #333; margin: 4px 0;"></div>
     <button onclick="window.open('mapa.html', '_blank')">🗺️ Abrir Mapa Mundi</button>
     <button onclick="abrirTabuleiroVTT()">🎲 Abrir Tabuleiro VTT</button>
-    <button onclick="toggleTracker()">⚔️ Iniciativas</button>
+    <button type="button" onclick="toggleTracker()" aria-label="Fechar tracker">⚔️ Iniciativas</button>
     
     <button onclick="abrirHistoricoDados()">🎲 Histórico de Dados</button>
     <button onclick="abrirAjudaSistema()">❓ Ajuda sobre Sistema</button>
@@ -682,7 +679,7 @@
       <h3 style="color:#fff; margin-bottom:15px; text-align:center;">Ajustar Imagem</h3>
 
       <div style="width:100%; height:300px; background:#000; margin-bottom:20px; overflow:hidden;">
-        <img id="imagem-para-crop" style="max-width:100%; display:block;">
+        <img id="imagem-para-crop" alt="Imagem para recortar" style="max-width:100%; display:block;">
       </div>
 
       <div style="display:flex; gap:10px; justify-content:center;">
@@ -703,7 +700,7 @@
 
   <div id="tracker-overlay" style="display: none;"> <div class="tracker-header" id="tracker-handle">
         <span class="tracker-title">Iniciativas</span>
-        <button onclick="toggleTracker()" style="background:none; border:none; color:#fff; cursor:pointer;">✖</button>
+        <button type="button" onclick="toggleTracker()" aria-label="Fechar tracker" style="background:none; border:none; color:#fff; cursor:pointer;">✖</button>
     </div>
     <div class="tracker-body">
         
@@ -713,8 +710,8 @@
                 <input type="number" id="new-mob-val" class="add-init-input" placeholder="Valor">
             </div>
             <div style="display:flex; flex-direction:column; gap:4px;">
-                <img id="new-mob-preview" src="img/imagem-no-site/dado.png" style="width:30px; height:30px; object-fit:cover; border-radius:4px; border:1px solid #555;">
-                <button onclick="addMobToTracker()" class="btn-add" style="padding:4px; height:100%;">+</button>
+                <img id="new-mob-preview" src="img/imagem-no-site/dado.png" alt="Prévia da imagem do combatente" style="width:30px; height:30px; object-fit:cover; border-radius:4px; border:1px solid #555;">
+                <button type="button" onclick="addMobToTracker()" aria-label="Adicionar ao tracker" class="btn-add" style="padding:4px; height:100%;">+</button>
             </div>
         </div>
 
@@ -722,8 +719,8 @@
             </div>
     </div>
     <div class="init-actions">
-        <button onclick="limparTracker()" style="flex:1; background:#b71c1c; border:none; color:#fff; padding:6px; border-radius:4px; font-size:11px; cursor:pointer;">Limpar</button>
-        <button onclick="sortTracker()" style="flex:1; background:#333; border:1px solid #555; color:#fff; padding:6px; border-radius:4px; font-size:11px; cursor:pointer;">Ordenar</button>
+        <button type="button" onclick="limparTracker()" style="flex:1; background:#b71c1c; border:none; color:#fff; padding:6px; border-radius:4px; font-size:11px; cursor:pointer;">Limpar</button>
+        <button type="button" onclick="sortTracker()" style="flex:1; background:#333; border:1px solid #555; color:#fff; padding:6px; border-radius:4px; font-size:11px; cursor:pointer;">Ordenar</button>
     </div>
 </div>
 
@@ -764,18 +761,6 @@
   <script src="JS/MagicSystem.js"></script>
 
   
-<div id="modal-crop-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:999999; flex-direction:column; align-items:center; justify-content:center;">
-    <div style="background:#1a1a1a; padding:20px; border-radius:10px; border:1px solid #9c27b0; width:90%; max-width:500px; max-height:90vh; display:flex; flex-direction:column;">
-      <h3 style="color:#fff; margin-bottom:15px; text-align:center;">Ajustar Imagem</h3>
-      <div style="width:100%; height:300px; background:#000; margin-bottom:20px; overflow:hidden;">
-        <img id="imagem-para-crop" style="max-width:100%; display:block;">
-      </div>
-      <div style="display:flex; gap:10px; justify-content:center;">
-        <button id="btn-cancelar-crop" style="background:#333; color:#fff; border:1px solid #555; padding:10px 20px; cursor:pointer; border-radius:4px;">Cancelar</button>
-        <button id="btn-confirmar-crop" style="background:#9c27b0; color:#fff; border:none; padding:10px 20px; cursor:pointer; font-weight:bold; border-radius:4px;">Salvar Imagem</button>
-      </div>
-    </div>
-  </div>
   <script>
     /* =================================================================
        LÓGICA DO MODO MOBILE
@@ -830,6 +815,25 @@
       auth: { token: localStorage.getItem('authToken') || '' }
     });
     const socket = window.socket;
+    if (typeof window.registrarListenerTracker === 'function') {
+      window.registrarListenerTracker(socket);
+    }
+
+    let connectionBanner = null;
+    function mostrarBannerConexao() {
+      if (connectionBanner) return;
+      connectionBanner = document.createElement('div');
+      connectionBanner.className = 'connection-banner';
+      connectionBanner.setAttribute('role', 'status');
+      connectionBanner.setAttribute('aria-live', 'polite');
+      connectionBanner.style.cssText = 'position:fixed; top:0; left:0; right:0; z-index:200001; background:#8e1d1d; color:#fff; text-align:center; padding:8px; font-size:13px;';
+      connectionBanner.textContent = 'Conexão com o servidor caiu. Reconectando...';
+      document.body.appendChild(connectionBanner);
+    }
+    function esconderBannerConexao() {
+      if (connectionBanner) connectionBanner.remove();
+      connectionBanner = null;
+    }
 
     function subscribeToCharacterConditions() {
       if (!socket.connected) return;
@@ -851,12 +855,18 @@
 
     socket.on('connect', () => {
       console.log("Conectado ao servidor de atualizações! ID:", socket.id);
+      esconderBannerConexao();
       subscribeToCharacterConditions();
       window.dispatchEvent(new CustomEvent('conditions-updated'));
     });
 
     socket.on('disconnect', () => {
+      mostrarBannerConexao();
       window.dispatchEvent(new CustomEvent('conditions-updated'));
+    });
+
+    socket.on('connect_error', () => {
+      mostrarBannerConexao();
     });
 
     window.addEventListener('sheet-updated', subscribeToCharacterConditions);
@@ -873,6 +883,9 @@
       if (update.active) conditions.add(update.condition);
       else conditions.delete(update.condition);
       state.conditions = [...conditions];
+      if (update.condition === 'exhaustion' && Number.isInteger(update.exhaustionLevel)) {
+        state.exhaustionLevel = Math.max(0, Math.min(6, update.exhaustionLevel));
+      }
       window.dispatchEvent(new CustomEvent('conditions-updated'));
     });
 
@@ -996,6 +1009,7 @@
 
             const data = await res.json();
             Object.assign(state, data);
+            if (typeof window.aoCarregarFicha === 'function') window.aoCarregarFicha(data, { somenteSnapshot: true });
             if (overlay) overlay.style.display = 'none';
             const mainSheet = document.querySelector('main');
             if (mainSheet) mainSheet.style.display = 'flex';
@@ -1058,6 +1072,7 @@
           const ficha = await res.json();
           if (typeof state !== 'undefined') {
             Object.assign(state, ficha);
+            if (typeof window.aoCarregarFicha === 'function') window.aoCarregarFicha(ficha, { somenteSnapshot: true });
             preencherFichaNaTela(ficha);
             if (typeof inicializarDadosEsquerda === 'function') inicializarDadosEsquerda();
             if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
@@ -1114,6 +1129,8 @@
 
       const toast = document.createElement('div');
       toast.className = 'custom-toast-warning';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
 
       const progress = document.createElement('div');
       progress.className = 'toast-progress';
@@ -1428,10 +1445,24 @@
       activeTab: 'Combate',
       atributos: { n1: 10, n2: 10, n3: 10, n4: 10, n5: 10, n6: 10 },
       pericias: {
-        Acrobacia: 0, Arcanismo: 0, Atletismo: 0, Atuação: 0, Furtividade: 0, História: 0,
-        Intimidação: 0, Intuição: 0, Investigação: 0, Medicina: 0, Natureza: 0,
-        Percepção: 0, Performance: 0, Persuasão: 0, Religião: 0, Sobrevivência: 0,
-        LidarComAnimais: 0, Ladinagem: 0
+        'Acrobacia': { atributo: 'n2', treinado: false, outros: 0 },
+        'Lidar com animais': { atributo: 'n5', treinado: false, outros: 0 },
+        'Arcanismo': { atributo: 'n4', treinado: false, outros: 0 },
+        'Atletismo': { atributo: 'n1', treinado: false, outros: 0 },
+        'Atuação': { atributo: 'n6', treinado: false, outros: 0 },
+        'Enganação': { atributo: 'n6', treinado: false, outros: 0 },
+        'Furtividade': { atributo: 'n2', treinado: false, outros: 0 },
+        'História': { atributo: 'n4', treinado: false, outros: 0 },
+        'Intimidação': { atributo: 'n6', treinado: false, outros: 0 },
+        'Intuição': { atributo: 'n5', treinado: false, outros: 0 },
+        'Investigação': { atributo: 'n4', treinado: false, outros: 0 },
+        'Medicina': { atributo: 'n5', treinado: false, outros: 0 },
+        'Natureza': { atributo: 'n4', treinado: false, outros: 0 },
+        'Percepção': { atributo: 'n5', treinado: false, outros: 0 },
+        'Persuasão': { atributo: 'n6', treinado: false, outros: 0 },
+        'Prestidigitação': { atributo: 'n2', treinado: false, outros: 0 },
+        'Religião': { atributo: 'n4', treinado: false, outros: 0 },
+        'Sobrevivência': { atributo: 'n5', treinado: false, outros: 0 }
       },
       niveisClasses: {},
       xp: '0',
@@ -1493,6 +1524,7 @@
           const data = await res.json();
           if (typeof state !== 'undefined') {
             Object.assign(state, data);
+            if (typeof window.aoCarregarFicha === 'function') window.aoCarregarFicha(data);
             const mainSheet = document.querySelector('main');
             if (mainSheet) mainSheet.style.display = 'flex';
             document.getElementById('login-overlay').style.display = 'none';
@@ -1732,7 +1764,36 @@
     let cropper = null;
     let callbackCorteFinal = null; // Guarda para onde a imagem deve ir
 
-    function iniciarCorteImagem(src, callback) {
+    let cropperPromise = null;
+    function carregarCropper() {
+        if (window.Cropper) return Promise.resolve();
+        if (!cropperPromise) {
+            cropperPromise = new Promise((resolve, reject) => {
+                const css = document.createElement('link');
+                css.rel = 'stylesheet';
+                css.href = 'https://cdn.jsdelivr.net/npm/cropperjs@1.7.0/dist/cropper.min.css';
+                css.integrity = 'sha256-HoXkzqN29NgVd/m9wFnCdl6QVWY+wIfncGSrtJMKx10=';
+                css.crossOrigin = 'anonymous';
+                document.head.appendChild(css);
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/cropperjs@1.7.0/dist/cropper.min.js';
+                script.integrity = 'sha256-sNU/ha/hepjQ8GXG2mcic7V23cw+EYehpXRG2v7E+AU=';
+                script.crossOrigin = 'anonymous';
+                script.onload = resolve;
+                script.onerror = () => { cropperPromise = null; reject(new Error('cropper')); };
+                document.head.appendChild(script);
+            });
+        }
+        return cropperPromise;
+    }
+
+    async function iniciarCorteImagem(src, callback) {
+        try {
+            await carregarCropper();
+        } catch (e) {
+            exibirAvisoTemporario('Não foi possível carregar o editor de imagem. Tente de novo.');
+            return;
+        }
         imgParaCrop.src = src;
         modalCrop.style.display = 'flex';
         callbackCorteFinal = callback;

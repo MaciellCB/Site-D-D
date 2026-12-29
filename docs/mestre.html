@@ -7,11 +7,7 @@
     <title>Painel do Mestre - Gerenciamento</title>
     <link rel="stylesheet" href="CSS/style.css" />
     <script src="config.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
-    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
-    
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js" integrity="sha384-Gr6Lu2Ajx28mzwyVR8CFkULdCU7kMlZ9UthllibdOSo6qAiN+yXNHqtgdTvFXMT4" crossorigin="anonymous"></script>
     
     <style>
         /* --- ESTILOS GERAIS --- */
@@ -152,7 +148,8 @@
         }
 
         .map-create-form input:focus {
-            outline: none;
+            outline: 2px solid #e0aaff;
+            outline-offset: 1px;
             border-color: #9c27b0;
         }
 
@@ -203,8 +200,6 @@
         .map-association-form button:hover { background: #8a2ba0; }
         .map-empty { grid-column: 1 / -1; padding: 28px; color: #aaa; background: #141414; border: 1px dashed #383838; border-radius: 8px; text-align: center; }
         .admin-accounts-modal { display: block; position: static; inset: auto; width: auto; padding: 20px 40px; background: transparent; }
-        .admin-accounts-modal.selection-mode { display: flex; position: fixed; inset: 0; width: auto; padding: 16px; background: rgba(0,0,0,.82); z-index: 100001; align-items: center; justify-content: center; }
-        .admin-accounts-modal.selection-mode .admin-modal-box { max-height: 90vh; overflow: auto; }
         .admin-account-badge { display: inline-block; margin-left: 8px; padding: 3px 7px; border-radius: 12px; background: #351643; color: #e0aaff; font-size: 10px; vertical-align: middle; }
         .admin-logout { margin-left: auto; background: transparent; border: 1px solid #393939; border-radius: 6px; color: #bbb; padding: 8px 11px; cursor: pointer; }
         .admin-logout:hover { border-color: #9c27b0; color: #fff; }
@@ -316,6 +311,13 @@
             overflow: hidden;
             text-overflow: ellipsis;
             flex-grow: 1;
+            background: none;
+            border: none;
+            padding: 0;
+            font-family: inherit;
+            text-align: left;
+            cursor: pointer;
+            min-width: 0;
         }
 
         /* --- BOTÃO DE CRIAR NOVO (Dentro da lista) --- */
@@ -323,9 +325,12 @@
             background: rgba(156, 39, 176, 0.1);
             border: 1px dashed #9c27b0;
             justify-content: center;
-            color: #9c27b0;
+            color: #e0aaff;
             font-weight: bold;
             cursor: pointer;
+            font: inherit;
+            width: 100%;
+            text-align: center;
         }
 
         .card-novo:hover { background: rgba(156, 39, 176, 0.2); }
@@ -421,7 +426,7 @@
             box-sizing: border-box;
         }
 
-        .modal-input:focus { border-color: #9c27b0; outline: none; }
+        .modal-input:focus { border-color: #9c27b0; outline: 2px solid #e0aaff; outline-offset: 1px; }
         .modal-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
         .btn-modal { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; }
         .btn-confirmar { background: #9c27b0; color: white; }
@@ -439,17 +444,17 @@
             border-radius: 12px;
             box-shadow: 0 10px 40px rgba(0,0,0,0.6);
         }
-        .admin-create-panel { background:#0b0b0b; padding:12px; border-radius:8px; border:1px solid #1e1e1e }
         .admin-create-panel .label { color:#cfc; font-size:13px; margin-bottom:8px; }
         .admin-actions { display:flex; gap:8px; }
-        .account-row { display:flex; align-items:center; justify-content:space-between; gap:8px; background:linear-gradient(180deg,#0b0b0b,#0f0f0f); padding:10px; border-radius:8px; border:1px solid #232323; }
+        .account-row { display:flex; justify-content:space-between; gap:8px; background:linear-gradient(180deg,#0b0b0b,#0f0f0f); padding:10px; border-radius:8px; border:1px solid #232323; }
         .account-row .account-left { flex:1; color:#eaeaea; }
         .account-row .account-left .username { font-weight:700; color:#e0aaff; }
         .account-row .account-right { display:flex; gap:8px; }
         .account-btn { background:#222; color:#fff; border:1px solid #333; padding:6px 8px; border-radius:6px; cursor:pointer; }
         .account-btn.master { background:#6a1b9a; border-color:#7b1fa2; }
         .account-btn.delete { background:#5a1313; border-color:#7a1a1a; }
-        .admin-accounts-modal.selection-mode { position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:100001; align-items:center; justify-content:center; padding:16px; }
+        .admin-accounts-modal.selection-mode { display:flex; position:fixed; inset:0; width:auto; background:rgba(0,0,0,0.82); z-index:100001; align-items:center; justify-content:center; padding:16px; }
+        .admin-accounts-modal.selection-mode .admin-modal-box { max-height:90vh; overflow:auto; }
         .admin-modal-box { width:min(1100px, 100%); max-height:90vh; overflow:auto; }
         .admin-modal-heading { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:16px; }
         .admin-modal-heading h3 { margin:0; color:#fff; font-size:22px; }
@@ -499,7 +504,7 @@
             border: 1px solid #9c27b0;
             border-radius: 6px;
             padding: 15px 20px;
-            z-index: 10000;
+            z-index: 120000;
             box-shadow: 0 5px 20px rgba(0, 0, 0, 0.8);
             animation: fadeIn 0.3s ease;
         }
@@ -545,6 +550,22 @@
             }
             .custom-toast { width: calc(100vw - 24px); text-align: center; }
         }
+        button:focus-visible, a:focus-visible, [tabindex]:focus-visible,
+        input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 2px solid #e0aaff;
+            outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+            .card-personagem:hover, .btn-nova-pasta:hover { transform: none; }
+        }
+        @media (max-width: 768px) {
+            .btn-action, .btn-del-folder { min-width: 40px; min-height: 40px; }
+        }
     </style>
     <style>
         /* Celular 2026-12-28: listas e modais sem corte */
@@ -585,7 +606,7 @@
             <div id="area-trabalho">
                 <p style="color:#666; margin:auto;">Carregando sistema...</p>
             </div>
-            <button class="btn-nova-pasta" onclick="abrirModalNovaPasta()" title="Criar Nova Pasta">+</button>
+            <button class="btn-nova-pasta" onclick="abrirModalNovaPasta()" title="Criar Nova Pasta" aria-label="Criar nova pasta">+</button>
         </section>
 
         <section id="painel-mapas" class="dashboard-panel" role="tabpanel">
@@ -599,7 +620,7 @@
                 </div>
             </div>
             <form id="map-create-form" class="map-create-form" hidden onsubmit="criarMapa(event)">
-                <input id="map-create-name" type="text" maxlength="80" placeholder="Nome do grid" required>
+                <input id="map-create-name" type="text" maxlength="80" placeholder="Nome do grid" required aria-label="Nome do grid">
                 <button class="btn-modal btn-confirmar" type="submit">Criar</button>
                 <button class="btn-modal btn-cancelar" type="button" onclick="toggleCriarMapa(false)">Cancelar</button>
             </form>
@@ -626,8 +647,8 @@
                     <div class="admin-modal-layout">
                         <div class="admin-create-panel">
                             <h4>Criar conta</h4>
-                            <input id="admin-create-username" placeholder="Usuário" class="modal-input">
-                            <input id="admin-create-password" type="password" placeholder="Senha" class="modal-input">
+                            <input id="admin-create-username" placeholder="Usuário" class="modal-input" aria-label="Usuário da nova conta">
+                            <input id="admin-create-password" type="password" placeholder="Senha" class="modal-input" aria-label="Senha da nova conta">
                             <label style="display:flex; align-items:center; gap:8px; color:#ddd; font-size:13px;"><input id="admin-create-ismaster" type="checkbox"> Tornar Master</label>
                             <div style="margin-top:12px;"><button onclick="createAdminLocal()" class="btn-confirmar">Criar conta</button></div>
                         </div>
@@ -641,13 +662,13 @@
         </section>
     </main>
     <!-- Edit Account Modal -->
-    <div id="modal-edit-account" class="modal-overlay" style="display:none;">
+    <div id="modal-edit-account" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true" aria-label="Editar conta">
         <div class="modal-box" style="border-color:#2196F3; width:560px;">
             <h3 class="modal-titulo" style="color:#2196F3;">Editar Conta</h3>
             <p style="color:#aaa; font-size:0.9em; margin-bottom:5px;">Alterar acesso de: <strong id="modal-edit-account-name" style="color:white;"></strong></p>
-            <label style="color:#bbb; display:block; text-align:left; margin-bottom:5px;">Novo Nome:</label>
+            <label for="edit-account-username" style="color:#bbb; display:block; text-align:left; margin-bottom:5px;">Novo Nome:</label>
             <input type="text" id="edit-account-username" class="modal-input" placeholder="Novo Nome">
-            <label style="color:#bbb; display:block; text-align:left; margin-bottom:5px;">Nova Senha:</label>
+            <label for="edit-account-password" style="color:#bbb; display:block; text-align:left; margin-bottom:5px;">Nova Senha:</label>
             <input type="password" id="edit-account-password" class="modal-input" placeholder="Nova Senha">
             <div style="margin-top:10px; color:#ccc;">Fichas vinculadas:</div>
             <div id="edit-account-linked" style="max-height:160px; overflow:auto; padding:8px; background:#0b0b0b; border:1px solid #1b1b1b; border-radius:6px; margin-top:8px; color:#ddd"></div>
@@ -658,11 +679,11 @@
         </div>
     </div>
 
-    <div id="modal-criar" class="modal-overlay">
+    <div id="modal-criar" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Nova ficha">
         <div class="modal-box">
             <h3 class="modal-titulo">Nova Ficha</h3>
             <p style="color:#aaa; font-size:0.9em; margin-bottom:15px;">Crie um novo herói para a aventura.</p>
-            <input type="text" id="novo-nome" class="modal-input" placeholder="Nome do Personagem" autocomplete="off">
+            <input type="text" id="novo-nome" class="modal-input" placeholder="Nome do Personagem" autocomplete="off" aria-label="Nome do personagem">
             <div class="modal-buttons">
                 <button class="btn-modal btn-cancelar" onclick="fecharModalCriar()">Cancelar</button>
                 <button class="btn-modal btn-confirmar" onclick="confirmarCriacao()">Criar Ficha</button>
@@ -670,7 +691,7 @@
         </div>
     </div>
 
-    <div id="modal-deletar" class="modal-overlay">
+    <div id="modal-deletar" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Apagar ficha">
         <div class="modal-box" style="border-color: #d32f2f;">
             <h3 class="modal-titulo" style="color: #ef5350;">Apagar Ficha?</h3>
             <p style="color:#ddd; margin-bottom:20px;">
@@ -684,7 +705,7 @@
         </div>
     </div>
 
-    <div id="modal-editar" class="modal-overlay">
+    <div id="modal-editar" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Editar ficha">
             <div class="modal-box" style="border-color: #2196F3; width:860px; max-width:95%;">
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px;">
                     <div>
@@ -695,7 +716,7 @@
                 </div>
                 <div style="display:flex; gap:16px; flex-wrap:wrap; justify-content:center; margin-bottom:16px;">
                     <div style="flex:1; min-width:240px; text-align:left;">
-                        <label style="color:#bbb; display:block; margin-bottom:5px;">Novo nome da ficha:</label>
+                        <label for="edit-ficha-nome" style="color:#bbb; display:block; margin-bottom:5px;">Novo nome da ficha:</label>
                         <input type="text" id="edit-ficha-nome" class="modal-input" placeholder="Novo nome da ficha">
                     </div>
                     <div style="flex:1; min-width:240px; text-align:left;">
@@ -712,11 +733,11 @@
         </div>
     </div>
 
-    <div id="modal-nova-pasta" class="modal-overlay">
+    <div id="modal-nova-pasta" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Nova pasta">
         <div class="modal-box">
             <h3 class="modal-titulo">Nova Pasta</h3>
             <p style="color:#aaa; font-size:0.9em; margin-bottom:15px;">Organize suas fichas em grupos.</p>
-            <input type="text" id="nome-nova-pasta" class="modal-input" placeholder="Nome da Pasta (Ex: NPCs, Party)" autocomplete="off">
+            <input type="text" id="nome-nova-pasta" class="modal-input" placeholder="Nome da Pasta (Ex: NPCs, Party)" autocomplete="off" aria-label="Nome da pasta">
             <div class="modal-buttons">
                 <button class="btn-modal btn-cancelar" onclick="document.getElementById('modal-nova-pasta').style.display='none'">Cancelar</button>
                 <button class="btn-modal btn-confirmar" onclick="confirmarNovaPasta()">Criar Pasta</button>
@@ -724,7 +745,7 @@
         </div>
     </div>
 
-    <div id="modal-iniciativa-geral" class="modal-overlay">
+    <div id="modal-iniciativa-geral" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Iniciativa geral">
         <div class="modal-box" style="max-width:560px;">
             <h3 class="modal-titulo">Iniciativa geral</h3>
             <p style="color:#aaa; font-size:0.9em; margin-bottom:15px;">Selecione os grupos que participarão desta iniciativa.</p>
@@ -736,7 +757,7 @@
         </div>
     </div>
 
-    <div id="modal-deletar-pasta" class="modal-overlay">
+    <div id="modal-deletar-pasta" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Apagar pasta">
         <div class="modal-box" style="border-color: #d32f2f;">
             <h3 class="modal-titulo" style="color: #ef5350;">Apagar Pasta?</h3>
             <p style="color:#ddd; margin-bottom:20px;">As fichas dentro dela voltarão para a lista "Sem Grupo".</p>
@@ -747,17 +768,17 @@
         </div>
     </div>
 
-    <div id="modal-add-init" class="modal-overlay">
+    <div id="modal-add-init" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Adicionar criatura">
         <div class="modal-box" style="width: 350px;">
             <h3 class="modal-titulo">Adicionar Criatura</h3>
             <div style="display:flex; justify-content:center; margin-bottom:15px;">
-                <div style="width:80px; height:80px; border-radius:50%; border:2px dashed #444; overflow:hidden; position:relative; cursor:pointer;" onclick="abrirSelecaoImagemInit()">
-                    <img id="manual-init-preview" src="img/imagem-no-site/dado.png" style="width:100%; height:100%; object-fit:cover;">
-                    <div style="position:absolute; bottom:0; width:100%; background:rgba(0,0,0,0.6); font-size:10px; color:#fff;">Alterar</div>
-                </div>
+                <button type="button" aria-label="Alterar imagem da criatura" style="width:80px; height:80px; border-radius:50%; border:2px dashed #444; overflow:hidden; position:relative; cursor:pointer; padding:0; background:none;" onclick="abrirSelecaoImagemInit()">
+                    <img id="manual-init-preview" src="img/imagem-no-site/dado.png" alt="" style="width:100%; height:100%; object-fit:cover;">
+                    <span style="position:absolute; bottom:0; left:0; width:100%; background:rgba(0,0,0,0.6); font-size:10px; color:#fff;">Alterar</span>
+                </button>
             </div>
-            <input type="text" id="manual-init-name" class="modal-input" placeholder="Nome (Ex: Goblin 1)" autocomplete="off">
-            <input type="number" id="manual-init-val" class="modal-input" placeholder="Valor de Iniciativa" autocomplete="off">
+            <input type="text" id="manual-init-name" class="modal-input" placeholder="Nome (Ex: Goblin 1)" autocomplete="off" aria-label="Nome da criatura">
+            <input type="number" id="manual-init-val" class="modal-input" placeholder="Valor de Iniciativa" autocomplete="off" aria-label="Valor de iniciativa">
             <div class="modal-buttons">
                 <button class="btn-modal btn-cancelar" onclick="fecharModalInit()">Cancelar</button>
                 <button class="btn-modal btn-confirmar" onclick="confirmarAddInit()">Adicionar</button>
@@ -765,11 +786,11 @@
         </div>
     </div>
 
-    <div id="modal-crop-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:999999; flex-direction:column; align-items:center; justify-content:center;">
+    <div id="modal-crop-overlay" role="dialog" aria-modal="true" aria-label="Ajustar imagem" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:999999; flex-direction:column; align-items:center; justify-content:center;">
         <div style="background:#1a1a1a; padding:20px; border-radius:10px; border:1px solid #9c27b0; width:90%; max-width:500px; max-height:90vh; display:flex; flex-direction:column;">
             <h3 style="color:#fff; margin-bottom:15px; text-align:center;">Ajustar Imagem</h3>
             <div style="width:100%; height:300px; background:#000; margin-bottom:20px; overflow:hidden;">
-                <img id="imagem-para-crop" style="max-width:100%; display:block;">
+                <img id="imagem-para-crop" alt="Imagem para ajustar" style="max-width:100%; display:block;">
             </div>
             <div style="display:flex; gap:10px; justify-content:center;">
                 <button id="btn-cancelar-crop" style="background:#333; color:#fff; border:1px solid #555; padding:10px 20px; cursor:pointer; border-radius:4px;">Cancelar</button>
@@ -781,6 +802,88 @@
     <script>
         const API_URL = window.APP_CONFIG.apiUrl;
         window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
+
+        // Bibliotecas pesadas so quando forem usadas, com SRI.
+        const CDN_SRI = {
+            sortable: { url: 'https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js', integrity: 'sha512-Eezs+g9Lq4TCCq0wae01s9PuNWzHYoCMkE97e2qdkYthpI0pzC3UGB03lgEHn2XM85hDOUF6qgqqszs+iXU4UA==' },
+            cropperJs: { url: 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js', integrity: 'sha256-sgdl3/SlyDKgel6G0vRtQpumACSyyKCnRtf1716q0zw=' },
+            cropperCss: { url: 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css', integrity: 'sha256-9/YbbMQhlxZhj4KVUC6t82+WEvSkqPrfzp0WW9WNusQ=' }
+        };
+        const cdnPromises = {};
+        function carregarScriptCdn(chave) {
+            if (!cdnPromises[chave]) {
+                cdnPromises[chave] = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = CDN_SRI[chave].url;
+                    script.integrity = CDN_SRI[chave].integrity;
+                    script.crossOrigin = 'anonymous';
+                    script.onload = resolve;
+                    script.onerror = () => { delete cdnPromises[chave]; reject(new Error('CDN ' + chave)); };
+                    document.head.appendChild(script);
+                });
+            }
+            return cdnPromises[chave];
+        }
+        function carregarCssCdn(chave) {
+            if (!cdnPromises[chave]) {
+                cdnPromises[chave] = new Promise((resolve, reject) => {
+                    const link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = CDN_SRI[chave].url;
+                    link.integrity = CDN_SRI[chave].integrity;
+                    link.crossOrigin = 'anonymous';
+                    link.onload = resolve;
+                    link.onerror = () => { delete cdnPromises[chave]; reject(new Error('CDN ' + chave)); };
+                    document.head.appendChild(link);
+                });
+            }
+            return cdnPromises[chave];
+        }
+        async function garantirSortable() {
+            if (typeof Sortable === 'undefined') await carregarScriptCdn('sortable');
+        }
+        async function garantirCropper() {
+            await Promise.all([carregarCssCdn('cropperCss'), carregarScriptCdn('cropperJs')]);
+        }
+
+        // Modais: foco entra ao abrir, Tab fica preso, Esc fecha pelo botao de cancelar.
+        function elementosFocaveis(raiz) {
+            return [...raiz.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')]
+                .filter(el => el.offsetParent !== null || el === document.activeElement);
+        }
+        function modalAberto() {
+            const abertos = [...document.querySelectorAll('.modal-overlay, #modal-crop-overlay, .admin-accounts-modal.selection-mode')]
+                .filter(el => getComputedStyle(el).display !== 'none');
+            return abertos[abertos.length - 1] || null;
+        }
+        document.addEventListener('keydown', (event) => {
+            const modal = modalAberto();
+            if (!modal) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                const cancelar = modal.querySelector('#btn-cancelar-crop, #btn-close-img-popup, .btn-cancelar');
+                if (cancelar) cancelar.click();
+                else modal.style.display = 'none';
+            } else if (event.key === 'Tab') {
+                const focaveis = elementosFocaveis(modal);
+                if (!focaveis.length) return;
+                const primeiro = focaveis[0];
+                const ultimo = focaveis[focaveis.length - 1];
+                if (event.shiftKey && document.activeElement === primeiro) { event.preventDefault(); ultimo.focus(); }
+                else if (!event.shiftKey && document.activeElement === ultimo) { event.preventDefault(); primeiro.focus(); }
+            }
+        });
+        new MutationObserver((mutacoes) => {
+            for (const mutacao of mutacoes) {
+                const el = mutacao.target;
+                if (el.classList && (el.classList.contains('modal-overlay') || el.id === 'modal-crop-overlay')
+                    && getComputedStyle(el).display !== 'none' && !el.contains(document.activeElement)) {
+                    const focaveis = elementosFocaveis(el);
+                    if (focaveis.length) focaveis[0].focus();
+                }
+            }
+        }).observe(document.body, { attributes: true, attributeFilter: ['style', 'class'], subtree: true });
+
         let nomeDelecaoPendente = '';
         let nomeEdicaoPendente = '';
         let pastaIdDelecaoPendente = '';
@@ -802,7 +905,13 @@
         let cropper = null;
         let callbackCorteFinal = null;
 
-        function iniciarCorteImagem(src, callback) {
+        async function iniciarCorteImagem(src, callback) {
+            try {
+                await garantirCropper();
+            } catch (e) {
+                mostrarAviso('Não foi possível carregar o editor de imagem. Verifique a conexão e tente de novo.');
+                return;
+            }
             const imgParaCrop = document.getElementById('imagem-para-crop');
             const modalCrop = document.getElementById('modal-crop-overlay');
             
@@ -888,6 +997,9 @@
         function abrirPopupImagem(callbackImagemDefinida) {
             const overlay = document.createElement('div');
             overlay.className = 'modal-overlay';
+            overlay.setAttribute('role', 'dialog');
+            overlay.setAttribute('aria-modal', 'true');
+            overlay.setAttribute('aria-label', 'Alterar imagem');
             overlay.style.zIndex = '100000';
             overlay.style.display = 'flex';
 
@@ -900,7 +1012,7 @@
                         </p>
                         <div id="paste-area" style="width: 100%; height: 150px; border: 2px dashed #444; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #0a0a0a; color: #666; font-weight: bold; position: relative; overflow: hidden; margin-bottom: 15px; transition: 0.2s;">
                             <span id="paste-text">Cole (Ctrl+V) aqui...</span>
-                            <img id="paste-preview" style="position:absolute; width:100%; height:100%; object-fit:contain; display:none;">
+                            <img id="paste-preview" alt="" style="position:absolute; width:100%; height:100%; object-fit:contain; display:none;">
                         </div>
                         <div class="modal-buttons" style="display:flex; gap: 10px;">
                             <button id="btn-upload-file" class="btn-modal btn-cancelar" style="flex:1;">Buscar Arquivo</button>
@@ -993,6 +1105,7 @@
         // DADOS GLOBAIS E INICIALIZAÇÃO
         let layoutAtual = { folders: [], uncategorized: [] };
         let todosPersonagens = [];
+        let listaPersonagensCarregada = false;
         let mapasPlanarAlly = [];
         let contasPlanarAlly = [];
         let associacoesPlanarAlly = [];
@@ -1673,8 +1786,10 @@
             localStorage.removeItem('authToken');
             fecharModalEditar();
             fecharModalCriar();
+            document.querySelectorAll('.custom-toast').forEach(toast => toast.remove());
             const div = document.createElement('div');
             div.className = 'custom-toast';
+            div.setAttribute('role', 'alert');
             div.style.background = '#8e1d1d';
             div.style.border = '1px solid #ff8d8d';
             div.textContent = `${motivo} Faça login novamente.`;
@@ -1713,14 +1828,44 @@
 
         window.onload = carregarLista;
 
+        // Nome que nao existe mais nao aparece na tela nem entra na contagem,
+        // e nome repetido fica so na primeira pasta em que aparece.
+        function limparLayoutFantasma(layout) {
+            if (!listaPersonagensCarregada) {
+                return {
+                    uncategorized: [...((layout && layout.uncategorized) || [])],
+                    folders: ((layout && layout.folders) || []).map(pasta => ({ id: pasta.id, name: pasta.name, items: [...(pasta.items || [])] }))
+                };
+            }
+            const existentes = new Set(todosPersonagens);
+            const vistos = new Set();
+            const filtrar = (itens) => (Array.isArray(itens) ? itens : []).filter(nome => {
+                if (!existentes.has(nome) || vistos.has(nome)) return false;
+                vistos.add(nome);
+                return true;
+            });
+            return {
+                uncategorized: filtrar(layout && layout.uncategorized),
+                folders: (layout && Array.isArray(layout.folders) ? layout.folders : []).map(pasta => ({
+                    id: pasta.id,
+                    name: pasta.name,
+                    items: filtrar(pasta.items)
+                }))
+            };
+        }
+
         async function carregarLista() {
             const container = document.getElementById('area-trabalho');
             try {
                 const resChars = await fetchComAuth(`${API_URL}/lista-personagens`);
-                todosPersonagens = await resChars.json();
+                if (!resChars.ok) throw new Error('lista-personagens ' + resChars.status);
+                const lista = await resChars.json();
+                todosPersonagens = Array.isArray(lista) ? lista : [];
+                listaPersonagensCarregada = true;
 
                 const resLayout = await fetch(`${API_URL}/layout`);
-                layoutAtual = await resLayout.json();
+                if (!resLayout.ok) throw new Error('layout ' + resLayout.status);
+                layoutAtual = limparLayoutFantasma(await resLayout.json());
 
                 renderizarAreaTrabalho();
             } catch (error) {
@@ -1751,11 +1896,32 @@
             });
 
             const pastaSemGrupoContent = divSemGrupo.querySelector('.folder-content');
-            const btnNovoChar = document.createElement('div');
+            const btnNovoChar = document.createElement('button');
+            btnNovoChar.type = 'button';
             btnNovoChar.className = 'card-personagem card-novo';
-            btnNovoChar.innerHTML = '<div>+ Nova Ficha</div>';
+            btnNovoChar.textContent = '+ Nova Ficha';
             btnNovoChar.onclick = abrirModalCriar;
             pastaSemGrupoContent.insertBefore(btnNovoChar, pastaSemGrupoContent.firstChild);
+
+            ativarArrastarPastas();
+        }
+
+        async function ativarArrastarPastas() {
+            try {
+                await garantirSortable();
+            } catch (e) {
+                mostrarAviso('Não foi possível carregar o arrastar das pastas. Recarregue a página para tentar de novo.');
+                return;
+            }
+            document.querySelectorAll('#area-trabalho .folder-content').forEach(content => {
+                if (content.dataset.sortableAtivo) return;
+                content.dataset.sortableAtivo = '1';
+                new Sortable(content, {
+                    group: 'shared', animation: 150, ghostClass: 'img-loading', delay: 100, delayOnTouchOnly: true,
+                    filter: '.card-novo',
+                    onEnd: function () { salvarNovoLayout(); }
+                });
+            });
         }
 
         function criarElementoPasta(titulo, itens, id, permiteDeletar) {
@@ -1787,11 +1953,6 @@
                 }
             });
             col.appendChild(content);
-
-            new Sortable(content, {
-                group: 'shared', animation: 150, ghostClass: 'img-loading', delay: 100, delayOnTouchOnly: true,
-                onEnd: function (evt) { salvarNovoLayout(); }
-            });
 
             const footer = document.createElement('div');
             footer.style.cssText = `
@@ -1837,7 +1998,17 @@
                 window.socket.emit('update_tracker', []);
             };
 
+            const btnNextTurn = document.createElement('button');
+            btnNextTurn.innerHTML = "Próxima vez";
+            btnNextTurn.title = "Passar para a próxima vez na iniciativa";
+            btnNextTurn.style.cssText = "flex: 2; background: #2a1233; border: 1px solid #9c27b0; color: #e0aaff; padding: 4px; font-size: 10px; font-weight: bold; cursor: pointer; border-radius: 4px; min-height: 28px;";
+            btnNextTurn.onclick = () => {
+                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
+                window.socket.emit('tracker_next_turn');
+            };
+
             rowSmallBtns.appendChild(btnAdd);
+            rowSmallBtns.appendChild(btnNextTurn);
             rowSmallBtns.appendChild(btnClear);
             footer.appendChild(btnObs);
             footer.appendChild(rowSmallBtns);
@@ -1847,9 +2018,10 @@
         }
 
         function obterGruposParaIniciativa() {
+            const limpo = limparLayoutFantasma(layoutAtual);
             return [
-                { id: 'uncategorized', name: 'Sem Grupo', items: layoutAtual.uncategorized || [] },
-                ...(layoutAtual.folders || []).map(pasta => ({ id: pasta.id, name: pasta.name, items: pasta.items || [] }))
+                { id: 'uncategorized', name: 'Sem Grupo', items: limpo.uncategorized },
+                ...limpo.folders.map(pasta => ({ id: pasta.id, name: pasta.name, items: pasta.items }))
             ];
         }
 
@@ -1891,16 +2063,20 @@
             const imgId = `img-${nome.replace(/\s+/g, '-')}`;
 
             card.innerHTML = `
-                <img id="${imgId}" src="img/imagem-no-site/personagem.png" class="card-img img-loading">
-                <div class="card-name">${nome}</div>
-                <button class="btn-action btn-edit" title="Editar" onclick="abrirModalEditar(event, '${nome}')">✎</button>
-                <button class="btn-action btn-delete" title="Apagar" onclick="abrirModalDeletar(event, '${nome}')">✕</button>
+                <img id="${imgId}" src="img/imagem-no-site/personagem.png" alt="" class="card-img img-loading">
+                <button type="button" class="card-name" aria-label="Abrir ficha de ${nome}"></button>
+                <button class="btn-action btn-edit" title="Editar" aria-label="Editar ${nome}">✎</button>
+                <button class="btn-action btn-delete" title="Apagar" aria-label="Apagar ${nome}">✕</button>
             `;
+            card.querySelector('.card-name').textContent = nome;
+            card.querySelector('.btn-edit').onclick = (e) => abrirModalEditar(e, nome);
+            card.querySelector('.btn-delete').onclick = (e) => abrirModalDeletar(e, nome);
 
             card.onclick = (e) => {
                 if (e.target.classList.contains('btn-action')) return;
                 abrirFichaDoJogador(nome);
             };
+            card.querySelector('.card-name').onclick = () => abrirFichaDoJogador(nome);
 
             carregarFotoIndividual(nome, imgId);
             return card;
@@ -1926,11 +2102,20 @@
 
             layoutAtual = novoLayout;
 
-            await fetchComAuth(`${API_URL}/save-layout`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(novoLayout)
-            });
+            try {
+                const res = await fetchComAuth(`${API_URL}/save-layout`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(novoLayout)
+                });
+                if (!res.ok) {
+                    const d = await res.json().catch(() => ({}));
+                    mostrarAviso('Não foi possível salvar a organização das pastas: ' + (d.error || ('erro ' + res.status)) + '. A tela continua como você deixou, mas ao recarregar ela volta ao último salvamento.');
+                }
+            } catch (e) {
+                if (e && e.message === 'AUTH_EXPIRED') return;
+                mostrarAviso('Erro de conexão ao salvar a organização das pastas. A tela continua como você deixou, mas ao recarregar ela volta ao último salvamento.');
+            }
         }
 
         function abrirModalNovaPasta() {
@@ -2108,12 +2293,6 @@
             }
         }
 
-        function vincularContaModal() {
-            openAccountSelector((username) => {
-                vincularConta(nomeEdicaoPendente, username);
-            });
-        }
-
         async function salvarEdicaoFicha() {
             const novoNome = document.getElementById('edit-ficha-nome').value.trim();
             if (!nomeEdicaoPendente || !novoNome) return mostrarAviso('Digite o novo nome da ficha.');
@@ -2188,11 +2367,14 @@
         }
 
         function mostrarAviso(msg) {
+            document.querySelectorAll('.custom-toast').forEach(toast => toast.remove());
             const div = document.createElement('div');
             div.className = 'custom-toast';
+            div.setAttribute('role', 'status');
+            div.setAttribute('aria-live', 'polite');
             div.innerText = msg;
             document.body.appendChild(div);
-            setTimeout(() => div.remove(), 3000);
+            setTimeout(() => div.remove(), 4000);
         }
 
         // when set, accountSelectionCallback puts the accounts list into "selection mode"

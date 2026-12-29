@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="dark">
     <script src="config.js"></script>
     
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
     
     <style>
         /* ================= ESTILO GERAL ================= */
@@ -49,7 +49,7 @@
         /* ================= SIDEBAR ================= */
         .sidebar { position: fixed; top: 20px; right: 0; width: 340px; height: calc(100vh - 40px); background: var(--bg-panel); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid var(--border); border-right: none; border-radius: 12px 0 0 12px; box-shadow: -10px 20px 50px rgba(0,0,0,0.8); z-index: 2000; display: flex; flex-direction: column; transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
         .sidebar.collapsed { transform: translateX(100%); }
-        .sidebar-toggle { position: absolute; left: -40px; top: 20px; width: 40px; height: 40px; background: #151515; border: 1px solid var(--border); border-right: none; border-radius: 8px 0 0 8px; color: var(--accent); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: -5px 5px 15px rgba(0,0,0,0.3); transition: 0.2s; }
+        .sidebar-toggle { position: absolute; left: -40px; top: 20px; width: 40px; height: 40px; background: #151515; border: 1px solid var(--border); border-right: none; border-radius: 8px 0 0 8px; color: #e0aaff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: -5px 5px 15px rgba(0,0,0,0.3); transition: 0.2s; }
         .sidebar-toggle:hover { color: #fff; background: var(--accent); border-color: var(--accent); padding-right: 5px; }
         .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02); border-radius: 12px 0 0 0; flex-shrink: 0; }
         .sidebar-header h2 { margin: 0; font-size: 16px; color: #fff; text-transform: uppercase; letter-spacing: 2px; font-weight: 800; display:flex; align-items:center; gap:10px; }
@@ -59,7 +59,7 @@
         body.submap-active #sidebar .sidebar-toggle { pointer-events: auto; }
 
         .input-dark { width: 100%; background: #050505 !important; border: 1px solid #444; color: #fff !important; padding: 12px; border-radius: 6px; box-sizing: border-box; transition: 0.2s; font-size: 14px; color-scheme: dark; }
-        .input-dark:focus { outline: none; border-color: var(--accent); background: #000 !important; }
+        .input-dark:focus { outline: 2px solid #e0aaff; outline-offset: 1px; border-color: var(--accent); background: #000 !important; }
         textarea.input-dark { resize: vertical; min-height: 80px; line-height: 1.5; }
 
         /* ================= PAINÉIS DA SIDEBAR ================= */
@@ -85,7 +85,7 @@
         .btn-action.danger:hover { background: var(--danger); color: white; }
         .btn-action.danger.active { background: var(--accent); color: #fff; border-color: #d05ce3; }
         
-        .btn-enter-locale { background: #1a1a1a; border: 1px solid var(--accent); color: var(--accent); margin-top: 8px; justify-content: center; font-size: 11px; letter-spacing: 1px; }
+        .btn-enter-locale { background: #1a1a1a; border: 1px solid var(--accent); color: #e0aaff; margin-top: 8px; justify-content: center; font-size: 11px; letter-spacing: 1px; }
         .btn-enter-locale:hover { background: var(--accent); color: #fff; box-shadow: var(--shadow-sub); }
 
         .planes-section { border-top: 1px solid var(--border); padding-top: 15px; margin-top: auto; flex-shrink: 0; max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; }
@@ -96,7 +96,7 @@
         .plane-header:hover { color: #fff; background: #222; }
         .plane-body { padding: 12px; font-size: 12px; color: #999; line-height: 1.5; display: none; border-top: 1px solid #222; background: #0e0e0e; }
         .plane-card.open .plane-body { display: block; animation: fadeIn 0.3s; }
-        .plane-card.open .plane-header { color: var(--accent); background: #222; border-bottom: 1px solid #333; }
+        .plane-card.open .plane-header { color: #e0aaff; background: #222; border-bottom: 1px solid #333; }
 
         #ctx-menu { position: absolute; background: #151515; border: 1px solid var(--accent); border-radius: 6px; padding: 5px 0; min-width: 180px; z-index: 9999; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
         .ctx-item { padding: 10px 15px; color: #fff; font-size: 14px; cursor: pointer; transition: 0.2s; display:flex; gap:10px; align-items:center; }
@@ -113,7 +113,7 @@
         .upload-area:hover { border-color: #777; background: #111; }
         .upload-area.has-file { border-style: solid; border-color: #555; }
         .upload-area.paste-active { border-color: var(--accent); box-shadow: 0 0 15px rgba(156, 39, 176, 0.3); background: #150515; }
-        .upload-area.paste-active::after { content: 'SELECIONADO (CLIQUE P/ ABRIR OU CTRL+V)'; position: absolute; bottom: 5px; font-size: 9px; color: var(--accent); font-weight: bold; background: rgba(0,0,0,0.8); padding: 2px 6px; border-radius: 4px; width: calc(100% - 12px); box-sizing: border-box; text-align: center; }
+        .upload-area.paste-active::after { content: 'SELECIONADO (CLIQUE P/ ABRIR OU CTRL+V)'; position: absolute; bottom: 5px; font-size: 9px; color: #e0aaff; font-weight: bold; background: rgba(0,0,0,0.8); padding: 2px 6px; border-radius: 4px; width: calc(100% - 12px); box-sizing: border-box; text-align: center; }
         .upload-placeholder { padding: 20px; pointer-events: none; }
         .preview-img { width: 100%; height: 100%; object-fit: cover; display:block; }
 
@@ -150,7 +150,7 @@
 
         .popup-header { display:flex; align-items:center; gap: 10px; border-bottom: 1px solid #333; padding-bottom: 8px; margin-bottom: 10px; }
         .popup-header-icon { width: 32px; height: 32px; border-radius: 50%; object-fit:cover; border:1px solid #555; background:#000; }
-        .popup-title { font-weight: bold; color: var(--accent); font-size: 15px; flex:1; text-transform: uppercase; }
+        .popup-title { font-weight: bold; color: #e0aaff; font-size: 15px; flex:1; text-transform: uppercase; }
         .popup-actions { display: flex; gap: 5px; align-items: center; }
         .popup-edit-btn { background: none; border: none; color: #777; cursor: pointer; font-size: 16px; transition: 0.2s; padding: 0;}
         .popup-edit-btn:hover { color: #fff; transform: scale(1.1); }
@@ -161,8 +161,8 @@
         .popup-desc-view { width: 100%; flex: 1; padding: 15px; margin: 0; border: none; background: transparent; color: #ccc; font-size: 14px; font-family: inherit; line-height: 1.6; outline: none; resize: none; overflow-y: auto; white-space: pre-wrap; cursor: text; box-sizing: border-box; min-height: 0; }
         .popup-desc-view::-webkit-scrollbar { width: 4px; }
         .popup-desc-view::-webkit-scrollbar-thumb { background: #555; border-radius: 2px; }
-        .popup-drag-handle { background: #1a1a1a; color: #666; text-align: center; font-size: 10px; font-weight: bold; padding: 8px 0; border-top: 1px solid #333; width: 100%; user-select: none; letter-spacing: 1px; flex-shrink: 0; cursor: pointer; transition: background 0.2s; box-sizing: border-box; }
-        .popup-drag-handle:hover { background: #222; color: var(--accent); }
+        .popup-drag-handle { font-family: inherit; border-left: none; border-right: none; border-bottom: none; background: #1a1a1a; color: #666; text-align: center; font-size: 10px; font-weight: bold; padding: 8px 0; border-top: 1px solid #333; width: 100%; user-select: none; letter-spacing: 1px; flex-shrink: 0; cursor: pointer; transition: background 0.2s; box-sizing: border-box; }
+        .popup-drag-handle:hover { background: #222; color: #e0aaff; }
         
         .popup-img-main { width: 100%; height: 160px; object-fit: cover; border-radius: 6px; margin-bottom: 8px; cursor: pointer; border: 1px solid #333; display: block; transition: 0.2s; }
         .popup-img-main:hover { border-color: var(--accent); }
@@ -185,6 +185,35 @@
         .dialog-btn.confirm-yes:hover { filter: brightness(1.2); box-shadow: 0 0 10px rgba(156, 39, 176, 0.4); }
         .dialog-btn.confirm-no { background: #222; border: 1px solid #444; color: #aaa; }
         .dialog-btn.confirm-no:hover { background: #333; color: white; }
+
+        .somente-mestre { display: none !important; }
+        body.eh-mestre .somente-mestre { display: block !important; }
+        #toast-discreto {
+            position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%;
+            transform: translateX(-50%); z-index: 100000;
+            background: #1a1a1a; color: #fff; border: 1px solid var(--accent);
+            border-radius: 6px; padding: 10px 16px; font-size: 13px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.8); display: none;
+            max-width: calc(100vw - 32px); text-align: center;
+        }
+        button:focus-visible, a:focus-visible, [tabindex]:focus-visible,
+        input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 2px solid #e0aaff; outline-offset: 2px;
+        }
+        .plane-header { width: 100%; border: none; font-family: inherit; text-align: left; }
+        .ctx-item { width: 100%; background: none; border: none; font-family: inherit; text-align: left; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+        @media (max-width: 768px) {
+            .popup-edit-btn { min-width: 40px; min-height: 40px; }
+            .gallery-remove { width: 40px; height: 40px; }
+            .search-options label { min-height: 40px; }
+        }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -210,12 +239,10 @@
                 max-height: calc(100dvh - 16px);
             }
             .modal-body { padding: 16px; max-height: calc(100dvh - 190px); overflow-y: auto; }
-            .modal-footer { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
-            .custom-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
             .custom-dialog-footer { padding-bottom: calc(15px + env(safe-area-inset-bottom)); }
             .lightbox { height: 100dvh; }
-            .modal-footer { flex-wrap: wrap; padding: 14px; }
-            .custom-dialog { width: calc(100vw - 24px); max-width: calc(100vw - 24px); }
+            .modal-footer { flex-wrap: wrap; padding: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+            .custom-dialog { width: calc(100vw - 24px); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; }
             #ctx-menu { max-width: calc(100vw - 16px); }
             input:not([type="checkbox"]):not([type="radio"]),
             select, textarea { font-size: 16px !important; }
@@ -252,7 +279,7 @@
     </div>
 
     <div class="sidebar collapsed" id="sidebar">
-        <div class="sidebar-toggle" onclick="toggleSidebar()">⚙</div>
+        <button type="button" class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" aria-label="Abrir ou fechar o painel do atlas" aria-expanded="false">⚙</button>
         <div class="sidebar-header">
             <h2>Atlas de Herdeiros</h2>
         </div>
@@ -260,7 +287,7 @@
         <div class="sidebar-content">
             
             <div class="map-switcher">
-                <label class="field-label">ESTILO DE MAPA</label>
+                <label class="field-label" for="map-style-select">ESTILO DE MAPA</label>
                 <select id="map-style-select" class="input-dark" onchange="mudarMapa(this.value)">
                     <option value="img/imagem-no-site/mapa-runeterra.webp">Mapa de Regiões</option>
                     <option value="img/imagem-no-site/mapa-runeterra-politico.webp">Mapa Político</option>
@@ -269,12 +296,12 @@
 
             <hr style="border:0; border-top:1px solid #333; width:100%; margin:0;">
 
-            <div class="route-mode-container" style="background: transparent; border: none; padding: 0; margin-bottom: 5px;">
+            <div class="route-mode-container somente-mestre" style="background: transparent; border: none; padding: 0; margin-bottom: 5px;">
                 <button id="btn-toggle-route" onclick="toggleRouteMode()" style="background: none; border: none; color: #888; font-size: 11px; font-weight: bold; cursor: pointer; text-decoration: underline; text-align: left; padding: 0; transition: 0.2s;">🗺️ Configurar Rastro de Facções</button>
                 
                 <div id="route-panel" style="display: none; margin-top: 15px; flex-direction: column; gap: 10px; background: #1a101f; padding: 15px; border-radius: 8px; border: 1px solid #4a215a;">
                     <div>
-                        <label class="field-label" style="color: #e0aaff;">SELECIONE O GRUPO / PASTA</label>
+                        <label class="field-label" style="color: #e0aaff;" for="route-group-select">SELECIONE O GRUPO / PASTA</label>
                         <select id="route-group-select" class="input-dark">
                             <option value="Padrão" data-color="#fff">Carregando grupos...</option>
                         </select>
@@ -287,7 +314,7 @@
             <hr style="border:0; border-top:1px solid #333; width:100%; margin:0;">
 
             <div class="measure-tools">
-                <label class="field-label">CALCULADORA DE VIAGEM</label>
+                <span class="field-label">CALCULADORA DE VIAGEM</span>
                 
                 <div class="measure-options">
                     <label><input type="radio" name="measure-mode" value="line" checked> Reta</label>
@@ -310,7 +337,7 @@
 
             <div class="search-container">
                 <div class="search-box">
-                    <input type="text" id="search-input" class="input-dark" placeholder="Pesquisar local..." onkeyup="filtrarLocais()">
+                    <input type="text" id="search-input" class="input-dark" placeholder="Pesquisar local..." aria-label="Pesquisar local" onkeyup="filtrarLocais()">
                     <span style="position: absolute; right: 12px; top: 12px; color: #666;">🔍</span>
                 </div>
                 <div class="search-options">
@@ -320,12 +347,12 @@
             </div>
 
             <div class="locais-container">
-                <label class="field-label">LOCAIS DESCOBERTOS</label>
+                <span class="field-label">LOCAIS DESCOBERTOS</span>
                 <ul id="lista-locais" class="location-list"></ul>
             </div>
 
             <div class="planes-section">
-                <label class="field-label">PLANOS DE EXISTÊNCIA</label>
+                <span class="field-label">PLANOS DE EXISTÊNCIA</span>
                 <div id="planes-container"></div>
             </div>
         </div>
@@ -333,15 +360,15 @@
 
     <div id="ctx-menu"></div>
 
-    <div class="modal-overlay" id="modal-form">
+    <div class="modal-overlay" id="modal-form" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal">
             <div class="modal-header">
                 <h3 style="margin:0; color:#fff;" id="modal-title">Novo Local</h3>
-                <button onclick="fecharModal()" style="background:none; border:none; color:#fff; font-size:24px; cursor:pointer;">✖</button>
+                <button onclick="fecharModal()" aria-label="Fechar" style="background:none; border:none; color:#fff; font-size:24px; cursor:pointer; min-width:40px; min-height:40px;">✖</button>
             </div>
             <div class="modal-body">
                 <div>
-                    <label class="field-label">NOME DO LOCAL</label>
+                    <label class="field-label" for="input-nome">NOME DO LOCAL</label>
                     <input type="text" id="input-nome" class="input-dark" placeholder="Ex: Fortaleza Noxkraya ou Taverna do Dragão">
                 </div>
 
@@ -358,35 +385,35 @@
                 </div>
 
                 <div id="group-submap-url" style="margin-bottom:20px;">
-                    <label class="field-label" style="color: var(--accent);">IMAGEM DO MAPA INTERNO (Opcional)</label>
-                    <div class="upload-area" id="area-submap" style="width: 100%; height: 160px; min-height: 160px;">
+                    <span class="field-label" style="color: #e0aaff;">IMAGEM DO MAPA INTERNO (Opcional)</span>
+                    <div class="upload-area" id="area-submap" role="button" tabindex="0" aria-label="Selecionar imagem ou vídeo do mapa interno" style="width: 100%; height: 160px; min-height: 160px;">
                         <div class="upload-placeholder" id="placeholder-submap" style="display:flex; flex-direction:column; align-items:center;">
                             <span style="font-size:24px; margin-bottom:5px;">🗺️</span>
                             <span style="font-size:11px; color:#666;">Clique aqui. Após ativo, use <strong>Ctrl+V</strong> ou Clique novamente</span>
                         </div>
-                        <img id="preview-submap" class="preview-img" style="display:none;">
+                        <img id="preview-submap" class="preview-img" alt="Prévia do mapa interno" style="display:none;">
                         <video id="preview-submap-video" controls muted playsinline preload="metadata" style="display:none; width:100%; height:100%; object-fit:cover; background:#000;"></video>
                     </div>
-                    <span style="font-size:10px; color:#666; margin-top:4px; display:block;">Coloque uma imagem ou um vídeo curto se este local tiver um mapa próprio explorável.</span>
+                    <span style="font-size:10px; color:#999; margin-top:4px; display:block;">Coloque uma imagem ou um vídeo de até 7 MB se este local tiver um mapa próprio explorável.</span>
                     <input type="file" id="file-submap" accept="image/*,video/*" style="display:none;">
                 </div>
 
                 <div style="display:flex; gap:20px;">
                     <div style="flex: 0 0 130px;">
-                        <label class="field-label" style="color:#e0aaff;">ÍCONE (Clique p/ Focar)</label>
-                        <div class="upload-area" id="area-icon" title="Clique para selecionar, e depois clique de novo para abrir">
+                        <span class="field-label" style="color:#e0aaff;">ÍCONE (Clique p/ Focar)</span>
+                        <div class="upload-area" id="area-icon" role="button" tabindex="0" aria-label="Selecionar ícone do local" title="Clique para selecionar, e depois clique de novo para abrir">
                             <div class="upload-placeholder" id="placeholder-icon" style="display:flex; flex-direction:column; align-items:center;">
                                 <span style="font-size:24px; margin-bottom:5px;">📍</span>
                                 <span style="font-size:11px; color:#666;">Clique p/ Selecionar</span>
                             </div>
-                            <img id="preview-icon" class="preview-img" style="display:none;">
+                            <img id="preview-icon" class="preview-img" alt="Prévia do ícone" style="display:none;">
                         </div>
                         <input type="file" id="file-icon" accept="image/*" style="display:none;">
                     </div>
 
                     <div style="flex:1;">
-                        <label class="field-label">GALERIA DE IMAGENS (Clique p/ Focar)</label>
-                        <div class="upload-area" id="area-gallery" style="height:70px; min-height:auto; border-style:dashed;">
+                        <span class="field-label">GALERIA DE IMAGENS (Clique p/ Focar)</span>
+                        <div class="upload-area" id="area-gallery" role="button" tabindex="0" aria-label="Adicionar imagens à galeria" style="height:70px; min-height:auto; border-style:dashed;">
                             <div class="upload-placeholder" style="padding:10px;">
                                 <span style="font-size:12px; color:#888;">Clique aqui. Após ativo, use <strong>Ctrl+V</strong> ou Clique novamente</span>
                             </div>
@@ -397,7 +424,7 @@
                 </div>
 
                 <div>
-                    <label class="field-label">DESCRIÇÃO / LORE</label>
+                    <label class="field-label" for="input-desc">DESCRIÇÃO / LORE</label>
                     <textarea id="input-desc" class="input-dark" style="height:120px;" placeholder="História, perigos, NPCs importantes... (Aperte Enter para pular linha!)"></textarea>
                 </div>
             </div>
@@ -409,11 +436,12 @@
         </div>
     </div>
 
-    <div class="lightbox" id="lightbox" onclick="this.style.display='none'">
-        <img id="lightbox-img">
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada" tabindex="-1" onclick="this.style.display='none'">
+        <img id="lightbox-img" alt="Imagem ampliada do local">
     </div>
+    <div id="toast-discreto" role="status" aria-live="polite"></div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     
     <script>
         // ================= CONFIGURAÇÕES E ESTADO =================
@@ -454,6 +482,25 @@
         let tempPathLine = null; 
         let waitForClickToDraw = false;
         let runningDrawPixels = 0; // OTIMIZAÇÃO: Guarda a soma acumulada de pixels no Modo Livre
+
+        // So o mestre substitui os pins no servidor. Ate a conta ser
+        // conferida, a tela trata todo mundo como jogador comum.
+        let usuarioEhMestre = false;
+        const LIMITE_VIDEO_SUBMAPA_BYTES = 7 * 1024 * 1024;
+
+        let toastDiscretoTimer = null;
+        function mostrarToastDiscreto(mensagem) {
+            const toast = document.getElementById('toast-discreto');
+            if (!toast) return;
+            toast.textContent = mensagem;
+            toast.style.display = 'block';
+            clearTimeout(toastDiscretoTimer);
+            toastDiscretoTimer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
+        }
+
+        async function avisarSomenteMestre() {
+            await exibirAviso('Somente o mestre pode criar, editar ou apagar locais e rotas do mapa.');
+        }
 
         let tempCoords = null;
         let editId = null;
@@ -646,6 +693,8 @@
             return new Promise((resolve) => {
                 const overlay = document.createElement('div');
                 overlay.className = 'custom-dialog-overlay';
+                overlay.setAttribute('role', 'alertdialog');
+                overlay.setAttribute('aria-modal', 'true');
                 overlay.innerHTML = `
                     <div class="custom-dialog">
                         <div class="custom-dialog-body">${mensagem}</div>
@@ -655,6 +704,7 @@
                     </div>
                 `;
                 document.body.appendChild(overlay);
+                overlay.querySelector('.confirm-yes').focus();
                 overlay.querySelector('.confirm-yes').onclick = () => {
                     overlay.remove();
                     resolve();
@@ -666,6 +716,8 @@
             return new Promise((resolve) => {
                 const overlay = document.createElement('div');
                 overlay.className = 'custom-dialog-overlay';
+                overlay.setAttribute('role', 'alertdialog');
+                overlay.setAttribute('aria-modal', 'true');
                 overlay.innerHTML = `
                     <div class="custom-dialog">
                         <div class="custom-dialog-body">${mensagem}</div>
@@ -676,6 +728,7 @@
                     </div>
                 `;
                 document.body.appendChild(overlay);
+                overlay.querySelector('.confirm-no').focus();
                 overlay.querySelector('.confirm-no').onclick = () => {
                     overlay.remove();
                     resolve(false);
@@ -698,6 +751,32 @@
                 L.DomEvent.stopPropagation(e);
             });
         }
+
+        document.addEventListener('keydown', (e) => {
+            const dialogo = document.querySelector('.custom-dialog-overlay')
+                || (document.getElementById('modal-form').style.display === 'flex' ? document.getElementById('modal-form') : null)
+                || (document.getElementById('lightbox').style.display === 'flex' ? document.getElementById('lightbox') : null);
+            if (dialogo && e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (dialogo.id === 'modal-form') fecharModal();
+                else if (dialogo.id === 'lightbox') dialogo.style.display = 'none';
+                else {
+                    const cancelar = dialogo.querySelector('.confirm-no') || dialogo.querySelector('.confirm-yes');
+                    if (cancelar) cancelar.click();
+                }
+                return;
+            }
+            if (dialogo && e.key === 'Tab') {
+                const focaveis = [...dialogo.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')]
+                    .filter(el => el.offsetParent !== null);
+                if (!focaveis.length) return;
+                const primeiro = focaveis[0];
+                const ultimo = focaveis[focaveis.length - 1];
+                if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+                else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+            }
+        }, true);
 
         document.addEventListener('keydown', (e) => {
             if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
@@ -822,13 +901,14 @@
             } catch(e) { console.error("Erro ao puxar grupos:", e); }
         }
 
-        function toggleRouteMode() {
+        async function toggleRouteMode() {
+            if (!usuarioEhMestre) { await avisarSomenteMestre(); return; }
             isRouteModeActive = !isRouteModeActive;
             const btn = document.getElementById('btn-toggle-route');
             const panel = document.getElementById('route-panel');
             
             if (isRouteModeActive) {
-                btn.style.color = 'var(--accent)';
+                btn.style.color = '#e0aaff';
                 panel.style.display = 'flex';
                 document.body.classList.add('route-mode-active'); 
                 if(isMeasuringSession) { 
@@ -847,7 +927,8 @@
             }
         }
 
-        function startDrawingRoute() {
+        async function startDrawingRoute() {
+            if (!usuarioEhMestre) { await avisarSomenteMestre(); return; }
             isDrawingRoute = true;
             document.getElementById('btn-draw-route').classList.add('active');
             routeDrawPoints = [];
@@ -859,6 +940,7 @@
         }
 
         async function saveRoute() {
+            if (!usuarioEhMestre) { await avisarSomenteMestre(); return; }
             if(!isDrawingRoute || routeDrawPoints.length < 2) {
                 await exibirAviso("Você precisa desenhar pelo menos uma reta no mapa antes de salvar.");
                 return;
@@ -887,7 +969,7 @@
                 const poly = L.polyline(rota.latlngs, { color: rota.cor, weight: 3, dashArray: '10, 15', opacity: 0.7 }).addTo(mapMundi);
                 
                 poly.on('click', async () => {
-                    if(isRouteModeActive) {
+                    if(isRouteModeActive && usuarioEhMestre) {
                         const confirmar = await exibirConfirmacao(`Apagar trajeto histórico do grupo '${rota.grupoNome}'?`);
                         if (confirmar) {
                             rotasSalvas = rotasSalvas.filter(r => r.id !== rota.id);
@@ -946,7 +1028,7 @@
             subMap.fitBounds(MAP_BOUNDS);
             
             renderSubPins(pinMundi.subPins || []);
-            toggleSidebar(true); 
+            toggleSidebar(true, false);
         }
 
         window.voltarMapaMundi = function() {
@@ -973,7 +1055,7 @@
                 size = '48px';
             }
             
-            return `<img src="${iconSrc}" class="${className}" style="width:${size}; height:${size};">`;
+            return `<img src="${iconSrc}" alt="" class="${className}" style="width:${size}; height:${size};">`;
         }
 
         function criarMarcadorMundi(data) {
@@ -1053,11 +1135,11 @@
         function gerarPopupContent(pin, isSub) {
             let html = `
                 <div class="popup-header">
-                    <img src="${pin.icon}" class="popup-header-icon">
+                    <img src="${pin.icon}" alt="" class="popup-header-icon">
                     <span class="popup-title">${pin.nome}</span>
-                    <div class="popup-actions">
-                        <button class="popup-edit-btn" onclick="abrirModal(${pin.id}, ${isSub})" title="Editar">✏️</button>
-                    </div>
+                    ${usuarioEhMestre ? `<div class="popup-actions">
+                        <button class="popup-edit-btn" onclick="abrirModal(${pin.id}, ${isSub})" title="Editar" aria-label="Editar ${pin.nome}">✏️</button>
+                    </div>` : ''}
                 </div>
             `;
             let todasImagens = [];
@@ -1065,11 +1147,11 @@
             if(pin.icon !== IMG_DEFAULT_ICON && !todasImagens.includes(pin.icon)) todasImagens.unshift(pin.icon);
             if(todasImagens.length === 0) todasImagens.push(IMG_DEFAULT_ICON);
 
-            html += `<img src="${todasImagens[0]}" id="main-img-${pin.id}" class="popup-img-main" onclick="verFull(this.src)">`;
+            html += `<img src="${todasImagens[0]}" alt="Imagem de ${pin.nome}" id="main-img-${pin.id}" class="popup-img-main" onclick="verFull(this.src)">`;
 
             if(todasImagens.length > 1) {
                 html += `<div class="popup-gallery">`;
-                todasImagens.forEach((img) => { html += `<img src="${img}" class="popup-thumb" onclick="trocarImagemPrincipal(this, ${pin.id})">`; });
+                todasImagens.forEach((img) => { html += `<img src="${img}" alt="" class="popup-thumb" onclick="trocarImagemPrincipal(this, ${pin.id})">`; });
                 html += `</div>`;
             }
 
@@ -1077,8 +1159,8 @@
             html += `
                 <div class="popup-desc-wrapper">
                     <div class="popup-desc-container" id="desc-box-${pin.id}">
-                        <textarea readonly class="popup-desc-view">${descHtml}</textarea>
-                        <div class="popup-drag-handle" onclick="toggleExpandirLore(this, ${pin.id})">⤡ Clique para expandir lore ⤡</div>
+                        <textarea readonly class="popup-desc-view" aria-label="Descrição de ${pin.nome}">${descHtml}</textarea>
+                        <button type="button" class="popup-drag-handle" onclick="toggleExpandirLore(this, ${pin.id})">⤡ Clique para expandir lore ⤡</button>
                     </div>
                 </div>
             `;
@@ -1122,6 +1204,7 @@
         // ================= FORMULÁRIO MODAL =================
         async function abrirModal(pinId, isSub) {
             document.getElementById('ctx-menu').style.display = 'none';
+            if (!usuarioEhMestre) { await avisarSomenteMestre(); return; }
             isEditingSubPin = isSub; 
             
             const fieldSubMapUrl = document.getElementById('group-submap-url');
@@ -1161,13 +1244,14 @@
             }
             
             document.getElementById('modal-form').style.display = 'flex';
-            if(!editId) setTimeout(() => document.getElementById('input-nome').focus(), 100);
+            setTimeout(() => document.getElementById('input-nome').focus(), 100);
             renderFormVisuals(); setPasteTarget('gallery');
         }
 
         function fecharModal() { document.getElementById('modal-form').style.display = 'none'; tempCoords = null;}
 
         async function salvarPin() {
+            if (!usuarioEhMestre) { await avisarSomenteMestre(); return; }
             const nome = document.getElementById('input-nome').value;
             const desc = document.getElementById('input-desc').value;
             const isSimple = document.getElementById('input-simple-pin').checked;
@@ -1233,14 +1317,13 @@
             const sucesso = await salvarEstadoNoServidor();
             
             if (sucesso) {
-                fecharModal(); 
+                fecharModal();
                 atualizarListaLateral();
-            } else {
-                await exibirAviso("Ocorreu um Erro 500 no Servidor. Isto acontece geralmente porque as imagens anexadas estão muito pesadas.<br><br>As suas alterações foram aplicadas visualmente, mas poderão desaparecer na próxima sincronização se não corrigir as imagens e salvar novamente.");
             }
         }
 
         async function deletarPin() {
+            if (!usuarioEhMestre) { await avisarSomenteMestre(); return; }
             if(!editId) return;
             const confirmar = await exibirConfirmacao("Tem certeza que deseja apagar este local da existência? Esta ação não tem retorno.");
             if(!confirmar) return;
@@ -1262,10 +1345,8 @@
             
             const sucesso = await salvarEstadoNoServidor();
             if(sucesso) {
-                fecharModal(); 
+                fecharModal();
                 atualizarListaLateral();
-            } else {
-                await exibirAviso("Erro de conexão ao tentar deletar o ponto do servidor.");
             }
         }
 
@@ -1306,7 +1387,11 @@
             tempCoords = e.latlng;
             const isSub = activeMap === subMap;
             const menu = document.getElementById('ctx-menu');
-            menu.innerHTML = isSub ? `<div class="ctx-item" onclick="abrirModal(null, true)">📍 Criar Ponto Aqui</div>` : `<div class="ctx-item" onclick="abrirModal(null, false)">🏰 Criar Local Aqui</div>`;
+            if (!usuarioEhMestre) {
+                menu.innerHTML = `<button type="button" class="ctx-item" onclick="fecharContextMenu(); avisarSomenteMestre();">Somente o mestre pode criar locais</button>`;
+            } else {
+                menu.innerHTML = isSub ? `<button type="button" class="ctx-item" onclick="abrirModal(null, true)">📍 Criar Ponto Aqui</button>` : `<button type="button" class="ctx-item" onclick="abrirModal(null, false)">🏰 Criar Local Aqui</button>`;
+            }
             menu.style.display = 'block'; menu.style.left = e.containerPoint.x + 'px'; menu.style.top = e.containerPoint.y + 'px';
         }
 
@@ -1469,14 +1554,6 @@
             }
         }
 
-        function desativarMedicao() {
-            isMeasuringSession = false; 
-            isDrawingMeasure = false;
-            document.getElementById('btn-medir').classList.remove('active');
-            document.getElementById('map').style.cursor = 'default'; 
-            document.getElementById('sub-map').style.cursor = 'default';
-        }
-
         function limparMedicao() {
             const activeMap = activeMainPinId ? subMap : mapMundi;
             measurePolylines.forEach(p => activeMap.removeLayer(p));
@@ -1493,6 +1570,7 @@
 
         // ================= SERVIDOR =================
         async function salvarEstadoNoServidor() {
+            if (!usuarioEhMestre) { await avisarSomenteMestre(); return false; }
             const dadosParaSalvarPinos = markersMundi.map(m => {
                 const { marker, ...resto } = m;
                 if(resto.subPins) resto.subPins = resto.subPins.map(sp => { const { marker: subMarker, ...subResto } = sp; return subResto; });
@@ -1502,10 +1580,14 @@
             try {
                 const token = localStorage.getItem('authToken');
                 const res = await fetch(`${API_URL}/mapa-pins`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) }, body: JSON.stringify(todosDados) });
-                if(!res.ok) throw new Error("Falha ao salvar");
+                if(!res.ok) {
+                    const d = await res.json().catch(() => ({}));
+                    throw new Error(d.error || ('Falha ao salvar (erro ' + res.status + ').'));
+                }
                 return true;
-            } catch(e) { 
-                console.error("Erro na sincronização:", e); 
+            } catch(e) {
+                console.error("Erro na sincronização:", e);
+                await exibirAviso((e && e.message ? e.message : 'Erro de conexão ao salvar o mapa.') + '<br><br>As alterações aparecem na tela, mas podem sumir na próxima sincronização se não forem salvas.');
                 return false;
             }
         }
@@ -1562,17 +1644,28 @@
         }
 
         // ================= GERAIS E COMPRESSÃO DE IMAGENS =================
-        function toggleSidebar(forceClose = false) { 
+        async function salvarPreferencia(chave, valor) {
+            const token = localStorage.getItem('authToken');
+            if (!token) return;
+            try {
+                // Uma chave por vez: o servidor junta com as outras preferencias.
+                const res = await fetch(`${window.APP_CONFIG.apiUrl}/accounts/preferences`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+token },
+                    body: JSON.stringify({ preferences: { [chave]: valor } })
+                });
+                if (!res.ok) throw new Error('preferencias ' + res.status);
+            } catch (e) {
+                mostrarToastDiscreto('Não foi possível salvar sua preferência do mapa. Ela vale só nesta visita.');
+            }
+        }
+
+        function toggleSidebar(forceClose = false, salvar = true) {
             const sb = document.getElementById('sidebar');
-            if(forceClose) sb.classList.add('collapsed'); else sb.classList.toggle('collapsed'); 
-            // persist preference if logged in
-            try { 
-                const token = localStorage.getItem('authToken');
-                if (token) {
-                    const collapsed = sb.classList.contains('collapsed');
-                    fetch(`${window.APP_CONFIG.apiUrl}/accounts/preferences`, { method: 'PUT', headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+token }, body: JSON.stringify({ preferences: { sidebarCollapsed: collapsed } }) });
-                }
-            } catch(e) {}
+            if(forceClose) sb.classList.add('collapsed'); else sb.classList.toggle('collapsed');
+            const toggle = document.getElementById('sidebar-toggle');
+            if (toggle) toggle.setAttribute('aria-expanded', String(!sb.classList.contains('collapsed')));
+            if (salvar) salvarPreferencia('sidebarCollapsed', sb.classList.contains('collapsed'));
         }
 
         function renderPlanes() {
@@ -1582,7 +1675,7 @@
                 const planesInCat = PLANES_DATA.filter(p => p.cat === cat.id);
                 planesInCat.forEach(plane => {
                     const card = document.createElement('div'); card.className = 'plane-card';
-                    card.innerHTML = `<div class="plane-header" onclick="this.parentElement.classList.toggle('open')"><span>${plane.name}</span><span>▾</span></div><div class="plane-body">${plane.desc.replace(/\n/g, '<br>')}</div>`;
+                    card.innerHTML = `<button type="button" class="plane-header" aria-expanded="false" onclick="const aberto=this.parentElement.classList.toggle('open'); this.setAttribute('aria-expanded', String(aberto));"><span>${plane.name}</span><span aria-hidden="true">▾</span></button><div class="plane-body">${plane.desc.replace(/\n/g, '<br>')}</div>`;
                     catDiv.appendChild(card);
                 });
                 container.appendChild(catDiv);
@@ -1594,22 +1687,19 @@
         // Save map style preference when changed
         const mapStyleSelect = document.getElementById('map-style-select');
         if (mapStyleSelect) {
-            mapStyleSelect.addEventListener('change', (e) => {
-                const token = localStorage.getItem('authToken');
-                if (!token) return;
-                const prefs = { mapStyle: e.target.value };
-                fetch(`${window.APP_CONFIG.apiUrl}/accounts/preferences`, { method: 'PUT', headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+token }, body: JSON.stringify({ preferences: prefs }) });
-            });
+            mapStyleSelect.addEventListener('change', (e) => salvarPreferencia('mapStyle', e.target.value));
         }
 
         // On load, try to apply account preferences (sidebar, map style)
         (async function applyAccountPrefs() {
+            const token = localStorage.getItem('authToken');
+            if (!token) return;
             try {
-                const token = localStorage.getItem('authToken');
-                if (!token) return;
                 const res = await fetch(`${window.APP_CONFIG.apiUrl}/accounts/me`, { headers: { 'Authorization': 'Bearer ' + token } });
-                if (!res.ok) return;
+                if (!res.ok) throw new Error('conta ' + res.status);
                 const acc = await res.json();
+                usuarioEhMestre = Boolean(acc.isMaster);
+                document.body.classList.toggle('eh-mestre', usuarioEhMestre);
                 const prefs = acc.preferences || {};
                 if (prefs.sidebarCollapsed) {
                     const sb = document.getElementById('sidebar'); if (sb) sb.classList.add('collapsed');
@@ -1617,7 +1707,9 @@
                 if (prefs.mapStyle) {
                     const sel = document.getElementById('map-style-select'); if (sel) { sel.value = prefs.mapStyle; mudarMapa(prefs.mapStyle); }
                 }
-            } catch (e) { }
+            } catch (e) {
+                mostrarToastDiscreto('Não foi possível carregar suas preferências do mapa. Nada foi apagado.');
+            }
         })();
 
         function atualizarListaLateral() {
@@ -1629,8 +1721,13 @@
                 if(filterType === 'nome') match = pin.nome.toLowerCase().includes(termo); else match = (pin.desc || "").toLowerCase().includes(termo);
                 if(termo !== "" && !match) return;
                 const li = document.createElement('li'); li.className = 'location-item';
-                const iconSrc = pin.icon || IMG_DEFAULT_ICON; li.innerHTML = `<img src="${iconSrc}" class="loc-icon-small"> <span>${pin.nome}</span>`;
+                li.tabIndex = 0;
+                li.setAttribute('role', 'button');
+                li.setAttribute('aria-label', `Ir para ${pin.nome}`);
+                const iconSrc = pin.icon || IMG_DEFAULT_ICON; li.innerHTML = `<img src="${iconSrc}" alt="" class="loc-icon-small"> <span></span>`;
+                li.querySelector('span').textContent = pin.nome;
                 li.onclick = () => { if(activeMainPinId) voltarMapaMundi(); mapMundi.setMaxBounds(null); mapMundi.flyTo([pin.lat, pin.lng], 1, { animate: true, duration: 1 }); setTimeout(() => pin.marker.openPopup(), 1200); };
+                li.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); li.click(); } };
                 lista.appendChild(li);
             });
         }
@@ -1685,10 +1782,18 @@
         document.getElementById('file-gallery').addEventListener('change', e => { Array.from(e.target.files).forEach(file => { comprimirImagem(file, 'gallery', res => { galleryImages.push(res); renderFormVisuals(); }); }); });
         
         document.getElementById('area-submap').addEventListener('click', () => { if (pasteTarget !== 'submap') setPasteTarget('submap'); else document.getElementById('file-submap').click(); });
-        document.getElementById('file-submap').addEventListener('change', e => { 
+        async function videoSubmapaDentroDoLimite(file) {
+            if (file.size <= LIMITE_VIDEO_SUBMAPA_BYTES) return true;
+            const tamanhoMb = (file.size / (1024 * 1024)).toFixed(1).replace('.', ',');
+            await exibirAviso(`Este vídeo tem ${tamanhoMb} MB e o limite do mapa interno é 7 MB. Comprima ou corte o vídeo e tente de novo. Nada foi enviado.`);
+            return false;
+        }
+
+        document.getElementById('file-submap').addEventListener('change', async e => {
             const file = e.target.files[0];
             if (!file) return;
             if (file.type.startsWith('video/')) {
+                if (!(await videoSubmapaDentroDoLimite(file))) { e.target.value = ''; return; }
                 readFileAsDataUrl(file, res => {
                     if (res) {
                         subMapImage = res;
@@ -1722,6 +1827,7 @@
                             renderFormVisuals();
                         });
                     } else if (pasteTarget === 'submap' && file.type.includes('video/')) {
+                        if (file.size > LIMITE_VIDEO_SUBMAPA_BYTES) { videoSubmapaDentroDoLimite(file); continue; }
                         readFileAsDataUrl(file, res => {
                             if (res) { subMapImage = res; subMapMediaType = 'video'; renderFormVisuals(); }
                         });
@@ -1733,7 +1839,7 @@
         function renderFormVisuals() {
             const container = document.getElementById('gallery-container'); container.innerHTML = "";
             galleryImages.forEach((img, idx) => {
-                const div = document.createElement('div'); div.className = 'gallery-item'; div.innerHTML = `<img src="${img}"><button class="gallery-remove" onclick="removeImg(event, ${idx})">×</button>`; container.appendChild(div);
+                const div = document.createElement('div'); div.className = 'gallery-item'; div.innerHTML = `<img src="${img}" alt=""><button type="button" class="gallery-remove" aria-label="Remover imagem da galeria" onclick="removeImg(event, ${idx})">×</button>`; container.appendChild(div);
             });
             const prevIcon = document.getElementById('preview-icon'); const placeIcon = document.getElementById('placeholder-icon'); const areaIcon = document.getElementById('area-icon');
             if(iconImage && iconImage !== IMG_DEFAULT_ICON) { prevIcon.src = iconImage; prevIcon.style.display = 'block'; placeIcon.style.display = 'none'; areaIcon.classList.add('has-file'); } else { prevIcon.style.display = 'none'; placeIcon.style.display = 'flex'; areaIcon.classList.remove('has-file'); }
@@ -1756,6 +1862,13 @@
         }
 
         window.removeImg = (e, idx) => { e.stopPropagation(); galleryImages.splice(idx, 1); renderFormVisuals(); };
+
+        ['area-icon', 'area-gallery', 'area-submap'].forEach(id => {
+            const area = document.getElementById(id);
+            area.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); area.click(); }
+            });
+        });
     </script>
 </body>
 </html>

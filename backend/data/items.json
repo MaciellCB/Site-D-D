@@ -2003,7 +2003,8 @@
     "damage": "3d6",
     "damageType": "Ígneo",
     "description": "<p>Uma esfera de ferro fundido com um pavio curto. Arremesso (18m). Todos a 1,5m do impacto devem fazer resistência de Destreza (CD 12) ou sofrem o dano.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 6 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 0,5 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 50 po</li></ul>",
-    "image": "img/img-itens/Armas/Munição/Bomba.png"
+    "image": "img/img-itens/Armas/Munição/Bomba.png",
+    "proficiency": "Armas Simples"
   },
   {
     "id": "i_chifre_polvora",
@@ -2015,7 +2016,8 @@
     "damage": "2d4",
     "damageType": "Ígneo",
     "description": "<p>Recipiente impermeável contendo pólvora negra de qualidade. Se incendiado, explode em raio de 1,5m. CD 12 Destreza para metade.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 3 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 0,5 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 po</li></ul>",
-    "image": "img/img-itens/Armas/Munição/Chifre de Pólvora.png"
+    "image": "img/img-itens/Armas/Munição/Chifre de Pólvora.png",
+    "proficiency": "Armas Simples"
   },
   {
     "id": "i_muniçao_zarabatana",
@@ -2063,7 +2065,8 @@
     "damage": "3d6",
     "damageType": "Contundente",
     "description": "<p>Bastão de explosivo estável usado em mineração. Explode em raio de 1,5m (CD 12). Pode ser amarrada em feixes (+1d6 e +1,5m raio por banana extra, máx 10d6).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 5 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 0,5 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 40 po</li></ul>",
-    "image": "img/img-itens/Armas/Munição/Dinamite.png"
+    "image": "img/img-itens/Armas/Munição/Dinamite.png",
+    "proficiency": "Armas Simples"
   },
   {
     "id": "i_municao_flechas",
@@ -2118,7 +2121,10 @@
     "type": "Arma",
     "tipoArma": "A Distancia",
     "description": "<p>Cilindro metálico que libera uma nuvem densa e instantânea em um raio de 6m, obscurecendo a visão.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 1 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 0,5 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 25 po</li></ul>",
-    "image": "img/img-itens/Armas/Munição/Granada de Fumaça.png"
+    "image": "img/img-itens/Armas/Munição/Granada de Fumaça.png",
+    "damage": "0",
+    "proficiency": "Armas Simples",
+    "damageType": "-"
   },
   {
     "id": "i_pedras_funda",
@@ -5918,48 +5924,6 @@
     "image": "img/img-itens/Itens Mágicos/Poções e Óleos/Unguento Curativo.png"
   },
   {
-    "id": "i_arma_1",
-    "name": "Arma +1",
-    "category": "Itens Mágicos",
-    "subcategory": "Armas Mágicas",
-    "type": "Arma",
-    "rarity": "Incomum",
-    "attunement": "Não",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Arma mágica que concede +1 de bônus nas jogadas de ataque e dano.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 17 pl</li></ul>",
-    "attackBonus": "+1",
-    "damage": "+1",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma +1.png"
-  },
-  {
-    "id": "i_arma_2",
-    "name": "Arma +2",
-    "category": "Itens Mágicos",
-    "subcategory": "Armas Mágicas",
-    "type": "Arma",
-    "rarity": "Raro",
-    "attunement": "Não",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Arma mágica que concede +2 de bônus nas jogadas de ataque e dano.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 20.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 87 pl</li></ul>",
-    "attackBonus": "+2",
-    "damage": "+2",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma +2.png"
-  },
-  {
-    "id": "i_arma_3",
-    "name": "Arma +3",
-    "category": "Itens Mágicos",
-    "subcategory": "Armas Mágicas",
-    "type": "Arma",
-    "rarity": "Muito Raro",
-    "attunement": "Não",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Arma mágica que concede +3 de bônus nas jogadas de ataque e dano.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 50.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd e 50 pl</li></ul>",
-    "attackBonus": "+3",
-    "damage": "+3",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma +3.png"
-  },
-  {
     "id": "i_arma_de_alerta",
     "name": "Arma de Alerta",
     "category": "Itens Mágicos",
@@ -5969,7 +5933,9 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede vantagem na iniciativa e impede que você e aliados a 9m sejam surpreendidos enquanto acordados.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma de Alerta.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma de Alerta.png",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_azagaia_do_relampago",
@@ -5981,7 +5947,11 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Ao ser arremessada com palavra de comando, transforma-se em um relâmpago (4d6 elétrico em linha, CD 13 Des).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 11 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Azagaia do Relâmpago.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Azagaia do Relâmpago.png",
+    "damage": "1d6",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Perfurante"
   },
   {
     "id": "i_espada_da_vinganca",
@@ -5994,8 +5964,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Arma +1 amaldiçoada que força o portador a atacar quem o ferir.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 20 pl</li></ul>",
     "attackBonus": "+1",
-    "damage": "+1",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada da Vingança.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada da Vingança.png",
+    "damageBonus": "+1",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_tridente_de_comandante_de_peixes",
@@ -6007,7 +5981,11 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Possui 3 cargas para conjurar dominar besta (CD 15) em bestas com deslocamento de natação.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 5.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 12 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Tridente de Comandante de Peixes.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Tridente de Comandante de Peixes.png",
+    "damage": "1d6",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Perfurante"
   },
   {
     "id": "i_adaga_de_envenenamento",
@@ -6020,8 +5998,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Adaga +1 que pode ser revestida em veneno negro como ação (2d10 veneno e envenenado, CD 15 Con).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 8.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 73 pl</li></ul>",
     "attackBonus": "+1",
-    "damage": "+1",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Adaga de Envenenamento.png"
+    "damage": "1d4",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Adaga de Envenenamento.png",
+    "damageBonus": "+1",
+    "damageType": "Perfurante",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_arma_viciosa",
@@ -6033,7 +6015,9 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Em um acerto crítico (20 natural), causa 7 de dano adicional do tipo da arma.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 12.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 74 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma Viciosa.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma Viciosa.png",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_espada_do_furto_de_vidas",
@@ -6045,7 +6029,11 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Em um 20 natural, causa 10 de dano necrótico extra e concede 10 PV temporários.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 20.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 77 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada do Furto de Vidas.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada do Furto de Vidas.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante"
   },
   {
     "id": "i_espada_do_sangramento",
@@ -6057,7 +6045,11 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Causa ferimentos que infligem 1d4 de dano necrótico por ferida no início do turno do alvo.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 18.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 81 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada do Sangramento.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada do Sangramento.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante"
   },
   {
     "id": "i_lamina_do_sol",
@@ -6070,8 +6062,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Espada longa +2 com lâmina de radiância pura; emite luz solar e causa 1d8 extra contra mortos-vivos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 20.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 92 pl</li></ul>",
     "attackBonus": "+2",
-    "damage": "+2",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina do Sol.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina do Sol.png",
+    "damageBonus": "+2",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_lingua_flamejante",
@@ -6083,7 +6079,11 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Com ação bônus, irrompe em chamas causando +2d6 de dano ígneo.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 17.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 85 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Língua Flamejante.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Língua Flamejante.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante"
   },
   {
     "id": "i_maca_de_destruicao",
@@ -6095,7 +6095,11 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Causa +2d6 de dano contra constructos; em 20 natural, destrói constructos com <= 25 PV.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 15.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 77 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Maça de Destruição.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Maça de Destruição.png",
+    "damage": "1d6",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Contundente"
   },
   {
     "id": "i_maca_do_rompimento",
@@ -6107,7 +6111,11 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Causa +2d6 radiante contra corruptores e mortos-vivos e pode destruí-los com <= 25 PV.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 15.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 95 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Maça do Rompimento.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Maça do Rompimento.png",
+    "damage": "1d6",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Contundente"
   },
   {
     "id": "i_maca_do_terror",
@@ -6119,7 +6127,11 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Possui 3 cargas para emitir onda de terror (CD 15 Sab ou amedrontado por 1 min).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 18.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 70 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Maça do Terror.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Maça do Terror.png",
+    "damage": "1d6",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Contundente"
   },
   {
     "id": "i_machado_furioso",
@@ -6132,8 +6144,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Machado +1 que aumenta PV máximos em +1 por nível, mas possui maldição de fúria.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 12.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 93 pl</li></ul>",
     "attackBonus": "+1",
-    "damage": "+1",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Machado Furioso.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Machado Furioso.png",
+    "damageBonus": "+1",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_matadora_de_dragoes",
@@ -6146,8 +6162,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Arma +1 que causa +3d6 de dano adicional contra dragões.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 15.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 99 pl</li></ul>",
     "attackBonus": "+1",
-    "damage": "+1",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Matadora de Dragões.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Matadora de Dragões.png",
+    "damageBonus": "+1",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_matador_de_gigantes",
@@ -6160,8 +6180,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Arma +1 que causa +2d6 de dano contra gigantes e pode derrubá-los (CD 15 For).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 15.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 84 pl</li></ul>",
     "attackBonus": "+1",
-    "damage": "+1",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Matador de Gigantes.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Matador de Gigantes.png",
+    "damageBonus": "+1",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_arco_do_juramento",
@@ -6173,7 +6197,11 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Arco longo que jura morte a um inimigo, concedendo vantagem e +3d6 perfurante contra ele.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 35.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 7 pd e 50 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arco do Juramento.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arco do Juramento.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "A Distancia",
+    "damageType": "Perfurante"
   },
   {
     "id": "i_arremessador_anao",
@@ -6186,8 +6214,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Martelo de guerra +3 com arremesso (6/18m) que retorna à mão e causa +1d8 (+2d8 contra gigantes).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (anão)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 50.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd e 20 pl</li></ul>",
     "attackBonus": "+3",
-    "damage": "+3",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arremessador Anão.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arremessador Anão.png",
+    "damageBonus": "+3",
+    "damageType": "Contundente",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_cimitarra_da_velocidade",
@@ -6200,8 +6232,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Cimitarra +2 que permite realizar um ataque adicional com ela como ação bônus em cada turno.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 35.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 pd e 60 pl</li></ul>",
     "attackBonus": "+2",
-    "damage": "+2",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Cimitarra da Velocidade.png"
+    "damage": "1d6",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Cimitarra da Velocidade.png",
+    "damageBonus": "+2",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_espada_dancarina",
@@ -6213,7 +6249,11 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Espada que levita e ataca sozinha a até 9m usando sua ação bônus por 4 ataques.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 50.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 pd e 80 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada Dançarina.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada Dançarina.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante"
   },
   {
     "id": "i_espada_decepadora",
@@ -6225,7 +6265,13 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Arma +1 que causa +14 de dano cortante em um 20 natural e pode amputar membros.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 20.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 pd e 80 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada Decepadora.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada Decepadora.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante",
+    "attackBonus": "+1",
+    "damageBonus": "+1"
   },
   {
     "id": "i_ladra_das_nove_vidas",
@@ -6238,8 +6284,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Espada +2 com até 1d8+1 cargas capazes de matar instantaneamente em um 20 natural (CD 15 Con).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 25.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 pd e 60 pl</li></ul>",
     "attackBonus": "+2",
-    "damage": "+2",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Ladra das Nove Vidas.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Ladra das Nove Vidas.png",
+    "damageBonus": "+2",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_marca_congelante",
@@ -6251,7 +6301,11 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Causa +1d6 de dano de frio e concede resistência a dano ígneo ao portador.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 25.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd e 20 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Marca Congelante.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Marca Congelante.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante"
   },
   {
     "id": "i_defensora",
@@ -6264,8 +6318,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Espada +3 que permite transferir parte ou todo o bônus (+1 a +3) para sua CA.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 100.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 38 pd</li></ul>",
     "attackBonus": "+3",
-    "damage": "+3",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Defensora.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Defensora.png",
+    "damageBonus": "+3",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_espada_da_retaliacao",
@@ -6278,8 +6336,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Espada +3 que concede vantagem e reação de ataque contra quem lhe causar dano.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 100.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 54 pd</li></ul>",
     "attackBonus": "+3",
-    "damage": "+3",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada da Retaliação.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada da Retaliação.png",
+    "damageBonus": "+3",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_espada_vorpal",
@@ -6292,8 +6354,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Espada +3 que ignora resistência a cortante e decapita o alvo em um 20 natural.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 300.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 51 pd</li></ul>",
     "attackBonus": "+3",
-    "damage": "+3",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada Decapitadora.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada Decapitadora.png",
+    "damageBonus": "+3",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_lamina_da_sorte",
@@ -6306,8 +6372,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Espada +1 que concede +1 em testes de resistência, rerrolagem diária e 1d4-1 cargas de desejo.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 250.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 41 pd</li></ul>",
     "attackBonus": "+1",
-    "damage": "+1",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina da Sorte.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina da Sorte.png",
+    "damageBonus": "+1",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_martelo_dos_trovoes",
@@ -6319,7 +6389,13 @@
     "attunement": "Sim (requer Manoplas e Cinturão)",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Malho +1 que concede +4 de Força (máx 30), arremesso trovejante e pode matar gigantes em 20 natural.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (requer Manoplas e Cinturão)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 450.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 41 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Martelo dos Trovões.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Martelo dos Trovões.png",
+    "damage": "2d6",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Contundente",
+    "attackBonus": "+1",
+    "damageBonus": "+1"
   },
   {
     "id": "i_vingadora_sagrada",
@@ -6332,44 +6408,12 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Espada +3 que causa +2d10 radiante contra corruptores/mortos-vivos e emite aura de +advantage em saves contra magia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (paladino)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 350.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 41 pd</li></ul>",
     "attackBonus": "+3",
-    "damage": "+3",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Vingadora Sagrada.png"
-  },
-  {
-    "id": "i_armadura_1",
-    "name": "Armadura +1",
-    "category": "Itens Mágicos",
-    "subcategory": "Armaduras e Escudos Mágicos",
-    "type": "Proteção",
-    "rarity": "Raro",
-    "attunement": "Não",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Concede +1 de bônus adicional na Classe de Armadura.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 10.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd e 10 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura +1.png"
-  },
-  {
-    "id": "i_armadura_2",
-    "name": "Armadura +2",
-    "category": "Itens Mágicos",
-    "subcategory": "Armaduras e Escudos Mágicos",
-    "type": "Proteção",
-    "rarity": "Muito Raro",
-    "attunement": "Não",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Concede +2 de bônus adicional na Classe de Armadura.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 40.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 6 pd e 40 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura +2.png"
-  },
-  {
-    "id": "i_armadura_3",
-    "name": "Armadura +3",
-    "category": "Itens Mágicos",
-    "subcategory": "Armaduras e Escudos Mágicos",
-    "type": "Proteção",
-    "rarity": "Lendário",
-    "attunement": "Não",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Concede +3 de bônus adicional na Classe de Armadura.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 100.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 53 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura +3.png"
+    "damage": "1d8",
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Vingadora Sagrada.png",
+    "damageBonus": "+3",
+    "damageType": "Cortante",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_armadura_de_adamante",
@@ -6381,7 +6425,10 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Armadura média ou pesada reforçada com adamante; qualquer acerto crítico contra você se torna um ataque normal.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 18 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Adamante.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Adamante.png",
+    "tipoItem": "Armadura",
+    "defense": "15",
+    "proficiency": "Media"
   },
   {
     "id": "i_armadura_de_mitral",
@@ -6393,7 +6440,10 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Armadura média ou pesada leve; remove requisito de Força e desvantagem em Furtividade.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 16 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Mitral.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Mitral.png",
+    "tipoItem": "Armadura",
+    "defense": "15",
+    "proficiency": "Media"
   },
   {
     "id": "i_armadura_do_marinheiro",
@@ -6405,43 +6455,10 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede deslocamento de natação igual ao de caminhada e faz você flutuar se cair a 0 PV.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 16 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura do Marinheiro.png"
-  },
-  {
-    "id": "i_escudo_1",
-    "name": "Escudo +1",
-    "category": "Itens Mágicos",
-    "subcategory": "Armaduras e Escudos Mágicos",
-    "type": "Proteção",
-    "rarity": "Incomum",
-    "attunement": "Não",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Concede +1 adicional na CA (além do bônus normal do escudo).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo +1.png"
-  },
-  {
-    "id": "i_escudo_2",
-    "name": "Escudo +2",
-    "category": "Itens Mágicos",
-    "subcategory": "Armaduras e Escudos Mágicos",
-    "type": "Proteção",
-    "rarity": "Raro",
-    "attunement": "Não",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Concede +2 adicional na CA (além do bônus normal do escudo).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 20.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 88 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo +2.png"
-  },
-  {
-    "id": "i_escudo_3",
-    "name": "Escudo +3",
-    "category": "Itens Mágicos",
-    "subcategory": "Armaduras e Escudos Mágicos",
-    "type": "Proteção",
-    "rarity": "Muito Raro",
-    "attunement": "Não",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Concede +3 adicional na CA (além do bônus normal do escudo).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 50.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd e 50 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo +3.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura do Marinheiro.png",
+    "tipoItem": "Armadura",
+    "defense": "14",
+    "proficiency": "Media"
   },
   {
     "id": "i_escudo_sentinela",
@@ -6453,7 +6470,10 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede vantagem em testes de iniciativa e em testes de Sabedoria (Percepção).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo Sentinela.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo Sentinela.png",
+    "tipoItem": "Escudo",
+    "defense": "+2",
+    "proficiency": "Escudo"
   },
   {
     "id": "i_armadura_da_resistencia",
@@ -6465,7 +6485,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede resistência a um tipo específico de dano determinado pela gema incrustada.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 15.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd e 10 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Resistência.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Resistência.png",
+    "tipoItem": "Armadura",
+    "defense": "15",
+    "proficiency": "Media"
   },
   {
     "id": "i_armadura_da_vulnerabilidade",
@@ -6477,7 +6500,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede resistência a um tipo de dano físico, mas amaldiçoa com vulnerabilidade aos outros dois.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 6.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd e 10 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Vulnerabilidade.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Vulnerabilidade.png",
+    "tipoItem": "Armadura",
+    "defense": "15",
+    "proficiency": "Media"
   },
   {
     "id": "i_couro_batido_encantador",
@@ -6489,7 +6515,10 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Armadura de couro batido +1 que permite conjurar encantar pessoa e usar vantagem em Persuasão.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 15.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 90 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Couro Batido Encantador.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Couro Batido Encantador.png",
+    "tipoItem": "Armadura",
+    "defense": "13",
+    "proficiency": "Leve"
   },
   {
     "id": "i_malha_elfica",
@@ -6501,7 +6530,10 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Camisão de malha +1 vestível sob roupas comuns; pode ser usado mesmo sem proficiência em armadura média.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 6.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 78 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Malha Élfica.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Malha Élfica.png",
+    "tipoItem": "Armadura",
+    "defense": "14",
+    "proficiency": "Media"
   },
   {
     "id": "i_escudo_apanhador_de_flechas",
@@ -6513,7 +6545,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede +2 na CA contra ataques à distância e reação para atrair projéteis contra aliados a 1,5m.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 5.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo Apanhador de Flechas.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo Apanhador de Flechas.png",
+    "tipoItem": "Escudo",
+    "defense": "+2",
+    "proficiency": "Escudo"
   },
   {
     "id": "i_armadura_ana",
@@ -6525,7 +6560,10 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Armadura de placas +2 que permite reduzir em 3m qualquer movimento forçado pelo solo usando reação.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 22.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 6 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Anã.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Anã.png",
+    "tipoItem": "Armadura",
+    "defense": "20",
+    "proficiency": "Pesada"
   },
   {
     "id": "i_armadura_demoniaca",
@@ -6537,7 +6575,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Placas +1 amaldiçoadas que permitem falar Abissal e atacam com garras +1 (1d8 cortante).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 45.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd e 90 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Demoníaca.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Demoníaca.png",
+    "tipoItem": "Armadura",
+    "defense": "19",
+    "proficiency": "Pesada"
   },
   {
     "id": "i_brunea_de_escamas_de_dragao",
@@ -6549,7 +6590,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Brunea +1 que concede vantagem contra Presença Aterradora/Sopro de dragões, resistência elemental e sentido dracônico.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 25.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Escamas de Dragão.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Escamas de Dragão.png",
+    "tipoItem": "Armadura",
+    "defense": "15",
+    "proficiency": "Media"
   },
   {
     "id": "i_escudo_animado",
@@ -6561,7 +6605,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Com ação bônus, flutua para protegê-lo por 1 minuto deixando suas mãos livres.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 20.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 3 pd e 80 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo Animado.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo Animado.png",
+    "tipoItem": "Escudo",
+    "defense": "+2",
+    "proficiency": "Escudo"
   },
   {
     "id": "i_escudo_de_protecao_contra_magia",
@@ -6573,7 +6620,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede vantagem em testes de resistência contra magias e +2 na CA contra ataques mágicos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 25.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd e 50 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo de Proteção contra Magia.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo de Proteção contra Magia.png",
+    "tipoItem": "Escudo",
+    "defense": "+2",
+    "proficiency": "Escudo"
   },
   {
     "id": "i_armadura_de_invulnerabilidade",
@@ -6585,7 +6635,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede resistência a dano não-mágico e imunidade a dano não-mágico por 10 minutos uma vez ao dia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 120.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 43 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Invulnerabilidade.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Invulnerabilidade.png",
+    "tipoItem": "Armadura",
+    "defense": "18",
+    "proficiency": "Pesada"
   },
   {
     "id": "i_armadura_de_placas_da_forma_eterea",
@@ -6597,7 +6650,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Permite ganhar os efeitos da magia forma etérea por 10 minutos uma vez ao dia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 180.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 33 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Placas da Forma Etérea.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Placas da Forma Etérea.png",
+    "tipoItem": "Armadura",
+    "defense": "18",
+    "proficiency": "Pesada"
   },
   {
     "id": "i_malha_do_efreeti",
@@ -6609,7 +6665,10 @@
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Cota de malha +3 que concede imunidade a dano ígneo e permite compreender/falar Primordial.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 200.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 53 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Malha do Gênio do Fogo.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Malha do Gênio do Fogo.png",
+    "tipoItem": "Armadura",
+    "defense": "19",
+    "proficiency": "Pesada"
   },
   {
     "id": "i_anel_de_natacao",
@@ -6724,12 +6783,14 @@
     "name": "Anel de Proteção",
     "category": "Itens Mágicos",
     "subcategory": "Anéis",
-    "type": "Item Mágico",
+    "type": "Geral",
     "rarity": "Raro",
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede +1 de bônus na Classe de Armadura e em todos os testes de resistência.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 7.500 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 97 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Anéis/Anel de Proteção.png"
+    "image": "img/img-itens/Itens Mágicos/Anéis/Anel de Proteção.png",
+    "defenseBonus": "+1",
+    "tipoItem": "Acessório"
   },
   {
     "id": "i_anel_de_queda_suave",
@@ -6886,18 +6947,6 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Bastão de ferro plano que fica fixo no espaço ao pressionar seu botão, suportando até 4.000 kg.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Bastões/Bastão Imóvel.png"
-  },
-  {
-    "id": "i_bastao_guardiao_de_pactos_1_2_3",
-    "name": "Bastão Guardião de Pactos (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Bastões",
-    "type": "Item Mágico",
-    "rarity": "Incomum (+1), Raro (+2), Muito Raro (+3)",
-    "attunement": "Sim (bruxo)",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Concede +1/+2/+3 em ataques mágicos e CD de bruxo, além de recuperar 1 espaço de magia do pacto 1x/dia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Raro (+2), Muito Raro (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (bruxo)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl (+1) / 85 pl (+2) / 4 pd (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Bastões/Bastão Guardião de Pactos (+1, +2, +3).png"
   },
   {
     "id": "i_bastao_da_obediencia",
@@ -7186,18 +7235,6 @@
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Possui 7 cargas para conjurar teia (CD 15).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (conjurador)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 14 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Varinhas/Varinha de Teia.png"
-  },
-  {
-    "id": "i_varinha_do_arcano_de_guerra_1_2_3",
-    "name": "Varinha do Arcano de Guerra (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Varinhas",
-    "type": "Item Mágico",
-    "rarity": "Incomum (+1), Rara (+2), Muito Rara (+3)",
-    "attunement": "Sim (conjurador)",
-    "source": "Guia do Mestre (DMG)",
-    "description": "<p>Concede bônus em jogadas de ataque com magia e permite ignorar meia cobertura.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Rara (+2), Muito Rara (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (conjurador)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 12 pl (+1) / 70 pl (+2) / 3 pd e 50 pl (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Varinhas/Varinha do Arcano de Guerra (+1, +2, +3).png"
   },
   {
     "id": "i_varinha_das_maravilhas",
@@ -7696,12 +7733,14 @@
     "name": "Manto da Proteção",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
-    "type": "Item Mágico",
+    "type": "Geral",
     "rarity": "Incomum",
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede +1 na Classe de Armadura e +1 em todos os testes de resistência.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 18 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Manto da Proteção.png"
+    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Manto da Proteção.png",
+    "defenseBonus": "+1",
+    "tipoItem": "Acessório"
   },
   {
     "id": "i_manto_elfico",
@@ -7996,12 +8035,14 @@
     "name": "Braceletes de Defesa",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
-    "type": "Item Mágico",
+    "type": "Geral",
     "rarity": "Raro",
     "attunement": "Sim",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Concede +2 na CA enquanto não estiver vestindo armadura nem usando escudo.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Braceletes de Defesa.png"
+    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Braceletes de Defesa.png",
+    "defenseBonus": "+2",
+    "tipoItem": "Acessório"
   },
   {
     "id": "i_buraco_portatil",
@@ -8509,7 +8550,7 @@
   },
   {
     "id": "i_baralho_das_surpresas_deck_of_many_things",
-    "name": "Baralho das Surpresas (Deck of Many Things)",
+    "name": "Baralho das Muitas Coisas",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -8697,7 +8738,10 @@
     "attunement": "Não",
     "source": "Guia de Xanathar (XGE)",
     "description": "<p>Fios de fumaça inofensivos e inodoros emanam da armadura enquanto equipada.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pl e 50 po</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Ardente.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Ardente.png",
+    "tipoItem": "Armadura",
+    "defense": "14",
+    "proficiency": "Media"
   },
   {
     "id": "i_armadura_brilhante",
@@ -8709,7 +8753,10 @@
     "attunement": "Não",
     "source": "Guia de Xanathar (XGE)",
     "description": "<p>Armadura média ou pesada que nunca se suja.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 70 po</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Brilhante.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Brilhante.png",
+    "tipoItem": "Armadura",
+    "defense": "15",
+    "proficiency": "Media"
   },
   {
     "id": "i_armadura_da_libertacao",
@@ -8721,7 +8768,10 @@
     "attunement": "Não",
     "source": "Guia de Xanathar (XGE)",
     "description": "<p>Você pode retirar esta armadura usando apenas uma ação.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 30 po</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Libertação.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Libertação.png",
+    "tipoItem": "Armadura",
+    "defense": "14",
+    "proficiency": "Media"
   },
   {
     "id": "i_bengala_do_veterano",
@@ -8961,7 +9011,10 @@
     "attunement": "Não",
     "source": "Guia de Xanathar (XGE)",
     "description": "<p>A face esculpida no escudo muda de expressão conforme seu comando com ação bônus.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pl e 80 po</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo da Expressão.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo da Expressão.png",
+    "tipoItem": "Escudo",
+    "defense": "+2",
+    "proficiency": "Escudo"
   },
   {
     "id": "i_esfera_da_direcao",
@@ -8997,7 +9050,11 @@
     "attunement": "Não",
     "source": "Guia de Xanathar (XGE)",
     "description": "<p>Espada prateada que emite luz lunar em 4,5m quando desembainhada.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 20 po</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada Lunar.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada Lunar.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante"
   },
   {
     "id": "i_flecha_inquebravel",
@@ -9009,7 +9066,10 @@
     "attunement": "Não",
     "source": "Guia de Xanathar (XGE)",
     "description": "<p>Munição mágica que nunca se quebra nem se danifica por meios normais.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 20 po</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Flecha Inquebrável.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Flecha Inquebrável.png",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "A Distancia",
+    "damageType": "Perfurante"
   },
   {
     "id": "i_grimorio_duradouro",
@@ -9069,7 +9129,10 @@
     "attunement": "Não",
     "source": "Guia de Xanathar (XGE)",
     "description": "<p>Munição que aumenta de tamanho em voo, causando impacto sonoro intimidador (sem dano extra).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 50 po</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Munição Colossal.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Munição Colossal.png",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "A Distancia",
+    "damageType": "Perfurante"
   },
   {
     "id": "i_olho_de_ersatz",
@@ -9192,78 +9255,6 @@
     "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Vela das Profundezas.png"
   },
   {
-    "id": "i_ferramenta_multifuncional_1_2_3",
-    "name": "Ferramenta Multifuncional (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Itens Maravilhosos",
-    "type": "Item Mágico",
-    "rarity": "Incomum (+1), Rara (+2), Muito Rara (+3)",
-    "attunement": "Sim (artífice)",
-    "source": "Caldeirão de Tasha (TCE)",
-    "description": "<p>Transforma-se em qualquer ferramenta de artesão, concede +1/+2/+3 em ataques/CD de artífice e recupera 1 espaço de magia 1x/dia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Rara (+2), Muito Rara (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (artífice)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Caldeirão de Tasha (TCE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl (+1) / 85 pl (+2) / 4 pd (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Ferramenta Multifuncional (+1, +2, +3).png"
-  },
-  {
-    "id": "i_amuleto_do_devoto_1_2_3",
-    "name": "Amuleto do Devoto (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Itens Maravilhosos",
-    "type": "Item Mágico",
-    "rarity": "Incomum (+1), Raro (+2), Muito Raro (+3)",
-    "attunement": "Sim (clérigo ou paladino)",
-    "source": "Caldeirão de Tasha (TCE)",
-    "description": "<p>Concede +1/+2/+3 em ataques mágicos e CD, e permite usar Canalizar Divindade uma vez extra por dia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Raro (+2), Muito Raro (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (clérigo ou paladino)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Caldeirão de Tasha (TCE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl (+1) / 85 pl (+2) / 4 pd (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Amuleto do Devoto (+1, +2, +3).png"
-  },
-  {
-    "id": "i_grimorio_arcano_1_2_3",
-    "name": "Grimório Arcano (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Itens Maravilhosos",
-    "type": "Item Mágico",
-    "rarity": "Incomum (+1), Raro (+2), Muito Raro (+3)",
-    "attunement": "Sim (mago)",
-    "source": "Caldeirão de Tasha (TCE)",
-    "description": "<p>Concede +1/+2/+3 em ataques mágicos e CD de mago, e melhora Recuperação Arcana em +1 nível.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Raro (+2), Muito Raro (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (mago)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Caldeirão de Tasha (TCE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl (+1) / 85 pl (+2) / 4 pd (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Grimório Arcano (+1, +2, +3).png"
-  },
-  {
-    "id": "i_frasco_de_sangue_1_2_3",
-    "name": "Frasco de Sangue (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Itens Maravilhosos",
-    "type": "Item Mágico",
-    "rarity": "Incomum (+1), Raro (+2), Muito Raro (+3)",
-    "attunement": "Sim (feiticeiro)",
-    "source": "Caldeirão de Tasha (TCE)",
-    "description": "<p>Concede +1/+2/+3 em ataques mágicos e CD de feiticeiro e recupera 5 Pontos de Feitiçaria ao gastar Dados de Vida.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Raro (+2), Muito Raro (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (feiticeiro)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Caldeirão de Tasha (TCE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl (+1) / 85 pl (+2) / 4 pd (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Frasco de Sangue (+1, +2, +3).png"
-  },
-  {
-    "id": "i_foice_da_lua_1_2_3",
-    "name": "Foice da Lua (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Armas Mágicas",
-    "type": "Arma",
-    "rarity": "Incomum (+1), Rara (+2), Muito Rara (+3)",
-    "attunement": "Sim (druida ou patrulheiro)",
-    "source": "Caldeirão de Tasha (TCE)",
-    "description": "<p>Foice +1/+2/+3 que serve como foco de conjuração e adiciona +1d4 em curas mágicas.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Rara (+2), Muito Rara (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (druida ou patrulheiro)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Caldeirão de Tasha (TCE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl (+1) / 85 pl (+2) / 4 pd (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Foice da Lua (+1, +2, +3).png"
-  },
-  {
-    "id": "i_tambor_fabricante_de_ritmo_1_2_3",
-    "name": "Tambor Fabricante de Ritmo (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Itens Maravilhosos",
-    "type": "Item Mágico",
-    "rarity": "Incomum (+1), Raro (+2), Muito Raro (+3)",
-    "attunement": "Sim (bardo)",
-    "source": "Caldeirão de Tasha (TCE)",
-    "description": "<p>Concede +1/+2/+3 em ataques mágicos e CD de bardo e recupera 1 uso de Inspiração Bárdica 1x/dia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Raro (+2), Muito Raro (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (bardo)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Caldeirão de Tasha (TCE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl (+1) / 85 pl (+2) / 4 pd (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Tambor Fabricante de Ritmo (+1, +2, +3).png"
-  },
-  {
     "id": "i_manto_da_natureza",
     "name": "Manto da Natureza",
     "category": "Itens Mágicos",
@@ -9289,7 +9280,7 @@
   },
   {
     "id": "i_fragmento_de_feywild_shadowfell_astral_essencia_elemental_plano_distante_essencia_externa",
-    "name": "Fragmento de Feywild / Shadowfell / Astral / Essência Elemental / Plano Distante / Essência Externa",
+    "name": "Fragmento de Agrestia das Fadas, Ermo Sombrio, Astral, Essência Elemental, Plano Distante, Essência Externa",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9325,7 +9316,7 @@
   },
   {
     "id": "i_tatuagem_feitico_spellwrought_tattoo",
-    "name": "Tatuagem Feitiço (Spellwrought Tattoo)",
+    "name": "Tatuagem Feitiço",
     "category": "Itens Mágicos",
     "subcategory": "Tatuagens Mágicas",
     "type": "Item Mágico",
@@ -9481,7 +9472,7 @@
   },
   {
     "id": "i_amulet_of_the_drunkard",
-    "name": "Amulet of the Drunkard",
+    "name": "Amuleto do Bêbado",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9493,7 +9484,7 @@
   },
   {
     "id": "i_breathing_bubble",
-    "name": "Breathing Bubble",
+    "name": "Bolha de Respiração",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9505,7 +9496,7 @@
   },
   {
     "id": "i_brooch_of_living_essence",
-    "name": "Brooch of Living Essence",
+    "name": "Broche da Essência Viva",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9517,7 +9508,7 @@
   },
   {
     "id": "i_goggles_of_object_reading",
-    "name": "Goggles of Object Reading",
+    "name": "Óculos de Leitura de Objetos",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9529,7 +9520,7 @@
   },
   {
     "id": "i_ring_of_obscuring",
-    "name": "Ring of Obscuring",
+    "name": "Anel do Obscurecimento",
     "category": "Itens Mágicos",
     "subcategory": "Anéis",
     "type": "Item Mágico",
@@ -9541,7 +9532,7 @@
   },
   {
     "id": "i_battering_shield",
-    "name": "Battering Shield",
+    "name": "Escudo de Aríete",
     "category": "Itens Mágicos",
     "subcategory": "Armaduras e Escudos Mágicos",
     "type": "Proteção",
@@ -9549,11 +9540,14 @@
     "attunement": "Sim",
     "source": "Explorer's Guide to Wildemount",
     "description": "<p>Escudo +1 com 3 cargas para empurrar alvos +3 metros e/ou derrubá-los ao empurrar.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Explorer's Guide to Wildemount</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 97 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo de Aríete.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo de Aríete.png",
+    "tipoItem": "Escudo",
+    "defense": "+3",
+    "proficiency": "Escudo"
   },
   {
     "id": "i_butcher_s_bib",
-    "name": "Butcher's Bib",
+    "name": "Avental do Açougueiro",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9565,7 +9559,7 @@
   },
   {
     "id": "i_corpse_slayer",
-    "name": "Corpse Slayer",
+    "name": "Matadora de Cadáveres",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9573,11 +9567,15 @@
     "attunement": "Sim",
     "source": "Explorer's Guide to Wildemount",
     "description": "<p>Arma +1 que causa +1d8 de dano contra mortos-vivos e impõe desvantagem contra Expulsar Mortos-Vivos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Explorer's Guide to Wildemount</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 89 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Matadora de Cadáveres.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Matadora de Cadáveres.png",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "attackBonus": "+1",
+    "damageBonus": "+1"
   },
   {
     "id": "i_needle_of_mending",
-    "name": "Needle of Mending",
+    "name": "Agulha do Remendo",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9585,11 +9583,17 @@
     "attunement": "Sim",
     "source": "Explorer's Guide to Wildemount",
     "description": "<p>Adaga +1 disfarçada de agulha de costura; permite conjurar consertar à vontade.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Explorer's Guide to Wildemount</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 86 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Agulha do Remendo.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Agulha do Remendo.png",
+    "damage": "1d4",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Perfurante",
+    "attackBonus": "+1",
+    "damageBonus": "+1"
   },
   {
     "id": "i_ring_of_temporal_salvation",
-    "name": "Ring of Temporal Salvation",
+    "name": "Anel da Salvação Temporal",
     "category": "Itens Mágicos",
     "subcategory": "Anéis",
     "type": "Item Mágico",
@@ -9601,7 +9605,7 @@
   },
   {
     "id": "i_weapon_of_certain_death",
-    "name": "Weapon of Certain Death",
+    "name": "Arma da Morte Certa",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9609,11 +9613,13 @@
     "attunement": "Não",
     "source": "Explorer's Guide to Wildemount",
     "description": "<p>Criaturas atingidas por esta arma não podem recuperar pontos de vida até o início do seu próximo turno.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Explorer's Guide to Wildemount</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 66 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma da Morte Certa.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma da Morte Certa.png",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_acheron_blade",
-    "name": "Acheron Blade",
+    "name": "Lâmina de Aqueronte",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9621,11 +9627,17 @@
     "attunement": "Sim",
     "source": "Explorer's Guide to Wildemount",
     "description": "<p>Espada +1 feita de liga arcana negra; concede imunidade a efeitos de expulsar mortos-vivos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Explorer's Guide to Wildemount</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd e 10 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina de Aqueronte.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina de Aqueronte.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante",
+    "attackBonus": "+1",
+    "damageBonus": "+1"
   },
   {
     "id": "i_bloodaxe",
-    "name": "Bloodaxe",
+    "name": "Machado Sangrento",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9633,11 +9645,17 @@
     "attunement": "Sim",
     "source": "Explorer's Guide to Wildemount",
     "description": "<p>Machado grande +2 que causa +1d6 necrótico e concede 10 PV temporários ao abater inimigos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Explorer's Guide to Wildemount</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 pd e 70 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Machado Sangrento.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Machado Sangrento.png",
+    "damage": "1d12",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante",
+    "attackBonus": "+2",
+    "damageBonus": "+2"
   },
   {
     "id": "i_duskcrusher",
-    "name": "Duskcrusher",
+    "name": "Esmagador do Crepúsculo",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9645,11 +9663,15 @@
     "attunement": "Sim",
     "source": "Explorer's Guide to Wildemount",
     "description": "<p>Martelo de guerra radiante de Pelor que emite luz solar e causa dano radiante extra.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Explorer's Guide to Wildemount</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 3 pd e 60 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Esmagador do Crepúsculo.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Esmagador do Crepúsculo.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Contundente"
   },
   {
     "id": "i_dispelling_stone",
-    "name": "Dispelling Stone",
+    "name": "Pedra da Dissipação",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9661,7 +9683,7 @@
   },
   {
     "id": "i_reincarnation_dust",
-    "name": "Reincarnation Dust",
+    "name": "Pó da Reencarnação",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9673,7 +9695,7 @@
   },
   {
     "id": "i_nightfall_pearl",
-    "name": "Nightfall Pearl",
+    "name": "Pérola do Anoitecer",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9685,7 +9707,7 @@
   },
   {
     "id": "i_vestiges_of_divergence_danoth_s_visor_grimoire_infinitus_hide_of_the_feral_guardian_infiltrator_s_key_stormgirdle_verminshroud_wreath_of_the_prism",
-    "name": "Vestiges of Divergence (Danoth's Visor, Grimoire Infinitus, Hide of the Feral Guardian, Infiltrator's Key, Stormgirdle, Verminshroud, Wreath of the Prism)",
+    "name": "Vestígios da Divergência",
     "category": "Itens Mágicos",
     "subcategory": "Artefatos e Relíquias",
     "type": "Item Mágico",
@@ -9697,7 +9719,7 @@
   },
   {
     "id": "i_arms_of_the_betrayers_blade_of_broken_mirrors_grovelthrash_lash_of_shadows_mace_of_the_black_crown_ruin_s_wake_silken_spite_the_bloody_end_will_of_the_talon",
-    "name": "Arms of the Betrayers (Blade of Broken Mirrors, Grovelthrash, Lash of Shadows, Mace of the Black Crown, Ruin's Wake, Silken Spite, The Bloody End, Will of the Talon)",
+    "name": "Armas dos Traidores",
     "category": "Itens Mágicos",
     "subcategory": "Artefatos e Relíquias",
     "type": "Item Mágico",
@@ -9709,7 +9731,7 @@
   },
   {
     "id": "i_muroosa_balm",
-    "name": "Muroosa Balm",
+    "name": "Bálsamo contra Fogo e Sol",
     "category": "Provisão",
     "subcategory": "Comida",
     "type": "Geral",
@@ -9721,7 +9743,7 @@
   },
   {
     "id": "i_armblade",
-    "name": "Armblade",
+    "name": "Lâmina de Braço",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9729,11 +9751,14 @@
     "attunement": "Sim (forjado bélico)",
     "source": "Eberron: Rising from the Last War",
     "description": "<p>Arma de uma mão integrada ao antebraço de um forjado bélico, podendo ser retraída ou estendida como ação bônus.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (forjado bélico)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Eberron: Rising from the Last War</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 10 po</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina de Braço.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina de Braço.png",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante"
   },
   {
     "id": "i_cleansing_stone",
-    "name": "Cleansing Stone",
+    "name": "Pedra da Purificação",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9745,7 +9770,7 @@
   },
   {
     "id": "i_feather_token_eberron",
-    "name": "Feather Token (Eberron)",
+    "name": "Pena Encantada",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9757,7 +9782,7 @@
   },
   {
     "id": "i_prosthetic_limb_membro_protetico",
-    "name": "Prosthetic Limb (Membro Protético)",
+    "name": "Membro Protético",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9769,7 +9794,7 @@
   },
   {
     "id": "i_spellshard",
-    "name": "Spellshard",
+    "name": "Fragmento de Magia",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9781,7 +9806,7 @@
   },
   {
     "id": "i_orb_of_shielding",
-    "name": "Orb of Shielding",
+    "name": "Orbe da Proteção",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9793,7 +9818,7 @@
   },
   {
     "id": "i_finder_s_goggles",
-    "name": "Finder's Goggles",
+    "name": "Óculos do Rastreador",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9805,7 +9830,7 @@
   },
   {
     "id": "i_docent",
-    "name": "Docent",
+    "name": "Esfera Senciente",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9817,7 +9842,7 @@
   },
   {
     "id": "i_glowrune_pigment",
-    "name": "Glowrune Pigment",
+    "name": "Pigmento de Runa Brilhante",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9829,7 +9854,7 @@
   },
   {
     "id": "i_crown_of_the_wrath_bringer",
-    "name": "Crown of the Wrath Bringer",
+    "name": "Coroa do Portador da Fúria",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9841,7 +9866,7 @@
   },
   {
     "id": "i_delver_s_claws",
-    "name": "Delver's Claws",
+    "name": "Garras do Explorador",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9849,11 +9874,15 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Luva com garras (1d4 cortante, ágil, leve) que concede escavação e percepção às cegas 4,5m e cura com Dados de Vida.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 75 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Garras do Explorador.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Garras do Explorador.png",
+    "damage": "1d4",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante"
   },
   {
     "id": "i_lash_of_immolation",
-    "name": "Lash of Immolation",
+    "name": "Chicote da Imolação",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9861,11 +9890,17 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Chicote +1 que causa +1d6 ígneo (2d6 ao invocar a runa) e restringe alvos em acertos críticos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 83 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Chicote da Imolação.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Chicote da Imolação.png",
+    "damage": "1d4",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante",
+    "attackBonus": "+1",
+    "damageBonus": "+1"
   },
   {
     "id": "i_staff_of_the_rooted_hills",
-    "name": "Staff of the Rooted Hills",
+    "name": "Cajado das Colinas Enraizadas",
     "category": "Itens Mágicos",
     "subcategory": "Cajados",
     "type": "Item Mágico",
@@ -9877,7 +9912,7 @@
   },
   {
     "id": "i_prehistoric_figurines_of_wondrous_power",
-    "name": "Prehistoric Figurines of Wondrous Power",
+    "name": "Estatuetas Pré-Históricas do Poder Maravilhoso",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9889,7 +9924,7 @@
   },
   {
     "id": "i_armor_of_safeguarding",
-    "name": "Armor of Safeguarding",
+    "name": "Armadura da Salvaguarda",
     "category": "Itens Mágicos",
     "subcategory": "Armaduras e Escudos Mágicos",
     "type": "Proteção",
@@ -9897,11 +9932,14 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Armadura pesada que aumenta seus PV máximos em 10 + seu nível e conjura sinal de esperança 1x/dia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Salvaguarda.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Salvaguarda.png",
+    "tipoItem": "Armadura",
+    "defense": "17",
+    "proficiency": "Pesada"
   },
   {
     "id": "i_bloodshed_blade",
-    "name": "Bloodshed Blade",
+    "name": "Lâmina do Massacre",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9909,11 +9947,14 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Adiciona modificador de Constituição ao dano e permite gastar Dados de Vida para aumentar ataque e dano.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 pd e 60 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina do Massacre.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina do Massacre.png",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante"
   },
   {
     "id": "i_lucent_destroyer",
-    "name": "Lucent Destroyer",
+    "name": "Destruidor Luminoso",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9921,11 +9962,17 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Mosquete +1 de bronze que causa dano radiante sem munição/recarga e conjura raio solar (CD 17) 1x/dia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 pd e 40 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Destruidor Luminoso.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Destruidor Luminoso.png",
+    "damage": "1d12",
+    "proficiency": "Armas de Fogo",
+    "tipoArma": "A Distancia",
+    "damageType": "Perfurante",
+    "attackBonus": "+1",
+    "damageBonus": "+1"
   },
   {
     "id": "i_mistral_mantle",
-    "name": "Mistral Mantle",
+    "name": "Manto do Vento Frio",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9937,7 +9984,7 @@
   },
   {
     "id": "i_nimbus_coronet",
-    "name": "Nimbus Coronet",
+    "name": "Diadema de Nuvem",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9949,7 +9996,7 @@
   },
   {
     "id": "i_ring_of_amity",
-    "name": "Ring of Amity",
+    "name": "Anel da Amizade",
     "category": "Itens Mágicos",
     "subcategory": "Anéis",
     "type": "Item Mágico",
@@ -9961,7 +10008,7 @@
   },
   {
     "id": "i_sanctum_amulet",
-    "name": "Sanctum Amulet",
+    "name": "Amuleto do Santuário",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9973,7 +10020,7 @@
   },
   {
     "id": "i_thunderbuss",
-    "name": "Thunderbuss",
+    "name": "Bacamarte de Trovão",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -9981,11 +10028,17 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Pistola mágica +1 gravada com a runa da tempestade.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Bacamarte de Trovão.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Bacamarte de Trovão.png",
+    "damage": "1d10",
+    "proficiency": "Armas de Fogo",
+    "tipoArma": "A Distancia",
+    "damageType": "Perfurante",
+    "attackBonus": "+1",
+    "damageBonus": "+1"
   },
   {
     "id": "i_harp_of_gilded_plenty",
-    "name": "Harp of Gilded Plenty",
+    "name": "Harpa da Fartura Dourada",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -9997,7 +10050,7 @@
   },
   {
     "id": "i_longbow_of_the_healing_hearth",
-    "name": "Longbow of the Healing Hearth",
+    "name": "Arco Longo da Lareira Curativa",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -10005,11 +10058,17 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Arco longo +3 com 8 cargas que cria flechas curativas e conjura criar alimentos, vínculo protetor e guardião da fé.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 39 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arco Longo da Lareira Curativa.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arco Longo da Lareira Curativa.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "A Distancia",
+    "damageType": "Perfurante",
+    "attackBonus": "+3",
+    "damageBonus": "+3"
   },
   {
     "id": "i_orb_of_skoraeus",
-    "name": "Orb of Skoraeus",
+    "name": "Orbe do Gigante de Pedra",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10021,7 +10080,7 @@
   },
   {
     "id": "i_reaper_s_scream",
-    "name": "Reaper's Scream",
+    "name": "Grito do Ceifador",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -10029,11 +10088,17 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Maça estrela +2 de dano necrótico que concede 10 PV temp em 20 natural e atordoa em cone de 18m (CD 15 Sab).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 32 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Grito do Ceifador.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Grito do Ceifador.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Contundente",
+    "attackBonus": "+2",
+    "damageBonus": "+2"
   },
   {
     "id": "i_shield_of_the_blazing_dreadnought",
-    "name": "Shield of the Blazing Dreadnought",
+    "name": "Escudo do Encouraçado Flamejante",
     "category": "Itens Mágicos",
     "subcategory": "Armaduras e Escudos Mágicos",
     "type": "Proteção",
@@ -10041,11 +10106,14 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Concede imunidade a fogo, cura doenças/condições e realiza Investida com Escudo (3d6 contundente + 3d6 fogo).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 36 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo do Encouraçado Flamejante.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo do Encouraçado Flamejante.png",
+    "tipoItem": "Escudo",
+    "defense": "+2",
+    "proficiency": "Escudo"
   },
   {
     "id": "i_stonebreaker_s_breastplate",
-    "name": "Stonebreaker's Breastplate",
+    "name": "Peitoral do Quebra-Pedras",
     "category": "Itens Mágicos",
     "subcategory": "Armaduras e Escudos Mágicos",
     "type": "Proteção",
@@ -10053,11 +10121,14 @@
     "attunement": "Sim",
     "source": "Bigby Presents: Glory of the Giants",
     "description": "<p>Peitoral de granito que concede resistência a contundente, cortante e perfurante, imunidade a derrubado e muralha de pedra.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 34 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Peitoral do Quebra-Pedras.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Peitoral do Quebra-Pedras.png",
+    "tipoItem": "Armadura",
+    "defense": "14",
+    "proficiency": "Media"
   },
   {
     "id": "i_adze_of_annam",
-    "name": "Adze of Annam",
+    "name": "Enxó do Pai dos Gigantes",
     "category": "Itens Mágicos",
     "subcategory": "Artefatos e Relíquias",
     "type": "Item Mágico",
@@ -10069,7 +10140,7 @@
   },
   {
     "id": "i_bigby_s_beneficent_bracelet",
-    "name": "Bigby's Beneficent Bracelet",
+    "name": "Bracelete Benéfico do Mago",
     "category": "Itens Mágicos",
     "subcategory": "Artefatos e Relíquias",
     "type": "Item Mágico",
@@ -10081,7 +10152,7 @@
   },
   {
     "id": "i_helm_of_perfect_potential",
-    "name": "Helm of Perfect Potential",
+    "name": "Elmo do Potencial Perfeito",
     "category": "Itens Mágicos",
     "subcategory": "Artefatos e Relíquias",
     "type": "Item Mágico",
@@ -10093,7 +10164,7 @@
   },
   {
     "id": "i_dragon_s_wrath_weapon_arma_da_furia_draconica",
-    "name": "Dragon's Wrath Weapon (Arma da Fúria Dracônica)",
+    "name": "Arma da Fúria Dracônica",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -10101,11 +10172,13 @@
     "attunement": "Sim",
     "source": "Fizban's Treasury of Dragons",
     "description": "<p>Arma dracônica que escala de Adormecida (Incomum) até Ascendente (Lendário: +3, +3d6 elemental e cone de sopro).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum a Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Fizban's Treasury of Dragons</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 18 pl (Incomum) / 85 pl (Rara) / 4 pd e 50 pl (Muito Rara) / 25 pd (Lendária)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma da Fúria Dracônica.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma da Fúria Dracônica.png",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo"
   },
   {
     "id": "i_scaled_ornament_ornamento_escamado",
-    "name": "Scaled Ornament (Ornamento Escamado)",
+    "name": "Ornamento Escamado",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10117,7 +10190,7 @@
   },
   {
     "id": "i_dragonlance",
-    "name": "Dragonlance",
+    "name": "Lança do Dragão",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -10125,11 +10198,17 @@
     "attunement": "Sim",
     "source": "Dragonlance: Shadow of the Dragon Queen",
     "description": "<p>Lança lendária +3 forjada para enfrentar dragões; causa +3d6 de energia contra dragões e permite ataque de reação aliado.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Dragonlance: Shadow of the Dragon Queen</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 40 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lança do Dragão.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lança do Dragão.png",
+    "damage": "1d12",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Perfurante",
+    "attackBonus": "+3",
+    "damageBonus": "+3"
   },
   {
     "id": "i_hoopak",
-    "name": "Hoopak",
+    "name": "Bordão-Funda Errante",
     "category": "Armas",
     "subcategory": "Corpo-a-corpo",
     "type": "Arma",
@@ -10137,11 +10216,15 @@
     "attunement": "Não",
     "source": "Dragonlance: Shadow of the Dragon Queen",
     "description": "<p>Arma Kender híbrida de bordão/lança curta com funda na ponta (1d6 perfurante corpo a corpo / 1d4 contundente à distância).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Mundano</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Dragonlance: Shadow of the Dragon Queen</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 po</li></ul>",
-    "image": "img/img-itens/Armas/Corpo-a-corpo/Bordão-Funda Errante.png"
+    "image": "img/img-itens/Armas/Corpo-a-corpo/Bordão-Funda Errante.png",
+    "damage": "1d6",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Perfurante"
   },
   {
     "id": "i_fargab",
-    "name": "Fargab",
+    "name": "Comunicador Gnômico",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10153,7 +10236,7 @@
   },
   {
     "id": "i_bottle_of_boundless_coffee",
-    "name": "Bottle of Boundless Coffee",
+    "name": "Garrafa de Café Infinito",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10165,7 +10248,7 @@
   },
   {
     "id": "i_cuddly_strixhaven_mascot",
-    "name": "Cuddly Strixhaven Mascot",
+    "name": "Mascote de Pelúcia da Universidade",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10177,7 +10260,7 @@
   },
   {
     "id": "i_strixhaven_pennant",
-    "name": "Strixhaven Pennant",
+    "name": "Flâmula da Universidade",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10189,7 +10272,7 @@
   },
   {
     "id": "i_college_primers_lorehold_prismari_quandrix_silverquill_witherbloom",
-    "name": "College Primers (Lorehold, Prismari, Quandrix, Silverquill, Witherbloom)",
+    "name": "Livros Introdutórios das Faculdades",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10201,7 +10284,7 @@
   },
   {
     "id": "i_murgaxor_s_orb",
-    "name": "Murgaxor's Orb",
+    "name": "Orbe Senciente Maligna",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10213,7 +10296,7 @@
   },
   {
     "id": "i_deck_of_many_more_things",
-    "name": "Deck of Many More Things",
+    "name": "Baralho de Ainda Mais Coisas",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10225,7 +10308,7 @@
   },
   {
     "id": "i_deck_of_wonder",
-    "name": "Deck of Wonder",
+    "name": "Baralho das Maravilhas",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10237,7 +10320,7 @@
   },
   {
     "id": "i_deck_of_oracles_deck_of_dimensions_deck_of_wild_cards_card_sharp_s_deck_deck_of_miscellany",
-    "name": "Deck of Oracles / Deck of Dimensions / Deck of Wild Cards / Card Sharp's Deck / Deck of Miscellany",
+    "name": "Baralho dos Oráculos, Baralho das Dimensões, Baralho das Cartas Selvagens, Baralho do Trapaceiro, Baralho da Miscelânea",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10248,32 +10331,8 @@
     "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Baralho dos Oráculos, Baralho das Dimensões, Baralho das Cartas Selvagens, Baralho do Trapaceiro, Baralho da Miscelânea.png"
   },
   {
-    "id": "i_fate_dealer_s_deck_1_2_3",
-    "name": "Fate Dealer's Deck (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Itens Maravilhosos",
-    "type": "Item Mágico",
-    "rarity": "Incomum (+1), Raro (+2), Muito Raro (+3)",
-    "attunement": "Sim (conjurador)",
-    "source": "The Book of Many Things",
-    "description": "<p>Baralho foco arcano que concede bônus em ataques mágicos e CD, além de habilidades ligadas ao destino.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Raro (+2), Muito Raro (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (conjurador)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> The Book of Many Things</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 12 pl (+1) / 70 pl (+2) / 3 pd e 50 pl (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Baralho do Mercador do Destino (+1, +2, +3).png"
-  },
-  {
-    "id": "i_wraps_of_unarmed_prowess_1_2_3",
-    "name": "Wraps of Unarmed Prowess (+1, +2, +3)",
-    "category": "Itens Mágicos",
-    "subcategory": "Armas Mágicas",
-    "type": "Item Mágico",
-    "rarity": "Incomum (+1), Raro (+2), Muito Raro (+3)",
-    "attunement": "Não",
-    "source": "The Book of Many Things",
-    "description": "<p>Ataduras de pano que tornam ataques desarmados mágicos e concedem +1/+2/+3 em ataques e dano.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum (+1), Raro (+2), Muito Raro (+3)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> The Book of Many Things</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 12 pl (+1) / 70 pl (+2) / 3 pd e 50 pl (+3)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Faixas da Destreza Desarmada (+1, +2, +3).png"
-  },
-  {
     "id": "i_sword_of_the_planes",
-    "name": "Sword of the Planes",
+    "name": "Espada dos Planos",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -10281,11 +10340,17 @@
     "attunement": "Sim",
     "source": "The Book of Many Things",
     "description": "<p>Espada longa +3 com poder de abrir portais planares e causar dano planar adicional.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> The Book of Many Things</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 42 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada dos Planos.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada dos Planos.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante",
+    "attackBonus": "+3",
+    "damageBonus": "+3"
   },
   {
     "id": "i_antimagic_armor_clockwork_armor_feywrought_armor_gloomwrought_armor_voidwalker_armor",
-    "name": "Antimagic Armor / Clockwork Armor / Feywrought Armor / Gloomwrought Armor / Voidwalker Armor",
+    "name": "Armadura Antimagia, Armadura Mecânica, Armadura Forjada pelas Fadas, Armadura Forjada na Penumbra, Armadura do Andarilho do Vazio",
     "category": "Itens Mágicos",
     "subcategory": "Armaduras e Escudos Mágicos",
     "type": "Proteção",
@@ -10293,11 +10358,14 @@
     "attunement": "Sim",
     "source": "The Book of Many Things",
     "description": "<p>Armaduras mágicas especiais ligadas à antimagia, planos feéricos, sombrios, mecânicos ou ao vazio.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum a Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> The Book of Many Things</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 18 pl (Incomum) / 80 pl (Rara) / 4 pd (Muito Rara)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Antimagia, Armadura Mecânica, Armadura Forjada pelas Fadas, Armadura Forjada na Penumbra, Armadura do Andarilho do Vazio.png"
+    "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Antimagia, Armadura Mecânica, Armadura Forjada pelas Fadas, Armadura Forjada na Penumbra, Armadura do Andarilho do Vazio.png",
+    "tipoItem": "Armadura",
+    "defense": "15",
+    "proficiency": "Media"
   },
   {
     "id": "i_jester_s_mask_euryale_s_aegis_spindle_of_fate_skull_helm_baleful_talon_fool_s_blade",
-    "name": "Jester's Mask / Euryale's Aegis / Spindle of Fate / Skull Helm / Baleful Talon / Fool's Blade",
+    "name": "Máscara do Bobo, Égide da Górgona, Fuso do Destino, Elmo de Caveira, Garra Funesta, Lâmina do Tolo",
     "category": "Itens Mágicos",
     "subcategory": "Artefatos e Relíquias",
     "type": "Item Mágico",
@@ -10309,7 +10377,7 @@
   },
   {
     "id": "i_sinete_da_guilda_guild_signet",
-    "name": "Sinete da Guilda (Guild Signet)",
+    "name": "Sinete da Guilda",
     "category": "Itens Mágicos",
     "subcategory": "Anéis",
     "type": "Item Mágico",
@@ -10321,7 +10389,7 @@
   },
   {
     "id": "i_chave_runica_da_guilda_guild_keyrune",
-    "name": "Chave-Rúnica da Guilda (Guild Keyrune)",
+    "name": "Chave-Rúnica da Guilda",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10345,7 +10413,7 @@
   },
   {
     "id": "i_murmurio_dos_espioes_spies_murmur",
-    "name": "Murmúrio dos Espiões (Spies' Murmur)",
+    "name": "Murmúrio dos Espiões",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10389,7 +10457,13 @@
     "attunement": "Sim",
     "source": "Guia do Mestre de Guildas para Ravnica",
     "description": "<p>Espada longa +1 que concede ataques ou reações de movimento aos aliados próximos ao acertar.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre de Guildas para Ravnica</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd e 10 pl</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada dos Fundadores.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada dos Fundadores.png",
+    "damage": "1d8",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante",
+    "attackBonus": "+1",
+    "damageBonus": "+1"
   },
   {
     "id": "i_adaga_de_ritual_rakdos",
@@ -10401,11 +10475,15 @@
     "attunement": "Sim",
     "source": "Guia do Mestre de Guildas para Ravnica",
     "description": "<p>Adaga profana do Culto de Rakdos que oferece poder sombrio em troca de dor e sacrifício.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre de Guildas para Ravnica</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 29 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Adaga de Ritual do Culto Demoníaco.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Adaga de Ritual do Culto Demoníaco.png",
+    "damage": "1d4",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Perfurante"
   },
   {
     "id": "i_greater_silver_sword",
-    "name": "Greater Silver Sword",
+    "name": "Espada de Prata Maior",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
     "type": "Arma",
@@ -10413,7 +10491,13 @@
     "attunement": "Sim (criatura com habilidade psiônica)",
     "source": "Mordenkainen's Tome of Foes",
     "description": "<p>Espada grande +3 Githyanki; vantagem em saves de Int/Sab/Car, imunidade a enfeitiçado, resistência psíquica e corta o cordão prateado astral em críticos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim (criatura com habilidade psiônica)</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Mordenkainen's Tome of Foes</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 55 pd</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada de Prata Maior.png"
+    "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Espada de Prata Maior.png",
+    "damage": "2d6",
+    "proficiency": "Armas Marciais",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Cortante",
+    "attackBonus": "+3",
+    "damageBonus": "+3"
   },
   {
     "id": "i_cubo_termal",
@@ -10441,7 +10525,7 @@
   },
   {
     "id": "i_orrery_of_the_wanderer",
-    "name": "Orrery of the Wanderer",
+    "name": "Planetário do Andarilho",
     "category": "Itens Mágicos",
     "subcategory": "Artefatos e Relíquias",
     "type": "Item Mágico",
@@ -10453,7 +10537,7 @@
   },
   {
     "id": "i_scale_of_dragotha",
-    "name": "Scale of Dragotha",
+    "name": "Escama do Dragão Morto-Vivo",
     "category": "Itens Mágicos",
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
@@ -10465,7 +10549,7 @@
   },
   {
     "id": "i_nightstick",
-    "name": "Nightstick",
+    "name": "Cassetete Noturno",
     "category": "Itens Mágicos",
     "subcategory": "Bastões",
     "type": "Item Mágico",
@@ -10477,7 +10561,7 @@
   },
   {
     "id": "i_mace_of_kyuss",
-    "name": "Mace of Kyuss",
+    "name": "Maça do Deus Verme",
     "category": "Itens Mágicos",
     "subcategory": "Artefatos e Relíquias",
     "type": "Arma",
@@ -10485,11 +10569,15 @@
     "attunement": "Sim",
     "source": "The Book of the Dead",
     "description": "<p>Maça pessoal de Kyuss imbuída com poder necrótico e pragas de vermes.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Artefato</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> The Book of the Dead</li><li style='margin-bottom:4px;'><strong>Custo:</strong> Inestimável (~250 pd)</li></ul>",
-    "image": "img/img-itens/Itens Mágicos/Artefatos e Relíquias/Maça do Deus Verme.png"
+    "image": "img/img-itens/Itens Mágicos/Artefatos e Relíquias/Maça do Deus Verme.png",
+    "damage": "1d6",
+    "proficiency": "Armas Simples",
+    "tipoArma": "Corpo a Corpo",
+    "damageType": "Contundente"
   },
   {
     "id": "i_escudo_torre_tower_shield",
-    "name": "Escudo Torre (Tower Shield)",
+    "name": "Escudo Torre",
     "category": "Armaduras",
     "subcategory": "Escudos",
     "type": "Proteção",

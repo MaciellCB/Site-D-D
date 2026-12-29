@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const zlib = require('zlib');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const PLANARALLY_URL = (process.env.PLANARALLY_URL || 'http://localhost:8000').replace(/\/+$/, '');
@@ -71,7 +72,219 @@ function sanitizeFicha(ficha) {
     delete obj.senha;
     delete obj.senhaHash;
     delete obj.passwordHash;
+    delete obj._baseRev;
+    delete obj._changedFields;
+    obj._rev = Number.isFinite(Number(obj._rev)) ? Number(obj._rev) : 0;
+    if (!Number.isFinite(Number(obj.exhaustionLevel))) {
+        obj.exhaustionLevel = Array.isArray(obj.conditions) && obj.conditions.includes('exhaustion') ? 1 : 0;
+    } else {
+        obj.exhaustionLevel = Math.min(6, Math.max(0, Math.trunc(Number(obj.exhaustionLevel))));
+    }
     return obj;
+}
+
+function isPlainObject(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+function toFiniteNumber(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value === 'string' && value.trim() !== '') {
+        const parsed = Number(value.trim().replace(',', '.'));
+        return Number.isFinite(parsed) ? parsed : null;
+    }
+    return null;
+}
+class ValidationError extends Error {
+    constructor(message) { super(message); this.statusCode = 400; }
+}
+// Valida os campos conhecidos sem fechar o schema livre: campo customizado
+// e regra da casa passam, tipo errado em campo conhecido vira 400 claro.
+function validateFichaData(data) {
+    if (!isPlainObject(data)) throw new ValidationError('Ficha invalida: corpo deve ser um objeto.');
+    const out = { ...data };
+    if (out.nome !== undefined) {
+        if (typeof out.nome !== 'string' || !out.nome.trim()) throw new ValidationError('Campo nome deve ser texto nao vazio.');
+        out.nome = out.nome.trim();
+    }
+    ['personagem', 'accountUsername', 'activeTab', 'fotoPerfil'].forEach(field => {
+        if (out[field] !== undefined && out[field] !== null && typeof out[field] !== 'string') {
+            throw new ValidationError(`Campo ${field} deve ser texto.`);
+        }
+        if (typeof out[field] === 'string' && field !== 'fotoPerfil') out[field] = out[field].trim();
+    });
+    if (out.atributos !== undefined) {
+        if (!isPlainObject(out.atributos)) throw new ValidationError('Campo atributos deve ser um objeto.');
+        const atributos = { ...out.atributos };
+        Object.entries(atributos).forEach(([key, value]) => {
+            const parsed = toFiniteNumber(value);
+            if (parsed === null || parsed <= 0 || parsed > 50) {
+                throw new ValidationError(`Atributo ${key} invalido: deve ser numero entre 1 e 50.`);
+            }
+            atributos[key] = parsed;
+        });
+        out.atributos = atributos;
+    }
+    if (out.niveisClasses !== undefined) {
+        if (!isPlainObject(out.niveisClasses)) throw new ValidationError('Campo niveisClasses deve ser um objeto.');
+        const niveis = { ...out.niveisClasses };
+        Object.entries(niveis).forEach(([key, value]) => {
+            const parsed = toFiniteNumber(value);
+            if (parsed === null || parsed < 0 || parsed > 20) {
+                throw new ValidationError(`Nivel de ${key} invalido: deve ser numero entre 0 e 20.`);
+            }
+            niveis[key] = parsed;
+        });
+        out.niveisClasses = niveis;
+    }
+    ['vidaAtual', 'vidaTempAtual', 'danoNecroAtual', 'vidaTotalCalculada', 'classeArmadura', 'iniciativaBonus'].forEach(field => {
+        if (out[field] === undefined || out[field] === null) return;
+        const parsed = toFiniteNumber(out[field]);
+        if (parsed === null) throw new ValidationError(`Campo ${field} deve ser numero.`);
+        if (field !== 'iniciativaBonus' && parsed < 0) throw new ValidationError(`Campo ${field} nao pode ser negativo.`);
+        if (field === 'classeArmadura' && parsed > 60) throw new ValidationError('Campo classeArmadura fora da faixa esperada.');
+        out[field] = parsed;
+    });
+    if (out.iniciativaAtual !== undefined && out.iniciativaAtual !== null) {
+        const parsed = toFiniteNumber(out.iniciativaAtual);
+        if (parsed === null) throw new ValidationError('Campo iniciativaAtual deve ser numero ou nulo.');
+        out.iniciativaAtual = parsed;
+    }
+    if (out.exhaustionLevel !== undefined && out.exhaustionLevel !== null) {
+        const parsed = toFiniteNumber(out.exhaustionLevel);
+        if (parsed === null || !Number.isInteger(parsed) || parsed < 0 || parsed > 6) {
+            throw new ValidationError('Campo exhaustionLevel deve ser inteiro entre 0 e 6.');
+        }
+        out.exhaustionLevel = parsed;
+    }
+    ['inventory', 'spells', 'abilities', 'inventarioRapido', 'conditions', 'idiomasList', 'ordemClasses'].forEach(field => {
+        if (out[field] !== undefined && !Array.isArray(out[field])) {
+            throw new ValidationError(`Campo ${field} deve ser uma lista.`);
+        }
+    });
+    if (Array.isArray(out.conditions)) {
+        const invalid = out.conditions.find(condition => !CONDITION_IDS.includes(condition));
+        if (invalid !== undefined) throw new ValidationError(`Condicao desconhecida: ${String(invalid)}.`);
+        out.conditions = [...new Set(out.conditions)];
+    }
+    if (out.description !== undefined && out.description !== null && !isPlainObject(out.description)) {
+        throw new ValidationError('Campo description deve ser um objeto.');
+    }
+    if (out.pericias !== undefined) {
+        if (!isPlainObject(out.pericias)) throw new ValidationError('Campo pericias deve ser um objeto.');
+        const pericias = { ...out.pericias };
+        Object.entries(pericias).forEach(([key, value]) => {
+            const parsed = toFiniteNumber(value);
+            if (parsed === null || parsed < 0 || parsed > 4) {
+                throw new ValidationError(`Pericia ${key} invalida: deve ser numero entre 0 e 4.`);
+            }
+            pericias[key] = parsed;
+        });
+        out.pericias = pericias;
+    }
+    return out;
+}
+// Exaustao: nivel e condicao andam juntos, venha a mudanca da ficha ou do VTT.
+function syncExhaustion(data, changedFields) {
+    const out = { ...data };
+    const conditions = new Set(Array.isArray(out.conditions) ? out.conditions : []);
+    const levelKnown = out.exhaustionLevel !== undefined && out.exhaustionLevel !== null && Number.isFinite(Number(out.exhaustionLevel));
+    const levelChanged = !changedFields || changedFields.includes('exhaustionLevel');
+    const conditionsChanged = !changedFields || changedFields.includes('conditions');
+    if (levelKnown && levelChanged) {
+        const level = Math.min(6, Math.max(0, Math.trunc(Number(out.exhaustionLevel))));
+        out.exhaustionLevel = level;
+        if (level > 0) conditions.add('exhaustion'); else conditions.delete('exhaustion');
+    } else if (conditionsChanged) {
+        if (conditions.has('exhaustion')) {
+            if (!levelKnown || Number(out.exhaustionLevel) === 0) out.exhaustionLevel = 1;
+        } else {
+            out.exhaustionLevel = 0;
+        }
+    } else if (!levelKnown) {
+        out.exhaustionLevel = conditions.has('exhaustion') ? 1 : 0;
+    }
+    out.conditions = [...conditions];
+    return out;
+}
+const PROTECTED_FICHA_FIELDS = ['conditions', 'description'];
+// Mescla por revisao. Sem _baseRev (cliente antigo) preserva condicoes e
+// anotacoes do servidor. Com revisao velha aplica so os campos alterados.
+function mergeFichaData(existing, incoming, baseRev, changedFields) {
+    const currentRev = existing && Number.isFinite(Number(existing._rev)) ? Number(existing._rev) : 0;
+    const changed = Array.isArray(changedFields)
+        ? changedFields.filter(field => typeof field === 'string' && field && !field.startsWith('_'))
+        : null;
+    const hasBaseRev = baseRev !== undefined && baseRev !== null && Number.isFinite(Number(baseRev));
+    let merged = false;
+    let result;
+    if (!existing) {
+        result = { ...incoming };
+    } else if (hasBaseRev && Number(baseRev) === currentRev) {
+        result = { ...incoming };
+    } else if (changed) {
+        merged = true;
+        result = { ...existing };
+        changed.forEach(field => {
+            if (field === 'nome' || field === 'accountUsername') return;
+            if (Object.prototype.hasOwnProperty.call(incoming, field)) result[field] = incoming[field];
+            else delete result[field];
+        });
+    } else {
+        merged = true;
+        result = { ...incoming };
+    }
+    if (existing) {
+        PROTECTED_FICHA_FIELDS.forEach(field => {
+            const allowed = changed && (changed.includes(field)
+                || (field === 'description' && changed.includes('description.anotacoesTopicos')));
+            if (!allowed && existing[field] !== undefined) result[field] = existing[field];
+        });
+        if (!(changed && changed.includes('exhaustionLevel')) && existing.exhaustionLevel !== undefined) {
+            result.exhaustionLevel = existing.exhaustionLevel;
+        }
+        if (existing.topics !== undefined && !(changed && changed.includes('topics'))) {
+            result.topics = existing.topics;
+        }
+        if (existing.nome !== undefined) result.nome = existing.nome;
+    }
+    // Cliente antigo sem lista de campos nao desfaz exaustao vinda do VTT:
+    // o nivel deriva das condicoes preservadas do servidor.
+    result = syncExhaustion(result, existing && !changed ? [] : changed);
+    result._rev = currentRev + 1;
+    delete result._baseRev;
+    delete result._changedFields;
+    return { data: result, rev: result._rev, merged };
+}
+function mergePreferences(current, incoming) {
+    const base = isPlainObject(current) ? current : {};
+    const out = { ...base };
+    Object.entries(incoming || {}).forEach(([key, value]) => {
+        if (isPlainObject(value) && isPlainObject(base[key])) out[key] = { ...base[key], ...value };
+        else out[key] = value;
+    });
+    return out;
+}
+function pruneLayoutData(layout, validNames) {
+    const valid = new Map((validNames || []).map(name => [String(name).toLowerCase(), name]));
+    const seen = new Set();
+    const cleanList = (list) => (Array.isArray(list) ? list : [])
+        .filter(name => typeof name === 'string' && valid.has(name.trim().toLowerCase()))
+        .map(name => valid.get(name.trim().toLowerCase()))
+        .filter(name => {
+            const key = name.toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
+    const folders = (Array.isArray(layout?.folders) ? layout.folders : []).map(folder => ({
+        id: typeof folder?.id === 'string' ? folder.id : String(folder?.id || ''),
+        name: typeof folder?.name === 'string' ? folder.name : '',
+        items: cleanList(folder?.items)
+    }));
+    const uncategorized = cleanList(layout?.uncategorized);
+    const listed = new Set([...folders.flatMap(folder => folder.items), ...uncategorized].map(name => name.toLowerCase()));
+    const missing = (validNames || []).filter(name => !listed.has(String(name).toLowerCase()));
+    return { folders, uncategorized: [...uncategorized, ...missing] };
 }
 
 // Campos que o overlay publico (portrait) pode ver, e nada alem disso.
@@ -84,6 +297,7 @@ function publicFichaSummary(ficha) {
         vidaAtual: obj.vidaAtual,
         vidaTotalCalculada: obj.vidaTotalCalculada,
         vidaTempAtual: obj.vidaTempAtual,
+        danoNecroAtual: obj.danoNecroAtual,
         deathSaves: obj.deathSaves,
         inspiracao: obj.inspiracao
     };
@@ -117,6 +331,28 @@ app.use((req, res, next) => {
 
 const io = new Server(server, { cors: corsOptions });
 app.use(cors(corsOptions));
+
+// Compressao gzip com o zlib do proprio Node, sem dependencia nova.
+app.use((req, res, next) => {
+    const originalSend = res.send.bind(res);
+    res.send = (body) => {
+        const acceptsGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+        const isText = typeof body === 'string' || Buffer.isBuffer(body);
+        const type = String(res.getHeader('Content-Type') || '');
+        if (!acceptsGzip || !isText || res.getHeader('Content-Encoding')
+            || (type && !/(json|text|javascript|xml)/i.test(type))) {
+            return originalSend(body);
+        }
+        const buffer = Buffer.isBuffer(body) ? body : Buffer.from(body);
+        if (buffer.length < 1024) return originalSend(body);
+        const compressed = zlib.gzipSync(buffer);
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.removeHeader('Content-Length');
+        return originalSend(compressed);
+    };
+    next();
+});
 
 // Corpo grande so onde foto/galeria em base64 realmente vai (ficha e pins).
 const LARGE_BODY_PATHS = new Set(['/api/save-ficha', '/api/criar-ficha', '/api/mapa-pins']);
@@ -175,6 +411,8 @@ const FichaSchema = new mongoose.Schema({
         type: [{ type: String, enum: CONDITION_IDS }],
         default: []
     },
+    _rev: { type: Number, default: 0 },
+    exhaustionLevel: { type: Number, default: 0, min: 0, max: 6 },
 }, { strict: false }); 
 const Ficha = mongoose.model('Ficha', FichaSchema);
 
@@ -327,6 +565,30 @@ async function syncFichaToPlanarAlly(ficha) {
     }
 }
 
+// Sincronizacao com o VTT nunca trava o salvamento: fila por ficha,
+// novas tentativas com espera crescente e registro de falha no log e na auditoria.
+const planarAllySyncQueue = new Map();
+function schedulePlanarAllySync(ficha, reqAccount, ip) {
+    if (!SSO_SECRET || !ficha || !ficha._id) return;
+    const key = String(ficha._id);
+    const snapshot = typeof ficha.toObject === 'function' ? ficha.toObject() : { ...ficha };
+    const previous = planarAllySyncQueue.get(key) || Promise.resolve();
+    const run = previous.catch(() => {}).then(async () => {
+        const delays = [0, 500, 1500];
+        for (let attempt = 0; attempt < delays.length; attempt++) {
+            if (delays[attempt]) await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+            const ok = await syncFichaToPlanarAlly(snapshot);
+            if (ok) return;
+            console.warn(`Falha na sincronizacao com o VTT (tentativa ${attempt + 1} de ${delays.length}) da ficha ${snapshot.nome || key}.`);
+        }
+        await auditLog(reqAccount || null, { ip: ip || null }, 'planarally_sync_failed', snapshot.nome || key, { attempts: delays.length });
+    });
+    planarAllySyncQueue.set(key, run);
+    run.finally(() => {
+        if (planarAllySyncQueue.get(key) === run) planarAllySyncQueue.delete(key);
+    });
+}
+
 const LayoutSchema = new mongoose.Schema({
     id: { type: String, default: "master_layout" },
     folders: [{ id: String, name: String, items: [String] }],
@@ -345,7 +607,115 @@ const PinSchema = new mongoose.Schema({
     }, { strict: false });
 const Pin = mongoose.model('Pin', PinSchema);
 
-let serverTrackerList = []; 
+const TrackerSchema = new mongoose.Schema({
+    id: { type: String, default: 'initiative', unique: true },
+    list: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    turnIndex: { type: Number, default: 0 },
+    round: { type: Number, default: 1 }
+}, { timestamps: true });
+const TrackerState = mongoose.model('TrackerState', TrackerSchema);
+
+let trackerState = { list: [], turnIndex: 0, round: 1 };
+let trackerLoaded = false;
+let trackerLoadPromise = null;
+function normalizeTrackerState(raw) {
+    const list = (Array.isArray(raw?.list) ? raw.list : [])
+        .slice(0, 100).map(sanitizeTrackerItem).filter(Boolean)
+        .sort((a, b) => b.val - a.val);
+    let turnIndex = Number.isFinite(Number(raw?.turnIndex)) ? Math.trunc(Number(raw.turnIndex)) : 0;
+    if (!list.length) turnIndex = 0;
+    else turnIndex = Math.min(Math.max(turnIndex, 0), list.length - 1);
+    const round = Number.isFinite(Number(raw?.round)) && Number(raw.round) >= 1 ? Math.trunc(Number(raw.round)) : 1;
+    return { list, turnIndex, round };
+}
+async function ensureTrackerLoaded() {
+    if (trackerLoaded) return trackerState;
+    if (!trackerLoadPromise) {
+        trackerLoadPromise = (async () => {
+            try {
+                if (mongoose.connection.readyState === 2) {
+                    await Promise.race([
+                        new Promise(resolve => mongoose.connection.once('connected', resolve)),
+                        new Promise(resolve => setTimeout(resolve, 5000))
+                    ]);
+                }
+                if (mongoose.connection.readyState === 1) {
+                    const saved = await TrackerState.findOne({ id: 'initiative' }).lean();
+                    if (saved) trackerState = normalizeTrackerState(saved);
+                }
+            } catch (error) {
+                console.warn('Falha ao carregar tracker salvo:', error.message);
+            } finally {
+                trackerLoaded = true;
+            }
+            return trackerState;
+        })();
+    }
+    return trackerLoadPromise;
+}
+async function persistTracker() {
+    try {
+        if (mongoose.connection.readyState !== 1) return false;
+        await TrackerState.findOneAndUpdate(
+            { id: 'initiative' },
+            { $set: { list: trackerState.list, turnIndex: trackerState.turnIndex, round: trackerState.round } },
+            { upsert: true }
+        );
+        return true;
+    } catch (error) {
+        console.warn('Falha ao persistir tracker:', error.message);
+        return false;
+    }
+}
+function emitTracker() {
+    // Evento antigo continua mandando a lista, para iniciativa.html e ficha
+    // antiga seguirem funcionando. O estado completo vai no evento novo.
+    io.emit('sync_tracker_update', trackerState.list);
+    io.emit('sync_tracker_state', trackerState);
+}
+function trackerNameKey(name) {
+    return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+// Aplica payload antigo (lista) ou novo (objeto). Limpar ou substituir tudo
+// exige mestre ou confirmacao explicita no protocolo. Jogador comum sem
+// confirmacao so adiciona e atualiza, nunca apaga os outros em cascata,
+// e lista vazia de reconexao nao apaga a iniciativa salva.
+function applyTrackerUpdate(current, payload, account) {
+    const isObjectPayload = isPlainObject(payload);
+    const rawList = Array.isArray(payload) ? payload : (isObjectPayload ? payload.list : null);
+    if (!Array.isArray(rawList)) return { state: current, changed: false, rejected: true };
+    const incoming = rawList.slice(0, 100).map(sanitizeTrackerItem).filter(Boolean);
+    const confirmed = isObjectPayload && (payload.confirmClear === true || payload.confirmReplace === true);
+    const isMaster = !!account?.isMaster;
+    if (incoming.length === 0 && current.list.length > 0 && !isMaster && !confirmed) {
+        return { state: current, changed: false, rejected: true };
+    }
+    if (isMaster || confirmed) {
+        const next = normalizeTrackerState({
+            list: incoming,
+            turnIndex: isObjectPayload && payload.turnIndex !== undefined ? payload.turnIndex : (incoming.length ? current.turnIndex : 0),
+            round: isObjectPayload && payload.round !== undefined ? payload.round : (incoming.length ? current.round : 1)
+        });
+        return { state: next, changed: true };
+    }
+    const byKey = new Map(current.list.map(item => [trackerNameKey(item.name), item]));
+    incoming.forEach(item => byKey.set(trackerNameKey(item.name), item));
+    const next = normalizeTrackerState({
+        list: [...byKey.values()],
+        turnIndex: isObjectPayload && payload.turnIndex !== undefined ? payload.turnIndex : current.turnIndex,
+        round: isObjectPayload && payload.round !== undefined ? payload.round : current.round
+    });
+    return { state: next, changed: true };
+}
+function advanceTrackerTurn(current) {
+    const state = normalizeTrackerState(current);
+    if (!state.list.length) return { ...state, turnIndex: 0, round: state.round || 1 };
+    const nextIndex = state.turnIndex + 1;
+    if (nextIndex >= state.list.length) {
+        return { list: state.list, turnIndex: 0, round: state.round + 1 };
+    }
+    return { list: state.list, turnIndex: nextIndex, round: state.round };
+}
 
 // Socket anonimo so escuta (overlays de iniciativa e portrait).
 // Escrever (dados, tracker, condicoes) exige conta logada e valida no banco.
@@ -398,13 +768,24 @@ function sanitizeDicePayload(data) {
     return { personagem, inspiracao: !!data.inspiracao, ataque: part(data.ataque), dano: part(data.dano) };
 }
 
-io.on('connection', (socket) => {
+io.on('connection', async (socket) => {
     if (socket.data.account?.isMaster) socket.join('masters');
-    socket.emit('sync_tracker_update', serverTrackerList);
+    await ensureTrackerLoaded();
+    socket.emit('sync_tracker_update', trackerState.list);
+    socket.emit('sync_tracker_state', trackerState);
 
-    socket.on('portrait:subscribe', (payload) => {
+    socket.on('portrait:subscribe', async (payload) => {
         const nome = payload && typeof payload.nome === 'string' ? payload.nome.trim().slice(0, 80) : '';
-        if (nome) socket.join(portraitRoom(nome));
+        if (!nome) return;
+        socket.join(portraitRoom(nome));
+        // Resumo inicial para o overlay anonimo carregar na hora, sem
+        // esperar a proxima atualizacao da ficha. So campos publicos.
+        try {
+            const ficha = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } }).lean();
+            if (ficha) socket.emit('ficha_atualizada', publicFichaSummary(ficha));
+        } catch (error) {
+            console.warn('Falha ao enviar resumo inicial do portrait:', error.message);
+        }
     });
 
     socket.on('dados_rolados', (data) => {
@@ -413,22 +794,59 @@ io.on('connection', (socket) => {
         if (payload) io.emit('dados_rolados', payload);
     });
 
-    socket.on('update_tracker', (lista) => {
-        if (!socket.data.account || !Array.isArray(lista)) return;
-        serverTrackerList = lista.slice(0, 100).map(sanitizeTrackerItem).filter(Boolean);
-        io.emit('sync_tracker_update', serverTrackerList);
+    socket.on('update_tracker', async (payload) => {
+        if (!socket.data.account) return;
+        await ensureTrackerLoaded();
+        const result = applyTrackerUpdate(trackerState, payload, socket.data.account);
+        if (!result.changed) {
+            socket.emit('sync_tracker_update', trackerState.list);
+            socket.emit('sync_tracker_state', trackerState);
+            return;
+        }
+        trackerState = result.state;
+        await persistTracker();
+        emitTracker();
     });
 
-    socket.on('add_to_tracker', (rawItem) => {
+    socket.on('tracker_next_turn', async () => {
+        if (!socket.data.account) return;
+        await ensureTrackerLoaded();
+        trackerState = advanceTrackerTurn(trackerState);
+        await persistTracker();
+        emitTracker();
+    });
+
+    socket.on('remove_from_tracker', async (payload) => {
+        if (!socket.data.account) return;
+        await ensureTrackerLoaded();
+        const id = payload && (typeof payload === 'object' ? payload.id : payload);
+        const name = payload && typeof payload === 'object' ? payload.name : null;
+        const before = trackerState.list.length;
+        trackerState = normalizeTrackerState({
+            ...trackerState,
+            list: trackerState.list.filter(item =>
+                !(id !== undefined && id !== null && String(item.id) === String(id))
+                && !(name && trackerNameKey(item.name) === trackerNameKey(name)))
+        });
+        if (trackerState.list.length !== before) {
+            await persistTracker();
+            emitTracker();
+        }
+    });
+
+    socket.on('add_to_tracker', async (rawItem) => {
         if (!socket.data.account) return;
         const item = sanitizeTrackerItem(rawItem);
         if (!item) return;
-        const normalizeName = (value = '') => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-        const key = normalizeName(item.name);
-        const idx = serverTrackerList.findIndex(x => normalizeName(x?.name) === key);
-        if (idx >= 0) { serverTrackerList[idx] = item; }
-        else if (serverTrackerList.length < 100) { serverTrackerList.push(item); }
-        io.emit('sync_tracker_update', serverTrackerList);
+        await ensureTrackerLoaded();
+        const key = trackerNameKey(item.name);
+        const list = [...trackerState.list];
+        const idx = list.findIndex(x => trackerNameKey(x?.name) === key);
+        if (idx >= 0) { list[idx] = item; }
+        else if (list.length < 100) { list.push(item); }
+        trackerState = normalizeTrackerState({ ...trackerState, list });
+        await persistTracker();
+        emitTracker();
     });
 
     socket.on('character:unsubscribe', () => {
@@ -486,17 +904,35 @@ io.on('connection', (socket) => {
             const conditions = new Set(Array.isArray(ficha.conditions) ? ficha.conditions : []);
             if (active) conditions.add(condition);
             else conditions.delete(condition);
-            ficha.conditions = [...conditions];
+            const synced = syncExhaustion(
+                { conditions: [...conditions], exhaustionLevel: ficha.exhaustionLevel },
+                ['conditions']
+            );
+            ficha.conditions = synced.conditions;
+            ficha.exhaustionLevel = synced.exhaustionLevel;
+            ficha._rev = (Number.isFinite(Number(ficha._rev)) ? Number(ficha._rev) : 0) + 1;
             await ficha.save();
 
-            const update = { characterId, condition, active };
+            const update = { characterId, condition, active, _rev: ficha._rev, exhaustionLevel: ficha.exhaustionLevel };
             io.to(characterRoom(characterId)).emit('character:condition_toggle', update);
-            const planarAllySynced = await syncFichaToPlanarAlly(ficha);
-            respond({ ok: true, planarAllySynced });
+            io.to('masters').emit('character:condition_toggle', update);
+            schedulePlanarAllySync(ficha, socket.data.account, socket.handshake.address);
+            respond({ ok: true, _rev: ficha._rev, exhaustionLevel: ficha.exhaustionLevel });
         } catch (error) {
             console.error('Falha ao atualizar condicao da ficha:', error.message);
             respond({ ok: false, error: 'server_error' });
         }
+    });
+});
+
+app.get('/api/health', (req, res) => {
+    const states = ['desconectado', 'conectado', 'conectando', 'desconectando'];
+    const dbState = mongoose.connection.readyState;
+    res.json({
+        ok: true,
+        db: states[dbState] || 'desconhecido',
+        dbConnected: dbState === 1,
+        uptimeSeconds: Math.round(process.uptime())
     });
 });
 
@@ -510,18 +946,29 @@ const CATALOG_TYPES = new Set([
 const catalogCache = new Map();
 app.get('/api/catalog/:tipo', (req, res) => {
     const tipo = req.params.tipo;
-    if (!CATALOG_TYPES.has(tipo)) return res.status(404).json([]);
+    if (!CATALOG_TYPES.has(tipo)) return res.status(404).json({ error: 'Catalogo nao encontrado.' });
     const possiblePaths = [ path.join(__dirname, 'data', `${tipo}.json`), path.join(__dirname, 'data', `${tipo}_db.json`) ];
-    for (const p of possiblePaths) {
+    let foundFile = false;
+    let lastError = null;
+    for (const filePath of possiblePaths) {
         let stat;
-        try { stat = fs.statSync(p); } catch { continue; }
+        try { stat = fs.statSync(filePath); } catch { continue; }
+        foundFile = true;
         const cached = catalogCache.get(tipo);
-        if (!cached || cached.path !== p || cached.mtimeMs !== stat.mtimeMs) {
+        if (!cached || cached.path !== filePath || cached.mtimeMs !== stat.mtimeMs) {
             try {
-                const fileData = JSON.parse(fs.readFileSync(p, 'utf-8'));
-                catalogCache.set(tipo, { path: p, mtimeMs: stat.mtimeMs, body: JSON.stringify(fileData) });
+                const fileData = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+                catalogCache.set(tipo, { path: filePath, mtimeMs: stat.mtimeMs, body: JSON.stringify(fileData) });
             } catch (e) {
-                console.error(`Erro arquivo ${p}:`, e);
+                lastError = e;
+                console.error(`Erro arquivo ${filePath}:`, e.message);
+                if (cached && cached.path === filePath) {
+                    // Arquivo quebrou depois de uma leitura boa: serve o cache
+                    // bom e avisa no cabecalho, em vez de lista vazia silenciosa.
+                    res.set('X-Catalog-Stale', '1');
+                    res.set('Cache-Control', 'no-cache');
+                    return res.type('application/json').send(cached.body);
+                }
                 continue;
             }
         }
@@ -532,26 +979,59 @@ app.get('/api/catalog/:tipo', (req, res) => {
         if (req.headers['if-none-match'] === etag) return res.status(304).end();
         return res.type('application/json').send(entry.body);
     }
-    res.json([]);
+    if (foundFile) {
+        return res.status(500).json({ error: `Catalogo ${tipo} quebrado no servidor.`, detail: lastError ? lastError.message : undefined });
+    }
+    return res.status(500).json({ error: `Catalogo ${tipo} nao encontrado no servidor.` });
 });
+
+async function loadCleanLayout() {
+    const fichas = await Ficha.find({}, 'nome').lean();
+    const validNames = fichas.map(ficha => ficha.nome).filter(Boolean);
+    let layout = await Layout.findOne({ id: 'master_layout' }).lean();
+    if (!layout) layout = { folders: [], uncategorized: [] };
+    const clean = pruneLayoutData(layout, validNames);
+    const changed = JSON.stringify({ folders: layout.folders || [], uncategorized: layout.uncategorized || [] })
+        !== JSON.stringify(clean);
+    if (changed) {
+        await Layout.findOneAndUpdate({ id: 'master_layout' }, { $set: clean }, { upsert: true });
+    }
+    return { id: 'master_layout', ...clean, total: validNames.length };
+}
+async function removeFromLayout(nome, novoNome) {
+    const layout = await Layout.findOne({ id: 'master_layout' }).lean();
+    if (!layout) return;
+    const mapList = (list) => (Array.isArray(list) ? list : [])
+        .map(name => (String(name).toLowerCase() === String(nome).toLowerCase() ? novoNome : name))
+        .filter(Boolean);
+    const folders = (layout.folders || []).map(folder => ({ ...folder, items: mapList(folder.items) }));
+    const uncategorized = mapList(layout.uncategorized);
+    await Layout.findOneAndUpdate({ id: 'master_layout' }, { $set: { folders, uncategorized } }, { upsert: true });
+}
 
 app.get('/api/layout', async (req, res) => {
     try {
-        let layout = await Layout.findOne({ id: "master_layout" });
-        if (!layout) { layout = new Layout({ folders: [], uncategorized: [] }); await layout.save(); }
-        res.json(layout);
-    } catch (error) { res.status(500).json({ error: "Erro ao carregar layout" }); }
+        res.json(await loadCleanLayout());
+    } catch (error) { res.status(500).json({ error: 'Erro ao carregar layout' }); }
 });
 
 app.post('/api/save-layout', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
-        const folders = Array.isArray(req.body.folders) ? req.body.folders.slice(0, 100) : null;
-        const uncategorized = Array.isArray(req.body.uncategorized) ? req.body.uncategorized.slice(0, 500) : null;
-        if (!folders || !uncategorized) return res.status(400).json({ error: 'Invalid layout' });
-        await Layout.findOneAndUpdate({ id: "master_layout" }, { folders, uncategorized }, { upsert: true, new: true });
-        res.json({ ok: true });
-    } catch (error) { res.status(500).json({ error: "Erro ao salvar layout" }); }
+        if (!isPlainObject(req.body) || !Array.isArray(req.body.folders) || !Array.isArray(req.body.uncategorized)) {
+            return res.status(400).json({ error: 'Invalid layout' });
+        }
+        if (req.body.folders.length > 100 || req.body.uncategorized.length > 500
+            || req.body.folders.some(folder => !isPlainObject(folder) || !Array.isArray(folder.items)
+                || folder.items.some(name => typeof name !== 'string'))
+            || req.body.uncategorized.some(name => typeof name !== 'string')) {
+            return res.status(400).json({ error: 'Invalid layout' });
+        }
+        const fichas = await Ficha.find({}, 'nome').lean();
+        const clean = pruneLayoutData(req.body, fichas.map(ficha => ficha.nome).filter(Boolean));
+        await Layout.findOneAndUpdate({ id: 'master_layout' }, { $set: clean }, { upsert: true, new: true });
+        res.json({ ok: true, ...clean });
+    } catch (error) { res.status(500).json({ error: 'Erro ao salvar layout' }); }
 });
 
 app.get('/api/lista-personagens', authenticateToken, async (req, res) => {
@@ -564,18 +1044,35 @@ app.get('/api/lista-personagens', authenticateToken, async (req, res) => {
 
 app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
     try {
-        const { nome, senha, accountUsername } = req.body;
-        if (!nome) return res.status(400).json({ error: "Nome é obrigatório" });
+        if (!isPlainObject(req.body)) return res.status(400).json({ error: 'Corpo invalido.' });
+        const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
+        const senha = req.body.senha;
+        const accountUsername = typeof req.body.accountUsername === 'string'
+            ? req.body.accountUsername.trim() : req.body.accountUsername;
+        if (!nome) return res.status(400).json({ error: 'Nome é obrigatório' });
+        if (accountUsername !== undefined && accountUsername !== null && typeof accountUsername !== 'string') {
+            return res.status(400).json({ error: 'accountUsername deve ser texto.' });
+        }
+        if (senha !== undefined && senha !== null && typeof senha !== 'string') {
+            return res.status(400).json({ error: 'senha deve ser texto.' });
+        }
         // If creating for an account, ensure requestor owns that account or is master
         if (accountUsername && accountUsername.toLowerCase() !== req.account.username.toLowerCase() && !req.account.isMaster) {
             return res.status(403).json({ error: 'Forbidden' });
         }
         const existe = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (existe) return res.status(400).json({ error: "Já existe!" });
-        const dados = { ...req.body };
-        // Campos de controle nunca vem do cliente.
-        ['_id', '__v', 'senha', 'senhaHash', 'passwordHash', 'accountUsername', 'isMaster', 'createdAt', 'updatedAt']
-            .forEach(campo => delete dados[campo]);
+        const dadosBrutos = { ...req.body };
+        ['_id', '__v', '_rev', '_baseRev', '_changedFields', 'senha', 'senhaHash', 'passwordHash', 'accountUsername', 'isMaster', 'createdAt', 'updatedAt', 'collapsedSections']
+            .forEach(campo => delete dadosBrutos[campo]);
+        let dados;
+        try {
+            dados = syncExhaustion(validateFichaData(dadosBrutos), null);
+        } catch (error) {
+            if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
+            throw error;
+        }
+        dados._rev = 1;
         const novaFicha = new Ficha(dados);
         novaFicha.nome = nome;
         if (typeof senha === 'string' && senha.length > 0) {
@@ -585,12 +1082,12 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
         await novaFicha.save();
         // if linked to account, add to account.characters
         if (novaFicha.accountUsername) {
-            await Account.findOneAndUpdate({ username: novaFicha.accountUsername }, { $addToSet: { characters: nome } });
+            await Account.findOneAndUpdate({ username: { $regex: exactRegex(novaFicha.accountUsername) } }, { $addToSet: { characters: nome } });
         }
         // audit
         await auditLog(req.account, { ip: req.ip }, 'create_ficha', nome, { accountUsername });
-        res.json({ ok: true });
-    } catch (error) { res.status(500).json({ error: "Erro ao criar." }); }
+        res.json({ ok: true, rev: 1 });
+    } catch (error) { res.status(500).json({ error: 'Erro ao criar.' }); }
 });
 
 // --- AUTH: registration, login, profile ---
@@ -640,7 +1137,9 @@ app.post('/api/accounts/register', authRateLimit, async (req, res) => {
 app.post('/api/accounts/admin/register', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
-        const { username, password, isMaster } = req.body;
+        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
+        const password = typeof req.body.password === 'string' ? req.body.password : '';
+        const isMaster = req.body.isMaster;
         if (!username || !password) return res.status(400).json({ error: 'Missing' });
         const exists = await Account.findOne({ username: { $regex: exactRegex(username) } });
         if (exists) return res.status(400).json({ error: 'Username exists' });
@@ -692,8 +1191,11 @@ app.put('/api/accounts/preferences', authenticateToken, async (req, res) => {
         if (!prefs || typeof prefs !== 'object' || Array.isArray(prefs)) {
             return res.status(400).json({ error: 'Invalid preferences' });
         }
-        await Account.findByIdAndUpdate(req.account.id, { $set: { preferences: prefs } });
-        res.json({ ok: true });
+        const account = await Account.findById(req.account.id).select('preferences').lean();
+        if (!account) return res.status(404).json({ error: 'Not found' });
+        const merged = mergePreferences(account.preferences, prefs);
+        await Account.findByIdAndUpdate(req.account.id, { $set: { preferences: merged } });
+        res.json({ ok: true, preferences: merged });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
 
@@ -719,9 +1221,11 @@ app.get('/api/accounts/list', authenticateToken, async (req, res) => {
 app.post('/api/accounts/admin/update', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
-        const { username, isMaster } = req.body;
+        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
+        const isMaster = req.body.isMaster;
         if (!username) return res.status(400).json({ error: 'Missing' });
-        await Account.findOneAndUpdate({ username: { $regex: exactRegex(username) } }, { $set: { isMaster: !!isMaster } });
+        const updated = await Account.findOneAndUpdate({ username: { $regex: exactRegex(username) } }, { $set: { isMaster: !!isMaster } });
+        if (!updated) return res.status(404).json({ error: 'Account not found' });
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
@@ -730,8 +1234,16 @@ app.post('/api/accounts/admin/update', authenticateToken, async (req, res) => {
 app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
-        const { username, newUsername, newPassword } = req.body;
+        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
+        const newUsername = typeof req.body.newUsername === 'string' ? req.body.newUsername.trim() : req.body.newUsername;
+        const newPassword = req.body.newPassword;
         if (!username) return res.status(400).json({ error: 'Missing username' });
+        if (newUsername !== undefined && newUsername !== null && (typeof newUsername !== 'string' || !newUsername)) {
+            return res.status(400).json({ error: 'newUsername deve ser texto nao vazio.' });
+        }
+        if (newPassword !== undefined && newPassword !== null && typeof newPassword !== 'string') {
+            return res.status(400).json({ error: 'newPassword deve ser texto.' });
+        }
         const acc = await Account.findOne({ username: { $regex: exactRegex(username) } });
         if (!acc) return res.status(404).json({ error: 'Account not found' });
         // If changing username, ensure uniqueness
@@ -763,7 +1275,7 @@ app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
 app.post('/api/accounts/admin/delete', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
-        const { username } = req.body;
+        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
         if (!username) return res.status(400).json({ error: 'Missing' });
         await Account.findOneAndDelete({ username: { $regex: exactRegex(username) } });
         // Optionally, you may also orphan linked fichas or remove accountUsername
@@ -775,7 +1287,9 @@ app.post('/api/accounts/admin/delete', authenticateToken, async (req, res) => {
 app.post('/api/load-ficha-mestre', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
-        const ficha = await Ficha.findOne({ nome: { $regex: exactRegex(req.body.nome) } });
+        const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
+        if (!nome) return res.status(400).json({ error: 'Missing name' });
+        const ficha = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (!ficha) return res.status(404).json({ error: "Não encontrado" });
         res.json(sanitizeFicha(ficha));
     } catch (error) { res.status(500).json({ error: "Erro interno" }); }
@@ -811,9 +1325,12 @@ app.post('/api/load-ficha', authRateLimit, async (req, res) => {
 // Load ficha by account (authenticated)
 app.post('/api/load-ficha-account', authenticateToken, async (req, res) => {
     try {
-        const nome = req.body.nome;
+        const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
         if (!nome) return res.status(400).json({ error: 'Missing name' });
-        const ficha = await Ficha.findOne({ nome: { $regex: exactRegex(nome) }, accountUsername: req.account.username });
+        const ficha = await Ficha.findOne({
+            nome: { $regex: exactRegex(nome) },
+            accountUsername: { $regex: exactRegex(req.account.username) }
+        });
         if (!ficha) return res.status(404).json({ error: 'Not found' });
         res.json(sanitizeFicha(ficha));
     } catch (e) { res.status(500).json({ error: 'Error' }); }
@@ -821,70 +1338,137 @@ app.post('/api/load-ficha-account', authenticateToken, async (req, res) => {
 
 app.post('/api/save-ficha', authenticateToken, async (req, res) => {
     try {
-        const nome = req.body.nome;
+        if (!isPlainObject(req.body)) return res.status(400).json({ error: 'Corpo invalido.' });
+        const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
         if (!nome) return res.status(400).json({ error: 'Missing name' });
-        const fichaData = { ...req.body };
-        delete fichaData.collapsedSections;
-        // hpRev e o relogio do HP: so o /api/sync-hp incrementa. Se o
-        // cliente salva com revisao velha, o HP do banco vence e o resto
-        // da ficha salva normalmente.
+        const baseRev = req.body._baseRev;
+        const changedFields = req.body._changedFields;
+        if (baseRev !== undefined && baseRev !== null && !Number.isFinite(Number(baseRev))) {
+            return res.status(400).json({ error: '_baseRev deve ser numero.' });
+        }
+        if (changedFields !== undefined && (!Array.isArray(changedFields)
+            || changedFields.some(field => typeof field !== 'string'))) {
+            return res.status(400).json({ error: '_changedFields deve ser uma lista de textos.' });
+        }
+        const fichaDataBruta = { ...req.body };
+        delete fichaDataBruta.collapsedSections;
+        // hpRev e o relogio do HP do VTT: so o /api/sync-hp incrementa.
+        // Cliente com revisao velha nao sobrescreve o HP do banco.
         const clientHpRev = Number.isInteger(req.body.hpRev) ? req.body.hpRev : undefined;
-        delete fichaData.hpRev;
-        // Campos de controle nunca vem do cliente.
-        ['_id', '__v', 'senha', 'senhaHash', 'passwordHash', 'isMaster', 'createdAt', 'updatedAt']
-            .forEach(campo => delete fichaData[campo]);
-        const requestedAccount = typeof fichaData.accountUsername === 'string'
-            ? fichaData.accountUsername.trim() : undefined;
-        delete fichaData.accountUsername;
+        delete fichaDataBruta.hpRev;
+        ['_id', '__v', '_rev', '_baseRev', '_changedFields', 'senha', 'senhaHash', 'passwordHash', 'isMaster', 'createdAt', 'updatedAt']
+            .forEach(campo => delete fichaDataBruta[campo]);
+        const requestedAccount = typeof fichaDataBruta.accountUsername === 'string'
+            ? fichaDataBruta.accountUsername.trim() : undefined;
+        if (fichaDataBruta.accountUsername !== undefined && fichaDataBruta.accountUsername !== null
+            && typeof fichaDataBruta.accountUsername !== 'string') {
+            return res.status(400).json({ error: 'accountUsername deve ser texto.' });
+        }
+        delete fichaDataBruta.accountUsername;
         ['inventory', 'spells', 'abilities'].forEach(collection => {
-            if (Array.isArray(fichaData[collection])) {
-                fichaData[collection] = fichaData[collection].map(item => {
+            if (Array.isArray(fichaDataBruta[collection])) {
+                fichaDataBruta[collection] = fichaDataBruta[collection].map(item => {
+                    if (!isPlainObject(item)) return item;
                     const cleanItem = { ...item };
                     delete cleanItem.expanded;
                     return cleanItem;
                 });
             }
         });
-        const existing = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
-        if (existing && existing.accountUsername && existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase() && !req.account.isMaster) {
-            return res.status(403).json({ error: 'Forbidden' });
+        let fichaData;
+        try {
+            fichaData = validateFichaData(fichaDataBruta);
+        } catch (error) {
+            if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
+            throw error;
         }
-        if (existing && !existing.accountUsername && !req.account.isMaster) {
-            // Ficha sem dono: jogador so salva vinculando a propria conta.
-            if (!requestedAccount || requestedAccount.toLowerCase() !== req.account.username.toLowerCase()) {
+        fichaData.nome = nome;
+
+        let savedFicha = null;
+        let mergeResult = null;
+        for (let attempt = 0; attempt < 3 && !savedFicha; attempt++) {
+            const existingDoc = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } }).lean();
+            const existing = existingDoc ? sanitizeFicha(existingDoc) : null;
+            if (existing && existing.accountUsername
+                && existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase()
+                && !req.account.isMaster) {
                 return res.status(403).json({ error: 'Forbidden' });
             }
-            fichaData.accountUsername = req.account.username;
-        } else if (existing && req.account.isMaster && requestedAccount !== undefined) {
-            // Mestre pode vincular, trocar de dono ou desvincular ('' limpa).
-            fichaData.accountUsername = requestedAccount;
-        } else if (existing) {
-            fichaData.accountUsername = existing.accountUsername;
-        } else {
-            // Ficha nova nasce vinculada a quem cria, ou a quem o mestre indicar.
-            fichaData.accountUsername = req.account.isMaster && requestedAccount
-                ? requestedAccount : req.account.username;
-        }
-        if (existing) {
-            const dbHpRev = Number.isInteger(existing.hpRev) ? existing.hpRev : 0;
-            if (clientHpRev !== undefined && clientHpRev !== dbHpRev) {
-                fichaData.vidaAtual = existing.vidaAtual;
-                fichaData.vidaTempAtual = existing.vidaTempAtual;
+            let accountUsername;
+            if (existing && !existing.accountUsername && !req.account.isMaster) {
+                if (!requestedAccount || requestedAccount.toLowerCase() !== req.account.username.toLowerCase()) {
+                    return res.status(403).json({ error: 'Forbidden' });
+                }
+                accountUsername = req.account.username;
+            } else if (existing && req.account.isMaster && requestedAccount !== undefined) {
+                accountUsername = requestedAccount;
+            } else if (existing) {
+                accountUsername = existing.accountUsername;
+            } else {
+                accountUsername = req.account.isMaster && requestedAccount
+                    ? requestedAccount : req.account.username;
             }
-            fichaData.hpRev = dbHpRev;
-        } else {
-            fichaData.hpRev = 0;
+            mergeResult = mergeFichaData(existing, fichaData, baseRev, changedFields);
+            const toSave = { ...mergeResult.data, nome: existing ? existing.nome : nome, accountUsername };
+            if (existing) {
+                const dbHpRev = Number.isInteger(existing.hpRev) ? existing.hpRev : 0;
+                if (clientHpRev !== undefined && clientHpRev !== dbHpRev) {
+                    toSave.vidaAtual = existing.vidaAtual;
+                    toSave.vidaTempAtual = existing.vidaTempAtual;
+                }
+                toSave.hpRev = dbHpRev;
+            } else {
+                toSave.hpRev = 0;
+            }
+            delete toSave._id;
+            delete toSave.__v;
+            delete toSave.createdAt;
+            delete toSave.updatedAt;
+            if (!existing) {
+                try {
+                    savedFicha = await Ficha.create(toSave);
+                    savedFicha = savedFicha.toObject();
+                } catch (error) {
+                    if (error && error.code === 11000) continue;
+                    throw error;
+                }
+            } else {
+                const currentRev = Number.isFinite(Number(existing._rev)) ? Number(existing._rev) : 0;
+                const revFilter = existingDoc._rev === undefined || existingDoc._rev === null
+                    ? { $or: [{ _rev: { $exists: false } }, { _rev: null }, { _rev: 0 }] }
+                    : { _rev: currentRev };
+                savedFicha = await Ficha.findOneAndUpdate(
+                    { _id: existingDoc._id, ...revFilter },
+                    { $set: toSave },
+                    { new: true, lean: true, runValidators: true }
+                );
+                // findOneAndUpdate com $set nao apaga campo removido na mescla.
+                if (savedFicha && Array.isArray(changedFields)) {
+                    const removals = changedFields.filter(field =>
+                        !Object.prototype.hasOwnProperty.call(fichaData, field)
+                        && !['nome', 'accountUsername', 'conditions', 'description'].includes(field));
+                    if (removals.length) {
+                        const unset = Object.fromEntries(removals.map(field => [field, 1]));
+                        savedFicha = await Ficha.findByIdAndUpdate(
+                            savedFicha._id, { $unset: unset }, { new: true, lean: true }
+                        ) || savedFicha;
+                    }
+                }
+            }
         }
-        const savedFicha = await Ficha.findOneAndUpdate(
-            { nome: { $regex: exactRegex(nome) } },
-            fichaData,
-            { upsert: true, new: true, lean: true, runValidators: true }
-        );
+        if (!savedFicha) {
+            return res.status(409).json({ error: 'A ficha mudou durante o salvamento. Recarregue e tente de novo.' });
+        }
         emitFichaAtualizada({ ...savedFicha, conditions: undefined });
-        void syncFichaToPlanarAlly(savedFicha);
-        await auditLog(req.account, { ip: req.ip }, 'save_ficha', nome, { size: JSON.stringify(req.body).length });
-        res.json({ ok: true });
-    } catch (error) { res.status(500).json({ error: "Erro ao salvar" }); }
+        schedulePlanarAllySync(savedFicha, req.account, req.ip);
+        await auditLog(req.account, { ip: req.ip }, 'save_ficha', nome, {
+            size: JSON.stringify(req.body).length, rev: mergeResult.rev, merged: mergeResult.merged
+        });
+        res.json({ ok: true, rev: mergeResult.rev, merged: mergeResult.merged });
+    } catch (error) {
+        console.error('Erro ao salvar ficha:', error.message);
+        res.status(500).json({ error: 'Erro ao salvar' });
+    }
 });
 
 app.post('/api/sync-condition', async (req, res) => {
@@ -910,17 +1494,26 @@ app.post('/api/sync-condition', async (req, res) => {
         const conditions = new Set(Array.isArray(ficha.conditions) ? ficha.conditions : []);
         if (active) conditions.add(condition);
         else conditions.delete(condition);
-        ficha.conditions = [...conditions];
+        const synced = syncExhaustion(
+            { conditions: [...conditions], exhaustionLevel: ficha.exhaustionLevel },
+            ['conditions']
+        );
+        ficha.conditions = synced.conditions;
+        ficha.exhaustionLevel = synced.exhaustionLevel;
+        ficha._rev = (Number.isFinite(Number(ficha._rev)) ? Number(ficha._rev) : 0) + 1;
         await ficha.save();
 
         const update = {
             characterId: String(ficha._id),
             condition,
             active,
+            _rev: ficha._rev,
+            exhaustionLevel: ficha.exhaustionLevel,
             ...(tokenId !== undefined ? { tokenId } : {})
         };
         io.to(characterRoom(update.characterId)).emit('character:condition_toggle', update);
-        res.json({ ok: true, conditions: ficha.conditions });
+        io.to('masters').emit('character:condition_toggle', update);
+        res.json({ ok: true, conditions: ficha.conditions, _rev: ficha._rev, exhaustionLevel: ficha.exhaustionLevel });
     } catch (error) {
         console.error('Falha ao sincronizar condição do PlanarAlly:', error.message);
         res.status(500).json({ error: 'Failed to sync condition' });
@@ -979,11 +1572,12 @@ app.post('/api/sync-notes', async (req, res) => {
         description.anotacoes = normalizedTopics.find((topic) => topic.id === 'base').text;
         description.anotacoesTopicos = normalizedTopics;
         ficha.description = description;
+        ficha._rev = (Number.isFinite(Number(ficha._rev)) ? Number(ficha._rev) : 0) + 1;
         await ficha.save();
 
         const updatedFicha = ficha.toObject();
         emitFichaAtualizada({ ...updatedFicha, conditions: undefined });
-        res.json({ ok: true });
+        res.json({ ok: true, rev: ficha._rev });
     } catch (error) {
         console.error('Falha ao sincronizar anotações do PlanarAlly:', error.message);
         res.status(500).json({ error: 'Failed to sync notes' });
@@ -1556,7 +2150,7 @@ app.post('/api/mapas/revogar', authenticateToken, async (req, res) => {
 
 app.post('/api/deletar-ficha', authenticateToken, async (req, res) => {
     try {
-        const nome = req.body.nome;
+        const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
         if (!nome) return res.status(400).json({ error: 'Missing name' });
         const existing = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (!existing) return res.status(404).json({ error: 'Not found' });
@@ -1564,6 +2158,13 @@ app.post('/api/deletar-ficha', authenticateToken, async (req, res) => {
             return res.status(403).json({ error: 'Forbidden' });
         }
         await Ficha.findOneAndDelete({ nome: { $regex: exactRegex(nome) } });
+        await removeFromLayout(existing.nome, null);
+        if (existing.accountUsername) {
+            await Account.findOneAndUpdate(
+                { username: { $regex: exactRegex(existing.accountUsername) } },
+                { $pull: { characters: existing.nome } }
+            );
+        }
         await auditLog(req.account, { ip: req.ip }, 'delete_ficha', nome, {});
         res.json({ ok: true });
     } catch (error) { res.status(500).json({ error: "Erro ao deletar" }); }
@@ -1571,7 +2172,13 @@ app.post('/api/deletar-ficha', authenticateToken, async (req, res) => {
 
 app.post('/api/editar-credenciais', authenticateToken, async (req, res) => {
     try {
-        const { nomeAntigo, novoNome, novaSenha } = req.body;
+        const nomeAntigo = typeof req.body.nomeAntigo === 'string' ? req.body.nomeAntigo.trim() : '';
+        const novoNome = typeof req.body.novoNome === 'string' ? req.body.novoNome.trim() : req.body.novoNome;
+        const novaSenha = req.body.novaSenha;
+        if (!nomeAntigo) return res.status(400).json({ error: 'Missing name' });
+        if (novaSenha !== undefined && novaSenha !== null && typeof novaSenha !== 'string') {
+            return res.status(400).json({ error: 'novaSenha deve ser texto.' });
+        }
         const existing = await Ficha.findOne({ nome: { $regex: exactRegex(nomeAntigo) } });
         if (!existing) return res.status(404).json({ error: 'Not found' });
         // Only owner or master can change credentials
@@ -1589,6 +2196,19 @@ app.post('/api/editar-credenciais', authenticateToken, async (req, res) => {
             update.$unset = { senha: 1 };
         }
         await Ficha.findOneAndUpdate({ nome: { $regex: exactRegex(nomeAntigo) } }, update);
+        if (existing.nome !== novoNome) {
+            await removeFromLayout(existing.nome, novoNome);
+            if (existing.accountUsername) {
+                await Account.findOneAndUpdate(
+                    { username: { $regex: exactRegex(existing.accountUsername) } },
+                    { $pull: { characters: existing.nome } }
+                );
+                await Account.findOneAndUpdate(
+                    { username: { $regex: exactRegex(existing.accountUsername) } },
+                    { $addToSet: { characters: novoNome } }
+                );
+            }
+        }
         await auditLog(req.account, { ip: req.ip }, 'edit_credentials', novoNome, { previous: nomeAntigo });
         res.json({ ok: true });
     } catch (error) { res.status(500).json({ error: "Erro ao editar." }); }
@@ -1598,7 +2218,8 @@ app.post('/api/editar-credenciais', authenticateToken, async (req, res) => {
 app.post('/api/ficha/unlink-account', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
-        const { nome, accountUsername } = req.body;
+        const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
+        const accountUsername = typeof req.body.accountUsername === 'string' ? req.body.accountUsername.trim() : '';
         if (!nome || !accountUsername) return res.status(400).json({ error: 'Missing name or account' });
         
         await Ficha.findOneAndUpdate(
@@ -1616,45 +2237,173 @@ app.post('/api/ficha/unlink-account', authenticateToken, async (req, res) => {
     } catch (error) { res.status(500).json({ error: "Erro ao desvincular." }); }
 });
 
+const MAX_SUBMAP_VIDEO_CHARS = 10_000_000;
+function validatePins(pins, existingPins) {
+    if (!Array.isArray(pins)) throw new ValidationError('Pins devem ser uma lista.');
+    if (pins.length > 500) throw new ValidationError('Pins demais: limite de 500.');
+    const existingById = new Map((existingPins || []).map(pin => [String(pin.id), pin]));
+    const seen = new Set();
+    pins.forEach((pin, index) => {
+        if (!isPlainObject(pin)) throw new ValidationError(`Pin ${index + 1} invalido: deve ser um objeto.`);
+        if (!Number.isFinite(Number(pin.id))) throw new ValidationError(`Pin ${index + 1} sem id numerico.`);
+        const idKey = String(Number(pin.id));
+        if (seen.has(idKey)) throw new ValidationError(`Pin duplicado: id ${pin.id}.`);
+        seen.add(idKey);
+        ['lat', 'lng'].forEach(field => {
+            if (pin[field] !== undefined && pin[field] !== null && !Number.isFinite(Number(pin[field]))) {
+                throw new ValidationError(`Pin ${pin.nome || pin.id}: ${field} deve ser numero.`);
+            }
+        });
+        ['nome', 'desc', 'icon', 'subMapUrl', 'subMapMediaType'].forEach(field => {
+            if (pin[field] !== undefined && pin[field] !== null && typeof pin[field] !== 'string') {
+                throw new ValidationError(`Pin ${pin.id}: ${field} deve ser texto.`);
+            }
+        });
+        if (pin.gallery !== undefined && (!Array.isArray(pin.gallery)
+            || pin.gallery.some(item => typeof item !== 'string'))) {
+            throw new ValidationError(`Pin ${pin.nome || pin.id}: gallery deve ser lista de textos.`);
+        }
+        if (pin.subPins !== undefined && (!Array.isArray(pin.subPins)
+            || pin.subPins.some(sub => !isPlainObject(sub)))) {
+            throw new ValidationError(`Pin ${pin.nome || pin.id}: subPins deve ser lista de objetos.`);
+        }
+        const isVideo = pin.subMapMediaType === 'video'
+            || (typeof pin.subMapUrl === 'string' && pin.subMapUrl.startsWith('data:video/'));
+        if (isVideo && typeof pin.subMapUrl === 'string' && pin.subMapUrl.length > MAX_SUBMAP_VIDEO_CHARS) {
+            const existing = existingById.get(String(pin.id));
+            const grandfathered = existing && existing.subMapUrl === pin.subMapUrl;
+            if (!grandfathered) {
+                const fileMb = ((pin.subMapUrl.length * 3) / 4 / 1_000_000).toFixed(1);
+                const error = new ValidationError(
+                    `Video do submapa do pin "${pin.nome || pin.id}" tem cerca de ${fileMb} MB e passa do limite de 7 MB de arquivo `
+                    + '(10 milhoes de caracteres em base64 no servidor). '
+                    + 'Use um video menor ou um link externo. Nada foi salvo.'
+                );
+                error.statusCode = 413;
+                throw error;
+            }
+        }
+    });
+    return pins;
+}
+// Troca segura: valida tudo antes, grava os novos por cima e so depois
+// remove os que sairam. Em falha no meio, o mapa fica com sobra, nunca
+// vazio nem parcial. Transacao quando o Mongo aceita.
+async function replacePins(pins, pinModel) {
+    const model = pinModel || Pin;
+    const ids = pins.map(pin => Number(pin.id));
+    const writeAll = async (session) => {
+        if (pins.length) {
+            await model.bulkWrite(
+                pins.map(pin => ({
+                    replaceOne: {
+                        filter: { id: Number(pin.id) },
+                        replacement: { ...pin, id: Number(pin.id) },
+                        upsert: true
+                    }
+                })),
+                session ? { session } : {}
+            );
+        }
+        await model.deleteMany({ id: { $nin: ids } }, session ? { session } : {});
+    };
+    if (!pinModel && mongoose.connection.readyState === 1) {
+        let session = null;
+        try {
+            session = await mongoose.startSession();
+            await session.withTransaction(async () => writeAll(session));
+            return;
+        } catch (error) {
+            const unsupported = /transaction|replica set|mongos/i.test(String(error.message || ''));
+            if (!unsupported) throw error;
+            console.warn('Mongo sem transacao para pins, usando troca em duas etapas:', error.message);
+        } finally {
+            if (session) await session.endSession().catch(() => {});
+        }
+    }
+    await writeAll(null);
+}
+
 app.get('/api/mapa-pins', async (req, res) => {
     try {
-        const pins = await Pin.find({});
+        const pins = await Pin.find({}).lean();
         res.json(pins);
     } catch (error) { res.status(500).json({ error: 'Erro ao buscar pins' }); }
 });
 
 app.post('/api/mapa-pins', authenticateToken, async (req, res) => {
     try {
-        // Verifica se o frontend está mandando uma lista completa (Array)
+        if (!req.account.isMaster) {
+            return res.status(403).json({ error: 'So o mestre substitui os pins do mapa.' });
+        }
+        const existingPins = await Pin.find({}).lean();
         if (Array.isArray(req.body)) {
-            if (req.body.length > 500 || req.body.some(pin => !pin || typeof pin !== 'object' || !Number.isFinite(Number(pin.id)))) {
-                return res.status(400).json({ error: 'Invalid pins' });
-            }
-            // Limpa o banco e reinsere os dados novos
-            // Isso garante que os pins apagados no mapa também sumam do banco
-            await Pin.deleteMany({});
-            
-            if (req.body.length > 0) {
-                await Pin.insertMany(req.body);
-            }
+            const pins = validatePins(req.body, existingPins);
+            await replacePins(pins);
+        } else if (isPlainObject(req.body)) {
+            const [pin] = validatePins([req.body], existingPins);
+            await Pin.findOneAndUpdate(
+                { id: Number(pin.id) },
+                { $set: { ...pin, id: Number(pin.id) } },
+                { upsert: true, new: true }
+            );
         } else {
-            // Mantém o fallback caso envie apenas 1 objeto
-            await Pin.findOneAndUpdate({ id: req.body.id }, req.body, { upsert: true, new: true });
+            return res.status(400).json({ error: 'Pins devem ser uma lista ou um objeto.' });
         }
         res.json({ ok: true });
-    } catch (error) { 
-        console.error("Erro ao salvar no banco:", error.message);
-        res.status(500).json({ error: 'Erro ao salvar pin. A imagem pode ser grande demais.' }); 
+    } catch (error) {
+        if (error instanceof ValidationError) {
+            return res.status(error.statusCode || 400).json({ error: error.message });
+        }
+        console.error('Erro ao salvar pins:', error.message);
+        res.status(500).json({ error: 'Erro ao salvar pins. Nada foi apagado do mapa.' });
     }
 });
 
 app.delete('/api/mapa-pins/:id', authenticateToken, async (req, res) => {
     try {
-        await Pin.findOneAndDelete({ id: req.params.id });
+        if (!req.account.isMaster) {
+            return res.status(403).json({ error: 'So o mestre apaga pins do mapa.' });
+        }
+        const id = Number(req.params.id);
+        if (!Number.isFinite(id)) return res.status(400).json({ error: 'Id de pin invalido.' });
+        await Pin.findOneAndDelete({ id });
         res.json({ ok: true });
     } catch (error) { res.status(500).json({ error: 'Erro ao deletar pin' }); }
 });
 
+// 404 em JSON para a API e erro final sem vazar pilha.
+app.use('/api', (req, res) => {
+    res.status(404).json({ error: 'Rota nao encontrada.' });
+});
+app.use((err, req, res, next) => {
+    console.error('Erro nao tratado:', err.message);
+    if (res.headersSent) return next(err);
+    res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Erro interno.' });
+});
+
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Rodando na porta ${PORT}`));
+if (require.main === module) {
+    server.listen(PORT, () => console.log(`Rodando na porta ${PORT}`));
+    ensureTrackerLoaded().catch(() => {});
+}
+module.exports = {
+    app,
+    server,
+    io,
+    sanitizeFicha,
+    publicFichaSummary,
+    validateFichaData,
+    mergeFichaData,
+    syncExhaustion,
+    mergePreferences,
+    pruneLayoutData,
+    applyTrackerUpdate,
+    advanceTrackerTurn,
+    normalizeTrackerState,
+    validatePins,
+    replacePins,
+    ValidationError,
+    CONDITION_IDS
+};
 
