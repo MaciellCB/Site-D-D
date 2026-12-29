@@ -347,18 +347,15 @@ function getItemImage(item) {
   return getDefaultItemImage(item);
 }
 
+const ITEM_GENERIC_IMAGE = 'img/imagem-no-site/dado.png';
+
 function getDefaultItemImage(item) {
   const name = item?.name?.trim();
-  if (!name) return 'img/item-icons/item.png';
-  if (ITEM_NAMES_WITHOUT_IMAGE.has(name)) return 'img/item-icons/item.png';
-
-  const imageName = ITEM_IMAGE_ALIASES[name] || name;
-  const catalogItem = itemCatalog.find(catalogEntry => catalogEntry.name === name);
-  const category = item.category || catalogItem?.category || '';
-  const subcategory = item.subcategory || catalogItem?.subcategory || '';
-  const folder = ITEM_IMAGE_FOLDERS[`${category}|${subcategory}`];
-  const basePath = folder ? `img/item-icons/${folder}` : 'img/item-icons';
-  return `${basePath}/${encodeURIComponent(imageName)}.png`;
+  if (!name || ITEM_NAMES_WITHOUT_IMAGE.has(name)) return ITEM_GENERIC_IMAGE;
+  const catalogItem = itemCatalog.find(catalogEntry =>
+    (item.id && String(catalogEntry.id) === String(item.id)) || catalogEntry.name === name);
+  if (catalogItem?.image) return catalogItem.image;
+  return ITEM_GENERIC_IMAGE;
 }
 
 function bindEntityImageEditor(root, entity, defaultImage, type) {
@@ -368,9 +365,15 @@ function bindEntityImageEditor(root, entity, defaultImage, type) {
   const fileInput = editor.querySelector('input[type="file"]');
   let imageClickArmed = false;
 
+  preview.addEventListener('error', () => {
+    if (preview.src.endsWith(defaultImage)) return;
+    preview.src = defaultImage;
+  });
+
   const setImage = source => {
     if (!source) return;
     editor.dataset.customImage = source;
+    delete editor.dataset.imageCleared;
     preview.src = source;
   };
 
@@ -417,6 +420,7 @@ function bindEntityImageEditor(root, entity, defaultImage, type) {
     if (event.key !== 'Backspace' && event.key !== 'Delete') return;
     event.preventDefault();
     delete editor.dataset.customImage;
+    editor.dataset.imageCleared = '1';
     fileInput.value = '';
     preview.src = defaultImage;
   });
@@ -489,7 +493,8 @@ function getDefaultSpellImage(spell) {
 }
 
 function renderItemImage(item, className = 'item-card-image') {
-  return `<img class="${className}" src="${escapeHtml(getItemImage(item))}" alt="" loading="lazy" decoding="async" />`;
+  const fallback = escapeHtml(getDefaultItemImage(item));
+  return `<img class="${className}" src="${escapeHtml(getItemImage(item))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
 }
 
 function renderSpellImage(spell, className = 'spell-card-image') {
@@ -1211,7 +1216,7 @@ function openOrganizationOverlay(listKey) {
       <div class="item-catalog-inspector-scroll">
         <div class="item-catalog-showcase">
           <span>${escapeHtml(category(item))}</span>
-          <img class="item-catalog-inspector-image" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/item-icons/item.png'" />
+          <img class="item-catalog-inspector-image" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/imagem-no-site/dado.png'" />
         </div>
         <div class="item-catalog-inspector-title">
           <h4>${escapeHtml(itemName(item))}</h4>
@@ -1264,7 +1269,7 @@ function openOrganizationOverlay(listKey) {
             ${isInventory ? favoriteButtonHtml(item, 'inventory') : ''}
           </div>
           <button type="button" class="organization-item-main item-catalog-slot-art" aria-label="Ver detalhes de ${escapeHtml(itemName(item))}">
-            <img class="catalog-card-image" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/item-icons/item.png'" />
+            <img class="catalog-card-image" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/imagem-no-site/dado.png'" />
           </button>
           <div class="item-catalog-slot-bottom organization-item-bottom">
             <small>${escapeHtml(category(item))}</small>
@@ -3084,7 +3089,9 @@ function openItemModal(existingItem = null) {
       expanded: true,
       favorite: existingItem ? !!existingItem.favorite : false,
       equip: existingItem ? !!existingItem.equip : false,
-      image: contentBody.querySelector('[data-image-editor]')?.dataset.customImage || existingItem?.image || ''
+      image: contentBody.querySelector('[data-image-editor]')?.dataset.imageCleared
+        ? ''
+        : contentBody.querySelector('[data-image-editor]')?.dataset.customImage || existingItem?.image || ''
     };
 
     if (currentTab === 'Item') {
@@ -5864,8 +5871,10 @@ function openSpellModal(existingSpell = null, options = {}) {
         expanded: existingSpell && !isCatalogCopy ? existingSpell.expanded : false,
         active: existingSpell && !isCatalogCopy ? existingSpell.active : false,
         favorite: existingSpell && !isCatalogCopy ? !!existingSpell.favorite : false,
-        image: modal.querySelector('[data-image-editor]')?.dataset.customImage
-          || (isCatalogCopy ? getSpellImage(existingSpell || {}) : existingSpell?.image || ''),
+        image: modal.querySelector('[data-image-editor]')?.dataset.imageCleared
+          ? ''
+          : modal.querySelector('[data-image-editor]')?.dataset.customImage
+            || (isCatalogCopy ? getSpellImage(existingSpell || {}) : existingSpell?.image || ''),
 
         // --- NOVAS TAGS ---
         concentration: modal.querySelector('#modal-conc').checked,
