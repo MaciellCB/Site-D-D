@@ -1,7 +1,7 @@
 [
   {
     "name": "Artífice",
-    "image": "img/classes/Artifice.png",
+    "image": "img/classes/Artifice.webp",
     "hit_die": 8,
     "primary_ability": "Inteligência",
     "subclass_level": 3,
@@ -422,7 +422,7 @@
   },
   {
     "name": "Bárbaro",
-    "image": "img/classes/barbaro.png",
+    "image": "img/classes/barbaro.webp",
     "hit_die": 12,
     "primary_ability": "Força",
     "subclass_level": 3,
@@ -877,7 +877,7 @@
   },
   {
     "name": "Bardo",
-    "image": "img/classes/bardo.png",
+    "image": "img/classes/bardo.webp",
     "hit_die": 8,
     "primary_ability": "Carisma",
     "subclass_level": 3,
@@ -1320,7 +1320,7 @@
   },
   {
     "name": "Bruxo",
-    "image": "img/classes/bruxo.png",
+    "image": "img/classes/bruxo.webp",
     "hit_die": 8,
     "primary_ability": "Carisma",
     "subclass_level": 1,
@@ -1874,7 +1874,7 @@
   },
   {
     "name": "Blood Hunter",
-    "image": "img/classes/bloodhunter.png",
+    "image": "img/classes/bloodhunter.webp",
     "hit_die": 10,
     "primary_ability": "Força ou Destreza, e Inteligência",
     "subclass_level": 3,
@@ -2201,7 +2201,7 @@
   },
   {
     "name": "Clérigo",
-    "image": "img/classes/clerigo.png",
+    "image": "img/classes/clerigo.webp",
     "hit_die": 8,
     "primary_ability": "Sabedoria",
     "subclass_level": 1,
@@ -3168,7 +3168,7 @@
   },
   {
     "name": "Druida",
-    "image": "img/classes/druida.png",
+    "image": "img/classes/druida.webp",
     "hit_die": 8,
     "primary_ability": "Sabedoria",
     "subclass_level": 2,
@@ -3596,7 +3596,7 @@
   },
   {
     "name": "Feiticeiro",
-    "image": "img/classes/feiticeiro.png",
+    "image": "img/classes/feiticeiro.webp",
     "hit_die": 6,
     "primary_ability": "Carisma",
     "subclass_level": 1,
@@ -4165,7 +4165,7 @@
   },
   {
     "name": "Guerreiro",
-    "image": "img/classes/guerreiro.png",
+    "image": "img/classes/guerreiro.webp",
     "hit_die": 10,
     "primary_ability": "Força ou Destreza",
     "subclass_level": 3,
@@ -4679,7 +4679,7 @@
   },
   {
     "name": "Patrulheiro",
-    "image": "img/classes/patrulheiro.png",
+    "image": "img/classes/patrulheiro.webp",
     "hit_die": 10,
     "primary_ability": "Destreza e Sabedoria",
     "subclass_level": 3,
@@ -5143,7 +5143,7 @@
   },
   {
     "name": "Ladino",
-    "image": "img/classes/ladino.png",
+    "image": "img/classes/ladino.webp",
     "hit_die": 8,
     "primary_ability": "Destreza",
     "subclass_level": 3,
@@ -5603,7 +5603,7 @@
   },
   {
     "name": "Mago",
-    "image": "img/classes/mago.png",
+    "image": "img/classes/mago.webp",
     "hit_die": 6,
     "primary_ability": "Inteligência",
     "subclass_level": 2,
@@ -6176,7 +6176,7 @@
   },
   {
     "name": "Monge",
-    "image": "img/classes/monge.png",
+    "image": "img/classes/monge.webp",
     "hit_die": 8,
     "primary_ability": "Destreza e Sabedoria",
     "subclass_level": 3,
@@ -6641,7 +6641,7 @@
   },
   {
     "name": "Paladino",
-    "image": "img/classes/paladino.png",
+    "image": "img/classes/paladino.webp",
     "hit_die": 10,
     "primary_ability": "Força e Carisma",
     "subclass_level": 3,

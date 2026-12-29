@@ -489,17 +489,17 @@ function getDefaultSpellImage(spell) {
 }
 
 function renderItemImage(item, className = 'item-card-image') {
-  return `<img class="${className}" src="${escapeHtml(getItemImage(item))}" alt="" />`;
+  return `<img class="${className}" src="${escapeHtml(getItemImage(item))}" alt="" loading="lazy" decoding="async" />`;
 }
 
 function renderSpellImage(spell, className = 'spell-card-image') {
   const fallback = escapeHtml(getDefaultSpellImage(spell));
-  return `<img class="${className}" src="${escapeHtml(getSpellImage(spell))}" alt="" onerror="this.onerror=null;this.src='${fallback}';" />`;
+  return `<img class="${className}" src="${escapeHtml(getSpellImage(spell))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
 }
 
 function renderSpellSchoolIcon(spell) {
   const image = SPELL_IMAGE_PRESETS[spell?.school] || SPELL_IMAGE_PRESETS[spell?.school?.trim()] || 'img/icon-escolas/magia.svg';
-  return `<img class="spell-school-icon" src="${escapeHtml(image)}" alt="" aria-hidden="true" />`;
+  return `<img class="spell-school-icon" src="${escapeHtml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" />`;
 }
 
 function favoriteButtonHtml(item, collection) {
@@ -1211,7 +1211,7 @@ function openOrganizationOverlay(listKey) {
       <div class="item-catalog-inspector-scroll">
         <div class="item-catalog-showcase">
           <span>${escapeHtml(category(item))}</span>
-          <img class="item-catalog-inspector-image" src="${escapeHtml(visualImage)}" alt="" onerror="this.onerror=null;this.src='img/item-icons/item.png'" />
+          <img class="item-catalog-inspector-image" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/item-icons/item.png'" />
         </div>
         <div class="item-catalog-inspector-title">
           <h4>${escapeHtml(itemName(item))}</h4>
@@ -1264,7 +1264,7 @@ function openOrganizationOverlay(listKey) {
             ${isInventory ? favoriteButtonHtml(item, 'inventory') : ''}
           </div>
           <button type="button" class="organization-item-main item-catalog-slot-art" aria-label="Ver detalhes de ${escapeHtml(itemName(item))}">
-            <img class="catalog-card-image" src="${escapeHtml(visualImage)}" alt="" onerror="this.onerror=null;this.src='img/item-icons/item.png'" />
+            <img class="catalog-card-image" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/item-icons/item.png'" />
           </button>
           <div class="item-catalog-slot-bottom organization-item-bottom">
             <small>${escapeHtml(category(item))}</small>

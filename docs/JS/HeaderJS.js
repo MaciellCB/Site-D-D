@@ -859,7 +859,7 @@ function openBackgroundSelectionModal() {
         detailsContainer.innerHTML = `
             <div class="race-detail-header">
                 <div class="race-img-container" onclick="window.openImageLightbox('${imagePath}')">
-                    <img src="${imagePath}" class="race-img-display" onerror="this.src='img/imagem-no-site/dado.png'">
+                    <img src="${imagePath}" class="race-img-display" loading="lazy" decoding="async" onerror="this.src='img/imagem-no-site/dado.png'">
                 </div>
                 <div class="race-title-box">
                     <h2>${bg.name}</h2>
@@ -1286,7 +1286,7 @@ function openRaceSelectionModal() {
 
         detailsContainer.innerHTML = `
             <div class="race-detail-header">
-                <div class="race-img-container" onclick="window.openImageLightbox('${imagePath}')"><img src="${imagePath}" class="race-img-display" onerror="this.src='img/imagem-no-site/dado.png'"></div>
+                <div class="race-img-container" onclick="window.openImageLightbox('${imagePath}')"><img src="${imagePath}" class="race-img-display" loading="lazy" decoding="async" onerror="this.src='img/imagem-no-site/dado.png'"></div>
                 <div class="race-title-box">
                     <h2>${race.name}</h2>
                     <div class="race-info-line">
@@ -1559,7 +1559,7 @@ function openClassSelectionModal() {
 
         detailsContainer.innerHTML = `
                 <div class="race-detail-header">
-                    <div class="race-img-container" onclick="window.openImageLightbox('${imagePath}')"><img src="${imagePath}" class="race-img-display" onerror="this.src='img/imagem-no-site/dado.png'"></div>
+                    <div class="race-img-container" onclick="window.openImageLightbox('${imagePath}')"><img src="${imagePath}" class="race-img-display" loading="lazy" decoding="async" onerror="this.src='img/imagem-no-site/dado.png'"></div>
                     <div class="race-title-box">
                         <h2>${cls.name}</h2>
                         <div class="race-info-line">
@@ -2834,7 +2834,7 @@ function openAncestralRaceSelector(lineageData) {
         detailsContainer.innerHTML = `
             <div class="race-detail-header">
                 <div class="race-img-container" onclick="window.openImageLightbox('${imagePath}')" title="Clique para ampliar">
-                    <img src="${imagePath}" class="race-img-display" onerror="this.src='img/imagem-no-site/dado.png'">
+                    <img src="${imagePath}" class="race-img-display" loading="lazy" decoding="async" onerror="this.src='img/imagem-no-site/dado.png'">
                 </div>
                 <div class="race-title-box">
                     <h2>${race.name}</h2>

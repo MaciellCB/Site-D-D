@@ -8,7 +8,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Descendentes dos ventos uivantes do <b>Plano Elemental do Ar</b>, os Aarakocra são a personificação da liberdade. Eles planam pelos céus onde quer que vão, observando o mundo de uma perspectiva que os habitantes da terra não conseguem compreender. Suas penas variam de cores vibrantes de papagaios a tons sóbrios de águias, e eles abominam o confinamento acima de tudo.",
-    "image": "img/races/Aaracokra.png",
+    "image": "img/races/Aaracokra.webp",
     "languages": [
       "Comum",
       "Auran"
@@ -42,7 +42,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Portadores de uma centelha celestial, os Aasimar são campeões do destino. Seja descendendo de um anjo benevolente ou tocados por uma divindade, eles nascem para servir como defensores da lei e do bem. Suas almas brilham com luz interior, e embora sejam mortais, sua presença inspira esperança ou temor.",
-    "image": "img/races/Aasimar.png",
+    "image": "img/races/Aasimar.webp",
     "resistances": [
       "Necrótico",
       "Radiante"
@@ -86,7 +86,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Reinos ricos em grandeza antiga, salões esculpidos nas raízes das montanhas e o eco de picaretas e martelos: essa é a herança dos anões. Robustos e resilientes como a pedra que amam, eles valorizam o clã, a tradição e o trabalho duro acima de tudo.",
-    "image": "img/races/Anões.png",
+    "image": "img/races/Anões.webp",
     "resistances": [
       "Veneno"
     ],
@@ -168,7 +168,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Maravilhas da engenharia gnomica, os Autogonomos são seres mecânicos dotados de livre arbítrio. Construídos com metais, engrenagens e cristais, cada um possui um design único que reflete seu criador ou sua função original, mas sua alma é inteiramente sua.",
-    "image": "img/races/Autogonomo.png",
+    "image": "img/races/Autogonomo.webp",
     "resistances": [
       "Veneno"
     ],
@@ -218,7 +218,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Pesadelos peludos que espreitam nas sombras, os Bugursos são primos brutais dos goblins. Apesar de sua estrutura maciça e força bruta, eles movem-se com uma furtividade surpreendente, nascidos para emboscar e dominar.",
-    "image": "img/races/Bugurso.png",
+    "image": "img/races/Bugurso.webp",
     "skills": [
       "Furtividade"
     ],
@@ -268,7 +268,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Galopando pelas vastas planícies e florestas antigas, os Centauros unem a força e velocidade de um cavalo com a adaptabilidade humana. Nativos de Faéria, eles têm uma conexão mística com a natureza e são guerreiros e druidas formidáveis.",
-    "image": "img/races/Centauro.png",
+    "image": "img/races/Centauro.webp",
     "languages": [
       "Comum",
       "Silvestre"
@@ -313,7 +313,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Nascidos de dragões, como o nome sugere, os Draconatos caminham orgulhosamente por um mundo que muitas vezes os teme. Honrados e devotados aos seus clãs, eles carregam a marca de seus ancestrais na forma de sopros elementais e escamas resistentes.",
-    "image": "img/races/Draconatos.png",
+    "image": "img/races/Draconatos.webp",
     "languages": [
       "Comum",
       "Dracônico"
@@ -381,7 +381,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Herdeiros da fúria elemental dos dragões cromáticos (Vermelho, Azul, Verde, Preto, Branco). Estes draconatos manifestam o poder bruto e destrutivo de seus ancestrais lendários.",
-    "image": "img/races/Draconato Cromático.png",
+    "image": "img/races/Draconato Cromático.webp",
     "languages": [
       "Comum",
       "Dracônico"
@@ -422,7 +422,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Herdeiros dos dragões de gema (Ametista, Cristal, Esmeralda, Safira, Topázio), estes draconatos possuem escamas cristalinas e poderes psíquicos latentes.",
-    "image": "img/races/Draconato de Gema.png",
+    "image": "img/races/Draconato de Gema.webp",
     "languages": [
       "Comum",
       "Dracônico"
@@ -467,7 +467,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Com escamas que brilham como ouro, prata ou bronze, os Draconatos Metálicos carregam a nobreza e a tenacidade dos dragões metálicos, servindo frequentemente como protetores.",
-    "image": "img/races/Draconato Metálico.png",
+    "image": "img/races/Draconato Metálico.webp",
     "languages": [
       "Comum",
       "Dracônico"
@@ -508,7 +508,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Anões cinzentos das profundezas escuras. Escravizados por devoradores de mentes por eras, eles conquistaram sua liberdade através de resiliência mental e pactos sombrios, tornando-se mestres da psionismo e da invisibilidade.",
-    "image": "img/races/Duergar.png",
+    "image": "img/races/Duergar.webp",
     "resistances": [
       "Veneno"
     ],
@@ -550,7 +550,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Os Duplicantes (Changelings) são os mestres das mil faces. Sua verdadeira forma é pálida e inexpressiva, mas eles podem moldar suas feições com um pensamento, vivendo entre outras raças como espiões, artistas ou simplesmente sobreviventes.",
-    "image": "img/races/Duplicante.png",
+    "image": "img/races/Duplicante.webp",
     "languages": [
       "Comum"
     ],
@@ -584,7 +584,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Elfos nativos da Agrestia das Fadas, os Eladrin são criaturas de pura emoção e magia. Sua aparência e temperamento mudam conforme as estações do ano, refletindo a natureza caótica e bela de seu plano natal.",
-    "image": "img/races/Eladrin.png",
+    "image": "img/races/Eladrin.webp",
     "skills": [
       "Percepção"
     ],
@@ -668,7 +668,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Graciosos, longevos e intrinsecamente mágicos, os elfos vivem em harmonia com a natureza ou em cidades de torres cristalinas. Eles valorizam a arte, a diplomacia e a maestria em magia e espada.",
-    "image": "img/races/Elfos.png",
+    "image": "img/races/Elfos.webp",
     "skills": [
       "Percepção"
     ],
@@ -793,7 +793,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Elfos que migraram para o Plano Astral para viverem mais próximos de seus deuses. O tempo não passa para eles em seu lar, e seus olhos brilham com a luz das estrelas distantes.",
-    "image": "img/races/Elfo Astral.png",
+    "image": "img/races/Elfo Astral.webp",
     "skills": [
       "Percepção"
     ],
@@ -826,7 +826,7 @@
     "flySpeed": 0,
     "climbSpeed": 0,
     "description": "Elfos que se adaptaram à vida nas profundezas dos oceanos. Com pele azulada e brânquias, eles protegem os mares ao lado de aliados aquáticos.",
-    "image": "img/races/Elfo Marinho.png",
+    "image": "img/races/Elfo Marinho.webp",
     "resistances": [
       "Frio"
     ],
@@ -863,7 +863,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Pequenos seres mágicos da Agrestia das Fadas, as Fadas possuem asas de inseto ou borboleta e uma disposição para travessuras ou bondade cintilante.",
-    "image": "img/races/Fada.png",
+    "image": "img/races/Fada.webp",
     "languages": [
       "Comum",
       "Silvestre"
@@ -893,7 +893,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Guardiões gentis das florestas profundas, os Firbolgs preferem a paz e a discrição. Com sua magia natural, eles podem se disfarçar e ficar invisíveis para proteger seus lares.",
-    "image": "img/races/Firbolg.png",
+    "image": "img/races/Firbolg.webp",
     "languages": [
       "Comum",
       "Élfico",
@@ -928,7 +928,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Criados para a guerra, os Forjados Bélicos são soldados artificiais feitos de madeira e aço, mas dotados de alma. Com o fim da Última Guerra, eles buscam um novo propósito na paz.",
-    "image": "img/races/Forjado Bélico.png",
+    "image": "img/races/Forjado Bélico.webp",
     "resistances": [
       "Veneno"
     ],
@@ -971,7 +971,7 @@
     "flySpeed": 0,
     "climbSpeed": 0,
     "description": "Descendentes de gênios Marid, os Genasi da Água ouvem o chamado das ondas. Sua pele pode ser azul ou verde, e seus cabelos flutuam como se estivessem submersos.",
-    "image": "img/races/Genasi da Água.png",
+    "image": "img/races/Genasi da Água.webp",
     "resistances": [
       "Ácido"
     ],
@@ -1004,7 +1004,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Filhos dos céus e descendentes de gênios Djinn. Os Genasi do Ar são inconstantes como os ventos, com pele azul pálida e uma brisa constante ao seu redor.",
-    "image": "img/races/Genasi do Ar.png",
+    "image": "img/races/Genasi do Ar.webp",
     "resistances": [
       "Elétrico"
     ],
@@ -1037,7 +1037,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Com sangue de gênios Efreet, os Genasi do Fogo têm temperamentos explosivos e pele em tons de brasa ou carvão. Chamas parecem dançar em seus olhos.",
-    "image": "img/races/Genasi do Fogo.png",
+    "image": "img/races/Genasi do Fogo.webp",
     "resistances": [
       "Ígneo"
     ],
@@ -1066,7 +1066,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Sólidos e resistentes como a rocha, os Genasi da Terra descendem dos gênios Dao. Sua pele tem textura de pedra ou terra, e eles raramente recuam diante de um desafio.",
-    "image": "img/races/Genasi da Terra.png",
+    "image": "img/races/Genasi da Terra.webp",
     "languages": [
       "Comum",
       "Primordial"
@@ -1092,7 +1092,7 @@
     "flySpeed": 0,
     "climbSpeed": 0,
     "description": "Hipopótamos humanoides do espaço astral, famosos por sua bravura militar e fascínio por explosivos e armas de fogo. Apesar da aparência cômica para alguns, são combatentes letais.",
-    "image": "img/races/Giff.png",
+    "image": "img/races/Giff.webp",
     "proficiencies": [
       "Armas de fogo"
     ],
@@ -1126,7 +1126,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Guerreiros psíquicos do Plano Astral, os Githyanki foram escravos dos devoradores de mentes e agora vivem para a conquista e a pilhagem sob o comando de sua Rainha Lich.",
-    "image": "img/races/Githyanki.png",
+    "image": "img/races/Githyanki.webp",
     "resistances": [
       "Psíquico"
     ],
@@ -1159,7 +1159,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Monges ascetas que habitam o caos do Limbo. Os Githzerai usam o poder de suas mentes para impor ordem à realidade e se protegerem de seus antigos mestres ilitides.",
-    "image": "img/races/Githzerai.png",
+    "image": "img/races/Githzerai.webp",
     "resistances": [
       "Psíquico"
     ],
@@ -1192,7 +1192,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Uma raça de energia vibrante e curiosidade insaciável. Os gnomos vivem em tocas escondidas ou cidades movimentadas, sempre inventando, explorando ou pregando peças.",
-    "image": "img/races/Gnomos.png",
+    "image": "img/races/Gnomos.webp",
     "languages": [
       "Comum",
       "Gnômico"
@@ -1246,7 +1246,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Também conhecidos como svirfneblin, são habitantes nativos da Umbreterna, mestres da camuflagem e sobrevivência subterrânea.",
-    "image": "img/races/Gnomo das Profundezas.png",
+    "image": "img/races/Gnomo das Profundezas.webp",
     "languages": [
       "Comum",
       "Gnômico",
@@ -1281,7 +1281,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Pequenos, ágeis e perversamente astutos. Os goblins aprenderam a sobreviver em um mundo de gigantes sendo rápidos e impiedosos, aproveitando qualquer vantagem.",
-    "image": "img/races/Goblin.png",
+    "image": "img/races/Goblin.webp",
     "languages": [
       "Comum",
       "Goblin"
@@ -1313,7 +1313,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Habitantes das montanhas mais altas, os Golias vivem onde o ar é rarefeito e o frio é mortal. Eles competem constantemente para provar sua força, acreditando que a autossuficiência é a maior virtude.",
-    "image": "img/races/Golias.png",
+    "image": "img/races/Golias.webp",
     "resistances": [
       "Frio"
     ],
@@ -1351,7 +1351,7 @@
     "flySpeed": 0,
     "swimSpeed": 0,
     "description": "Pequenos humanoides anfíbios com pele venenosa, nativos de florestas tropicais. Embora pequenos, são ferozmente territoriais e organizados em uma sociedade rígida de castas.",
-    "image": "img/races/Grung.png",
+    "image": "img/races/Grung.webp",
     "immunities": [
       "Veneno"
     ],
@@ -1396,7 +1396,7 @@
     "flySpeed": 0,
     "swimSpeed": 0,
     "description": "Viajantes das estrelas com membranas planadoras, os Hadoze são ágeis e adaptáveis. Originalmente símios, foram modificados magicamente para se tornarem a tripulação perfeita para navios voadores.",
-    "image": "img/races/Hadoze.png",
+    "image": "img/races/Hadoze.webp",
     "languages": [
       "Comum"
     ],
@@ -1427,7 +1427,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Resultados de experimentos mágicos e biológicos, os Híbridos Símicos combinam traços humanos, élficos ou vedalken com características de caranguejos, lulas ou outras bestas, criados para serem os guardiões perfeitos.",
-    "image": "img/races/Híbrido Símico.png",
+    "image": "img/races/Híbrido Símico.webp",
     "languages": [
       "Comum",
       "Élfico"
@@ -1453,7 +1453,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Disciplina, honra e estratégia definem os Hobgoblins. Fortalecidos por laços de lealdade e uma antiga conexão com a Agrestia das Fadas, eles sabem que a força de um é a força de muitos.",
-    "image": "img/races/Hobgoblin.png",
+    "image": "img/races/Hobgoblin.webp",
     "languages": [
       "Comum",
       "Goblin"
@@ -1483,7 +1483,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Os mais jovens e adaptáveis das raças comuns. Sem a longevidade dos elfos ou a resistência dos anões, os humanos compensam com uma ambição inigualável, construindo impérios e moldando o mundo através de pura determinação.",
-    "image": "img/races/Humano.png",
+    "image": "img/races/Humano.webp",
     "languages": [
       "Comum"
     ],
@@ -1514,7 +1514,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Kalashtar são a união de humanos com espíritos renegados do plano dos sonhos. Eles possuem uma graça sobrenatural e poderes mentais sutis, travando uma guerra eterna contra a escuridão em seus sonhos.",
-    "image": "img/races/Kalashtar.png",
+    "image": "img/races/Kalashtar.webp",
     "resistances": [
       "Psíquico"
     ],
@@ -1552,7 +1552,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Pequenos e destemidos exploradores cuja curiosidade é lendária (e perigosa). Kenders não sentem medo comum e têm um hábito mágico de encontrar coisas 'perdidas' em seus bolsos.",
-    "image": "img/races/Kender.png",
+    "image": "img/races/Kender.webp",
     "languages": [
       "Comum"
     ],
@@ -1590,7 +1590,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Homens-pássaro amaldiçoados a perder suas asas e sua voz criativa. Kenkus se comunicam através de mímica perfeita e são mestres em copiar qualquer habilidade ou som que testemunhem.",
-    "image": "img/races/Kenku.png",
+    "image": "img/races/Kenku.webp",
     "languages": [
       "Comum",
       "Auran"
@@ -1621,7 +1621,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Pequenos parentes reptilianos dos dragões. Embora fisicamente fracos, os Kobolds compensam com números, armadilhas e um grito de batalha que inspira seus aliados.",
-    "image": "img/races/Kobold.png",
+    "image": "img/races/Kobold.webp",
     "languages": [
       "Comum",
       "Dracônico"
@@ -1647,7 +1647,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Povo-coelho das fadas, os Laparlonj (Harengon) são viajantes energéticos que nunca ficam parados. Sua sorte feérica e reflexos rápidos os permitem escapar do perigo num piscar de olhos.",
-    "image": "img/races/Laparlonj.png",
+    "image": "img/races/Laparlonj.webp",
     "skills": [
       "Percepção"
     ],
@@ -1680,7 +1680,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Guerreiros nobres com cabeças de leão e corpos poderosos. Os Leoninos valorizam o orgulho e a autossuficiência, e seu rugido é capaz de abalar a coragem dos inimigos.",
-    "image": "img/races/Leonino.png",
+    "image": "img/races/Leonino.webp",
     "languages": [
       "Comum",
       "Leonin"
@@ -1721,7 +1721,7 @@
     "flySpeed": 0,
     "climbSpeed": 0,
     "description": "Povo-peixe resiliente e estoico. Os Locathah sobreviveram a séculos de escravidão e perigo nos mares profundos graças à sua vontade inquebrável e pele dura.",
-    "image": "img/races/Locathah.png",
+    "image": "img/races/Locathah.webp",
     "skills": [
       "Atletismo",
       "Percepção"
@@ -1756,7 +1756,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Gigantes gentis com cabeças de elefante. Os Loxodontes são conhecidos por sua sabedoria, lealdade inabalável e uma pele tão grossa que serve como armadura natural.",
-    "image": "img/races/Loxodonte.png",
+    "image": "img/races/Loxodonte.webp",
     "languages": [
       "Comum",
       "Loxodon"
@@ -1791,7 +1791,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Caminhando entre dois mundos, os meio-elfos combinam a graça élfica com a versatilidade humana. Frequentemente diplomatas ou andarilhos, eles constroem pontes entre culturas.",
-    "image": "img/races/Meio-Elfo.png",
+    "image": "img/races/Meio-Elfo.webp",
     "languages": [
       "Comum",
       "Élfico"
@@ -1900,7 +1900,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Com força bruta e determinação feroz, os meio-orcs buscam seu lugar no mundo. Suas cicatrizes são medalhas de honra, e sua fúria em combate é lendária.",
-    "image": "img/races/Meio-Orc.png",
+    "image": "img/races/Meio-Orc.webp",
     "skills": [
       "Intimidação"
     ],
@@ -1933,7 +1933,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Poderosos guerreiros com cabeças de touro, os Minotauros são a encarnação da força bruta e da fúria do labirinto. Em batalha, eles atropelam seus inimigos com seus chifres letais.",
-    "image": "img/races/Minotauro.png",
+    "image": "img/races/Minotauro.webp",
     "skills": [
       "Intimidação",
       "Persuasão"
@@ -1971,7 +1971,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Descendentes de licantropos, os Morfos (Shifters) andam no limite entre a civilização e a besta. Eles podem liberar sua natureza animal interior, alterando fisicamente seu corpo para ganhar presas, garras ou sentidos aguçados.",
-    "image": "img/races/Morfo.png",
+    "image": "img/races/Morfo.webp",
     "languages": [
       "Comum"
     ],
@@ -2004,7 +2004,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Criados para a batalha e a sobrevivência, os Orcs são uma força da natureza. Movidos pela adrenalina e abençoados com uma resistência sobrenatural, eles avançam onde outros cairiam.",
-    "image": "img/races/Orc.png",
+    "image": "img/races/Orc.webp",
     "languages": [
       "Comum",
       "Orc"
@@ -2031,7 +2031,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Parentes distantes das corujas gigantes de Faéria, os Owlin deslizam silenciosamente pela noite. Curiosos e perceptivos, eles são caçadores e estudiosos naturais.",
-    "image": "img/races/Owlin.png",
+    "image": "img/races/Owlin.webp",
     "skills": [
       "Furtividade"
     ],
@@ -2063,7 +2063,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Pequenos em estatura mas grandes em espírito, os Pequeninos (Halflings) vivem vidas simples de conforto e agricultura, mas mostram uma coragem e sorte surpreendentes quando a aventura chama.",
-    "image": "img/races/Pequeninos.png",
+    "image": "img/races/Pequeninos.webp",
     "languages": [
       "Comum",
       "Halfling"
@@ -2117,7 +2117,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Seres amorfos de protoplasma senciente. Plasmoides podem alterar sua forma à vontade, espremendo-se por frestas ou endurecendo para parecerem humanoides. A vida para eles é uma constante adaptação.",
-    "image": "img/races/Plasmoide.png",
+    "image": "img/races/Plasmoide.webp",
     "resistances": [
       "Ácido",
       "Veneno"
@@ -2150,7 +2150,7 @@
     "flySpeed": 0,
     "climbSpeed": 0,
     "description": "Povo-lagarto das selvas e pântanos. Pragmáticos e sobrevivencialistas, eles veem o mundo através de lentes de predador e presa, e suas escamas oferecem proteção natural.",
-    "image": "img/races/Reptante.png",
+    "image": "img/races/Reptante.webp",
     "languages": [
       "Comum",
       "Dracônico"
@@ -2194,7 +2194,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Encarnação da folia e da natureza selvagem, os Sátiros vivem para a música, a bebida e o prazer. Com pernas de bode e chifres curvos, eles saltam através da vida com uma alegria contagiante.",
-    "image": "img/races/Sátiro.png",
+    "image": "img/races/Sátiro.webp",
     "skills": [
       "Atuação",
       "Persuasão"
@@ -2235,7 +2235,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Elfos do Pendor das Sombras, servos da Rainha de Rapina. Marcados pela melancolia e pelo poder da morte, eles podem se tornar formas espectrais para escapar do perigo.",
-    "image": "img/races/Shadar-Kai.png",
+    "image": "img/races/Shadar-Kai.webp",
     "resistances": [
       "Necrótico"
     ],
@@ -2267,7 +2267,7 @@
     "flySpeed": 0,
     "swimSpeed": 0,
     "description": "Homens-gato curiosos e ágeis, vindos de terras distantes. Tabaxis são colecionadores de histórias e artefatos, movendo-se com explosões de velocidade felina.",
-    "image": "img/races/Tabaxi.png",
+    "image": "img/races/Tabaxi.webp",
     "skills": [
       "Percepção",
       "Furtividade"
@@ -2300,7 +2300,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Nômades insetoides de quatro braços que vagam pelos desertos. Com uma carapaça protetora e comunicação telepática, eles são sobreviventes alienígenas em um mundo hostil.",
-    "image": "img/races/Thri-Krin.png",
+    "image": "img/races/Thri-Krin.webp",
     "languages": [
       "Thri-Kreen"
     ],
@@ -2330,7 +2330,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Tocados pelo inferno, os Tiferinos (Tieflings) carregam chifres, caudas e a marca de um pacto ancestral. Frequentemente párias, eles forjam seu próprio destino com carisma e magia infernal.",
-    "image": "img/races/Tiferinos.png",
+    "image": "img/races/Tiferinos.webp",
     "resistances": [
       "Ígneo"
     ],
@@ -2508,7 +2508,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Com cascos pesados e uma natureza contemplativa, os Tortugas são andarilhos que carregam suas casas nas costas. Pacíficos por natureza, tornam-se tanques de guerra impenetráveis quando provocados.",
-    "image": "img/races/Tortuga.png",
+    "image": "img/races/Tortuga.webp",
     "skills": [
       "Sobrevivência"
     ],
@@ -2547,7 +2547,7 @@
     "flySpeed": 0,
     "climbSpeed": 0,
     "description": "Nobres guardiões das profundezas oceânicas. Os Tritões patrulham as fossas abissais para impedir que horrores como krakens e sahuagins ameacem o mundo da superfície.",
-    "image": "img/races/Tritão.png",
+    "image": "img/races/Tritão.webp",
     "resistances": [
       "Frio"
     ],
@@ -2580,7 +2580,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "De pele azul e intelecto afiado, os Vedalken buscam a perfeição em tudo o que fazem. Lógicos e racionais, eles muitas vezes parecem frios, mas possuem uma dedicação ardente ao progresso.",
-    "image": "img/races/Vedalken.png",
+    "image": "img/races/Vedalken.webp",
     "languages": [
       "Comum",
       "Vedalken"
@@ -2620,7 +2620,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Goblins transformados pelo caos e pela entropia. Com pele cor de jade e sangue negro, os Verdan sofrem mutações constantes ao longo da vida, mudando de tamanho e gênero, sempre buscando novas experiências.",
-    "image": "img/races/Verdan.png",
+    "image": "img/races/Verdan.webp",
     "skills": [
       "Persuasão"
     ],
@@ -2653,7 +2653,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Outrora humanos, transformados em um povo serpente por rituais antigos. Frios e calculistas, os Yuan-Ti veem as emoções como fraqueza e buscam dominar os outros através de astúcia e magia.",
-    "image": "img/races/Yuan-Ti.png",
+    "image": "img/races/Yuan-Ti.webp",
     "resistances": [
       "Veneno"
     ],
@@ -2691,7 +2691,7 @@
     "flySpeed": 0,
     "swimSpeed": 0,
     "description": "Presos entre a vida e a morte, os Dampiros sentem uma fome insaciável — seja por sangue, sonhos ou energia vital. Eles herdam a velocidade e a predação dos vampiros, mas mantêm seu livre arbítrio.",
-    "image": "img/races/Dampir.png",
+    "image": "img/races/Dampir.webp",
     "chooseSkills": 2,
     "traits": [
       {
@@ -2723,7 +2723,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Você morreu, mas algo o trouxe de volta. Os Renascidos são ecos de uma vida passada, habitando um corpo que não envelhece, não dorme e mal precisa respirar, assombrados por memórias fragmentadas.",
-    "image": "img/races/Renascido.png",
+    "image": "img/races/Renascido.webp",
     "resistances": [
       "Veneno"
     ],
@@ -2753,7 +2753,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Transformados por um pacto com uma Bruxa ou pela magia estranha da Agrestia das Fadas. Esses indivíduos possuem características bizarras, como sombras vivas ou coroas de chifres, e magia enganosa.",
-    "image": "img/races/Sangue de Bruxa.png",
+    "image": "img/races/Sangue de Bruxa.webp",
     "chooseSkills": 2,
     "traits": [
       {
@@ -2776,7 +2776,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Variante de draconato de Wildemount dotada de cauda longa e aptidão para manipulação social (Explorer's Guide to Wildemount).",
-    "image": "img/races/Draconatos.png",
+    "image": "img/races/Draconatos.webp",
     "languages": [
       "Comum",
       "Dracônico"
@@ -2806,7 +2806,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Variante de draconato de Wildemount sem cauda, de físico robusto e passado de rebeldia (Explorer's Guide to Wildemount).",
-    "image": "img/races/Draconatos.png",
+    "image": "img/races/Draconatos.webp",
     "languages": [
       "Comum",
       "Dracônico"
@@ -2828,7 +2828,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Sub-raça élfica de Wildemount ligada à lua e à introspecção (Explorer's Guide to Wildemount).",
-    "image": "img/races/Elfos.png",
+    "image": "img/races/Elfos.webp",
     "languages": [
       "Comum",
       "Élfico"
@@ -2850,7 +2850,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Sub-raça de halfling adaptada às florestas selvagens de Lotusden Greenwood (Explorer's Guide to Wildemount).",
-    "image": "img/races/Pequeninos.png",
+    "image": "img/races/Pequeninos.webp",
     "languages": [
       "Comum",
       "Halfling"
@@ -2872,7 +2872,7 @@
     "swimSpeed": 0,
     "climbSpeed": 0,
     "description": "Dádiva sobrenatural de Wildemount para personagens cuja alma deixou o corpo, mas a carcaça retornou animada por magia residual (Explorer's Guide to Wildemount).",
-    "image": "img/races/Renascido.png",
+    "image": "img/races/Renascido.webp",
     "languages": [
       "Comum"
     ],

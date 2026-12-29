@@ -336,7 +336,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // HTML com o Tooltip dentro do label interativo
         wrap.innerHTML = `
-        <img src="img/imagem-no-site/sanidade.png" id="btn-open-sanidade" class="btn-sanidade-img" alt="Abrir Sanidade" />
+        <img src="img/imagem-no-site/sanidade.webp" id="btn-open-sanidade" class="btn-sanidade-img" alt="Abrir Sanidade" />
         
         <div id="sanidade-panel" class="sanidade-panel" style="display: none;">
             
@@ -365,7 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <input type="text" id="input-vazio" class="sanidade-input" value="0" />
             </div>
 
-            <img src="img/imagem-no-site/sanidade.png" id="btn-close-sanidade" class="btn-sanidade1-img" alt="Fechar" style="margin-top: 10px; width: 500px;" />
+            <img src="img/imagem-no-site/sanidade.webp" id="btn-close-sanidade" class="btn-sanidade1-img" alt="Fechar" style="margin-top: 10px; width: 500px;" />
         </div>
     `;
         containerCentro.appendChild(wrap);
