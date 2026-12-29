@@ -2,7 +2,7 @@
   {
     "name": "Acólito",
     "description": "Você passou sua vida a serviço de um templo, agindo como intermediário entre o reino divino e o mortal. Você realizou ritos sagrados e ofereceu sacrifícios para conduzir os fiéis à presença do divino. Você não é necessariamente um clérigo, mas a fé é sua bússola.",
-    "image": "img/backgrounds/Acolito.png",
+    "image": "img/backgrounds/Acolito.webp",
     "skills": [
       "Intuição",
       "Religião"
@@ -26,7 +26,7 @@
   {
     "name": "Artesão de Guilda",
     "description": "Você é membro de uma guilda de artesãos, hábil em um ofício específico e bem inserido no mundo mercantil. Você aprendeu que o ouro brilha tanto quanto a espada de um aventureiro, e sua perícia é sua moeda de troca.",
-    "image": "img/backgrounds/Artesao.png",
+    "image": "img/backgrounds/Artesao.webp",
     "skills": [
       "Intuição",
       "Persuasão"
@@ -64,7 +64,7 @@
   {
     "name": "Artista",
     "description": "Sua arte é sua vida. Seja com poesia, música ou atuação, você sabe como arrebatar corações, entreter a nobreza e inspirar o povo comum. O mundo é seu palco e você prospera sob os holofotes.",
-    "image": "img/backgrounds/Artista.png",
+    "image": "img/backgrounds/Artista.webp",
     "skills": [
       "Acrobacia",
       "Performance"
@@ -104,7 +104,7 @@
   {
     "name": "Charlatão",
     "description": "Você domina a arte de vender o que não existe. Seja com poções falsas, jogos viciados ou identidades forjadas, você sabe ler as pessoas e usar seus desejos contra elas mesmas.",
-    "image": "img/backgrounds/Charlatao.png",
+    "image": "img/backgrounds/Charlatao.webp",
     "skills": [
       "Enganação",
       "Prestidigitação"
@@ -129,7 +129,7 @@
   {
     "name": "Criminoso",
     "description": "Você é um fora da lei experiente, com um histórico de crimes e conexões profundas no submundo. Você desdenha das leis da sociedade, preferindo seguir o código de honra (ou a falta dele) dos ladrões e assassinos.",
-    "image": "img/backgrounds/Criminoso.png",
+    "image": "img/backgrounds/Criminoso.webp",
     "skills": [
       "Enganação",
       "Furtividade"
@@ -162,7 +162,7 @@
   {
     "name": "Eremita",
     "description": "Você viveu em reclusão, longe da sociedade, em busca de iluminação espiritual, fugindo de um passado sombrio ou comungando com a natureza. A solidão lhe trouxe sabedoria que poucos compreendem.",
-    "image": "img/backgrounds/Eremita.png",
+    "image": "img/backgrounds/Eremita.webp",
     "skills": [
       "Medicina",
       "Religião"
@@ -187,7 +187,7 @@
   {
     "name": "Forasteiro",
     "description": "Você cresceu nos ermos, longe das muralhas da civilização. Você testemunhou a migração de manadas maiores que florestas e sobreviveu a invernos que congelariam um cidadão comum. A natureza não é um desafio, é sua casa.",
-    "image": "img/backgrounds/Forasteiro.png",
+    "image": "img/backgrounds/Forasteiro.webp",
     "skills": [
       "Atletismo",
       "Sobrevivência"
@@ -212,7 +212,7 @@
   {
     "name": "Herói Popular",
     "description": "Você vem de origem humilde, mas o destino o escolheu. Seja por ter enfrentado um tirano, matado uma besta ou liderado uma revolta, o povo comum o vê como um deles, um campeão que entende suas dores.",
-    "image": "img/backgrounds/Heroi.png",
+    "image": "img/backgrounds/Heroi.webp",
     "skills": [
       "Lidar com animais",
       "Sobrevivência"
@@ -238,7 +238,7 @@
   {
     "name": "Marinheiro",
     "description": "Você navegou por anos, enfrentando tempestades e monstros das profundezas. O convés é seu chão e o vento sua guia. Você trabalha bem em equipe e não teme o horizonte infinito.",
-    "image": "img/backgrounds/Marinheiro.png",
+    "image": "img/backgrounds/Marinheiro.webp",
     "skills": [
       "Atletismo",
       "Percepção"
@@ -273,7 +273,7 @@
   {
     "name": "Morador de Rua",
     "description": "Você cresceu sozinho nas ruas cruéis, lutando por comida e lugar para dormir. Você conhece os becos, os telhados e o pulso da cidade melhor do que qualquer guarda ou nobre.",
-    "image": "img/backgrounds/Rua.png",
+    "image": "img/backgrounds/Rua.webp",
     "skills": [
       "Prestidigitação",
       "Furtividade"
@@ -300,7 +300,7 @@
   {
     "name": "Nobre",
     "description": "Você nasceu com sangue azul, terras e títulos. Sua família possui influência política e você foi educado para liderar. Mesmo que seja um aventureiro agora, o privilégio social nunca o abandonou.",
-    "image": "img/backgrounds/Nobre.png",
+    "image": "img/backgrounds/Nobre.webp",
     "skills": [
       "História",
       "Persuasão"
@@ -339,7 +339,7 @@
   {
     "name": "Sábio",
     "description": "Você passou anos debruçado sobre pergaminhos e tomos antigos, aprendendo sobre o multiverso. Seu conhecimento é vasto e você busca resolver os grandes mistérios da existência, preferindo a biblioteca ao campo de batalha.",
-    "image": "img/backgrounds/Sabio.png",
+    "image": "img/backgrounds/Sabio.webp",
     "skills": [
       "Arcanismo",
       "História"
@@ -363,7 +363,7 @@
   {
     "name": "Soldado",
     "description": "A guerra foi sua profissão. Você serviu em um exército, guarda ou milícia. Você viu a morte de perto, conhece a importância da disciplina e tem a lealdade de seus antigos companheiros de armas.",
-    "image": "img/backgrounds/Soldado.png",
+    "image": "img/backgrounds/Soldado.webp",
     "skills": [
       "Atletismo",
       "Intimidação"
