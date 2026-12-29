@@ -93,7 +93,7 @@ header {
    4. MODO MOBILE (Telas < 768px em toque)
    (CORREÇÃO DEFINITIVA DE LAYOUT COLAPSADO)
 ============================================================= */
-@media (max-width: 768px) and (pointer: coarse) {
+@media (max-width: 768px) {
 
   /* --- 4.1. ESTRUTURA BASE --- */
   body {
@@ -860,4 +860,118 @@ body.modal-open-lock {
 @media (max-width: 768px) {
     .ajuda-grid-2col { grid-template-columns: 1fr; }
     .ajuda-tabela { font-size: 11px; }
+}
+
+/* =============================================================
+   AJUSTES DE CELULAR 2026-12-28
+   So tela pequena. O layout de PC nao muda.
+============================================================= */
+@media (max-width: 768px) {
+  html, body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  img, video, canvas, svg, iframe {
+    max-width: 100%;
+  }
+
+  img, video {
+    height: auto;
+  }
+
+  /* Colunas da ficha empilhadas, na ordem esquerda, meio, direita.
+     No celular a barra de abas mostra uma secao por vez. */
+  .container {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    padding: 10px;
+    gap: 12px;
+  }
+
+  .lado-esquerdo { order: 1; }
+  .lado-centro { order: 2; }
+  .lado-direito { order: 3; }
+
+  .lado-esquerdo, .lado-centro, .lado-direito {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: none;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  /* Sem zoom automatico do iPhone ao focar num campo */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+    max-width: 100%;
+  }
+
+  /* Alvos de toque principais */
+  .nav-links a,
+  .btn-add,
+  .btn-rolar-iniciativa,
+  .btn-dv-trigger,
+  .btn-modal,
+  .popup-config-foto button,
+  #login-box button,
+  .modal-actions button,
+  .catalog-large-close,
+  .modal-close {
+    min-height: 40px;
+  }
+
+  .nav-links a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Tabelas e listas largas rolam dentro da propria caixa */
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Modais e paineis de selecao cabem na tela */
+  .spell-modal,
+  .catalog-large,
+  .weapon-editor-modal,
+  .item-catalog-modal,
+  .item-editor-modal,
+  .painel-classes,
+  .popup-config-foto {
+    max-width: calc(100vw - 16px) !important;
+  }
+
+  .spell-modal-overlay,
+  .catalog-overlay-large {
+    padding: 8px !important;
+  }
+
+  .custom-toast-warning {
+    min-width: 0 !important;
+    width: calc(100vw - 24px);
+  }
+
+  /* Barra de abas: respiro para a area segura do iPhone e
+     some enquanto a tela de login esta aberta */
+  #mobile-navbar {
+    height: calc(60px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  body:has(#login-overlay[style*="display: flex"]) #mobile-navbar {
+    display: none !important;
+  }
 }

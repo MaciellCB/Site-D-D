@@ -7176,3 +7176,64 @@ a.editar-spell {
     gap: 6px;
   }
 }
+
+/* =============================================================
+   AJUSTES DE CELULAR 2026-12-28
+============================================================= */
+@media (max-width: 768px) {
+  .lado-direito {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: none;
+    min-height: 0;
+    padding: 10px 10px 24px;
+  }
+
+  .lado-direito .conteudo,
+  .inventory-list-wrapper,
+  .abilities-list,
+  .spells-list,
+  .catalog-list {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .item-card-layout {
+    grid-template-columns: minmax(0, 1fr) 88px;
+  }
+
+  .item-card-art-image {
+    width: 88px;
+    height: 88px;
+  }
+
+  .controls-row,
+  .inventory-controls,
+  .abilities-controls {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .organization-search {
+    min-width: 0;
+  }
+
+  .spell-modal,
+  .catalog-large,
+  .weapon-editor-modal,
+  .item-catalog-modal,
+  .item-editor-modal {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100vh - 16px);
+    overflow-y: auto;
+  }
+
+  .catalog-large-list,
+  .catalog-large-classes {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

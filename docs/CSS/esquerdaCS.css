@@ -1522,3 +1522,32 @@ input[type=number] {
     height: 14px;
     filter: brightness(0) invert(1); /* Deixa o dado branco */
 }
+
+/* =============================================================
+   AJUSTES DE CELULAR 2026-12-28
+============================================================= */
+@media (max-width: 768px) {
+  .lado-esquerdo {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 14px 10px;
+  }
+
+  .hexagrama {
+    max-width: 100%;
+  }
+
+  .painel-classes {
+    max-width: calc(100vw - 16px);
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .ficha-compacta,
+  .linha,
+  .status-row {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}

@@ -1133,6 +1133,39 @@
   margin: 0;
 }
 
+/* =============================================================
+   AJUSTES DE CELULAR 2026-12-28
+============================================================= */
+@media (max-width: 768px) {
+  .info-personagem {
+    flex-wrap: wrap;
+    max-width: 100%;
+    padding: 12px;
+    gap: 12px;
+  }
 
+  .info-direita,
+  .linha-info,
+  .campo {
+    min-width: 0;
+    max-width: 100%;
+  }
 
+  .linha-info {
+    flex-wrap: wrap;
+  }
 
+  .race-catalog-container {
+    max-width: 100%;
+  }
+
+  .painel-classes {
+    max-width: calc(100vw - 16px);
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .popup-config-foto {
+    max-width: calc(100vw - 16px);
+  }
+}

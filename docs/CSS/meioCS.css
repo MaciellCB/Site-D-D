@@ -673,3 +673,25 @@ input[type=number] {
 .coin-input {
     -moz-appearance: textfield;
 }
+
+/* =============================================================
+   AJUSTES DE CELULAR 2026-12-28
+============================================================= */
+@media (max-width: 768px) {
+  .lado-centro {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex: none;
+    padding: 10px 6px;
+  }
+
+  .pericias {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pericia-item {
+    min-width: 0;
+  }
+}

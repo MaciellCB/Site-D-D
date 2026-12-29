@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Herdeiros do Caos</title>
 
   <link rel="icon" type="image/webp" href="img/imagem-no-site/logo.webp" />
@@ -112,7 +112,7 @@
     /* =========================================================================
        CORREÇÃO NUCLEAR V8 (PERFIL AJUSTADO MOBILE)
        ========================================================================= */
-    @media (max-width: 768px) and (pointer: coarse) {
+    @media (max-width: 768px) {
       
       /* 1. Estrutura Geral */
       body { 
@@ -799,7 +799,7 @@
       if (btnPerfil) btnPerfil.classList.add('active');
     }
 
-    const mobileQuery = window.matchMedia('(max-width: 768px) and (pointer: coarse)');
+    const mobileQuery = window.matchMedia('(max-width: 768px)');
 
     function sincronizarLayoutMobile() {
       if (!mobileQuery.matches) {

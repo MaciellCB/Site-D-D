@@ -188,6 +188,37 @@
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    
+        /* AJUSTES DE CELULAR 2026-12-28 */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: min(340px, calc(100vw - 48px));
+                top: 10px;
+                height: calc(100vh - 20px);
+                height: calc(100dvh - 20px);
+            }
+            .sidebar-content { padding: 14px; }
+            .leaflet-popup-content {
+                width: min(320px, calc(100vw - 90px)) !important;
+                max-height: 62vh;
+                overflow-y: auto;
+            }
+            .modal {
+                width: calc(100vw - 16px);
+                max-width: calc(100vw - 16px);
+                max-height: calc(100vh - 16px);
+                max-height: calc(100dvh - 16px);
+            }
+            .modal-body { padding: 16px; }
+            .modal-footer { flex-wrap: wrap; padding: 14px; }
+            .custom-dialog { width: calc(100vw - 24px); max-width: calc(100vw - 24px); }
+            #ctx-menu { max-width: calc(100vw - 16px); }
+            input:not([type="checkbox"]):not([type="radio"]),
+            select, textarea { font-size: 16px !important; }
+            .btn-action, .dialog-btn, .ctx-item, #btn-back-main { min-height: 40px; }
+            .location-item, .plane-header { min-height: 40px; }
+            img { max-width: 100%; }
+        }
     </style>
 </head>
 <body>
