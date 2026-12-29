@@ -169,7 +169,7 @@
       "resistencia": "-"
     },
     "description": "<p>Uma chama tremeluzente aparece na sua mão. Ela permanece lá pela duração e não fere nem você nem seu equipamento. A chama emite luz plena num raio de 3 metros e penumbra por mais 3 metros.</p><p>Você pode atacar arremessando a chama (alcance 9m). Faça um ataque à distância com magia. Se atingir, causa <strong>1d8</strong> de dano Ígneo.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> nos níveis 5 (2d8), 11 (3d8) e 17 (4d8).</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Criar Chamas.png"
   },
   {
     "id": "s_criar_fogueira",
@@ -534,7 +534,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Você causa um frio entorpecente em uma criatura que você possa ver dentro do alcance. O alvo deve ser bem-sucedido num teste de resistência de <strong>Constituição</strong> ou sofrerá <strong>1d6</strong> de dano de frio, e terá <strong>desvantagem</strong> na sua próxima jogada de ataque com arma que fizer antes do final de seu próximo turno.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d6</strong> nos níveis 5 (2d6), 11 (3d6) e 17 (4d6).</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Mordida de Frio.png"
   },
   {
     "id": "s_orientacao",
@@ -775,7 +775,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Você projeta um sopro de gás tóxico. Uma criatura ao alcance deve ser bem sucedida num teste de resistência de <strong>Constituição</strong> ou sofrerá <strong>1d12</strong> de dano de veneno.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d12</strong> nos níveis 5 (2d12), 11 (3d12) e 17 (4d12).</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Rajada de Veneno.png"
   },
   {
     "id": "s_rajada_mistica",
@@ -1018,7 +1018,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Essa magia deixa uma besta convencida de que você não quer prejudicá-la. Escolha uma besta que você possa ver dentro do alcance.</p><p>Ela deve ver e ouvir você. Se a Inteligência da besta for 4 ou maior, a magia falha. Caso contrário, ela deve passar num teste de <strong>Sabedoria</strong> ou ficará <strong>enfeitiçada</strong> por você pela duração. Se você ou seus aliados ferirem a besta, a magia acaba.</p><p><strong>Níveis Superiores:</strong> Você pode afetar uma besta adicional para cada nível de slot acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Amizade Animal.png"
   },
   {
     "id": "s_area_escorregadia",
@@ -1068,7 +1068,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Enquanto você conjura a magia, usa a corda para criar um círculo com um raio de 1,5 metro no chão. Quando a magia termina, a corda desaparece e o círculo se torna uma armadilha mágica quase invisível.</p><p>A magia é ativada quando uma criatura Pequena, Média ou Grande pisa no chão dentro do raio. A criatura deve ser bem-sucedida num teste de resistência de <strong>Destreza</strong> ou ficará magicamente suspensa no ar, pendurada de cabeça para baixo e <strong>impedida</strong>.</p><p>A criatura pode fazer um teste de Destreza (Acrobacia) ou Força (Atletismo) (sua escolha) no final de cada um de seus turnos para escapar.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Armadilha.png"
   },
   {
     "id": "s_armadura_agathys",
@@ -1093,7 +1093,7 @@
       "resistencia": "-"
     },
     "description": "<p>Uma força mágica protetora envolve você, manifestando-se como um frio espectral que cobre você e seu equipamento.</p><p>Você ganha <strong>5 pontos de vida temporários</strong>. Se uma criatura atingir você com um ataque corpo-a-corpo enquanto você possuir esses pontos de vida, a criatura sofrerá <strong>5</strong> de dano de frio.</p><p><strong>Níveis Superiores:</strong> Os pontos de vida temporários e o dano de frio aumentam em <strong>5</strong> para cada nível de slot acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Armadura de Agathys.png"
   },
   {
     "id": "s_armadura_arcana",
@@ -1118,7 +1118,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você toca uma criatura voluntária que não esteja vestindo armadura. Uma força mágica protetora a envolve até a magia acabar.</p><p>A Classe de Armadura base do alvo se torna <strong>13 + modificador de Destreza</strong>. A magia acaba se o alvo vestir uma armadura ou se você dissipá-la com uma ação.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Armadura Arcana.png"
   },
   {
     "id": "s_auxilio_divino",
@@ -1142,7 +1142,7 @@
       "resistencia": "-"
     },
     "description": "<p>Sua oração fortalece você com radiação divina. Até a magia acabar, seus ataques com arma causam <strong>1d4</strong> de dano radiante extra ao atingir.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Auxílio Divino.png"
   },
   {
     "id": "s_bencao",
@@ -1408,7 +1408,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você invoca um espírito que assume a forma de um animal (morcego, gato, sapo, falcão, lagarto, polvo, coruja, aranha, etc). Ele tem as estatísticas da besta, mas é um celestial, fada ou corruptor.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Vínculo:</strong> Você pode se comunicar telepaticamente a até 30m e usar seus sentidos (ver/ouvir).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Combate:</strong> O familiar rola iniciativa própria, mas não pode atacar.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Toque:</strong> O familiar pode entregar magias de toque por você.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Convocar Familiar.png"
   },
   {
     "id": "s_criar_destruir_agua",
@@ -1602,7 +1602,7 @@
       "resistencia": "-"
     },
     "description": "<p>Pela duração, você pode sentir a presença e localização de venenos, criaturas venenosas e doenças a até 9 metros de você.</p><p>Você também identifica o tipo de veneno, criatura venenosa ou doença em cada caso. A magia pode penetrar a maioria das barreiras, exceto chumbo e espessuras grandes de pedra/metal.</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Detectar Veneno e Doença.png"
   },
   {
     "id": "s_disco_tenser",
@@ -1651,7 +1651,7 @@
       "resistencia": "Inteligência (Investigação)"
     },
     "description": "<p>Você faz com que você mesmo – incluindo suas roupas, armadura, armas e outros pertences – pareça diferente até a magia acabar (ilusão).</p><p>Você pode parecer 30 cm mais baixo ou mais alto e mudar peso, mas deve manter estrutura bípede. Para perceber que você está disfarçado, uma criatura pode usar a ação para inspecionar e deve passar em <strong>Investigação</strong> contra a CD da sua magia.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Disfarçar-se.png"
   },
   {
     "id": "s_duelo_compelido",
@@ -1724,7 +1724,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você escreve em um pergaminho, papel ou outra superfície adequada e impregna o texto com uma ilusão potente.</p><p>Para você e qualquer criatura que você designar ao conjurar a magia, a escrita parece normal. Para todos os outros, a escrita parece ser um texto totalmente diferente, ou indecifrável. Apenas criaturas com <em>Visão Verdadeira</em> podem ver a mensagem escondida.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Escrita Ilusória.png"
   },
   {
     "id": "s_escudo_arcano",
@@ -1797,7 +1797,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você cria uma lasca de gelo e a arremessa em uma criatura dentro do alcance. Faça um ataque à distância com magia contra o alvo. Se atingir, o alvo sofre <strong>1d10</strong> de dano perfurante.</p><p>Atingindo ou errando, a lasca de gelo explode. O alvo e cada criatura a até 1,5 metro de onde o gelo explodiu devem ser bem-sucedidos num teste de resistência de <strong>Destreza</strong> ou sofrerão <strong>2d6</strong> de dano de frio.</p><p><strong>Níveis Superiores:</strong> O dano de frio aumenta em <strong>1d6</strong> para cada nível de slot acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Faca de Gelo.png"
   },
   {
     "id": "s_falar_animais",
@@ -1991,7 +1991,7 @@
       "resistencia": "-"
     },
     "description": "<p>Faça um ataque corpo-a-corpo com magia contra uma criatura ao seu alcance. Se atingir, o alvo sofre <strong>3d10</strong> de dano necrótico.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d10</strong> para cada nível de slot acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Infligir Ferimentos.png"
   },
   {
     "id": "s_leque_cromatico",
@@ -2112,7 +2112,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você cria três dardos brilhantes de força mágica. Cada dardo atinge uma criatura de sua escolha que você possa ver dentro do alcance. Um dardo causa <strong>1d4 + 1</strong> de Dano de Energia.</p><p>Os dardos acertam simultaneamente e você pode direcioná-los para um único alvo ou para vários.</p><p><strong>Níveis Superiores:</strong> Você cria um dardo adicional para cada nível de slot acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Mísseis Mágicos.png"
   },
   {
     "id": "s_nevoa_obscurecente",
@@ -2185,7 +2185,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você arremessa uma esfera de energia de 10 cm de diâmetro numa criatura. Escolha um tipo: ácido, frio, fogo, elétrico, veneno ou trovão.</p><p>Faça um ataque à distância com magia. Se atingir, a esfera causa <strong>3d8</strong> de dano do tipo escolhido.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada nível de slot acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Orbe Cromática.png"
   },
   {
     "id": "s_palavra_curativa",
@@ -2675,7 +2675,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você causa um tremor no chão num raio de 3 metros. Cada criatura na área (exceto você) deve fazer um teste de resistência de <strong>Destreza</strong>. Se falhar, sofre <strong>1d6</strong> de dano de concussão e cai <strong>caída</strong>.</p><p>Se o chão na área for de terra solta ou pedra, ele se torna terreno difícil até ser limpo (cada porção de 1,5m requer 1 minuto para limpar).</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d6</strong> para cada nível de slot acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Tremor de Terra.png"
   },
   {
     "id": "s_vinculo_bestial",
@@ -2796,7 +2796,7 @@
       "resistencia": "-"
     },
     "description": "<p>Sua magia inspira seus aliados com vigor e determinação. Escolha até três criaturas dentro do alcance.</p><p>O máximo de pontos de vida e os pontos de vida atuais de cada alvo aumentam em <strong>5</strong> pela duração.</p><p><strong>Níveis Superiores:</strong> Os pontos de vida aumentam em <strong>5</strong> para cada nível de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Ajuda.png"
   },
   {
     "id": "s_alterar_se",
@@ -2869,7 +2869,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você cria uma arma espectral flutuante ao alcance. Quando conjura, você pode fazer um ataque corpo-a-corpo com magia contra uma criatura a 1,5m da arma.</p><p>Se atingir, o alvo sofre <strong>1d8 + modificador de conjuração</strong> de Dano de Energia. Como uma <strong>ação bônus</strong> no seu turno, você pode mover a arma até 6 metros e repetir o ataque.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada dois níveis de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Arma Espiritual.png"
   },
   {
     "id": "s_arma_magica",
@@ -2942,7 +2942,7 @@
       "resistencia": "-"
     },
     "description": "<p>Ao lançar varetas ou ossos incrustados com gemas, você recebe um presságio sobre os resultados de um curso de ação específico que você planeja tomar nos próximos 30 minutos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Êxito:</strong> Bons resultados.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fracasso:</strong> Maus resultados.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Êxito e Fracasso:</strong> Bons e maus resultados.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Nada:</strong> Resultados que não são especialmente bons ou ruins.</li></ul><p>A magia não leva em conta circunstâncias que mudem (como conjuração de magias ou perda de companheiros).</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Augúrio.png"
   },
   {
     "id": "s_aumentar_reduzir",
@@ -2992,7 +2992,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você coloca uma ilusão sobre uma criatura ou objeto que engana magias de adivinhação.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Aura Falsa:</strong> Altera a aura mágica para parecer não mágica ou mágica de outra escola.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Máscara:</strong> Altera como o tipo de criatura é percebido (ex: fazer um corruptor parecer um humanoide) para magias de detecção e gatilhos.</li></ul><p>Se conjurada no mesmo alvo por 30 dias, torna-se permanente.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Aura Mágica de Nystul.png"
   },
   {
     "id": "s_boca_encantada",
@@ -3017,7 +3017,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você implanta uma mensagem em um objeto. Uma boca mágica aparece e recita a mensagem quando uma condição de gatilho for atendida.</p><p>A mensagem pode ter até 25 palavras e durar 10 minutos. O gatilho deve ser visual ou audível e ocorrer a até 9 metros do objeto.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Boca Encantada.png"
   },
   {
     "id": "s_cativar",
@@ -3065,7 +3065,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Você pode cegar ou ensurdecer um inimigo. Escolha uma criatura ao alcance para fazer uma resistência de <strong>Constituição</strong>. Se falhar, o alvo fica <strong>Cego</strong> ou <strong>Surdo</strong> (sua escolha) pela duração.</p><p>No final de cada turno do alvo, ele pode realizar um novo teste de resistência para encerrar o efeito.</p><p><strong>Níveis Superiores:</strong> Você pode afetar uma criatura adicional para cada nível de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Cegueira-Surdez.png"
   },
   {
     "id": "s_chama_aganazzar",
@@ -3288,7 +3288,7 @@
       "resistencia": "Força"
     },
     "description": "<p>Escolha um cubo de 1,5 metro de ar desocupado no chão que você possa ver dentro do alcance. Uma força elemental que se assemelha a um redemoinho de poeira aparece no cubo e permanece pela duração da magia.</p><p>Qualquer criatura que terminar seu turno a até 1,5 metro do diabrete da poeira deve fazer um teste de resistência de <strong>Força</strong>. Num fracasso, a criatura sofre <strong>1d8</strong> de dano de concussão e é empurrada 3 metros para longe. Num sucesso, sofre metade do dano e não é empurrada.</p><p>Como uma ação bônus, você pode mover o diabrete da poeira até 9 metros em qualquer direção.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada nível de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Diabrete da Poeira.png"
   },
   {
     "id": "s_dragao_sopro",
@@ -3337,7 +3337,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você sente a presença de qualquer armadilha dentro do alcance que esteja na sua linha de visão.</p><p>A magia revela que uma armadilha está presente, mas não a localização exata dela. Você descobre a natureza geral do perigo (ex: 'alçapão', 'glifo de fogo').</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Encontrar Armadilhas.png"
   },
   {
     "id": "s_escrita_celeste",
@@ -3410,7 +3410,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Uma esfera de fogo de 1,5 metro de diâmetro aparece. Qualquer criatura que terminar o turno a 1,5 metro da esfera deve fazer resistência de <strong>Destreza</strong>.</p><p>Sofre <strong>2d6</strong> de dano Ígneo se falhar, ou metade se passar. Como uma ação bônus, você pode mover a esfera até 9 metros. Se atropelar uma criatura, ela faz o teste de resistência imediatamente.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d6</strong> para cada nível de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Esfera Flamejante.png"
   },
   {
     "id": "s_espirito_curativo",
@@ -3434,7 +3434,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você invoca um espírito da natureza que cura você ou seus aliados. O espírito aparece em um espaço que você possa ver dentro do alcance. O espírito não pode ser atacado ou ferido.</p><p>Até a magia acabar, sempre que você ou uma criatura que você possa ver entrar no espaço do espírito pela primeira vez num turno ou iniciar seu turno lá, você pode fazer com que o espírito restaure <strong>1d6</strong> pontos de vida a essa criatura.</p><p><em>Nota da Errata:</em> O espírito pode curar um número de vezes igual a 1 + o seu modificador de habilidade de conjuração (mínimo de duas vezes). Depois disso, o espírito desaparece.</p><p><strong>Níveis Superiores:</strong> A cura aumenta em <strong>1d6</strong> para cada nível de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Espírito Curativo.png"
   },
   {
     "id": "s_esquentar_metal",
@@ -3508,7 +3508,7 @@
       "resistencia": "-"
     },
     "description": "<p>Uma flecha verde cintilante segue em direção a um alvo. Faça um ataque à distância com magia.</p><p>Se atingir, o alvo sofre <strong>4d4</strong> de dano ácido imediatamente e <strong>2d4</strong> de dano ácido no final do próximo turno dele. Se errar, o alvo sofre metade do dano inicial e nenhum dano no turno seguinte.</p><p><strong>Níveis Superiores:</strong> Ambos os danos (inicial e secundário) aumentam em <strong>1d4</strong> para cada nível de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Flecha Ácida de Melf.png"
   },
   {
     "id": "s_forca_fantasmagorica",
@@ -3607,7 +3607,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você tece fios de sombras para criar uma espada de pura escuridão na sua mão livre. A arma causa <strong>2d8</strong> de dano psíquico num acerto e tem as propriedades acuidade, leve e arremesso (alcance 6/18m).</p><p>Se você largar ou arremessar a arma, ela se dissipa no final do turno, mas você pode usar uma ação bônus para fazê-la reaparecer na sua mão. Quando ataca com a arma em penumbra ou escuridão, você tem <strong>vantagem</strong> na jogada de ataque.</p><p><strong>Níveis Superiores:</strong> O dano aumenta para 3d8 (slot de 3º/4º nível), 4d8 (slot de 5º/6º) ou 5d8 (slot de 7º ou maior).</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Lâmina das Sombras.png"
   },
   {
     "id": "s_lamina_flamejante",
@@ -3756,7 +3756,7 @@
       "resistencia": "-"
     },
     "description": "<p>A próxima vez que você atingir uma criatura com um ataque com arma, o ataque brilha com luz astral e causa <strong>2d6</strong> de dano radiante extra.</p><p>Além disso, o alvo se torna visível se estiver invisível, e brilha com penumbra num raio de 1,5 metro. O alvo não pode ficar invisível até a magia acabar.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d6</strong> para cada nível de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Marca da Punição.png"
   },
   {
     "id": "s_maximilian_earthen_grasp",
@@ -3806,7 +3806,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você usa um animal Miúdo (como um esquilo, gaio ou morcego) para entregar uma mensagem. Você especifica um local e uma descrição do destinatário.</p><p>A mensagem pode ter até 25 palavras. O animal viaja até 75 km para entregar a mensagem, imitando sua voz.</p><p><strong>Níveis Superiores:</strong> A duração aumenta em 48 horas para cada nível de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Mensageiro Animal.png"
   },
   {
     "id": "s_nuvem_adagas",
@@ -3831,7 +3831,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você preenche o ar em um cubo de 1,5 metro com adagas giratórias. Uma criatura sofre <strong>4d4</strong> de dano cortante quando entra na área pela primeira vez num turno ou começa seu turno nela.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>2d4</strong> para cada nível de slot acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Nuvem de Adagas.png"
   },
   {
     "id": "s_oracao_curativa",
@@ -3904,7 +3904,7 @@
       "resistencia": "-"
     },
     "description": "<p>Um véu de sombras e silêncio irradia de você, mascarando você e seus companheiros da detecção. Pela duração, cada criatura a até 9 metros de você (incluindo você) tem um bônus de <strong>+10 em testes de Destreza (Furtividade)</strong>.</p><p>Além disso, as criaturas afetadas não podem ser rastreadas, exceto por meios mágicos.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Passos Sem Pegadas.png"
   },
   {
     "id": "s_patas_aranha",
@@ -4075,7 +4075,7 @@
       "resistencia": "-"
     },
     "description": "<p>Três duplicatas ilusórias de você aparecem no seu espaço. Até a magia acabar, as duplicatas se movem com você e imitam suas ações, tornando difícil saber quem é o real.</p><p>Cada vez que uma criatura mirar você com um ataque, role um <strong>d20</strong> para ver se ela ataca uma das duplicatas (se tiver 3 duplicatas, precisa tirar 6 ou mais; 2 duplicatas, 8 ou mais; 1 duplicata, 11 ou mais).</p><p>A CA da duplicata é <strong>10 + seu modificador de Destreza</strong>. Se um ataque atingir uma duplicata, ela é destruída. A duplicata é ignorada por criaturas que não podem ver ou que veem através de ilusões.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Reflexos.png"
   },
   {
     "id": "s_repouso_tranquilo",
@@ -4124,7 +4124,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você toca uma criatura e pode acabar com uma doença ou uma condição que a esteja afligindo. A condição pode ser <strong>cegado</strong>, <strong>surdo</strong>, <strong>paralisado</strong> ou <strong>envenenado</strong>.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Restauração Menor.png"
   },
   {
     "id": "s_sentido_bestial",
@@ -4221,7 +4221,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você conjura uma massa de teias pegajosas e espessas num cubo de 6 metros. As teias tornam a área difícil de ser vista (obscurecimento leve) e terreno difícil.</p><p>Cada criatura que começar seu turno nas teias ou que entrar nelas durante seu turno deve fazer uma resistência de <strong>Destreza</strong>. Se falhar, fica <strong>impedida</strong>. Uma criatura impedida pode usar sua ação para fazer um teste de Força contra sua CD para se libertar.</p><p>As teias são inflamáveis. Se expostas a fogo, queimam em 1 rodada, causando <strong>2d4</strong> de dano Ígneo a qualquer criatura na área.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Teia.png"
   },
   {
     "id": "s_tranca_arcana",
@@ -4368,7 +4368,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você toca uma criatura voluntária. Pela duração, a criatura ganha visão no escuro com alcance de 18 metros.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Visão No Escuro.png"
   },
   {
     "id": "s_zona_verdade",
@@ -4514,7 +4514,7 @@
       "resistencia": "-"
     },
     "description": "<p>Energia curativa irradia de você numa aura de 9 metros. Até a magia acabar, a aura se move com você.</p><p>Você pode usar uma <strong>Ação Bônus</strong> no seu turno para fazer uma criatura na aura (incluindo você) recuperar <strong>2d6</strong> pontos de vida.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Aura de Vitalidade.png"
   },
   {
     "id": "s_bola_fogo",
@@ -4687,7 +4687,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você dispara uma munição ou arremessa uma arma, e ela se multiplica em cone de 18 metros. Cada criatura no cone deve passar em resistência de <strong>Destreza</strong>.</p><p>Sofre <strong>3d8</strong> de dano se falhar, ou metade se passar. O tipo de dano é o mesmo da munição ou arma usada.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada nível de slot acima do 3º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Conjurar Rajada.png"
   },
   {
     "id": "s_contramagica",
@@ -4735,7 +4735,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Uma nuvem de tempestade aparece num cilindro de 3 metros de altura e 18 metros de raio. Quando você conjura a magia, e como uma ação em cada turno, você pode convocar um relâmpago.</p><p>O relâmpago atinge um ponto sob a nuvem. Criaturas a 1,5m do ponto sofrem <strong>3d10</strong> de dano elétrico (Resistência de Destreza reduz à metade). Se estiver ao ar livre sob tempestade, o dano aumenta em 1d10.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d10</strong> para cada nível de slot acima do 3º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Convocar Relâmpagos.png"
   },
   {
     "id": "s_criar_alimentos",
@@ -4932,7 +4932,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você concede a aparência de vida e inteligência a um cadáver de sua escolha, permitindo que ele responda a até 5 perguntas.</p><p>O cadáver sabe apenas o que sabia em vida, incluindo as línguas que falava. Ele não pode aprender novas informações, não compreende nada que aconteceu desde que morreu e não pode especular sobre eventos futuros.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Falar com os Mortos.png"
   },
   {
     "id": "s_flecha_relampejante",
@@ -5294,7 +5294,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você cria uma criatura Grande ilusória, similar a um cavalo, num espaço livre. A criatura decide a aparência (mas tem equipamento de montaria).</p><p>Pela duração, a montaria tem deslocamento de 30 metros e pode viajar 16km em uma hora, ou 20km em ritmo rápido. Quando a magia acaba, a montaria desaparece gradualmente (dando 1 minuto para desmontar). A magia acaba se a montaria sofrer qualquer dano.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Montaria Fantasmagórica.png"
   },
   {
     "id": "s_muralha_vento",
@@ -5344,7 +5344,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Chuva congelante e granizo atingem um cilindro de 12 metros de altura e 6 metros de raio. A área é de <strong>escuridão densa</strong> e <strong>terreno difícil</strong>. Chamas expostas são apagadas.</p><p>Quando uma criatura entra na área pela primeira vez num turno ou começa seu turno nela, deve passar em resistência de <strong>Destreza</strong> ou cairá <strong>caída</strong> no chão. Magos mantendo concentração na área devem passar em teste de Constituição contra a CD da magia.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Nevasca.png"
   },
   {
     "id": "s_nevoa_fetida",
@@ -5462,7 +5462,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Você se teleporta para um espaço desocupado que você possa ver dentro do alcance. Imediatamente após desaparecer, um estrondo trovejante soa e cada criatura a até 3 metros do espaço que você deixou deve fazer um teste de resistência de <strong>Constituição</strong>, sofrendo <strong>3d10</strong> de dano trovejante num fracasso ou metade num sucesso.</p><p>Você pode trazer um objeto de até sua capacidade de carga e uma criatura voluntária Média ou menor com equipamento. A criatura aparece a 1,5 metro do seu destino.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d10</strong> para cada nível de slot acima do 3º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Passo do Trovão.png"
   },
   {
     "id": "s_pequena_cabana",
@@ -5487,7 +5487,7 @@
       "resistencia": "-"
     },
     "description": "<p>Um domo de força imóvel, de 3 metros de raio, surge ao seu redor e acima de você. Nove criaturas (Médias ou menores) podem caber dentro.</p><p>Magias e outros efeitos mágicos não podem atravessar a barreira. A atmosfera lá dentro é confortável e seca, independentemente do clima externo. O domo é opaco por fora (cor à escolha) e transparente por dentro.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Pequena Cabana de Leomund.png"
   },
   {
     "id": "s_pequenos_meteoros",
@@ -5535,7 +5535,7 @@
       "resistencia": "-"
     },
     "description": "<p>Role um <strong>d20</strong> no final de cada um dos seus turnos pela duração. Se tirar 11 ou mais, você desaparece para o Plano Etéreo.</p><p>No início do seu próximo turno, você retorna a um espaço desocupado a até 3 metros de onde desapareceu. Enquanto no Plano Etéreo, você pode ver e ouvir o plano original em tons de cinza e a até 18 metros.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Piscar.png"
   },
   {
     "id": "s_protecao_energia",
@@ -5702,7 +5702,7 @@
       "resistencia": "-"
     },
     "description": "<p>Escolha qualquer número de criaturas dentro do alcance. Pela duração, cada alvo tem <strong>vantagem</strong> em testes de resistência de Sabedoria e testes de resistência contra a morte.</p><p>Além disso, qualquer criatura afetada recupera o <strong>máximo de pontos de vida</strong> possível de qualquer cura.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Sinal de Esperança.png"
   },
   {
     "id": "s_toque_vampirico",
@@ -5896,7 +5896,7 @@
       "resistencia": "-"
     },
     "description": "<p>Energia purificadora irradia de você numa aura de 9 metros. Até a magia acabar, a aura se move com você. Cada criatura não hostil na aura não pode ficar doente, tem resistência a dano de veneno e tem <strong>vantagem</strong> em testes de resistência contra as seguintes condições: amedrontado, cegado, enfeitiçado, envenenado, paralisado e atordoado.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Aura de Pureza.png"
   },
   {
     "id": "s_aura_vida",
@@ -5920,7 +5920,7 @@
       "resistencia": "-"
     },
     "description": "<p>Energia de preservação da vida irradia de você numa aura de 9 metros. Criaturas não hostis na aura têm resistência a dano necrótico e seus pontos de vida máximos não podem ser reduzidos.</p><p>Além disso, se uma criatura aliada começar o turno dela na aura com 0 pontos de vida, ela recupera <strong>1 ponto de vida</strong>.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Aura de Vida.png"
   },
   {
     "id": "s_banimento",
@@ -5970,7 +5970,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você conjura um cão de guarda fantasma num espaço desocupado. Ele é invisível para todos, exceto você, mas pode ver criaturas invisíveis ou etéreas.</p><p>Quando uma criatura (exceto as que você designar) chega a 9 metros, o cão late. No início de cada turno seu, o cão tenta morder uma criatura a 1,5 metro dele. O bônus de ataque é igual ao seu modificador de conjuração + proficiência. Se acertar, causa <strong>4d8</strong> de dano perfurante.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Cão Fiel de Mordekaiser.png"
   },
   {
     "id": "s_compulsao",
@@ -6068,7 +6068,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você invoca criaturas feéricas (Fadas). Escolha uma das opções:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'>1 criatura feérica de ND 2 ou menor</li><li style='margin-bottom:4px;'>2 criaturas feéricas de ND 1 ou menor</li><li style='margin-bottom:4px;'>4 criaturas feéricas de ND 1/2 ou menor</li><li style='margin-bottom:4px;'>8 criaturas feéricas de ND 1/4 ou menor</li></ul><p>As criaturas obedecem seus comandos verbais e rolam iniciativa própria.</p><p><strong>Níveis Superiores:</strong> A quantidade dobra com slot de 6º nível e triplica com slot de 8º nível.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Conjurar Seres da Floresta.png"
   },
   {
     "id": "s_conjurar_saraivada",
@@ -6261,7 +6261,7 @@
       "resistencia": "Força"
     },
     "description": "<p>Você conjura uma esfera de água de 1,5 metro de raio pairando no ar. Qualquer criatura no espaço da esfera deve fazer uma resistência de <strong>Força</strong>. Se falhar, fica <strong>impedida</strong> e submersa. Se passar, é ejetada para o espaço desocupado mais próximo.</p><p>A esfera pode conter até quatro criaturas Médias ou menores, ou uma criatura Grande. Com uma ação, você pode mover a esfera até 9 metros. Você pode atropelar criaturas para tentar absorvê-las. No final do turno de uma criatura presa, ela pode repetir o teste para escapar.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Esfera Aquática.png"
   },
   {
     "id": "s_esfera_tempestade",
@@ -6285,7 +6285,7 @@
       "resistencia": "Força"
     },
     "description": "<p>Uma esfera de 6 metros de ventos rodopiantes e nuvens tempestuosas surge. O espaço é terreno difícil e as criaturas nele têm desvantagem para ouvir.</p><p>Quando a esfera aparece, e quando uma criatura termina o turno nela, deve fazer resistência de <strong>Força</strong> ou sofre <strong>2d6</strong> de dano de concussão. Até a magia acabar, você pode usar uma <strong>ação bônus</strong> para lançar um relâmpago do centro da esfera num alvo a até 18 metros dela (ataque com magia, vantagem se o alvo estiver na esfera). O relâmpago causa <strong>4d6</strong> de dano elétrico.</p><p><strong>Níveis Superiores:</strong> Ambos os danos aumentam em <strong>1d6</strong> para cada nível de slot acima do 4º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Esfera da Tempestade.png"
   },
   {
     "id": "s_esfera_resiliente",
@@ -6310,7 +6310,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Uma esfera de força cintilante envolve uma criatura ou objeto Grande ou menor. Uma criatura involuntária pode fazer resistência de <strong>Destreza</strong> para não ser presa.</p><p>Nada pode passar através da barreira, dentro ou fora, embora a criatura lá dentro possa respirar. A esfera é imune a todos os danos. A criatura lá dentro pode usar sua ação para rolar a esfera.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Esfera Resiliente de Otiluke.png"
   },
   {
     "id": "s_esfera_vitriolica",
@@ -6335,7 +6335,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você aponta para um local e uma bola brilhante de ácido esmeralda voa para lá e explode num raio de 6 metros. Cada criatura na área deve fazer uma resistência de <strong>Destreza</strong>.</p><p>Se falhar, sofre <strong>10d4</strong> de dano de ácido imediatamente e mais <strong>5d4</strong> de dano de ácido no final do seu próximo turno. Se passar, sofre metade do dano inicial e nenhum dano no turno seguinte.</p><p><strong>Níveis Superiores:</strong> O dano inicial aumenta em <strong>2d4</strong> para cada nível de slot acima do 4º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Esfera Vitriólica.png"
   },
   {
     "id": "s_fabricar",
@@ -6380,7 +6380,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Um guardião espectral Grande aparece e flutua num espaço desocupado. Ele ocupa o espaço e é indistinto exceto por uma espada e escudo brilhantes.</p><p>Qualquer criatura hostil a você que se mova para um espaço a 3 metros do guardião deve fazer resistência de <strong>Destreza</strong>. Sofre <strong>20</strong> de dano radiante se falhar, ou 10 se passar. O guardião desaparece após causar um total de 60 de dano.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Guardião da Fé.png"
   },
   {
     "id": "s_guardiao_natureza",
@@ -6402,7 +6402,7 @@
       "resistencia": "-"
     },
     "description": "<p>Um espírito da natureza assume você. Escolha uma forma:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fera Primitiva:</strong> Seu deslocamento aumenta em 3m, você ganha visão no escuro (36m), vantagem em ataques baseados em Força, e ataques com arma de Força causam <strong>1d6</strong> de dano de energia extra.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Árvore Anciã:</strong> Você ganha 10 PV temporários, vantagem em ataques de Destreza e Sabedoria, e o chão a até 4,5m de você é terreno difícil para seus inimigos.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Guardião da Natureza.png"
   },
   {
     "id": "s_inseto_gigante",
@@ -6425,7 +6425,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você transforma insetos normais em versões gigantes que obedecem seus comandos mentais. Você pode criar:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'>10 Centopeias Gigantes</li><li style='margin-bottom:4px;'>3 Aranhas (Lobo) Gigantes</li><li style='margin-bottom:4px;'>5 Vespas Gigantes</li><li style='margin-bottom:4px;'>1 Escorpião Gigante</li></ul><p>O Mestre tem as estatísticas. Quando a magia acaba, eles voltam ao normal.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Inseto Gigante.png"
   },
   {
     "id": "s_invisibilidade_maior",
@@ -6596,7 +6596,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você cria uma muralha de fogo numa superfície sólida. Pode ser uma linha reta de até 18m ou um anel de até 6m de diâmetro.</p><p>Quando a muralha aparece, cada criatura na área deve fazer resistência de <strong>Destreza</strong>. Sofre <strong>5d8</strong> de fogo se falhar, ou metade se passar. Um lado da muralha causa dano: quem terminar o turno a 3m desse lado ou dentro da muralha sofre <strong>5d8</strong> de fogo.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada nível de slot acima do 4º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Muralha de Fogo.png"
   },
   {
     "id": "s_olho_arcano",
@@ -6646,7 +6646,7 @@
       "resistencia": "-"
     },
     "description": "<p>A magia transforma a carne de uma criatura voluntária que você tocar em algo duro como pedra. Até a magia acabar, o alvo tem resistência a dano de concussão, cortante e perfurante não mágico.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Pele de Pedra.png"
   },
   {
     "id": "s_porta_dimensional",
@@ -6812,7 +6812,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Uma chuva de gelo e granizo atinge um cilindro de 6 metros de raio e 12 metros de altura. A área se torna terreno difícil até o final do seu próximo turno.</p><p>Cada criatura na área deve fazer resistência de <strong>Destreza</strong>. Sofre <strong>2d8</strong> de dano de concussão e <strong>4d6</strong> de dano de frio se falhar, ou metade se passar.</p><p><strong>Níveis Superiores:</strong> O dano de concussão aumenta em <strong>1d8</strong> para cada nível de slot acima do 4º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Tempestade de Gelo.png"
   },
   {
     "id": "s_tentaculos_negros",
@@ -6837,7 +6837,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Tentáculos negros e gomosos preenchem um quadrado de 6 metros no solo, tornando-o terreno difícil.</p><p>Quando uma criatura entra na área pela primeira vez ou começa seu turno nela, deve fazer resistência de <strong>Destreza</strong>. Se falhar, sofre <strong>3d6</strong> de dano de concussão e fica <strong>impedida</strong>. Uma criatura que comece o turno já impedida pelos tentáculos sofre <strong>3d6</strong> de dano.</p><p>Uma criatura pode usar sua ação para fazer um teste de Força ou Destreza (CD da magia) para se libertar.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Tentáculos Negros de Evard.png"
   },
   {
     "id": "s_terreno_alucinogeno",
@@ -6885,7 +6885,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você conjura uma vinha que brota de um espaço desocupado. Quando você conjura a magia, pode ordenar que a vinha ataque uma criatura a até 9 metros dela.</p><p>O alvo deve passar em resistência de <strong>Destreza</strong> ou será puxado 6 metros diretamente em direção à vinha. Até a magia acabar, você pode usar sua ação bônus para repetir esse ataque contra a mesma criatura ou outra diferente.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Vinha Esmagadora.png"
   },
   {
     "id": "s_aljava_veloz",
@@ -7007,7 +7007,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você floresce a arma usada na conjuração e então desaparece para golpear como o vento. Escolha até cinco criaturas que você possa ver dentro do alcance. Faça um ataque corpo-a-corpo com magia contra cada alvo. Se atingir, o alvo sofre <strong>6d10</strong> de Dano de Energia.</p><p>Você pode então se teletransportar para um espaço desocupado que você possa ver a até 1,5 metro de um dos alvos que você atingiu ou errou.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Ataque do Vento de Aço.png"
   },
   {
     "id": "s_caminhar_arvores",
@@ -7030,7 +7030,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você ganha a habilidade de entrar em uma árvore e se mover de dentro dela para dentro de outra árvore do mesmo tipo a até 150 metros.</p><p>Você deve usar 1,5 metro de deslocamento para entrar e sair da árvore. Você pode fazer isso uma vez por turno pela duração.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Caminhar em Árvores.png"
   },
   {
     "id": "s_circulo_poder",
@@ -7174,7 +7174,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Uma explosão de ar frio irrompe das suas mãos. Cada criatura num cone de 18 metros deve fazer uma resistência de <strong>Constituição</strong>.</p><p>Sofre <strong>8d8</strong> de dano de frio se falhar, ou metade se passar. Uma criatura morta por essa magia se torna uma estátua congelada.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada nível de slot acima do 5º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Cone de Frio.png"
   },
   {
     "id": "s_conhecimento_lendario",
@@ -7392,7 +7392,7 @@
       "resistencia": "-"
     },
     "description": "<p>Uma barreira cintilante com 3 metros de raio envolve você e se move com você. A barreira impede que qualquer criatura viva (não mortos-vivos ou construtos) atravesse.</p><p>Se você forçar a barreira contra uma criatura que ela bloquearia, a magia termina.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Cúpula Antivida.png"
   },
   {
     "id": "s_curar_ferimentos_massa",
@@ -7507,7 +7507,7 @@
       "resistencia": "-"
     },
     "description": "<p>A próxima vez que você atingir uma criatura com um ataque com arma, sua arma crepita com força e o ataque causa <strong>5d10</strong> de Dano de Energia extra.</p><p>Além disso, se este ataque reduzir o alvo a 50 pontos de vida ou menos, você o bane. Se o alvo for nativo de outro plano, ele desaparece para seu plano natal. Se for nativo, vai para um semiplano inofensivo até a magia acabar.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Destruição Banidora.png"
   },
   {
     "id": "s_dissipar_bem_mal",
@@ -7694,7 +7694,7 @@
       "resistencia": "Força/Destreza"
     },
     "description": "<p>Você desperta os espíritos da natureza em um cubo de 18 metros. Inimigos seus consideram a área terreno difícil. A cada turno seu, você pode usar uma ação bônus para ativar um ou mais efeitos (se os elementos estiverem presentes):</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Gramíneas/Arbustos:</strong> Um inimigo deve passar em resistência de <strong>Força</strong> ou fica <strong>impedido</strong>.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Árvores:</strong> Uma árvore faz um ataque corpo-a-corpo com magia (alcance 4,5m). Se atingir, causa <strong>4d6</strong> de dano cortante.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Pedras:</strong> Uma pedra solta é atirada num alvo (ataque à distância com magia, alcance 18m). Se atingir, causa <strong>3d8</strong> de dano de concussão e o alvo cai <strong>caído</strong>.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Ira da Natureza.png"
   },
   {
     "id": "s_ligacao_telepatica",
@@ -7744,7 +7744,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você cria uma mão Grande de força cintilante. A mão tem CA 20 e PV iguais aos seus PV máximos. Você pode usar uma ação bônus para movê-la e causar um dos efeitos:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Mão Fechada:</strong> Ataca um alvo (corpo-a-corpo com magia). Dano: <strong>4d8</strong> de força.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Mão Vigorosa:</strong> Tenta empurrar uma criatura (Teste resistido de Força).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Mão Que Esmaga:</strong> Agarra uma criatura. Dano: <strong>2d6 + modificador</strong> no início de cada turno.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Mão Interposta:</strong> Fornece meia cobertura contra ataques.</li></ul><p><strong>Níveis Superiores:</strong> O dano da Mão Fechada aumenta em <strong>2d8</strong> e o da Mão Que Esmaga em <strong>2d6</strong> por nível de slot acima do 5º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Mão de Bigby.png"
   },
   {
     "id": "s_mao_longe",
@@ -7836,7 +7836,7 @@
       "resistencia": "-"
     },
     "description": "<p>Uma muralha invisível de força surge num ponto à sua escolha. Pode ser uma esfera ou uma superfície plana. A muralha é imune a todos os danos e não pode ser dissipada por <em>Dissipar Magia</em>.</p><p>Nada pode passar fisicamente através da muralha. Ela bloqueia magias, sopros e viagens para o plano etéreo.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Muralha de Energia.png"
   },
   {
     "id": "s_muralha_luz",
@@ -7861,7 +7861,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Uma muralha de luz brilhante aparece. Ela tem até 18 metros de comprimento, 3 metros de altura e 1,5 metro de espessura. A muralha bloqueia a linha de visão.</p><p>Quando a muralha aparece, cada criatura em sua área deve fazer um teste de resistência de <strong>Constituição</strong>, sofrendo <strong>4d8</strong> de dano radiante e ficando <strong>cega</strong> por 1 minuto se falhar, ou sofrendo metade se passar. Qualquer criatura que terminar o turno na muralha sofre 4d8 de dano radiante.</p><p>Até a magia acabar, você pode usar uma ação para disparar um feixe de luz da muralha num alvo a até 18 metros, causando 4d8 de dano radiante num acerto (ataque de magia). Ao fazer isso, o comprimento da muralha reduz em 3 metros.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada nível de slot acima do 5º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Muralha de Luz.png"
   },
   {
     "id": "s_muralha_pedra",
@@ -8029,7 +8029,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você imbui uma criatura com energia positiva para desfazer um efeito debilitante. Você pode reduzir a exaustão do alvo em um nível ou remover um dos seguintes efeitos:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'>Um efeito que esteja encantando ou petrificando o alvo.</li><li style='margin-bottom:4px;'>Uma maldição, incluindo sintonização com item amaldiçoado.</li><li style='margin-bottom:4px;'>Qualquer redução a um dos valores de habilidade.</li><li style='margin-bottom:4px;'>Um efeito reduzindo os pontos de vida máximos.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Restauração Maior.png"
   },
   {
     "id": "s_reviver_mortos",
@@ -8102,7 +8102,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Você (ou um mensageiro voluntário) entra em estado de transe e molda os sonhos de uma criatura conhecida. Você pode conversar com ela no sonho.</p><p>Alternativamente, você pode criar um pesadelo monstruoso. O alvo deve fazer uma resistência de <strong>Sabedoria</strong>. Se falhar, o pesadelo impede o benefício do descanso e causa <strong>3d6</strong> de dano psíquico ao acordar.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Sonho.png"
   },
   {
     "id": "s_telecinesia",
@@ -8125,7 +8125,7 @@
       "resistencia": "Força"
     },
     "description": "<p>Você exerce sua vontade para mover objetos ou criaturas. A cada rodada, você pode usar sua ação para tentar mover algo.</p><p><strong>Criatura:</strong> Faça um teste resistido da sua Inteligência/Sabedoria/Carisma contra a <strong>Força</strong> do alvo. Se você vencer, move a criatura 9 metros e a deixa <strong>impedida</strong>.</p><p><strong>Objeto:</strong> Você pode mover um objeto de até 500kg por 9 metros. Se o objeto for segurado, faça o teste resistido.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Telecinésia.png"
   },
   {
     "id": "s_transmutar_pedra",
@@ -8223,7 +8223,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Pela duração, seus olhos tornam-se um vazio escuro imbuído com poder terrível. Uma criatura à sua escolha a até 18 metros que você possa ver deve fazer uma resistência de <strong>Sabedoria</strong>.</p><p>Se falhar, é afetada por um dos efeitos (você escolhe a cada turno):</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Adormecer:</strong> O alvo cai inconsciente. Acorda se sofrer dano ou for sacudido.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Apavorar:</strong> O alvo fica amedrontado. Deve usar a ação para fugir.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Adoecer:</strong> O alvo tem desvantagem em jogadas de ataque e testes de habilidade.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Ataque Visual.png"
   },
   {
     "id": "s_banquete_herois",
@@ -8297,7 +8297,7 @@
       "resistencia": "Sabedoria/Destreza"
     },
     "description": "<p>Você protege uma área externa ou subterrânea enraizando nela magia protetora da natureza. Você pode designar criaturas que não serão afetadas pela magia. A área ganha os seguintes efeitos:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Névoa Espessa:</strong> A área fica obscurecida por uma névoa espessa (obstrução forte para inimigos).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Árvores Ansiosas:</strong> Árvores na área animam e agarram intrusos (teste de Destreza para não ficar impedido).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sub-bosque:</strong> Mato rasteiro funciona como a magia <em>Crescer Espinhos</em> na área desejada.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Guardiões:</strong> Você pode animar até quatro árvores na área que agem como Árvores Despertas e defendem o bosque.</li></ul><p>Lançar a magia no mesmo local todos os dias por um ano a torna permanente.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Bosque Druídico.png"
   },
   {
     "id": "s_caminhar_vento",
@@ -8663,7 +8663,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Um globo de energia fria explode numa esfera de 18 metros de raio. Cada criatura na área deve fazer uma resistência de <strong>Constituição</strong>. Sofre <strong>10d6</strong> de dano de frio se falhar, ou metade se passar.</p><p>Se o globo atingir um corpo de água, ele congela a superfície. Você pode segurar a esfera sem detoná-la por até 1 minuto.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d6</strong> para cada nível de slot acima do 6º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Esfera Congelante de Otiluke.png"
   },
   {
     "id": "s_globo_invulnerabilidade",
@@ -8782,7 +8782,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Gelo cobre seu corpo. Você ganha imunidade a dano de frio e resistência a dano Ígneo.</p><p>Você ignora terreno difícil criado por gelo ou neve. O chão a até 3m de você fica coberto de gelo escorregadio, virando terreno difícil para as outras criaturas.</p><p>Você pode usar sua ação para criar um cone de 4,5m de frio congelante. Criaturas nele fazem resistência de <strong>Constituição</strong>, sofrendo <strong>4d6</strong> de dano de frio se falhar (e tendo o deslocamento reduzido pela metade), ou sofrendo metade do dano se passar.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Investidura do Gelo.png"
   },
   {
     "id": "s_investidura_vento",
@@ -8975,7 +8975,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você e até cinco criaturas voluntárias a até 1,5 metro de você são teletransportadas instantaneamente para um santuário previamente designado.</p><p>Você deve ter designado o santuário conjurando esta magia dentro dele anteriormente.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Palavra de Recordação.png"
   },
   {
     "id": "s_portal_arcano",
@@ -9020,7 +9020,7 @@
       "resistencia": "Inteligência"
     },
     "description": "<p>Você tenta aprisionar a mente de uma criatura que você possa ver dentro do alcance. Ela deve fazer um teste de resistência de <strong>Inteligência</strong>.</p><p>Se falhar, a criatura sofre <strong>5d10</strong> de dano psíquico e o terreno ao redor dela parece para ela um ambiente ameaçador ilusório, deixando-a <strong>impedida</strong>. A criatura não consegue ver nem ouvir nada além do interior da ilusão. Se o alvo for empurrado para fora da prisão (ou tentar atravessá-la), ou for atingido por um ataque que passe pela área, sofre mais <strong>10d10</strong> de dano psíquico e a magia termina.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Prisão Mental.png"
   },
   {
     "id": "s_proibicao",
@@ -9311,7 +9311,7 @@
       "resistencia": "-"
     },
     "description": "<p>Sete motes de luz parecidos com estrelas aparecem e orbitam sua cabeça. Pela duração, você emite luz plena num raio de 9 metros e penumbra por mais 9 metros.</p><p>Como uma <strong>ação bônus</strong>, você pode enviar uma das estrelas voando em direção a uma criatura a até 36 metros de você. Faça um ataque à distância com magia. Se atingir, o alvo sofre <strong>4d12</strong> de dano radiante. Acertando ou errando, a estrela se consome. A magia termina quando você gastar todas as estrelas.</p><p><strong>Níveis Superiores:</strong> A magia cria 2 estrelas adicionais para cada nível de slot acima do 7º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Coroa de Estrelas.png"
   },
   {
     "id": "s_dedo_morte",
@@ -9432,7 +9432,7 @@
       "resistencia": "-"
     },
     "description": "<p>Usando esta magia, uma criatura ou objeto voluntário se torna seguro e indetectável. O alvo fica invisível e não pode ser alvo de magias de adivinhação.</p><p>Se o alvo for uma criatura, ela entra em estado de animação suspensa: o tempo não passa para ela e ela não envelhece. Você pode definir uma condição para a magia terminar.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Isolamento.png"
   },
   {
     "id": "s_mansao_magnifica",
@@ -9843,7 +9843,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Você atrai ou repele um tipo específico de criatura (ex: dragões vermelhos, goblins, vampiros). O alvo deve fazer uma resistência de <strong>Sabedoria</strong>.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Antipatia:</strong> A criatura sente uma urgência intensa de deixar a área e evitar o alvo. Se não puder fugir, tem desvantagem em testes e ataques.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Simpatia:</strong> A criatura sente uma atração intensa. Ela tenta se aproximar e não quer se afastar. Se o alvo a ferir, ela pode refazer o teste.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Antipatia-Simpatia.png"
   },
   {
     "id": "s_aura_sagrada",
@@ -9868,7 +9868,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Luz divina emana de você numa aura de 9 metros. As criaturas que você escolher na aura emitem penumbra num raio de 1,5 metro.</p><p>Criaturas escolhidas têm <strong>vantagem</strong> em todos os testes de resistência, e outras criaturas têm <strong>desvantagem</strong> nas jogadas de ataque contra elas. Além disso, se um corruptor ou morto-vivo atingir uma criatura afetada com um ataque corpo-a-corpo, o atacante deve passar em resistência de <strong>Constituição</strong> ou ficará <strong>cego</strong>.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Aura Sagrada.png"
   },
   {
     "id": "s_campo_antimagia",
@@ -9918,7 +9918,7 @@
       "resistencia": "-"
     },
     "description": "<p>Esta magia cria um clone inerte de uma criatura viva. O clone se forma dentro de um receptáculo selado e leva 120 dias para amadurecer.</p><p>Se a criatura original morrer após o amadurecimento, sua alma é transferida para o clone, desde que a alma esteja livre e disposta. O clone é fisicamente idêntico ao original e possui a mesma personalidade, memórias e habilidades, mas sem o equipamento.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Clone.png"
   },
   {
     "id": "s_controlar_clima",
@@ -9943,7 +9943,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você assume o controle do clima numa área de 7,5 km de raio. Você pode alterar a precipitação, temperatura e vento.</p><p>Leva 1d4 x 10 minutos para as novas condições entrarem em vigor. Você pode mudar as condições em um estágio para cima ou para baixo na tabela climática (ex: de 'Calmo' para 'Vento Moderado').</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Controlar o Clima.png"
   },
   {
     "id": "s_dominar_monstro",
@@ -10133,7 +10133,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você bane uma criatura para um semiplano labiríntico. O alvo desaparece e fica preso lá (sem teste de resistência inicial).</p><p>Em cada um dos turnos dele, o alvo pode usar sua ação para tentar escapar fazendo um teste de <strong>Inteligência (CD 20)</strong>. Se passar, ele escapa e a magia termina. Se a magia acabar sem ele escapar, ele reaparece no espaço onde estava.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Labirinto.png"
   },
   {
     "id": "s_limpar_mente",
@@ -10226,7 +10226,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Uma nuvem rodopiante de fumaça, brasas e cinzas incandescentes aparece numa esfera de 6 metros. A nuvem se espalha dobrando esquinas e é escuridão densa.</p><p>Cada criatura na área deve fazer resistência de <strong>Destreza</strong>. Sofre <strong>10d8</strong> de dano Ígneo se falhar, ou metade se passar. A nuvem se afasta 3 metros de você no início de cada turno seu.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Nuvem Incendiária.png"
   },
   {
     "id": "s_palavra_poder_atordoar",
@@ -10270,7 +10270,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você cria uma porta sombria numa superfície plana sólida. A porta leva a um semiplano que parece uma sala vazia de 9 metros em cada dimensão, feita de madeira ou pedra.</p><p>Quando a magia acaba, a porta desaparece, e qualquer criatura ou objeto dentro do semiplano fica preso lá. Você pode usar esta magia para conectar a um semiplano criado anteriormente se souber a natureza e conteúdo dele.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Semiplano.png"
   },
   {
     "id": "s_telepatia",
@@ -10320,7 +10320,7 @@
       "resistencia": "Destreza/Constituição"
     },
     "description": "<p>Um tremor sísmico intenso rasga o solo num raio de 30 metros. O chão se torna terreno difícil. A concentração de criaturas na área é quebrada (Teste de <strong>Constituição</strong>).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Tremores:</strong> Criaturas no solo devem fazer teste de <strong>Destreza</strong> ou caem no chão.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fissuras:</strong> 1d6 fissuras abrem (1d10x3m profundidade). Teste de Destreza para não cair dentro.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Estruturas:</strong> Sofrem <strong>50</strong> de dano de concussão no início de cada turno. Se desmoronar, criaturas perto sofrem <strong>5d6</strong> de dano de concussão.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Terremoto.png"
   },
   {
     "id": "s_tsunami",
@@ -10393,7 +10393,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Você cria uma prisão mágica para prender uma criatura que possa ver. O alvo deve passar em resistência de <strong>Sabedoria</strong> ou ser preso. A magia dura até ser dissipada ou a condição de término (definida por você) ser atendida. Escolha a forma:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Enterrar:</strong> Preso numa esfera nas profundezas da terra.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Acorrentar:</strong> Preso por correntes inquebráveis.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Prisão Cercada:</strong> Preso num semiplano labiríntico ou cercado.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Contenção Reduzida:</strong> Encolhido para dentro de uma gema.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Torpor:</strong> O alvo cai em sono eterno e não envelhece.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Aprisionamento.png"
   },
   {
     "id": "s_chuva_meteoros",
@@ -10465,7 +10465,7 @@
       "resistencia": "-"
     },
     "description": "<p>A magia mortal mais poderosa existente. Ao conjurá-la, você pode:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Replicar Magia:</strong> Duplicar qualquer magia de 8º nível ou inferior sem componentes. (Sem risco).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Efeitos Maiores:</strong> Criar um objeto de 25.000 po, curar completamente 20 criaturas, conceder resistência a um tipo de dano a 10 criaturas, conceder imunidade a magia por 8h, ou desfazer um evento recente.</li></ul><p><strong>Estresse:</strong> Se usar para qualquer coisa exceto replicar magias, você sofre estresse severo (Força cai para 3, sofre dano necrótico ao conjurar magias) e há 33% de chance de nunca mais poder conjurar <em>Desejo</em>.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Desejo.png"
   },
   {
     "id": "s_encarnacao_fantasmagorica",
@@ -10807,7 +10807,7 @@
       "resistencia": "Constituição/Destreza"
     },
     "description": "<p>Uma nuvem de tempestade enorme se forma. A cada turno que você mantiver a concentração, um efeito diferente ocorre:</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Turno 1:</strong> Trovão (<strong>2d6</strong> trovejante + surdez).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Turno 2:</strong> Chuva Ácida (<strong>1d6</strong> ácido).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Turno 3:</strong> Relâmpagos (<strong>10d6</strong> elétrico em 6 criaturas).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Turno 4:</strong> Granizo (<strong>2d6</strong> concussão).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Turno 5-10:</strong> Chuva e Ventos (<strong>1d6</strong> frio, obscurecimento, terreno difícil).</li></ul>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Tempestade da Vingança.png"
   },
   {
     "id": "s_chicote_eletrico",
@@ -10832,7 +10832,7 @@
       "resistencia": "Força"
     },
     "description": "<p>Você cria um chicote de energia elétrica que golpeia uma criatura à sua escolha à sua vista a até 4,5m de você. O alvo deve ser bem-sucedido em uma salvaguarda de <strong>Força</strong> ou é puxado por até 3m em linha reta na sua direção, e então recebe <strong>1d8</strong> de dano elétrico se estiver a até 1,5m de você.</p><p><strong>Em Níveis Superiores:</strong> O dano dessa magia aumenta em 1d8 quando você alcança o 5º nível (2d8), 11º nível (3d8) e 17º nível (4d8).</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Chicote Elétrico.png"
   },
   {
     "id": "s_farpa_mental",
@@ -10857,7 +10857,7 @@
       "resistencia": "Inteligência"
     },
     "description": "<p>Você direciona um espinho desorientador feito de energia psíquica para dentro da mente de uma criatura que você possa ver dentro do alcance da magia. O alvo deve ser bem-sucedido em uma salvaguarda de <strong>Inteligência</strong> ou sofre <strong>1d6</strong> de dano psíquico e subtrai <strong>1d4</strong> da próxima salvaguarda que realizar antes do final do seu próximo turno.</p><p><strong>Em Níveis Superiores:</strong> O dano dessa magia aumenta em 1d6 quando você alcança certos níveis: 5º nível (2d6), 11º nível (3d6) e 17º nível (4d6).</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Farpa Mental.png"
   },
   {
     "id": "s_lamina_chama_esverdeada",
@@ -10882,7 +10882,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você brande a arma utilizada na conjuração dessa magia e faz um ataque corpo a corpo contra uma criatura a até 1,5m de você. Em um acerto, o alvo sofre os efeitos normais do ataque da arma e você faz com que uma chama verde salte do alvo para uma criatura diferente à sua escolha que você possa ver a até 1,5m do primeiro alvo. A segunda criatura sofre dano ígneo igual ao seu modificador de atributo de conjuração.</p><p><strong>Em Níveis Superiores:</strong> No 5º nível, o ataque corpo a corpo provoca 1d8 de dano ígneo adicional se acertar, e o dano de fogo que a segunda criatura recebe aumenta para 1d8 + o modificador de seu atributo de conjuração. Ambos os danos aumentam em 1d8 no 11º nível (2d8 e 2d8) e novamente no 17º nível (3d8 e 3d8).</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Lâmina da Chama Esverdeada.png"
   },
   {
     "id": "s_lamina_estrondosa",
@@ -10907,7 +10907,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você brande a arma utilizada na conjuração dessa magia e faz um ataque corpo a corpo contra uma criatura a até 1,5m de você. Em um acerto, o alvo sofre os efeitos normais do ataque da arma e então fica envolto em energia estrondosa até o começo do seu próximo turno. Se o alvo se mover 1,5m ou mais de forma voluntária após isso, ele recebe <strong>1d8</strong> de dano trovejante, e a magia se encerra.</p><p><strong>Em Níveis Superiores:</strong> No 5º nível, o ataque corpo a corpo provoca 1d8 de dano trovejante adicional se acertar, e o dano que o alvo recebe por se mover aumenta para 2d8. Ambos os danos aumentam em 1d8 no 11º nível (2d8 e 3d8) e novamente no 17º nível (3d8 e 4d8).</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Lâmina Estrondosa.png"
   },
   {
     "id": "s_rompante_espadas",
@@ -10932,7 +10932,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você cria um círculo momentâneo de lâminas espectrais que giram ao seu redor. Todas as outras criaturas a até 1,5m de você devem ser bem-sucedidas em uma salvaguarda de <strong>Destreza</strong> ou recebem <strong>1d6</strong> de dano de energia.</p><p><strong>Em Níveis Superiores:</strong> O dano da magia aumenta em 1d6 quando você alcança o 5º nível (2d6), 11º nível (3d6) e 17º nível (4d6).</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Rompante de Espadas.png"
   },
   {
     "id": "s_beberagem_caustica_tasha",
@@ -10957,7 +10957,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Um jorro de ácido emana de você em uma linha de 9m de comprimento e 1,5m de largura em uma direção à sua escolha. Cada criatura na linha deve ser bem-sucedida em uma salvaguarda de <strong>Destreza</strong> ou fica coberta de ácido pela duração da magia ou até que use sua ação para tirar ou lavar o ácido de si ou de outra criatura. Uma criatura coberta pelo ácido sofre <strong>2d4</strong> de dano ácido no começo de cada um dos turnos dela.</p><p><strong>Em Círculos Superiores:</strong> Quando você conjura essa magia usando um espaço de magia de 2º círculo ou superior, o dano aumenta em 2d4 para cada círculo acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Beberagem Cáustica de Tasha.png"
   },
   {
     "id": "s_chicote_mental_tasha",
@@ -10982,7 +10982,7 @@
       "resistencia": "Inteligência"
     },
     "description": "<p>Você enlaça psiquicamente uma criatura à sua vista dentro do alcance. O alvo deve ser bem-sucedido em uma salvaguarda de <strong>Inteligência</strong>. Em caso de falha, o alvo sofre <strong>3d6</strong> de dano psíquico e não pode realizar reações até o final do próximo turno dele. Além disso, no próximo turno dele, ele deve escolher entre se mover, realizar uma ação ou realizar uma ação bônus; ele pode fazer apenas uma das três coisas. Caso passe na salvaguarda, o alvo recebe metade do dano e não sofre os outros efeitos da magia.</p><p><strong>Em Círculos Superiores:</strong> Quando você conjura essa magia usando um espaço de magia de 3º círculo ou superior, você pode ter um alvo adicional para cada espaço de magia acima do 2º círculo. As criaturas devem estar a até 9m de distância umas das outras quando você as marcar como alvo.</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Chicote Mental de Tasha.png"
   },
   {
     "id": "s_invocar_fera",
@@ -11007,7 +11007,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você convoca um espírito feral. Ele se manifesta em um espaço desocupado à sua vista dentro do alcance. Essa forma corpórea utiliza o bloco de estatísticas do <strong>Espírito Feral</strong>. Quando você conjura a magia, escolha um tipo de ambiente: <strong>Ar, Terra ou Água</strong>. A criatura se assemelha a um animal à sua escolha que vive nesse tipo de habitat, o que determina algumas características no bloco de estatísticas (como Mandíbulas: 1d8 + 4 + o círculo da magia em dano perfurante). A criatura é uma aliada para você e seus companheiros, compartilha sua iniciativa (age logo após você) e desaparece se chegar a 0 pontos de vida ou quando a magia se encerra.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Fera.png"
   },
   {
     "id": "s_fortaleza_intelectual",
@@ -11032,7 +11032,7 @@
       "resistencia": "-"
     },
     "description": "<p>Pela duração da magia, você ou uma criatura voluntária à sua vista que esteja dentro do alcance adquire resistência a dano psíquico, bem como vantagem em salvaguardas de <strong>Inteligência, Sabedoria e Carisma</strong>.</p><p><strong>Em Círculos Superiores:</strong> Quando você conjura essa magia usando um espaço de magia de 4º círculo ou superior, você pode ter um alvo adicional para cada espaço de magia acima do 3º círculo. As criaturas devem estar a até 9m umas das outras ao você defini-las como alvo.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Fortaleza Intelectual.png"
   },
   {
     "id": "s_invocar_fada",
@@ -11057,7 +11057,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você convoca um espírito feérico. Ele se manifesta em um espaço desocupado à sua vista dentro do alcance. Essa forma corpórea utiliza o bloco de estatísticas do <strong>Espírito Feérico</strong>. Quando você conjura a magia, escolha um humor: <strong>Irritadiço, Jubiloso ou Brincalhão</strong> (Brincalhão permite preencher um cubo de 1,5m com escuridão mágica). A criatura se assemelha a um feérico à sua escolha, marcado por esse temperamento, é uma aliada para você e seus companheiros, compartilha sua iniciativa (age logo após você) e desaparece se chegar a 0 pontos de vida ou quando a magia se encerra.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Fada.png"
   },
   {
     "id": "s_invocar_morto_vivo",
@@ -11082,7 +11082,7 @@
       "resistencia": "Sabedoria (Toque Mortal)"
     },
     "description": "<p>Você convoca um espírito morto-vivo utilizando o bloco de estatísticas do <strong>Espírito Morto-Vivo</strong> (CA 11 + círculo; PV 30 para Fantasmal/Pútrido ou 20 para Esquelético + 10 por círculo acima do 3º; Deslocamento 9m, voo 12m levitação para Fantasmal; Imunidade a dano necrótico e venenoso). Escolha a forma (Fantasmal, Pútrido ou Esquelético). Realiza um número de ataques igual à metade do círculo (arredondado para baixo); no modo Fantasmal, o Toque Mortal causa 1d10 + 3 + círculo de dano necrótico e pode amedrontar (salvaguarda de Sabedoria).</p><p><strong>Em Círculos Superiores:</strong> Utilize o nível mais alto sempre que o bloco de estatísticas indicar o círculo da magia.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Invocar Morto-Vivo.png"
   },
   {
     "id": "s_invocar_prole_sombria",
@@ -11107,7 +11107,7 @@
       "resistencia": "Sabedoria (Grito Pavoroso)"
     },
     "description": "<p>Você convoca um espírito sombrio utilizando o bloco de estatísticas do <strong>Espírito das Sombras</strong> (Monstruosidade Média; CA 11 + círculo; PV 35 + 15 por círculo acima do 3º; Deslocamento 12m; Imunidade a dano necrótico e condição amedrontado). Quando conjura a magia, escolha uma emoção: <strong>Fúria, Desespero ou Medo</strong>. Realiza ataques de Rasgo Congelante (1d12 + 3 + círculo em dano gélido) iguais à metade do círculo, além de Grito Pavoroso (1/dia, 9m, salvaguarda de Sabedoria ou amedrontado por 1 minuto).</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Prole Sombria.png"
   },
   {
     "id": "s_mortalha_espiritual",
@@ -11132,7 +11132,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você convoca os espíritos dos mortos, que flutuam ao seu redor pela duração da magia (intangíveis e invulneráveis). Até o final da magia, qualquer ataque que você faça provoca <strong>1d8</strong> de dano extra quando você acerta uma criatura a até 3m de você (gélido, necrótico ou radiante, à sua escolha). Qualquer criatura que receba esse dano não pode recuperar pontos de vida até o começo do seu próximo turno. Adicionalmente, qualquer criatura à sua escolha em seu campo de visão que comece o turno a até 3m de você tem seu deslocamento reduzido por 3m até o começo do seu próximo turno.</p><p><strong>Em Círculos Superiores:</strong> O dano aumenta em 1d8 para cada 2 círculos de espaço de magia acima do 3º.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Mortalha Espiritual.png"
   },
   {
     "id": "s_invocar_aberracao",
@@ -11157,7 +11157,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você convoca um espírito aberrante utilizando o bloco de estatísticas do <strong>Espírito Aberrante</strong> (Aberração Média; CA 11 + círculo; PV 40 + 10 por círculo acima do 4º; Deslocamento 9m, voo 9m levitação apenas Observador; Imunidade a dano psíquico). Escolha entre <strong>Observador</strong> (Raio ocular à distância 45m: 1d8 + 3 + círculo psíquico), <strong>Slaad</strong> (Regeneração de 5 PV/turno) ou <strong>Prole Estelar</strong> (Pancada Psíquica corpo a corpo: 1d8 + 3 + círculo psíquico). A criatura desaparece se chegar a 0 PV ou quando a magia se encerra.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Aberração.png"
   },
   {
     "id": "s_invocar_construto",
@@ -11182,7 +11182,7 @@
       "resistencia": "-"
     },
     "description": "<p>Manifesta um espírito em um espaço desocupado à sua vista dentro do alcance, utilizando o bloco de estatísticas do <strong>Espírito Construto</strong>. Quando você conjura a magia, escolha um material: <strong>Argila, Metal ou Pedra</strong>. A criatura se assemelha a um golem ou modron (à sua escolha) feito desse material, o que determina algumas características em seu bloco de estatísticas. A criatura é uma aliada para você e seus companheiros, compartilha sua iniciativa (age logo após você) e obedece a seus comandos verbais.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Construto.png"
   },
   {
     "id": "s_invocar_elemental",
@@ -11207,7 +11207,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você convoca um espírito elemental em um espaço desocupado à sua vista dentro do alcance, utilizando o bloco de estatísticas do <strong>Espírito Elemental</strong>. Quando você conjura a magia, escolha um elemento: <strong>Ar, Água, Terra ou Fogo</strong>. A criatura se assemelha a uma forma bípede composta do elemento escolhido, que determina suas imunidades, resistências e deslocamentos. A criatura é uma aliada para você e seus companheiros e desaparece ao chegar a 0 PV ou ao fim da magia.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Elemental.png"
   },
   {
     "id": "s_invocar_celestial",
@@ -11232,7 +11232,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você convoca um espírito celestial utilizando o bloco de estatísticas do <strong>Espírito Celestial</strong> (Celestial Grande; CA 11 + círculo + 2 se Defensor; PV 40 + 10 por círculo acima do 5º; Deslocamento 9m, voo 12m; Resistência a dano radiante; Imunidade a amedrontado e enfeitiçado). Escolha entre <strong>Vingador</strong> ou <strong>Defensor</strong>. Realiza ataques iguais à metade do círculo (arredondado para baixo) e possui <em>Toque Curativo</em> (1/dia, cura 2d8 + círculo).<br><strong>Em Círculos Superiores:</strong> Utilize o nível mais alto sempre que o bloco de estatísticas indicar o círculo da magia.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Celestial.png"
   },
   {
     "id": "s_disfarce_sobrenatural_tasha",
@@ -11257,7 +11257,7 @@
       "resistencia": "-"
     },
     "description": "<p>Recitando um encantamento, você extrai a magia dos <strong>Planos Inferiores</strong> ou dos <strong>Planos Superiores</strong> (à sua escolha) para se transformar, ganhando:</p><ul><li>Imunidade a dano ígneo e venenoso (Planos Inferiores) ou necrótico e radiante (Planos Superiores).</li><li>Imunidade à condição envenenado (Inferiores) ou enfeitiçado (Superiores).</li><li>Asas espectrais com deslocamento de voo de 12m.</li><li>Bônus de +2 na CA.</li><li>Ataques com armas tornam-se mágicos e podem usar seu modificador de atributo de conjuração para ataque e dano.</li><li>Você pode atacar duas vezes em vez de uma ao realizar a ação de Ataque (se já não tiver Ataque Extra).</li></ul>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Disfarce Sobrenatural de Tasha.png"
   },
   {
     "id": "s_invocar_corruptor",
@@ -11282,7 +11282,7 @@
       "resistencia": "Destreza (Espasmos de Morte)"
     },
     "description": "<p>Você convoca um espírito corruptor utilizando o bloco de estatísticas do <strong>Espírito Corruptor</strong>. Quando você conjura a magia, escolha entre <strong>Diabo, Demônio ou Yugoloth</strong> (Demônios possuem <em>Espasmos de Morte</em>: ao cair a 0 PV ou encerrar a magia, explode causando 2d10 + círculo de dano ígneo em 3m, salvaguarda de Destreza para metade). A criatura é uma aliada para você e seus companheiros e age imediatamente após você na iniciativa.<br><strong>Em Círculos Superiores:</strong> Utilize o nível mais alto sempre que o bloco de estatísticas indicar o círculo da magia.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Corruptor.png"
   },
   {
     "id": "s_sonho_veu_azul",
@@ -11307,7 +11307,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você e até oito criaturas voluntárias dentro do alcance caem inconscientes pela duração da magia e vivenciam visões de outro mundo no Plano Material (como Oerth, Toril, Krynn ou Eberron). Se a magia alcançar sua duração completa de 6 horas, as visões se encerram com cada afetado abrindo uma misteriosa cortina azul, sendo física e mentalmente teletransportados para um local seguro a até 1,5 km de onde o item mágico foi criado ou onde a criatura escolhida nasceu.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Sonho do Véu Azul.png"
   },
   {
     "id": "s_lamina_desastre",
@@ -11332,7 +11332,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você cria um rasgo planar na forma de uma lâmina de aproximadamente 1,5m de comprimento em um espaço desocupado que possa ver. Ao conjurar, e com uma ação bônus nos turnos seguintes, você pode mover a lâmina até 9m e realizar até dois ataques corpo a corpo com magia contra alvos a até 1,5m dela. Em um acerto, o alvo recebe <strong>4d12</strong> de dano de energia. Esse ataque obtém acerto crítico com <strong>18 ou mais</strong> no d20, causando mais 8d12 (total de <strong>12d12</strong> de dano de energia). A lâmina atravessa qualquer barreira, incluindo <em>muralha de energia</em>.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Lâmina do Desastre.png"
   },
   {
     "id": "s_farpas_prateadas",
@@ -11357,7 +11357,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você distrai magicamente a criatura que desencadeou a reação e transforma sua incerteza momentânea em encorajamento para outra criatura. A criatura alvo deve rolar novamente o d20 e usar o resultado menor.</p><p>Em seguida, você pode escolher outra criatura que possa ver dentro do alcance (incluindo você mesmo). A criatura escolhida tem <strong>vantagem</strong> na próxima jogada de ataque, teste de habilidade ou salvaguarda que fizer dentro de 1 minuto (apenas um uso ativo por vez).</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Farpas Prateadas.png"
   },
   {
     "id": "s_conhecimento_emprestado",
@@ -11382,7 +11382,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você recorre ao conhecimento dos espíritos do passado. Escolha uma perícia na qual você não possua proficiência. Pela duração da magia, você adquire proficiência na perícia escolhida. A magia termina antecipadamente se você a conjurar novamente.</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Conhecimento Emprestado.png"
   },
   {
     "id": "s_passo_cinetico",
@@ -11407,7 +11407,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você fortalece magicamente seu movimento com passos ágeis, recebendo os seguintes benefícios pela duração:</p><ul><li>Seu deslocamento de caminhada aumenta em 3m (10 pés).</li><li>Você não provoca ataques de oportunidade.</li><li>Você pode se mover através do espaço de outra criatura sem contar como terreno difícil. Se terminar seu turno no espaço de outra criatura, você é empurrado para o último espaço desocupado e sofre 1d8 de dano de energia.</li></ul>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Passo Cinético.png"
   },
   {
     "id": "s_distorcao_vortice",
@@ -11432,7 +11432,7 @@
       "resistencia": "Constituição (pode escolher falhar)"
     },
     "description": "<p>Você distorce magicamente o espaço ao redor de outra criatura que possa ver dentro do alcance. O alvo deve ser bem-sucedido em uma salvaguarda de <strong>Constituição</strong> (o alvo pode escolher falhar) ou é teletransportado para um espaço desocupado à sua escolha que você possa ver dentro do alcance. O espaço escolhido deve estar em uma superfície ou líquido capaz de suportar o alvo sem que ele precise se espremer.</p><p><strong>Em Círculos Superiores:</strong> O alcance da magia aumenta em 9m (30 pés) para cada nível de espaço acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Distorção de Vórtice.png"
   },
   {
     "id": "s_murchar_florescer",
@@ -11457,7 +11457,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Você invoca morte e vida em uma esfera de 3m de raio centrada em um ponto dentro do alcance. Cada criatura à sua escolha na área deve fazer uma salvaguarda de <strong>Constituição</strong>, sofrendo <strong>2d6</strong> de dano necrótico se falhar, ou metade se passar. Vegetação não mágica na área murcha.</p><p>Além disso, uma criatura à sua escolha na área pode gastar e rolar um de seus Dados de Vida não gastos e recuperar pontos de vida iguais ao resultado mais o seu modificador de atributo de conjuração.</p><p><strong>Em Círculos Superiores:</strong> O dano aumenta em 1d6 e o número de Dados de Vida que podem ser gastos aumenta em 1 para cada nível acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Murchar e Florescer.png"
   },
   {
     "id": "s_dedos_congelantes",
@@ -11482,7 +11482,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Jatos de frio congelante saem da ponta dos dedos em um cone de 4,5m. Cada criatura nessa área deve fazer uma salvaguarda de <strong>Constituição</strong>, sofrendo <strong>2d8</strong> de dano congelante se falhar na salvaguarda, ou metade do dano se for bem-sucedida. O frio congela líquidos não mágicos na área que não estejam sendo usados ou carregados.</p><p><strong>Em Círculos Superiores:</strong> Ao conjurar esta magia usando um espaço de magia de 2º círculo ou superior, o dano aumenta em 1d8 para cada círculo do espaço acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Dedos Congelantes.png"
   },
   {
     "id": "s_nathair_mischief",
@@ -11507,7 +11507,7 @@
       "resistencia": "Varia"
     },
     "description": "<p>Você preenche um cubo de 6m com magia feérica e dracônica. Role na tabela Surto Malicioso no início de cada um de seus turnos e mova o cubo até 3m antes de rolar (Fizban's Treasury of Dragons).</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Travessura de Nathair.png"
   },
   {
     "id": "s_rime_binding_ice",
@@ -11532,7 +11532,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Cada criatura no cone sofre <strong>3d8 de dano gélido</strong> e tem seu deslocamento reduzido a 0 por 1 minuto por formações de gelo (ou até quebrar o gelo com uma ação). Sucesso: metade do dano e não fica presa.</p><p><em>Níveis Superiores:</em> +1d8 de dano gélido por nível acima do 2º.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Gelo Aprisionador de Rime.png"
   },
   {
     "id": "s_ashardalon_stride",
@@ -11556,7 +11556,7 @@
       "resistencia": "-"
     },
     "description": "<p>Seu deslocamento aumenta em 6m e seu movimento não provoca ataques de oportunidade. Ao passar a até 1,5m de uma criatura ou objeto não carregado, ela sofre <strong>1d6 de dano de fogo</strong> (1x por turno por alvo).</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Passo de Ashardalon.png"
   },
   {
     "id": "s_raulothim_psychic_lance",
@@ -11580,7 +11580,7 @@
       "resistencia": "Inteligência"
     },
     "description": "<p>Você dispara uma lança psíquica contra uma criatura visível ou cujo nome você pronuncie dentro do alcance. Falha: <strong>7d6 de dano psíquico</strong> e fica <strong>incapacitada</strong> até o início do seu próximo turno. Sucesso: metade do dano.</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Lança Psíquica de Raulothim.png"
   },
   {
     "id": "s_summon_draconic_spirit",
@@ -11605,7 +11605,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você invoca um espírito dracônico (cromático, gema ou metálico) que usa o bloco de estatísticas <em>Draconic Spirit</em> e obedece aos seus comandos.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Espírito Dracônico.png"
   },
   {
     "id": "s_fizban_platinum_shield",
@@ -11630,7 +11630,7 @@
       "resistencia": "-"
     },
     "description": "<p>Um campo prateado envolve uma criatura, concedendo <strong>meia cobertura</strong>, resistência a dano ácido, frio, fogo, elétrico e veneno, e <strong>Evasão</strong>. Você pode mover o campo com uma ação bônus.</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Escudo de Platina de Fizban.png"
   },
   {
     "id": "s_draconic_transformation",
@@ -11655,7 +11655,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você ganha visão às cegas de 9m, asas incorpóreas com voo de 18m e pode exalar um sopro em cone de 18m (ação bônus) causando <strong>6d8 de dano de energia</strong> (CD de Destreza para metade).</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Transformação Dracônica.png"
   },
   {
     "id": "s_sapping_sting",
@@ -11679,7 +11679,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Você drena a vitalidade de uma criatura. Falha: <strong>1d4 de dano necrótico</strong> e cai (<em>Prone</em>). Aumenta nos níveis 5 (2d4), 11 (3d4) e 17 (4d4).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Picada Debilitante.png"
   },
   {
     "id": "s_gift_of_alacrity",
@@ -11703,7 +11703,7 @@
       "resistencia": "-"
     },
     "description": "<p>Você toca uma criatura voluntária; pela duração, ela adiciona <strong>1d8</strong> às suas rolagens de iniciativa.</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Dádiva da Presteza.png"
   },
   {
     "id": "s_magnify_gravity",
@@ -11727,7 +11727,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>A gravidade aumenta em uma esfera de 3m. Falha: <strong>2d8 de dano de energia</strong> e deslocamento reduzido à metade até o fim do próximo turno. Objetos soltos exigem teste de Força para mover.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Ampliar Gravidade.png"
   },
   {
     "id": "s_fortunes_favor",
@@ -11752,7 +11752,7 @@
       "resistencia": "-"
     },
     "description": "<p>Concede sorte latente. O alvo pode encerrar a magia para rolar 1d20 adicional em um ataque, teste ou salvaguarda (ou quando atacado) e escolher qual d20 usar.</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Favor da Fortuna.png"
   },
   {
     "id": "s_immovable_object",
@@ -11777,7 +11777,7 @@
       "resistencia": "-"
     },
     "description": "<p>Fixa magicamente um objeto no lugar. Você e criaturas designadas podem movê-lo normalmente; uma senha suprime o efeito por 1 minuto.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Objeto Imóvel.png"
   },
   {
     "id": "s_wristpocket",
@@ -11801,7 +11801,7 @@
       "resistencia": "-"
     },
     "description": "<p>Transporta um objeto da sua mão para um espaço extradimensional. Você pode chamá-lo ou guardá-lo novamente usando uma ação.</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Bolso de Pulso.png"
   },
   {
     "id": "s_pulse_wave",
@@ -11825,7 +11825,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Libera pressão intensa em um cone de 9m, escolhendo puxar ou empurrar. Falha: <strong>6d6 de dano de energia</strong> e é puxado ou empurrado 4,5m. Sucesso: metade do dano.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Onda de Pulso.png"
   },
   {
     "id": "s_gravity_sinkhole",
@@ -11850,7 +11850,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Uma esfera de força esmagadora de 6m de raio. Falha: <strong>5d10 de dano de energia</strong> e puxado em linha reta para o centro da esfera. Sucesso: metade do dano.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Sumidouro Gravitacional.png"
   },
   {
     "id": "s_temporal_shunt",
@@ -11874,7 +11874,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Reação quando uma criatura ataca ou começa a conjurar. Falha: o alvo desaparece no tempo (o ataque erra ou a magia é perdida) e reaparece no início do próximo turno sem lembrar do ocorrido.</p>",
-    "image": ""
+    "image": "img/img-magias/transmutacao/Desvio Temporal.png"
   },
   {
     "id": "s_gravity_fissure",
@@ -11899,7 +11899,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Uma fenda gravitacional em linha de 30m. Criaturas na linha sofrem <strong>8d8 de dano de energia</strong> (metade no sucesso); criaturas a até 3m da linha falhando sofrem 8d8 e são puxadas para a linha.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Fissura Gravitacional.png"
   },
   {
     "id": "s_tether_essence",
@@ -11924,7 +11924,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Vincula magicamente duas criaturas (desvantagem se a até 9m uma da outra). Todo dano sofrido ou PV restaurados a uma delas também se aplicam à outra.</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Vincular Essência.png"
   },
   {
     "id": "s_dark_star",
@@ -11949,7 +11949,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Cria uma esfera de escuridão mágica, silêncio e gravidade esmagadora. Criaturas que entram ou começam o turno na área sofrem <strong>8d10 de dano de energia</strong> (metade no sucesso); reduzidas a 0 PV são desintegradas.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Estrela Sombria.png"
   },
   {
     "id": "s_reality_break",
@@ -11974,7 +11974,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Estilhaça as barreiras da realidade ao redor de um alvo. Ele não pode usar reações e rola 1d10 no início de cada turno para sofrer efeitos aleatórios (6d12 psíquico + atordoado, 8d12 energia, teleporte + 10d12 energia, ou 10d12 frio + cego).</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Ruptura da Realidade.png"
   },
   {
     "id": "s_ravenous_void",
@@ -11999,7 +11999,7 @@
       "resistencia": "Força/Constituição"
     },
     "description": "<p>Cria uma esfera de força gravitacional destrutiva de 6m de raio; espaço a até 30m torna-se terreno difícil e objetos não mágicos dentro da esfera são destruídos.</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Vazio Voraz.png"
   },
   {
     "id": "s_time_ravage",
@@ -12024,7 +12024,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Envelhece rapidamente o alvo. Falha: <strong>10d12 de dano necrótico</strong> e envelhece até restarem apenas 30 dias de vida (desvantagem em ataques, testes e salvaguardas e metade do deslocamento; só <em>Desejo</em> ou <em>Restauração Maior</em> de 9º nível reverte).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Devastação do Tempo.png"
   },
   {
     "id": "s_distort_value",
@@ -12048,7 +12048,7 @@
       "resistencia": "Inteligência (Investigação)"
     },
     "description": "<p>Dobra ou reduz pela metade o valor aparente de um objeto por meio de ilusões. +30cm de tamanho por nível de espaço acima do 1º.</p>",
-    "image": ""
+    "image": "img/img-magias/ilusao/Distorcer Valor.png"
   },
   {
     "id": "s_jims_magic_missile",
@@ -12073,7 +12073,7 @@
       "resistencia": "-"
     },
     "description": "<p>Cria 3 dardos de energia. Faça um ataque mágico à distância por dardo: <strong>2d4 de dano de energia</strong> (5d4 em acerto crítico; se qualquer dardo rolar 1 no d20, todos erram e explodem em você causando 1 de dano por dardo).</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Mísseis Mágicos de Jim.png"
   },
   {
     "id": "s_gift_of_gab",
@@ -12098,7 +12098,7 @@
       "resistencia": "-"
     },
     "description": "<p>Reação ao falar com outra criatura. Criaturas a até 1,5m esquecem o que você disse nos últimos 6 segundos e lembram apenas das palavras usadas como componente verbal desta magia.</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Dom da Lábia.png"
   },
   {
     "id": "s_jims_glowing_coin",
@@ -12123,7 +12123,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Arremessa uma moeda que brilha como <em>Luz</em>. Criaturas à sua escolha a até 9m da moeda devem passar em Sabedoria ou ficam distraídas (desvantagem em Percepção e iniciativa).</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Moeda Brilhante de Jim.png"
   },
   {
     "id": "s_fast_friends",
@@ -12147,7 +12147,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Um humanoide que possa vê-lo e ouvi-lo fica enfeitiçado e realiza serviços/atividades que você pedir de maneira amigável. Ao fim, sabe que foi enfeitiçado.</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Amigos Rápidos.png"
   },
   {
     "id": "s_incite_greed",
@@ -12172,7 +12172,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Apresenta uma gema; alvos que falharem ficam enfeitiçados e usam seu movimento para se aproximar e encarar a gema com ganância.</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Incitar Ganância.png"
   },
   {
     "id": "s_motivational_speech",
@@ -12196,7 +12196,7 @@
       "resistencia": "-"
     },
     "description": "<p>Até 5 criaturas ganham <strong>5 PV temporários</strong> e vantagem em salvaguardas de Sabedoria. Se atingida por um ataque, a criatura tem vantagem no próximo ataque. Encerra quando perde os PV temporários.</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Discurso Motivacional.png"
   },
   {
     "id": "s_warp_sense",
@@ -12220,7 +12220,7 @@
       "resistencia": "-"
     },
     "description": "<p>Permite detectar portais planares (mesmo inativos) e perceber distorções espaciais/planares próximas (Planescape: Adventures in the Multiverse).</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Sentir Distorção.png"
   },
   {
     "id": "s_gate_seal",
@@ -12245,7 +12245,7 @@
       "resistencia": "-"
     },
     "description": "<p>Fecha e sela magicamente um portal ou impede viagens planares/teleporte através da área afetada (Planescape: Adventures in the Multiverse).</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Selo do Portal.png"
   },
   {
     "id": "s_spray_of_cards",
@@ -12270,7 +12270,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você arremessa um leque de cartas cortantes em cone (The Book of Many Things).</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Chuva de Cartas.png"
   },
   {
     "id": "s_antagonize",
@@ -12295,7 +12295,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Sussurra palavras mágicas que inflamam a hostilidade da mente do alvo, causando dano psíquico e forçando-o a atacar outra criatura (The Book of Many Things).</p>",
-    "image": ""
+    "image": "img/img-magias/encantamento/Antagonizar.png"
   },
   {
     "id": "s_spirit_of_death",
@@ -12320,7 +12320,7 @@
       "resistencia": "-"
     },
     "description": "<p>Invoca um espírito ceifador ligado a uma criatura marcada para morrer (The Book of Many Things).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Espírito da Morte.png"
   },
   {
     "id": "s_fagulha_estelar",
@@ -12344,7 +12344,7 @@
       "resistencia": "-"
     },
     "description": "<p>Ataque mágico à distância. Acerto: <strong>1d8 de dano Radiante</strong> e, até o final do seu próximo turno, o alvo emite Meia-luz em 3m e não pode se beneficiar da condição Invisível (Livro do Jogador 2024).</p>",
-    "image": ""
+    "image": "img/img-magias/evocacao/Fagulha Estelar.png"
   },
   {
     "id": "s_bleeding_disease",
@@ -12369,7 +12369,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Aflige uma criatura aleatória que não tenha rezado em um templo da sua divindade há mais de uma semana com a doença <em>bloodskin</em> (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Doença Sangrenta.png"
   },
   {
     "id": "s_detect_return",
@@ -12393,7 +12393,7 @@
       "resistencia": "-"
     },
     "description": "<p>Identifica se criaturas a até 9m já retornaram da morte e por quais meios (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Detectar Retorno.png"
   },
   {
     "id": "s_identify_undead",
@@ -12418,7 +12418,7 @@
       "resistencia": "-"
     },
     "description": "<p>Revela o tipo de todos os mortos-vivos no cone cujo ND seja igual ou menor que seu nível (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/adivinhacao/Identificar Morto-Vivo.png"
   },
   {
     "id": "s_missteps",
@@ -12442,7 +12442,7 @@
       "resistencia": "Sabedoria"
     },
     "description": "<p>Reduz o deslocamento do alvo em 3m e impõe desvantagem em testes de Acrobacia (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Passos em Falso.png"
   },
   {
     "id": "s_painless_death",
@@ -12467,7 +12467,7 @@
       "resistencia": "-"
     },
     "description": "<p>Uma criatura voluntária que você toca morre instantaneamente e sem dor (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Morte Indolor.png"
   },
   {
     "id": "s_parching_touch",
@@ -12491,7 +12491,7 @@
       "resistencia": "-"
     },
     "description": "<p>Ataque mágico corpo a corpo: <strong>2d8 de dano de dessecação</strong> e drena água do alvo para seu corpo (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Toque Ressecador.png"
   },
   {
     "id": "s_exhume",
@@ -12516,7 +12516,7 @@
       "resistencia": "-"
     },
     "description": "<p>Traz até 20 cadáveres ou pilhas de ossos do subsolo para a superfície (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Exumar.png"
   },
   {
     "id": "s_find_skeletal_steed",
@@ -12540,7 +12540,7 @@
       "resistencia": "-"
     },
     "description": "<p>Invoca uma montaria leal com o tipo Morto-Vivo em vez do tipo normal (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Convocar Montaria Esquelética.png"
   },
   {
     "id": "s_necrotic_cyst",
@@ -12565,7 +12565,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Implanta um saco esférico necrótico interno no alvo em caso de falha na salvaguarda (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Cisto Necrótico.png"
   },
   {
     "id": "s_spirit_worm",
@@ -12590,7 +12590,7 @@
       "resistencia": "Constituição"
     },
     "description": "<p>Causa decadência contínua; a cada turno (ação), força salvaguarda de Constituição ou reduz a Constituição do alvo em 1 até descanso (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Verme Espiritual.png"
   },
   {
     "id": "s_summon_undead_minions",
@@ -12615,7 +12615,7 @@
       "resistencia": "-"
     },
     "description": "<p>Invoca 1 morto-vivo de ND 2 ou menor, 2 de ND 1, 4 de ND 1/2 ou 8 de ND 1/4 (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/conjuracao/Invocar Lacaios Mortos-Vivos.png"
   },
   {
     "id": "s_contact_ancient_spirits",
@@ -12640,7 +12640,7 @@
       "resistencia": "-"
     },
     "description": "<p>Convoca o espírito de alguém morto pelo nome ou descrição por até 1 hora (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Contatar Espíritos Antigos.png"
   },
   {
     "id": "s_unfetter_undead",
@@ -12665,7 +12665,7 @@
       "resistencia": "Carisma (mestre)"
     },
     "description": "<p>Liberta mortos-vivos controlados na área a menos que seu mestre passe em salvaguarda de Carisma (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Libertar Mortos-Vivos.png"
   },
   {
     "id": "s_chain_of_sorrow",
@@ -12690,7 +12690,7 @@
       "resistencia": "Carisma"
     },
     "description": "<p>Reduz o Carisma do alvo em 2d10 (metade no sucesso) e espalha-se pelo toque até alguém passar na salvaguarda (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Corrente da Tristeza.png"
   },
   {
     "id": "s_mass_sheltered_vitality",
@@ -12715,7 +12715,7 @@
       "resistencia": "-"
     },
     "description": "<p>Concede imunidade à redução de valores de atributo e de pontos de vida máximos (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/abjuracao/Vitalidade Protegida em Massa.png"
   },
   {
     "id": "s_necrotic_termination",
@@ -12740,6 +12740,6 @@
       "resistencia": "-"
     },
     "description": "<p>Causa <strong>25d10 de dano necrótico</strong> vil ao alvo com cisto necrótico; se reduzir a 0 PV, destrói corpo e alma permanentemente (The Book of the Dead).</p>",
-    "image": ""
+    "image": "img/img-magias/necromancia/Extermínio Necrótico.png"
   }
 ]

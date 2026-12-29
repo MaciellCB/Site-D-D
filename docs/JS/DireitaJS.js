@@ -473,7 +473,7 @@ function getSpellImage(spell) {
   const folder = spellSchoolFolders[normalizedSchool];
   if (folder && spell?.name) {
     if (!spell.image || /^img\/(?:spells\/|magia-icon\/)/i.test(spell.image)) {
-      return `img/magia-icon/${folder}/${spell.name}.png`;
+      return `img/img-magias/${folder}/${spell.name}.png`;
     }
   }
 
