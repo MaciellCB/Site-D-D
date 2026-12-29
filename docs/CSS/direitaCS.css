@@ -7227,7 +7227,7 @@ a.editar-spell {
   .item-editor-modal {
     width: calc(100vw - 16px) !important;
     max-width: calc(100vw - 16px) !important;
-    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px - env(safe-area-inset-bottom)) !important;
     overflow-y: auto;
   }
 

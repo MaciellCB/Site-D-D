@@ -209,7 +209,11 @@
                 max-height: calc(100vh - 16px);
                 max-height: calc(100dvh - 16px);
             }
-            .modal-body { padding: 16px; }
+            .modal-body { padding: 16px; max-height: calc(100dvh - 190px); overflow-y: auto; }
+            .modal-footer { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+            .custom-dialog { max-height: calc(100dvh - 24px); overflow-y: auto; }
+            .custom-dialog-footer { padding-bottom: calc(15px + env(safe-area-inset-bottom)); }
+            .lightbox { height: 100dvh; }
             .modal-footer { flex-wrap: wrap; padding: 14px; }
             .custom-dialog { width: calc(100vw - 24px); max-width: calc(100vw - 24px); }
             #ctx-menu { max-width: calc(100vw - 16px); }

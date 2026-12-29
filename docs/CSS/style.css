@@ -145,7 +145,7 @@ header {
     bottom: 0; left: 0; width: 100%; height: 60px;
     background-color: #0e0e0e;
     border-top: 1px solid #333;
-    z-index: 200000;
+    z-index: 9000;
     justify-content: space-around;
     align-items: center;
     box-shadow: 0 -5px 20px rgba(0,0,0,1);
@@ -973,5 +973,77 @@ body.modal-open-lock {
 
   body:has(#login-overlay[style*="display: flex"]) #mobile-navbar {
     display: none !important;
+  }
+
+  /* Modais acima da barra de abas e cabendo na tela visivel:
+     altura em dvh descontando margem e area segura, corpo rolando
+     por dentro e rodape de botoes sempre visivel. */
+  .spell-modal-overlay,
+  .catalog-overlay-large,
+  .organization-overlay,
+  .ability-choice-overlay,
+  .desc-confirm-overlay {
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .spell-modal,
+  .weapon-editor-modal,
+  .item-editor-modal,
+  .catalog-large,
+  .item-catalog-modal,
+  .organization-modal,
+  .inventory-game-modal,
+  .ability-choice-modal,
+  .desc-confirm-dialog {
+    max-height: calc(100dvh - 16px - env(safe-area-inset-bottom)) !important;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .catalog-large,
+  .item-catalog-modal {
+    height: calc(100dvh - 16px - env(safe-area-inset-bottom)) !important;
+  }
+
+  .modal-body {
+    overflow-y: auto !important;
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-header,
+  .modal-actions,
+  .modal-footer,
+  .organization-modal-actions {
+    flex-shrink: 0;
+  }
+
+  .modal-actions,
+  .modal-footer {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  /* Paineis flutuantes param antes da barra de abas */
+  .painel-classes {
+    max-height: calc(100dvh - 84px - env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+  }
+
+  .popup-config-foto {
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
+  }
+
+  /* Modais com estilo inline no index.html */
+  #login-box,
+  #criar-ficha-modal > div,
+  #map-picker-overlay > div,
+  #modal-crop-overlay > div {
+    max-height: calc(100dvh - 16px - env(safe-area-inset-bottom)) !important;
+    overflow-y: auto;
+  }
+
+  .lightbox-overlay {
+    height: 100dvh;
   }
 }

@@ -1540,7 +1540,7 @@ input[type=number] {
 
   .painel-classes {
     max-width: calc(100vw - 16px);
-    max-height: 80vh;
+    max-height: calc(100dvh - 84px - env(safe-area-inset-bottom));
     overflow-y: auto;
   }
 
