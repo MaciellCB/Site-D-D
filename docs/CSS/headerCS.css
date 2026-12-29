@@ -1169,3 +1169,56 @@
     max-width: calc(100vw - 16px);
   }
 }
+
+/* Celular 2026-12-28: cabecalho do personagem e paineis */
+@media (max-width: 768px) {
+  .info-personagem {
+    overflow-x: clip;
+  }
+
+  .info-esquerda {
+    max-width: 100%;
+  }
+
+  .popup-config-foto {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(300px, calc(100vw - 32px));
+  }
+
+  .popup-config-foto button {
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+  }
+
+  .btn-config-foto {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .campo input,
+  .campo textarea,
+  .campo .input-simulado {
+    width: 100%;
+    min-height: 44px;
+    min-width: 0;
+  }
+
+  .grid-ajuda {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .alignment-grid-container {
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .race-catalog-container,
+  .class-catalog-container {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+}

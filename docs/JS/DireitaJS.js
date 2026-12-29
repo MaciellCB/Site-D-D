@@ -1133,11 +1133,13 @@ function openOrganizationOverlay(listKey) {
         ` : `
           <select class="organization-filter" aria-label="Filtrar categoria"><option value="all">Todas as categorias</option></select>
         `}
+        <span class="organization-sort-caption">Ordenar por</span>
         <select class="organization-sort" aria-label="Ordenar itens"></select>
+        <div class="organization-sort-chips" role="group" aria-label="Ordenar por"></div>
       </div>
       <div class="item-catalog-filterbar">
         <div class="item-catalog-subfilters">
-          <span class="organization-modal-help">Arraste os itens para definir uma ordem personalizada.</span>
+          <span class="organization-modal-help"><span class="organization-help-desktop">Arraste os itens para definir uma ordem personalizada.</span><span class="organization-help-mobile">Toque num item para ver os detalhes e mover na ordem.</span></span>
         </div>
         <div class="item-catalog-search">
           <span aria-hidden="true">⌕</span>
@@ -1169,6 +1171,20 @@ function openOrganizationOverlay(listKey) {
   sortElement.innerHTML = ORGANIZATION_OPTIONS[listKey].map(option =>
     `<option value="${option.value}" ${option.value === sortConfig.sort ? 'selected' : ''}>Ordenar: ${option.label}</option>`
   ).join('');
+  const sortChipsElement = overlay.querySelector('.organization-sort-chips');
+  const renderSortChips = () => {
+    if (!sortChipsElement) return;
+    sortChipsElement.innerHTML = ORGANIZATION_OPTIONS[listKey].map(option =>
+      `<button type="button" class="organization-sort-chip ${option.value === sortElement.value ? 'active' : ''}" data-sort="${option.value}" aria-pressed="${option.value === sortElement.value}">${option.label}</button>`
+    ).join('');
+    sortChipsElement.querySelectorAll('.organization-sort-chip').forEach(chip => {
+      chip.onclick = () => {
+        if (sortElement.value === chip.dataset.sort) return;
+        sortElement.value = chip.dataset.sort;
+        updateOrganization();
+      };
+    });
+  };
   let dropPlaceholder = null;
   const clearDropPlaceholder = () => {
     dropPlaceholder?.remove();
@@ -1224,12 +1240,38 @@ function openOrganizationOverlay(listKey) {
         </div>
         ${statsHtml ? `<div class="item-catalog-stats">${statsHtml}</div>` : ''}
         ${item.description ? `<div class="item-catalog-description">${formatRichDescription(item.description)}</div>` : '<p class="item-catalog-description muted">Sem descrição cadastrada.</p>'}
+        <div class="organization-move-actions">
+          <button type="button" class="btn-add organization-move-up">↑ Mover para cima</button>
+          <button type="button" class="btn-add organization-move-down">↓ Mover para baixo</button>
+        </div>
         ${isInventory ? `<div class="inventory-detail-actions">
           <button type="button" class="btn-add organization-detail-equip">${item.equip ? 'Desequipar' : 'Equipar'}</button>
           <button type="button" class="btn-add organization-detail-edit">Editar item</button>
         </div>` : ''}
       </div>
     `;
+    const moveItem = direction => {
+      const index = items.findIndex(entry => String(entry.id) === String(item.id));
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= items.length) return;
+      [items[index], items[target]] = [items[target], items[index]];
+      const uiState = getLocalUiState();
+      uiState.organization = {
+        ...(uiState.organization || {}),
+        [listKey]: {
+          ...getOrganizationConfig(listKey),
+          sort: 'custom',
+          customOrder: items.map(entry => String(entry.id))
+        }
+      };
+      if (state.nome) localStorage.setItem(`${LOCAL_UI_PREFIX}${state.nome}`, JSON.stringify(uiState));
+      sortElement.value = 'custom';
+      renderSortChips();
+      renderItems();
+      renderDetails(item);
+    };
+    detailsElement.querySelector('.organization-move-up').onclick = () => moveItem(-1);
+    detailsElement.querySelector('.organization-move-down').onclick = () => moveItem(1);
     if (isInventory) {
       detailsElement.querySelector('.organization-detail-equip').onclick = () => {
         setInventoryItemEquipped(item, !item.equip);
@@ -1369,9 +1411,11 @@ function openOrganizationOverlay(listKey) {
       direction: sortElement.value === 'damage' ? 'desc' : (sortElement.value === 'custom' ? current.direction : 'asc')
     });
     items = sortOrganizedList(items, listKey);
+    renderSortChips();
     renderItems();
   };
   sortElement.onchange = updateOrganization;
+  renderSortChips();
   renderItems();
 
   const close = () => overlay.remove();
@@ -2023,7 +2067,7 @@ function formatInventoryItem(item) {
     <div class="card item-card ${item.expanded ? 'expanded' : ''}" data-id="${item.id}">
       <div class="card-header card-header-compact item-card-header">
         <div class="card-toggle item-title-group">
-          <span class="caret item-expand-btn" aria-hidden="true"><span class="chevron">${caretSymbol}</span></span>
+          <span class="caret item-expand-btn" aria-hidden="true">${renderItemImage(item, 'card-caret-icon')}<span class="chevron">${caretSymbol}</span></span>
           <div class="card-title-group">
             <div class="card-title-row item-title-row">
               <div class="card-title spell-title item-title">${escapeHtml(itemName)}</div>
@@ -2200,11 +2244,11 @@ function bindInventoryCardEvents() {
 
         if (it.expanded) {
           body.style.display = 'block';
-          if (caret) caret.textContent = '▾';
+          if (caret) (caret.querySelector('.chevron') || caret).textContent = '▾';
           card.classList.add('expanded');
         } else {
           body.style.display = 'none';
-          if (caret) caret.textContent = '▸';
+          if (caret) (caret.querySelector('.chevron') || caret).textContent = '▸';
           card.classList.remove('expanded');
         }
 
@@ -4167,11 +4211,11 @@ function bindAbilityEvents() {
           if (hab.expanded) {
             body.classList.remove('hidden');
             card.classList.add('expanded');
-            if (caret) caret.textContent = '▾';
+            if (caret) (caret.querySelector('.chevron') || caret).textContent = '▾';
           } else {
             body.classList.add('hidden');
             card.classList.remove('expanded');
-            if (caret) caret.textContent = '▸';
+            if (caret) (caret.querySelector('.chevron') || caret).textContent = '▸';
           }
 
           // saveStateToServer(); 
@@ -4560,7 +4604,7 @@ function formatMySpellCard(s) {
       <div class="card spell-card ${s.expanded ? 'expanded' : ''} ${isBloodCurse ? 'blood-curse-card' : ''}" data-id="${s.id}">
         <div class="card-header card-header-compact spell-header">
           <div class="card-toggle spell-left" data-id="${s.id}">
-            <span class="spell-caret-btn" aria-hidden="true">${caretSymbol}</span>
+            <span class="spell-caret-btn" aria-hidden="true">${renderSpellImage(s, 'card-caret-icon')}<span class="chevron">${caretSymbol}</span></span>
             <div class="card-title-group">
               <div class="card-title-row">
                 <div class="card-title spell-title">${escapeHtml(s.name || 'Magia sem nome')}</div>
@@ -5494,11 +5538,11 @@ function bindSpellEvents() {
           if (source.expanded) {
             body.style.display = 'block';
             card.classList.add('expanded');
-            if (caret) caret.textContent = '▸';
+            if (caret) (caret.querySelector('.chevron') || caret).textContent = '▸';
           } else {
             body.style.display = 'none';
             card.classList.remove('expanded');
-            if (caret) caret.textContent = '▸';
+            if (caret) (caret.querySelector('.chevron') || caret).textContent = '▸';
           }
           rememberExpanded(s.isBloodCurse ? 'abilities' : 'spells', rawId, source.expanded);
         }
@@ -5967,7 +6011,7 @@ function openSpellCatalogOverlay(parentModal = null) {
             <h3 id="spellCatalogTitle">Adicionar Magias</h3>
           </div>
           <div class="item-catalog-header-actions">
-            <button type="button" id="catalog-new-spell" class="btn-add">Criar Magia</button>
+            <button type="button" id="catalog-new-spell" class="btn-add">Criar<span class="catalog-create-long"> Magia</span></button>
             <button type="button" class="catalog-large-close" title="Fechar" aria-label="Fechar">✖</button>
           </div>
         </div>
@@ -6761,7 +6805,7 @@ window.openItemCatalogOverlay = () => {
             <span class="item-catalog-count" id="itemCatalogCount">0 na ficha</span>
           </div>
           <div class="item-catalog-header-actions">
-            <button id="btnCriarManual" class="item-catalog-create">Criar Manualmente</button>
+            <button id="btnCriarManual" class="item-catalog-create">Criar<span class="catalog-create-long"> Manualmente</span></button>
             <button class="catalog-large-close" title="Fechar" aria-label="Fechar">✕</button>
           </div>
         </div>
@@ -7088,7 +7132,7 @@ function openAbilityCatalogOverlay() {
             <h3 id="abilityCatalogTitle">Adicionar Habilidades</h3>
           </div>
           <div class="item-catalog-header-actions">
-            <button id="catalog-new-hab" class="btn-add" type="button">Nova Habilidade</button>
+            <button id="catalog-new-hab" class="btn-add" type="button">Nova<span class="catalog-create-long"> Habilidade</span></button>
             <button type="button" class="catalog-large-close" title="Fechar" aria-label="Fechar">✖</button>
           </div>
         </div>
@@ -9871,3 +9915,27 @@ function bindHeaderDiceEvents() {
     }
   });
 }
+/* Celular: tocar num cartao de catalogo abre o detalhe como folha
+   por cima da grade, com botao de voltar. No PC nao muda nada. */
+document.addEventListener('click', event => {
+  if (window.innerWidth > 768) return;
+  const back = event.target.closest('.catalog-inspector-back');
+  if (back) {
+    back.closest('.catalog-overlay-large, .organization-overlay')?.classList.remove('inspector-open');
+    return;
+  }
+  if (event.target.closest('button, a, input, select, label') && !event.target.closest('.organization-item-main')) return;
+  const card = event.target.closest('.item-catalog-slot, .catalog-text-card, .organization-modal-item');
+  if (!card) return;
+  const overlay = card.closest('.catalog-overlay-large, .organization-overlay');
+  const inspector = overlay?.querySelector('.item-catalog-inspector');
+  if (!overlay || !inspector) return;
+  if (!inspector.querySelector('.catalog-inspector-back')) {
+    const backButton = document.createElement('button');
+    backButton.type = 'button';
+    backButton.className = 'catalog-inspector-back';
+    backButton.textContent = '← Voltar para a lista';
+    inspector.prepend(backButton);
+  }
+  overlay.classList.add('inspector-open');
+});

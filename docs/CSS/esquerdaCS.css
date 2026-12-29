@@ -1551,3 +1551,136 @@ input[type=number] {
     flex-wrap: wrap;
   }
 }
+
+/* Celular 2026-12-28: status, hexagrama e barras sem corte */
+@media (max-width: 768px) {
+  .hexagrama {
+    width: min(300px, calc(100vw - 56px));
+    height: auto;
+    aspect-ratio: 1;
+    transform: none;
+  }
+
+  .hex-overlay {
+    width: 90%;
+    max-width: 270px;
+  }
+
+  .hexagrama .num {
+    width: 26%;
+    height: 26%;
+    font-size: clamp(26px, 9vw, 40px);
+  }
+
+  .editar-hex {
+    top: -44px;
+    right: 0;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .linha-top {
+    gap: 12px;
+  }
+
+  .nivel-destaque {
+    width: 96px;
+    flex-shrink: 0;
+  }
+
+  .status-row {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .status-item {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .status-label-top {
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .caixa-valor-controle,
+  .caixa-valor-fixo {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  .btn-mini {
+    min-width: 36px;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .armadura-grid {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .formula-col,
+  .tipo-col,
+  .linha-detail {
+    min-width: 0;
+  }
+
+  .linha-detail {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .input-detail {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .vida-bar {
+    height: 40px;
+  }
+
+  .barra-secundaria .vida-bar {
+    height: 36px;
+  }
+
+  .vida-btn {
+    min-width: 36px;
+    min-height: 40px;
+    padding: 0 2px;
+  }
+
+  .barras-secundarias {
+    gap: 8px;
+  }
+
+  .barra-secundaria {
+    min-width: 0;
+  }
+
+  .barra-secundaria h3 {
+    font-size: 11px;
+  }
+
+  .multi-select-options {
+    min-width: 0;
+    width: min(280px, calc(100vw - 40px));
+  }
+
+  .painel-classes {
+    width: calc(100vw - 16px);
+    left: 8px !important;
+    right: 8px;
+  }
+
+  .painel-header button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .lista-classes button,
+  .lista-classes .classe-item {
+    min-height: 44px;
+  }
+}

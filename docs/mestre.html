@@ -540,6 +540,23 @@
             .custom-toast { width: calc(100vw - 24px); text-align: center; }
         }
     </style>
+    <style>
+        /* Celular 2026-12-28: listas e modais sem corte */
+        @media (max-width: 768px) {
+            .dashboard-panel-heading { flex-wrap: wrap; gap: 10px; }
+            .map-heading-actions { flex-wrap: wrap; }
+            .map-heading-actions button { min-height: 44px; }
+            .folder-container { min-width: 0; width: 100%; }
+            .modal-box { padding: 16px 14px; }
+            .modal-box [style*="min-width:240px"] { min-width: 0 !important; }
+            .admin-nav-tabs { scrollbar-width: none; }
+            .admin-nav-tabs::-webkit-scrollbar { display: none; }
+            .admin-nav-tab { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
+            .btn-nova-pasta { width: 56px; height: 56px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+            .account-row .account-right button { min-height: 44px; }
+            input, select, textarea { max-width: 100%; }
+        }
+    </style>
 </head>
 
 <body>

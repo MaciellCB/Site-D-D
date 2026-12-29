@@ -224,6 +224,23 @@
             img { max-width: 100%; }
         }
     </style>
+    <style>
+        /* Celular 2026-12-28: sidebar, popup e botoes de dedo */
+        @media (max-width: 768px) {
+            .sidebar { width: min(340px, calc(100vw - 56px)); }
+            .sidebar-toggle { left: -48px; width: 48px; height: 48px; }
+            .sidebar-header { padding: 14px; }
+            .sidebar-header h2 { font-size: 14px; letter-spacing: 1px; }
+            #btn-back-main { top: calc(10px + env(safe-area-inset-top)); left: 10px; max-width: calc(100vw - 76px); padding: 10px 14px; }
+            .leaflet-popup-content { margin: 12px; }
+            .leaflet-popup-content img, .leaflet-popup-content video { max-width: 100%; height: auto; }
+            .modal-header, .modal-footer { flex-wrap: wrap; gap: 8px; }
+            .modal-footer button, .custom-dialog-footer button { flex: 1 1 120px; min-height: 48px; }
+            .ctx-item { min-height: 44px; display: flex; align-items: center; }
+            .location-item, .plane-header { min-height: 48px; }
+            select.input-dark, .input-dark { min-height: 44px; }
+        }
+    </style>
 </head>
 <body>
 

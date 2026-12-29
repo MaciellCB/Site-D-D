@@ -7237,3 +7237,712 @@ a.editar-spell {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* =============================================================
+   CATALOGO E INVENTARIO NO CELULAR 2026-12-28
+   Folha em tela cheia, grade de 2 colunas, detalhe como folha
+   por cima da grade. So tela pequena, PC intocado.
+============================================================= */
+.organization-sort-caption,
+.organization-sort-chips,
+.organization-help-mobile,
+.organization-move-actions,
+.catalog-inspector-back {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* --- Folha em tela cheia, rolagem contida --- */
+  .catalog-overlay-large,
+  .organization-overlay {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .item-catalog-prototype .item-catalog-modal,
+  .catalogs-text-first .catalog-large.item-catalog-modal,
+  .item-catalog-prototype .organization-modal.item-catalog-modal {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  /* --- Cabecalho compacto em uma linha --- */
+  .item-catalog-topbar {
+    flex-shrink: 0;
+    gap: 8px;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+  }
+
+  .item-catalog-title-area {
+    flex: 1;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .item-catalog-topbar h3 {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 17px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .item-catalog-count {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .organization-modal .item-catalog-count.organization-summary span {
+    display: none;
+  }
+
+  .item-catalog-header-actions {
+    flex-shrink: 0;
+    gap: 8px;
+  }
+
+  .catalog-create-long {
+    display: none;
+  }
+
+  .item-catalog-create,
+  .item-catalog-topbar .btn-add {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .item-catalog-prototype .catalog-large-close {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+
+  /* --- Abas e filtros rolaveis na horizontal --- */
+  .item-catalog-tabs {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 0 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .item-catalog-tabs::-webkit-scrollbar,
+  .item-catalog-subfilters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .item-catalog-tabs .ability-class-btn,
+  .item-catalog-tabs .circle-filter {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .catalogs-text-first .item-catalog-subfilters {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    padding: 8px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .item-catalog-subfilters .ability-sub-btn,
+  .catalogs-text-first .catalog-class-hability-pill,
+  .organization-modal .inventory-category-tabs button {
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 8px 16px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  /* --- Busca em largura total, contador sem cobrir filtro --- */
+  .item-catalog-filterbar {
+    flex-shrink: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .item-catalog-filterbar .item-catalog-subfilters {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    flex-wrap: nowrap;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .item-catalog-filterbar .item-catalog-search {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+
+  .item-catalog-filterbar .item-catalog-results {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+  }
+
+  .catalogs-text-first .item-catalog-filterbar .item-catalog-search {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .catalogs-text-first .item-catalog-filterbar .item-catalog-results {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .catalogs-text-first .item-catalog-filterbar #btnToggleCatalogFiltros {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+
+  .item-catalog-search input,
+  .catalogs-text-first .item-catalog-search input {
+    height: 44px;
+    min-width: 0;
+  }
+
+  .organization-modal .item-catalog-filterbar .item-catalog-subfilters {
+    display: block;
+  }
+
+  .organization-help-desktop {
+    display: none;
+  }
+
+  .organization-help-mobile {
+    display: inline;
+    color: #a1a1aa;
+    font-size: 12px;
+  }
+
+  .catalogs-text-first .catalog-advanced-filters {
+    flex-shrink: 1;
+    max-height: 38dvh;
+    margin: 0 12px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .catalogs-text-first .catalog-advanced-filters .catalog-filter-pill {
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+
+  .filter-container-scroll {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* --- Grade de 2 colunas, rolagem so dentro do modal --- */
+  .item-catalog-workspace,
+  .catalogs-text-first .item-catalog-workspace,
+  .organization-modal .organization-workspace {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .item-catalog-grid-pane {
+    min-height: 0;
+    padding: 12px;
+    border-right: 0;
+    border-bottom: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .item-catalog-grid,
+  .organization-modal .organization-modal-list.item-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .item-catalog-slot,
+  .organization-modal .organization-modal-item.item-catalog-slot {
+    aspect-ratio: auto;
+    min-height: 158px;
+    padding: 10px;
+  }
+
+  .item-catalog-slot:hover {
+    transform: none;
+  }
+
+  .item-catalog-slot-top > span {
+    font-size: 13px;
+    line-height: 1.3;
+    -webkit-line-clamp: 3;
+  }
+
+  .item-catalog-add {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 20px;
+  }
+
+  .item-catalog-slot-art .catalog-card-image,
+  .organization-modal .organization-item-main .catalog-card-image {
+    width: 56px !important;
+    height: 56px !important;
+    max-width: 56px;
+    max-height: 56px;
+  }
+
+  .item-catalog-slot-bottom {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .item-catalog-slot-bottom small {
+    max-width: 100%;
+    font-size: 11px;
+    white-space: normal;
+  }
+
+  .item-catalog-slot-bottom strong {
+    max-width: 100%;
+    font-size: 13px;
+  }
+
+  .organization-modal .organization-drag-handle {
+    width: 40px;
+    flex-basis: 40px;
+    min-height: 40px;
+    font-size: 20px;
+  }
+
+  /* Cartoes de texto das magias e habilidades */
+  .catalog-text-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalog-text-card-title {
+    overflow: visible;
+    font-size: 14px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .catalog-text-card-subtitle {
+    white-space: normal;
+  }
+
+  .catalog-text-card-add {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+    border-radius: 10px;
+    font-size: 20px;
+  }
+
+  .catalog-text-card-excerpt {
+    -webkit-line-clamp: 3;
+  }
+
+  /* --- Detalhe como folha por cima da grade --- */
+  .item-catalog-inspector,
+  .catalogs-text-first .item-catalog-inspector,
+  .organization-modal .organization-details.item-catalog-inspector {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    max-height: 80%;
+    border-top: 1px solid #4a2a5e;
+    border-left: 0;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -18px 48px rgba(0, 0, 0, .75);
+    transform: translateY(105%);
+    visibility: hidden;
+    transition: transform .22s ease, visibility .22s;
+  }
+
+  .inspector-open .item-catalog-inspector {
+    transform: translateY(0);
+    visibility: visible;
+  }
+
+  .catalog-inspector-back {
+    display: block;
+    flex-shrink: 0;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-bottom: 1px solid #2e2e34;
+    border-radius: 18px 18px 0 0;
+    background: #1d1d22;
+    color: #e9baff;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .item-catalog-inspector-scroll,
+  .catalogs-text-first .item-catalog-inspector-scroll {
+    padding: 14px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .item-catalog-showcase {
+    height: 96px;
+  }
+
+  .item-catalog-inspector-actions,
+  .catalogs-text-first .item-catalog-inspector-actions {
+    flex-shrink: 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .item-catalog-inspector-actions button {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  .organization-move-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .organization-move-actions button {
+    min-height: 48px;
+    font-size: 13px;
+  }
+
+  /* --- Organizar: ordenar por toque, atual destacado --- */
+  .organization-modal .item-catalog-tabs.organization-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+    overflow: visible;
+  }
+
+  .organization-modal .item-catalog-subfilters.inventory-category-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .organization-sort-caption {
+    display: block;
+    color: #a1a1aa;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .organization-modal .organization-sort {
+    display: none;
+  }
+
+  .organization-sort-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .organization-sort-chip {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid #3b3b44;
+    border-radius: 999px;
+    background: #121215;
+    color: #d4d4d8;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .organization-sort-chip.active {
+    border-color: #b455e6;
+    background: linear-gradient(135deg, #9c27b0, #b455e6);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(156, 39, 176, .35);
+  }
+
+  .organization-sort-chip.active::before {
+    content: "✓ ";
+    font-weight: 800;
+  }
+
+  .organization-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    flex-shrink: 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .organization-modal-actions button {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  /* --- Abas da coluna direita sem apertar --- */
+  .lado-direito .abas {
+    grid-template-columns: auto auto auto auto 44px;
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .lado-direito .abas button {
+    width: auto;
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .lado-direito .abas-more summary {
+    width: 44px;
+    height: 44px;
+    font-size: 12px;
+  }
+
+  .lado-direito .abas-more-menu button {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  /* --- Barra de busca, Filtros e Organizar do inventario --- */
+  .lado-direito .list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    max-width: none;
+    padding: 4px 0 10px;
+  }
+
+  .lado-direito .list-search {
+    flex: 1 1 200px;
+    height: 44px;
+    padding: 0 12px;
+  }
+
+  .lado-direito .list-search input {
+    font-size: 16px;
+  }
+
+  .lado-direito .list-toolbar-add {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 10px;
+    font-size: 22px;
+  }
+
+  .lado-direito .list-filter-menu {
+    flex: 1 1 140px;
+  }
+
+  .lado-direito .list-filter-menu summary {
+    height: 44px;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  .lado-direito .list-filter-popover {
+    left: 0;
+    right: auto;
+    width: min(260px, calc(100vw - 40px));
+    padding: 12px;
+  }
+
+  .lado-direito .list-filter-popover label {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .lado-direito .list-filter-popover input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+  }
+
+  .lado-direito .list-filter-clear,
+  .lado-direito .list-filter-advanced {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .lado-direito .organization-controls {
+    flex: 1 1 140px;
+  }
+
+  .lado-direito .organization-expand {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .list-organization-row .organization-controls {
+    flex: 1;
+  }
+
+  .list-organization-row .organization-expand {
+    width: 100%;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 600px) {
+  .catalog-text-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 380px) {
+  .lado-direito .abas button {
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+
+  .item-catalog-topbar h3 {
+    font-size: 15px;
+  }
+
+  .item-catalog-count {
+    display: none;
+  }
+}
+
+/* =============================================================
+   IMAGEM DOS CARTOES 2026-12-28
+   Expandido: so a imagem, sem sombra nem fundo atras.
+   Colapsado: icone pequeno esmaecido dentro do quadrado da
+   seta, no mesmo tamanho de sempre, seta por cima.
+============================================================= */
+.lado-direito .item-card-art,
+.spell-art-frame {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.spell-art-frame {
+  padding: 0;
+}
+
+.lado-direito .item-card-art-image,
+.spell-card .spell-card-art-image,
+.item-card-art-image,
+.spell-card-art-image {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  filter: none;
+}
+
+.lado-direito .item-card-header .item-expand-btn,
+.spell-caret-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-caret-icon {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px) !important;
+  height: calc(100% - 4px) !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain;
+  opacity: .45;
+  pointer-events: none;
+}
+
+.lado-direito .item-card-header .item-expand-btn .chevron,
+.spell-caret-btn .chevron {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 4px rgba(0, 0, 0, .8);
+  transition: transform .2s ease;
+}
+
+.spell-card.expanded .spell-caret-btn {
+  transform: none;
+}
+
+.spell-card.expanded .spell-caret-btn .chevron {
+  transform: rotate(90deg);
+}
+
+/* Detalhe do catalogo e da organizacao: imagem sem fundo atras */
+.item-catalog-showcase,
+.catalogs-text-first .inspector-emblem-slot {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.item-catalog-inspector-image,
+.catalogs-text-first .inspector-emblem-slot .inspector-spell-image {
+  filter: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+@media (max-width: 768px) {
+  .organization-modal .organization-filter {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .item-catalog-grid-pane {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
