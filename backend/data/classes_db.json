@@ -3,7 +3,6 @@
     "name": "Artífice",
     "image": "img/classes/Artifice.webp",
     "hit_die": 8,
-    "primary_ability": "Inteligência",
     "subclass_level": 3,
     "saving_throws": [
       "Constituição",
@@ -424,7 +423,6 @@
     "name": "Bárbaro",
     "image": "img/classes/barbaro.webp",
     "hit_die": 12,
-    "primary_ability": "Força",
     "subclass_level": 3,
     "saving_throws": [
       "Força",
@@ -510,7 +508,7 @@
         "description": "<p>Seus instintos são tão afiados que você age quase antes de pensar.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Iniciativa:</strong> Você tem <strong>Vantagem</strong> nas rolagens de iniciativa.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Surpresa:</strong> Se você for surpreendido no início do combate e não estiver incapacitado, você pode agir normalmente no seu primeiro turno, mas apenas se entrar em Fúria antes de fazer qualquer outra coisa.</li></ul>"
       },
       {
-        "name": "[Nível 7] Ataque Instintivo (Tasha's)",
+        "name": "[Nível 7] Ataque Instintivo",
         "level": 7,
         "description": "<p><strong>Ação:</strong> Parte da Ação Bônus</p><p>Como parte da <strong>Ação Bônus</strong> que você usa para entrar em Fúria, você pode se mover até metade do seu deslocamento.</p>"
       },
@@ -830,17 +828,17 @@
         "description": "Bárbaros que extraem força das forças primais dos gigantes, crescendo em tamanho e infundindo suas armas com poder elemental (Bigby Presents: Glory of the Giants).",
         "features": [
           {
-            "name": "[Nível 3] Giant's Power (Poder do Gigante)",
+            "name": "[Nível 3] Poder do Gigante",
             "level": 3,
             "description": "<p>Você aprende a falar, ler e escrever Gigante (ou outro idioma à escolha se já souber Gigante). Além disso, aprende um truque à escolha entre <em>Druidismo</em> (druidcraft) ou <em>Taumaturgia</em> (thaumaturgy), usando Sabedoria como atributo de conjuração.</p>"
           },
           {
-            "name": "[Nível 3] Giant's Havoc (Estrago do Gigante)",
+            "name": "[Nível 3] Estrago do Gigante",
             "level": 3,
             "description": "<p><strong>Duração:</strong> Durante a Fúria</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Arremesso Esmagador (Crushing Throw):</strong> Ao acertar um ataque à distância com arma de arremesso usando Força, adicione seu bônus de Dano de Fúria ao dano.</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Estatura Gigante (Giant Stature):</strong> Seu alcance aumenta em 1,5m (5 pés) e, se for menor que Grande, você se torna Grande junto com o que estiver vestindo (se houver espaço).</li></ul>"
           },
           {
-            "name": "[Nível 6] Elemental Cleaver (Cutelo Elemental)",
+            "name": "[Nível 6] Cutelo Elemental",
             "level": 6,
             "description": "<p><strong>Duração:</strong> Durante a Fúria</p><p>Ao entrar em Fúria, escolha uma arma que esteja segurando e infunda-a com ácido, frio, fogo (ígneo), trovão ou relâmpago (elétrico). Enquanto empunhar a arma infundida durante a Fúria, o tipo de dano muda para o tipo escolhido e ela causa dano elemental extra.</p>"
           }
@@ -879,7 +877,6 @@
     "name": "Bardo",
     "image": "img/classes/bardo.webp",
     "hit_die": 8,
-    "primary_ability": "Carisma",
     "subclass_level": 3,
     "saving_throws": [
       "Destreza",
@@ -1322,7 +1319,6 @@
     "name": "Bruxo",
     "image": "img/classes/bruxo.webp",
     "hit_die": 8,
-    "primary_ability": "Carisma",
     "subclass_level": 1,
     "saving_throws": [
       "Sabedoria",
@@ -1876,7 +1872,8 @@
     "name": "Blood Hunter",
     "image": "img/classes/bloodhunter.webp",
     "hit_die": 10,
-    "primary_ability": "Força ou Destreza, e Inteligência",
+    "multiclass_prerequisite": "Força 13 ou Destreza 13, e Inteligência 13",
+    "hemocraft_ability": "Inteligência (variante opcional: Sabedoria, com permissão do mestre)",
     "subclass_level": 3,
     "saving_throws": [
       "Destreza",
@@ -2073,7 +2070,7 @@
         "description": "Alquimistas que alteram sua própria biologia através de elixires tóxicos para se adaptarem a qualquer monstro.",
         "features": [
           {
-            "name": "[Nível 3] Mutagencraft",
+            "name": "[Nível 3] Criação de Mutagênicos",
             "level": 3,
             "description": "<p><strong>Ação:</strong> Ação Bônus (Consumir)<br><strong>Duração:</strong> Até o próximo descanso</p><p>Você pode criar mutagênicos que alteram sua fisiologia, concedendo um benefício poderoso ao custo de um efeito colateral.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fórmulas:</strong> Você conhece 4 fórmulas (aumenta com o nível).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preparo:</strong> Ao final de um descanso curto ou longo, você cria seus mutagênicos (1 no 3º, 2 no 7º, 3 no 15º nível).</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Desintoxicação:</strong> Como uma Ação, você pode encerrar todos os efeitos mutagênicos ativos em seu corpo.</li></ul>"
           },
@@ -2203,7 +2200,6 @@
     "name": "Clérigo",
     "image": "img/classes/clerigo.webp",
     "hit_die": 8,
-    "primary_ability": "Sabedoria",
     "subclass_level": 1,
     "saving_throws": [
       "Sabedoria",
@@ -3170,7 +3166,6 @@
     "name": "Druida",
     "image": "img/classes/druida.webp",
     "hit_die": 8,
-    "primary_ability": "Sabedoria",
     "subclass_level": 2,
     "saving_throws": [
       "Inteligência",
@@ -3598,7 +3593,6 @@
     "name": "Feiticeiro",
     "image": "img/classes/feiticeiro.webp",
     "hit_die": 6,
-    "primary_ability": "Carisma",
     "subclass_level": 1,
     "saving_throws": [
       "Constituição",
@@ -4167,7 +4161,6 @@
     "name": "Guerreiro",
     "image": "img/classes/guerreiro.webp",
     "hit_die": 10,
-    "primary_ability": "Força ou Destreza",
     "subclass_level": 3,
     "saving_throws": [
       "Força",
@@ -4681,7 +4674,6 @@
     "name": "Patrulheiro",
     "image": "img/classes/patrulheiro.webp",
     "hit_die": 10,
-    "primary_ability": "Destreza e Sabedoria",
     "subclass_level": 3,
     "saving_throws": [
       "Força",
@@ -5145,7 +5137,6 @@
     "name": "Ladino",
     "image": "img/classes/ladino.webp",
     "hit_die": 8,
-    "primary_ability": "Destreza",
     "subclass_level": 3,
     "saving_throws": [
       "Destreza",
@@ -5605,7 +5596,6 @@
     "name": "Mago",
     "image": "img/classes/mago.webp",
     "hit_die": 6,
-    "primary_ability": "Inteligência",
     "subclass_level": 2,
     "saving_throws": [
       "Inteligência",
@@ -6178,7 +6168,6 @@
     "name": "Monge",
     "image": "img/classes/monge.webp",
     "hit_die": 8,
-    "primary_ability": "Destreza e Sabedoria",
     "subclass_level": 3,
     "saving_throws": [
       "Força",
@@ -6643,7 +6632,6 @@
     "name": "Paladino",
     "image": "img/classes/paladino.webp",
     "hit_die": 10,
-    "primary_ability": "Força e Carisma",
     "subclass_level": 3,
     "saving_throws": [
       "Sabedoria",
@@ -6700,7 +6688,7 @@
         "description": "<p>Você aprendeu a extrair magia divina através da meditação e oração.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:6px;'><strong style='color:#9c27b0;'>◈ Preparação:</strong> Ao final de um descanso longo, você prepara uma lista de magias de paladino. O número de magias é igual ao seu <strong>Modificador de Carisma + Metade do seu nível de Paladino</strong> (arredondado para baixo).</li><li style='margin-bottom:6px;'><strong style='color:#9c27b0;'>◈ Atributo de Conjuração:</strong> Carisma.</li><li style='margin-bottom:6px;'><strong style='color:#9c27b0;'>◈ CD de Resistência:</strong> 8 + Bônus de Proficiência + Modificador de Carisma.</li><li style='margin-bottom:6px;'><strong style='color:#9c27b0;'>◈ Ataque Mágico:</strong> Bônus de Proficiência + Modificador de Carisma.</li><li style='margin-bottom:6px;'><strong style='color:#9c27b0;'>◈ Foco:</strong> Símbolo Sagrado.</li></ul>"
       },
       {
-        "name": "[Nível 2] Golpe Divino (Divine Smite)",
+        "name": "[Nível 2] Golpe Divino",
         "level": 2,
         "damage": "2d8",
         "damageType": "Radiante",

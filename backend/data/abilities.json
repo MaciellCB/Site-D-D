@@ -426,7 +426,7 @@
     "prerequisites": "",
     "item": "Um par de botas (Requer Sintonização)",
     "castingTime": "",
-    "summary": "",
+    "summary": "Com ação bônus, teleporta até 4,5 metros para um espaço desocupado que você já ocupou neste turno.",
     "traits": [
       {
         "label": "Teleporte (Ação Bônus)",
@@ -448,7 +448,7 @@
     "prerequisites": "",
     "item": "Varinha, Cajado ou Bastão (Requer Sintonização)",
     "castingTime": "",
-    "summary": "",
+    "summary": "+1 nas jogadas de ataque com magia e ignora meia cobertura em ataques mágicos; o bônus vira +2 no 10º nível.",
     "traits": [
       {
         "label": "Precisão Mágica",
@@ -475,7 +475,7 @@
     "prerequisites": "",
     "item": "Armadura ou Escudo",
     "castingTime": "",
-    "summary": "",
+    "summary": "+1 na Classe de Armadura de quem usa o item; o bônus vira +2 no 10º nível.",
     "traits": [
       {
         "label": "Bônus na CA",
@@ -502,7 +502,7 @@
     "prerequisites": "",
     "item": "Arma simples ou marcial",
     "castingTime": "",
-    "summary": "",
+    "summary": "A arma se torna mágica, com +1 nas jogadas de ataque e dano; o bônus vira +2 no 10º nível.",
     "traits": [
       {
         "label": "Bônus Mágico",
@@ -529,7 +529,7 @@
     "prerequisites": "",
     "item": "Um elmo (Requer Sintonização)",
     "castingTime": "",
-    "summary": "",
+    "summary": "Vantagem em testes de iniciativa e você não pode ser surpreendido, salvo se estiver incapacitado.",
     "traits": [
       {
         "label": "Alerta",
@@ -640,7 +640,7 @@
     "prerequisites": "",
     "item": "Arma simples ou marcial com a propriedade munição (Requer Sintonização)",
     "castingTime": "",
-    "summary": "",
+    "summary": "+1 em ataque e dano à distância, ignora Recarga e cria a munição magicamente quando ela falta.",
     "traits": [
       {
         "label": "Bônus",
@@ -720,7 +720,7 @@
     "prerequisites": "",
     "item": "Uma armadura (Requer Sintonização)",
     "castingTime": "",
-    "summary": "",
+    "summary": "Resistência a um tipo de dano escolhido ao realizar a infusão.",
     "traits": [
       {
         "label": "Adaptação",
@@ -746,7 +746,7 @@
     "prerequisites": "",
     "item": "Arma simples ou marcial com a propriedade arremesso",
     "castingTime": "",
-    "summary": "",
+    "summary": "+1 em ataque e dano, e a arma retorna à mão do portador após um ataque à distância.",
     "traits": [
       {
         "label": "Bônus",
@@ -773,7 +773,7 @@
     "prerequisites": "",
     "item": "Um anel (Requer Sintonização)",
     "castingTime": "",
-    "summary": "",
+    "summary": "Recupera um espaço de magia gasto de 3º círculo ou inferior, uma vez até o próximo amanhecer.",
     "traits": [
       {
         "label": "Recuperação (Ação)",
@@ -1899,7 +1899,7 @@
     "class": "Bárbaro",
     "subclass": "",
     "level": 7,
-    "name": "Ataque Instintivo (Tasha's)",
+    "name": "Ataque Instintivo",
     "action": "",
     "range": "",
     "duration": "",
@@ -21726,7 +21726,7 @@
     "class": "Paladino",
     "subclass": "",
     "level": 2,
-    "name": "Golpe Divino (Divine Smite)",
+    "name": "Golpe Divino",
     "action": "Livre (ao acertar um ataque)",
     "range": "",
     "duration": "",
@@ -23390,7 +23390,7 @@
     "prerequisites": "Conjuração ou Magia de Pacto.",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "Aprende duas opções de Metamagia de Feiticeiro e ganha 2 Pontos de Feitiçaria, recuperados em descanso longo.",
     "traits": [
       {
         "label": "Metamagia",
@@ -23433,7 +23433,7 @@
     "prerequisites": "Força 13 ou superior.",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "Vantagem em ataques contra criatura agarrada por você e pode tentar imobilizá-la, deixando ambos Contidos.",
     "traits": [
       {
         "label": "Vantagem",
@@ -23713,7 +23713,7 @@
     "prerequisites": "Capacidade de conjurar magias.",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "Vantagem para manter concentração ao sofrer dano, componentes somáticos com mãos ocupadas e magia como ataque de oportunidade.",
     "traits": [
       {
         "label": "Concentração",
@@ -23798,7 +23798,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Resistente (Tough)",
+    "name": "Resistente",
     "action": "",
     "range": "",
     "duration": "",
@@ -23929,7 +23929,7 @@
     "prerequisites": "",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "+1 em um atributo (máximo 20), proficiência em uma perícia e especialização em uma perícia proficiente.",
     "traits": [
       {
         "label": "Atributo",
@@ -23959,7 +23959,7 @@
     "prerequisites": "",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "Vantagem para detectar portas secretas e contra armadilhas, resistência ao dano delas e busca em ritmo normal de viagem.",
     "traits": [
       {
         "label": "Percepção",
@@ -23981,7 +23981,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Furtivo (Skulker)",
+    "name": "Furtivo",
     "action": "",
     "range": "",
     "duration": "",
@@ -23989,7 +23989,7 @@
     "prerequisites": "Destreza 13 ou superior.",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "Esconde-se mesmo levemente obscurecido, errar à distância escondido não revela posição e penumbra não atrapalha Percepção.",
     "traits": [
       {
         "label": "Esconder-se",
@@ -24036,7 +24036,7 @@
     "prerequisites": "",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "Um truque e uma magia de 1º círculo de Artífice (Inteligência), mais proficiência com ferramenta de artesão como foco.",
     "traits": [
       {
         "label": "Magia",
@@ -24242,7 +24242,7 @@
     "prerequisites": "",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "Ataque corpo a corpo como ação bônus ao criticar ou reduzir a 0 PV, e opção de -5 no ataque por +10 de dano com arma pesada.",
     "traits": [
       {
         "label": "Ataque Extra",
@@ -24304,7 +24304,7 @@
     "prerequisites": "",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "Empurrão com escudo como ação bônus, bônus do escudo em salvaguardas de Destreza e reação para evitar dano de área.",
     "traits": [
       {
         "label": "Empurrão",
@@ -24503,7 +24503,7 @@
     "prerequisites": "",
     "item": "",
     "castingTime": "",
-    "summary": "",
+    "summary": "Ataque de oportunidade zera o deslocamento, Desengajar não evita seu ataque de oportunidade e reação contra quem ataca aliado próximo.",
     "traits": [
       {
         "label": "Parar",
@@ -25565,7 +25565,7 @@
     "class": "Bárbaro",
     "subclass": "Caminho do Gigante",
     "level": 3,
-    "name": "Giant's Power (Poder do Gigante)",
+    "name": "Poder do Gigante",
     "action": "",
     "range": "",
     "duration": "",
@@ -25582,7 +25582,7 @@
     "class": "Bárbaro",
     "subclass": "Caminho do Gigante",
     "level": 3,
-    "name": "Giant's Havoc (Estrago do Gigante)",
+    "name": "Estrago do Gigante",
     "action": "",
     "range": "",
     "duration": "Durante a Fúria",
@@ -25608,7 +25608,7 @@
     "class": "Bárbaro",
     "subclass": "Caminho do Gigante",
     "level": 6,
-    "name": "Elemental Cleaver (Cutelo Elemental)",
+    "name": "Cutelo Elemental",
     "action": "",
     "range": "",
     "duration": "Durante a Fúria",
@@ -25689,7 +25689,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Strike of the Giants",
+    "name": "Golpe dos Gigantes",
     "action": "",
     "range": "",
     "duration": "",
@@ -25731,7 +25731,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": 4,
-    "name": "Ember of the Fire Giant",
+    "name": "Brasa do Gigante do Fogo",
     "action": "Parte da ação Atacar",
     "range": "Esfera de 4,5m (15 pés) de raio",
     "duration": "",
@@ -25761,7 +25761,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": 4,
-    "name": "Fury of the Frost Giant",
+    "name": "Fúria do Gigante do Gelo",
     "action": "Reação",
     "range": "9m (30 pés)",
     "duration": "",
@@ -25791,7 +25791,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": 4,
-    "name": "Guile of the Cloud Giant",
+    "name": "Astúcia do Gigante das Nuvens",
     "action": "Reação",
     "range": "9m (30 pés)",
     "duration": "",
@@ -25817,7 +25817,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": 4,
-    "name": "Keenness of the Stone Giant",
+    "name": "Olhar Aguçado do Gigante de Pedra",
     "action": "Ação Bônus (Stone Throw)",
     "range": "18m (60 pés)",
     "duration": "",
@@ -25877,7 +25877,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": 4,
-    "name": "Soul of the Storm Giant",
+    "name": "Alma do Gigante da Tempestade",
     "action": "Ação Bônus",
     "range": "Aura de 3m (10 pés)",
     "duration": "Até o início do seu próximo turno",
@@ -25903,7 +25903,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": 4,
-    "name": "Vigor of the Hill Giant",
+    "name": "Vigor do Gigante da Colina",
     "action": "Reação (Bulwark)",
     "range": "",
     "duration": "",
@@ -26378,7 +26378,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Presente do Dragão Cromático (Gift of the Chromatic Dragon)",
+    "name": "Presente do Dragão Cromático",
     "action": "",
     "range": "",
     "duration": "",
@@ -26404,7 +26404,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Presente do Dragão Metálico (Gift of the Metallic Dragon)",
+    "name": "Presente do Dragão Metálico",
     "action": "",
     "range": "",
     "duration": "",
@@ -26430,7 +26430,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Presente do Dragão Gemático (Gift of the Gem Dragon)",
+    "name": "Presente do Dragão Gemático",
     "action": "",
     "range": "",
     "duration": "",
@@ -26452,7 +26452,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Cartomante (Cartomancer)",
+    "name": "Cartomante",
     "action": "",
     "range": "",
     "duration": "",
@@ -26469,7 +26469,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Agente da Ordem (Agent of Order)",
+    "name": "Agente da Ordem",
     "action": "",
     "range": "",
     "duration": "",
@@ -26486,7 +26486,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Rebento Nefasto (Baleful Scion)",
+    "name": "Rebento Nefasto",
     "action": "",
     "range": "",
     "duration": "",
@@ -26503,7 +26503,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Coorte do Caos (Cohort of Chaos)",
+    "name": "Coorte do Caos",
     "action": "",
     "range": "",
     "duration": "",
@@ -26520,7 +26520,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Enviado das Terras Exteriores (Outlands Envoy)",
+    "name": "Enviado das Terras Exteriores",
     "action": "",
     "range": "",
     "duration": "",
@@ -26537,7 +26537,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Andarilho Planar (Planar Wanderer)",
+    "name": "Andarilho Planar",
     "action": "",
     "range": "",
     "duration": "",
@@ -26554,7 +26554,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Herdeiro Justo (Righteous Heritor)",
+    "name": "Herdeiro Justo",
     "action": "",
     "range": "",
     "duration": "",
@@ -26571,7 +26571,7 @@
     "class": "Talentos",
     "subclass": "",
     "level": null,
-    "name": "Rebento dos Planos Exteriores (Scion of the Outer Planes)",
+    "name": "Rebento dos Planos Exteriores",
     "action": "",
     "range": "",
     "duration": "",

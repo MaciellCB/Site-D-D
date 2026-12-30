@@ -96,3 +96,30 @@ Ao abrir um mapa pelo painel do mestre, os valores e a ordem do tracker de inici
 As ferramentas do grid usam português como idioma padrão; uma preferência de idioma já salva no navegador continua sendo respeitada.
 
 Novos grids usam hexágonos de ponta como padrão. Em **Configurações do Mestre > Grid** ou nas configurações de um local, escolha entre quadrados, hexágonos de ponta ou hexágonos de lado plano. Essa mudança não altera automaticamente os grids existentes.
+
+## Contas, aprovação e variáveis do backend
+
+A primeira conta criada num banco vazio nasce mestre e ativa. Depois disso,
+o cadastro público (`POST /api/register`, também em `/api/accounts/register`)
+cria uma conta **pendente**, sem token de sessão. O mestre aprova ou recusa
+no painel, pelas rotas `GET /api/mestre/contas-pendentes`,
+`POST /api/mestre/contas-pendentes/:username/aprovar` e
+`POST /api/mestre/contas-pendentes/:username/recusar`. Conta pendente que
+tenta entrar recebe `403` com `code: "pending"`.
+
+O aviso por email ao mestre é opcional e usa SMTP nativo do Node, sem
+dependência nova. Configure no `backend/.env` (veja `backend/.env.example`):
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` e
+`MASTER_EMAIL`. Porta 465 usa TLS direto e a 587 usa STARTTLS quando o
+servidor anuncia. Sem SMTP, o cadastro pendente funciona igual, o servidor
+só registra um aviso no log e a aprovação segue pelo painel.
+
+`JWT_SECRET` precisa ser um segredo aleatório próprio, com pelo menos 32
+caracteres. Se ele estiver ausente ou fraco, o servidor gera um segredo
+aleatório efêmero a cada boot, avisa no log e as sessões caem ao reiniciar.
+Nunca há um segredo fixo conhecido de reserva no código.
+
+O encontro montado pelo mestre fica salvo no servidor
+(`GET` e `PUT /api/mestre/encontro`, só mestre) e sincroniza entre aparelhos.
+Todos os pins do mapa são públicos: `GET /api/mapa-pins` devolve todos,
+sem filtro, e só o mestre cria, edita ou apaga pins.

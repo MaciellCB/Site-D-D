@@ -31,7 +31,11 @@
         "desc": "A partir do <b>3º nível</b>, você pode conjurar a magia <i>lufada de vento</i> com este traço, sem necessitar de componentes materiais. Uma vez que o faça, você não pode fazê-lo novamente até terminar um <b>descanso longo</b>. Você também pode conjurar esta magia usando quaisquer espaços de magia que possua. Escolha Inteligência, Sabedoria ou Carisma como seu atributo de conjuração."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Sabedoria": 1
+    }
   },
   {
     "name": "Aasimar",
@@ -75,7 +79,36 @@
         "desc": "No <b>3º nível</b>, escolha uma transformação mística (Alma Radiante, Consumo Radiante ou Sudário Necrótico). Você pode ativá-la como uma <b>ação bônus</b> para ganhar benefícios (como voo ou dano extra) por 1 minuto. Uma vez usada, requer um <b>descanso longo</b> para recuperar."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonuses": {
+      "Carisma": 2
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+1 conforme a sub-raça",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "opcoes": {
+        "Protetor": {
+          "Sabedoria": 1
+        },
+        "Flagelo": {
+          "Constituição": 1
+        },
+        "Caído": {
+          "Força": 1
+        }
+      },
+      "nota": "Sub-raça não separada neste cadastro; +1 depende da revelação/sub-raça escolhida."
+    }
   },
   {
     "name": "Anões",
@@ -141,7 +174,10 @@
             "name": "Tenacidade Anã",
             "desc": "Seu máximo de pontos de vida aumenta em 1, e aumenta em 1 novamente sempre que você ganhar um nível."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Sabedoria": 1
+        }
       },
       {
         "name": "Anão da Montanha",
@@ -155,9 +191,18 @@
             "name": "Treinamento com Armaduras",
             "desc": "Você adquire proficiência com armaduras <b>leves</b> e <b>médias</b>."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Força": 2
+        }
       }
-    ]
+    ],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonuses": {
+      "Constituição": 2
+    }
   },
   {
     "name": "Autogonomo",
@@ -207,7 +252,22 @@
         "desc": "Você ganha proficiência com duas ferramentas de artesão à sua escolha."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Bugurso",
@@ -257,7 +317,14 @@
         "desc": "Se você acertar uma criatura com uma jogada de ataque e ela ainda não tiver agido no combate atual, você causa <b>2d6</b> de dano extra a ela."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonuses": {
+      "Força": 2,
+      "Destreza": 1
+    }
   },
   {
     "name": "Centauro",
@@ -302,7 +369,11 @@
         "desc": "Você ganha proficiência em uma das seguintes perícias: <b>Lidar com animais</b>, <b>Medicina</b>, <b>Natureza</b> ou <b>Sobrevivência</b>."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 2,
+      "Sabedoria": 1
+    }
   },
   {
     "name": "Draconatos",
@@ -351,7 +422,19 @@
             "name": "Presença Enérgica",
             "desc": "Você pode usar sua ação para ganhar <b>vantagem</b> em um teste de Intimidação ou Persuasão. Uma vez por descanso curto ou longo."
           }
-        ]
+        ],
+        "senses": {
+          "darkvision": 18
+        },
+        "abilityBonuses": {
+          "Força": -2,
+          "Inteligência": 2
+        },
+        "abilityBonusesTotal": {
+          "Inteligência": 2,
+          "Carisma": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       },
       {
         "name": "Variante: Ravenita",
@@ -368,9 +451,25 @@
             "name": "Ataque Vingativo",
             "desc": "Quando sofre dano de uma criatura a até 1,5m, você pode usar sua <b>reação</b> para fazer um ataque com arma contra ela. Uma vez por descanso curto ou longo."
           }
-        ]
+        ],
+        "senses": {
+          "darkvision": 18
+        },
+        "abilityBonuses": {
+          "Carisma": -1,
+          "Constituição": 1
+        },
+        "abilityBonusesTotal": {
+          "Força": 2,
+          "Constituição": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       }
-    ]
+    ],
+    "abilityBonuses": {
+      "Força": 2,
+      "Carisma": 1
+    }
   },
   {
     "name": "Draconato Cromático",
@@ -411,7 +510,22 @@
         "desc": "Você enxerga na meia-luz a até <b>18 metros</b> como se fosse luz plena."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Draconato de Gema",
@@ -456,7 +570,22 @@
         "desc": "Você enxerga na meia-luz a até <b>18 metros</b> como se fosse luz plena."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Draconato Metálico",
@@ -497,7 +626,22 @@
         "desc": "Você enxerga na meia-luz a até <b>18 metros</b> como se fosse luz plena."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Duergar",
@@ -539,7 +683,14 @@
         "desc": "Você tem <b>vantagem</b> em salvaguardas para não ser enfeitiçado ou atordoado."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 36
+    },
+    "abilityBonuses": {
+      "Constituição": 2,
+      "Força": 1
+    }
   },
   {
     "name": "Duplicante",
@@ -573,7 +724,23 @@
         "desc": "Como uma <b>ação</b>, você pode mudar sua aparência e voz para a de outro humanoide que você tenha visto (do mesmo tamanho básico). Suas estatísticas de jogo não mudam, mas você se torna indistinguível visualmente."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Carisma": 2
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+1 em 1 atributo(s) à escolha",
+      "quantidade": 1,
+      "valor": 1,
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria"
+      ],
+      "nota": "Duplicante: +1 em um atributo diferente de Carisma."
+    }
   },
   {
     "name": "Eladrin",
@@ -623,7 +790,8 @@
             "name": "Passo Feérico (Outono)",
             "desc": "Imediatamente após usar seu Passo Feérico, até duas criaturas a até 3m de você devem ter sucesso em uma salvaguarda de Sabedoria ou ficarão <b>enfeitiçadas</b> por você por 1 minuto (ou até sofrerem dano)."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Inverno",
@@ -633,7 +801,8 @@
             "name": "Passo Feérico (Inverno)",
             "desc": "Quando usa seu Passo Feérico, uma criatura a até 1,5m de você (antes de teleportar) deve ter sucesso em uma salvaguarda de Sabedoria ou ficará <b>amedrontada</b> por você até o final do seu próximo turno."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Primavera",
@@ -643,7 +812,8 @@
             "name": "Passo Feérico (Primavera)",
             "desc": "Quando usa seu Passo Feérico, você pode tocar uma criatura disposta a até 1,5m. <b>Ela se teleporta</b> em seu lugar, aparecendo em um espaço a até 9m de você."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Verão",
@@ -655,9 +825,17 @@
             "damageType": "Ígneo",
             "desc": "Imediatamente após usar seu Passo Feérico, cada criatura à sua escolha a até 1,5m de você sofre <b>dano ígneo</b> igual ao seu bônus de proficiência."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       }
-    ]
+    ],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Carisma": 1
+    }
   },
   {
     "name": "Elfos",
@@ -718,7 +896,10 @@
             "name": "Idioma Adicional",
             "desc": "Você fala um idioma extra à sua escolha."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Inteligência": 1
+        }
       },
       {
         "name": "Elfo Silvestre",
@@ -739,10 +920,13 @@
             "name": "Máscara da Natureza",
             "desc": "Você pode tentar se esconder mesmo quando estiver apenas <b>levemente obscurecido</b> por folhagem, chuva forte ou neve."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Sabedoria": 1
+        }
       },
       {
-        "name": "Elfo Negro (Drow)",
+        "name": "Elfo Negro",
         "description": "Habitantes das profundezas da Umbreterna, adaptados à escuridão total e magia sombria.",
         "proficiencies": [
           "Rapieira",
@@ -766,7 +950,13 @@
             "name": "Treinamento Drow",
             "desc": "Proficiência com rapieiras, espadas curtas e bestas de mão."
           }
-        ]
+        ],
+        "senses": {
+          "darkvision": 36
+        },
+        "abilityBonuses": {
+          "Carisma": 1
+        }
       },
       {
         "name": "Elfo Pálido",
@@ -780,9 +970,18 @@
             "name": "Bênção da Tecelã da Lua",
             "desc": "Conhece o truque <i>luz</i>. Nv 3: <i>sono</i> (1/longo). Nv 5: <i>invisibilidade</i> (apenas em si mesmo, 1/longo). Sabedoria é seu atributo."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Sabedoria": 1
+        }
       }
-    ]
+    ],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonuses": {
+      "Destreza": 2
+    }
   },
   {
     "name": "Elfo Astral",
@@ -815,7 +1014,22 @@
         "desc": "Ao terminar um descanso longo (4h de meditação), você ganha proficiência em uma perícia e uma arma ou ferramenta à sua escolha até o próximo descanso."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Elfo Marinho",
@@ -852,7 +1066,14 @@
         "desc": "Meditação de 4 horas. Pode ganhar duas proficiências em ferramentas ou armas após o descanso."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Constituição": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Fada",
@@ -882,7 +1103,19 @@
         "desc": "Conhece o truque <i>druidismo</i>. Nv 3: <i>fogo das fadas</i> (1/longo). Nv 5: <i>aumentar/reduzir</i> (1/longo). Escolha Int, Sab ou Car."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Firbolg",
@@ -917,7 +1150,11 @@
         "desc": "Você pode comunicar ideias simples a bestas e plantas, e tem vantagem em testes de Carisma com elas."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Sabedoria": 2,
+      "Força": 1
+    }
   },
   {
     "name": "Forjado Bélico",
@@ -960,7 +1197,22 @@
         "desc": "Proficiência em uma perícia e uma ferramenta à sua escolha."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+1 em 1 atributo(s) à escolha",
+      "quantidade": 1,
+      "valor": 1,
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ]
+    }
   },
   {
     "name": "Genasi da Água",
@@ -993,7 +1245,14 @@
         "desc": "Truque <i>espirro ácido</i>. Nv 3: <i>criar ou destruir água</i>. Nv 5: <i>caminhar sobre a água</i>. Uma vez cada por descanso longo. (Int, Sab ou Car)."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2,
+      "Sabedoria": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Genasi do Ar",
@@ -1026,7 +1285,14 @@
         "desc": "Truque <i>toque chocante</i>. Nv 3: <i>queda suave</i>. Nv 5: <i>levitação</i>. Uma vez cada por descanso longo. (Int, Sab ou Car)."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2,
+      "Destreza": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Genasi do Fogo",
@@ -1055,7 +1321,14 @@
         "desc": "Truque <i>criar chamas</i>. Nv 3: <i>mãos flamejantes</i>. Nv 5: <i>lâmina flamejante</i>. Uma vez cada por descanso longo. (Int, Sab ou Car)."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2,
+      "Inteligência": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Genasi da Terra",
@@ -1081,7 +1354,14 @@
         "desc": "Truque <i>proteção contra lâminas</i> (pode usar como ação bônus prof vezes/dia). Nv 5: <i>passo sem pegadas</i> (1/longo). (Int, Sab ou Car)."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2,
+      "Força": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Giff",
@@ -1115,7 +1395,19 @@
         "desc": "Você tem vantagem em testes e salvaguardas de Força."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Githyanki",
@@ -1148,7 +1440,11 @@
         "desc": "Você tem resistência a dano psíquico."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 2,
+      "Inteligência": 1
+    }
   },
   {
     "name": "Githzerai",
@@ -1181,7 +1477,11 @@
         "desc": "Você tem resistência a dano psíquico."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Sabedoria": 2,
+      "Inteligência": 1
+    }
   },
   {
     "name": "Gnomos",
@@ -1216,7 +1516,10 @@
             "name": "Falar com Pequenos Animais",
             "desc": "Você pode comunicar ideias simples com bestas de tamanho Pequeno ou menor."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Destreza": 1
+        }
       },
       {
         "name": "Gnomo das Rochas",
@@ -1233,9 +1536,18 @@
             "name": "Engenhoqueiro",
             "desc": "Você pode gastar 1 hora e 10 po para criar um dispositivo mecânico minúsculo (brinquedo, isqueiro ou caixa de música)."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Constituição": 1
+        }
       }
-    ]
+    ],
+    "abilityBonuses": {
+      "Inteligência": 2
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Gnomo das Profundezas",
@@ -1270,7 +1582,14 @@
         "desc": "Você pode se dar vantagem em um teste de Furtividade. Usos igual ao Bônus de Proficiência por descanso longo."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 36
+    },
+    "abilityBonuses": {
+      "Inteligência": 2,
+      "Destreza": 1
+    }
   },
   {
     "name": "Goblin",
@@ -1302,7 +1621,14 @@
         "desc": "Você pode usar a ação <b>Desengajar</b> ou <b>Esconder</b> como uma ação bônus em cada um dos seus turnos."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Constituição": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Golias",
@@ -1340,7 +1666,11 @@
         "desc": "Quando sofre dano, você pode usar sua reação para reduzir o dano em <b>1d12 + modificador de Constituição</b>. Usos igual ao Bônus de Proficiência por descanso longo."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 2,
+      "Constituição": 1
+    }
   },
   {
     "name": "Grung",
@@ -1385,7 +1715,11 @@
         "desc": "Você deve se imergir em água por 1 hora por dia ou sofrerá exaustão."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Constituição": 1
+    }
   },
   {
     "name": "Hadoze",
@@ -1416,7 +1750,19 @@
         "desc": "Quando você sofre dano, pode usar sua reação para reduzir o dano em <b>1d6 + Bônus de Proficiência</b>. Usos igual ao Bônus de Proficiência por descanso longo."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Híbrido Símico",
@@ -1442,7 +1788,22 @@
         "desc": "Escolha um novo ou: <i>Apêndices de Agarrar</i> (ataque bônus e agarrar), <i>Carapaça</i> (+1 CA), ou <i>Cuspe Ácido</i> (ação de dano ácido)."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+1 em 1 atributo(s) à escolha",
+      "quantidade": 1,
+      "valor": 1,
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ]
+    }
   },
   {
     "name": "Hobgoblin",
@@ -1472,7 +1833,14 @@
         "desc": "Se você falhar em um teste ou ataque, pode adicionar um bônus igual ao número de aliados visíveis a até 9m (máximo +3). Usos igual ao Bônus de Proficiência por descanso longo."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2,
+      "Inteligência": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Humano",
@@ -1503,7 +1871,15 @@
         "desc": "Você ganha um <b>Talento</b> à sua escolha."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 1,
+      "Destreza": 1,
+      "Constituição": 1,
+      "Inteligência": 1,
+      "Sabedoria": 1,
+      "Carisma": 1
+    }
   },
   {
     "name": "Kalashtar",
@@ -1541,7 +1917,11 @@
         "desc": "Você é imune a magias que exigem que você sonhe, mas ainda pode dormir."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Sabedoria": 2,
+      "Carisma": 1
+    }
   },
   {
     "name": "Kender",
@@ -1579,7 +1959,19 @@
         "desc": "Proficiência em uma perícia: Percepção, Investigação, Prestidigitação, Furtividade ou Sobrevivência."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Kenku",
@@ -1610,7 +2002,11 @@
         "desc": "Você pode imitar sons e vozes com precisão assustadora."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Sabedoria": 1
+    }
   },
   {
     "name": "Kobold",
@@ -1636,7 +2032,13 @@
         "desc": "Escolha um: <i>Astúcia</i> (proficiência em perícia), <i>Desafiador</i> (vantagem contra medo), ou <i>Feitiçaria Dracônica</i> (um truque de feiticeiro)."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Laparlonj",
@@ -1669,7 +2071,19 @@
         "desc": "Ação bônus para saltar (1,5m x Proficiência) sem provocar ataques de oportunidade."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Leonino",
@@ -1710,7 +2124,11 @@
         "desc": "Proficiência em Atletismo, Intimidação, Percepção ou Sobrevivência."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2,
+      "Força": 1
+    }
   },
   {
     "name": "Locathah",
@@ -1745,7 +2163,11 @@
         "desc": "Respira ar e água, mas precisa ser submerso a cada 4 horas."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 2,
+      "Destreza": 1
+    }
   },
   {
     "name": "Loxodonte",
@@ -1780,7 +2202,11 @@
         "desc": "Pode ser usada para agarrar, levantar objetos ou realizar tarefas simples."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2,
+      "Sabedoria": 1
+    }
   },
   {
     "name": "Meio-Elfo",
@@ -1823,7 +2249,8 @@
             "name": "Sentidos Aguçados",
             "desc": "Proficiência em Percepção."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Variante: Alto Elfo",
@@ -1846,7 +2273,8 @@
             "name": "Truque",
             "desc": "Conhece um truque de mago (Inteligência)."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Variante: Elfo Silvestre",
@@ -1860,7 +2288,8 @@
             "name": "Máscara da Natureza",
             "desc": "Pode se esconder com cobertura leve."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Variante: Drow",
@@ -1873,7 +2302,8 @@
             "name": "Magia Drow",
             "desc": "<i>Luzes dançantes</i>. Nv 3: <i>fogo das fadas</i>. Nv 5: <i>escuridão</i>. (Carisma)."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Variante: Elfo Aquático",
@@ -1887,9 +2317,29 @@
             "name": "Natação",
             "desc": "Deslocamento de natação de 9m."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       }
-    ]
+    ],
+    "abilityBonuses": {
+      "Carisma": 2
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+1 em 2 atributo(s) à escolha",
+      "quantidade": 2,
+      "valor": 1,
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria"
+      ],
+      "nota": "Meio-elfo: +1 em dois atributos diferentes de Carisma."
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Meio-Orc",
@@ -1922,7 +2372,14 @@
         "desc": "Quando acerta um crítico corpo a corpo, você rola um dos dados de dano da arma mais uma vez."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 2,
+      "Constituição": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Minotauro",
@@ -1960,7 +2417,11 @@
         "desc": "Após acertar um ataque corpo a corpo, ação bônus para empurrar o alvo."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 2,
+      "Constituição": 1
+    }
   },
   {
     "name": "Morfo",
@@ -1993,7 +2454,40 @@
         "desc": "Como <b>ação bônus</b>, assuma uma aparência bestial por 1 minuto, ganhando PV temporários e benefícios baseados na sua sub-raça (Pele de Fera, Presa Longa, etc). Usos igual Proficiência/longo."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+1 ou +2 conforme a sub-raça",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "opcoes": {
+        "Pele de Fera": {
+          "Constituição": 2,
+          "Força": 1
+        },
+        "Presa Longa": {
+          "Força": 2,
+          "Destreza": 1
+        },
+        "Passo Veloz": {
+          "Destreza": 2,
+          "Carisma": 1
+        },
+        "Caçada Selvagem": {
+          "Sabedoria": 2,
+          "Destreza": 1
+        }
+      },
+      "nota": "Morfo sem sub-raça separada neste cadastro; bônus total depende da sub-raça, por isso flexível e não fixo."
+    }
   },
   {
     "name": "Orc",
@@ -2020,7 +2514,14 @@
         "desc": "Quando reduzido a 0 PV mas não morto, pode voltar para 1 PV. Uma vez por descanso longo."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 2,
+      "Constituição": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Owlin",
@@ -2052,7 +2553,22 @@
         "desc": "Alcance de 36 metros."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 36
+    },
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Pequeninos",
@@ -2091,7 +2607,10 @@
             "name": "Furtividade Natural",
             "desc": "Você pode tentar se esconder mesmo quando possuir apenas a cobertura de uma criatura que seja, no mínimo, um tamanho maior que o seu."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Carisma": 1
+        }
       },
       {
         "name": "Robustos",
@@ -2104,9 +2623,15 @@
             "name": "Resistência a Toxinas",
             "desc": "Vantagem contra veneno e resistência a dano de veneno."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Constituição": 1
+        }
       }
-    ]
+    ],
+    "abilityBonuses": {
+      "Destreza": 2
+    }
   },
   {
     "name": "Plasmoide",
@@ -2139,7 +2664,19 @@
         "desc": "Ação para mudar de forma (humanoide com membros ou massa amorfa). Ação bônus para criar um pseudópode capaz de manipular objetos leves a até 3m."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Reptante",
@@ -2183,7 +2720,11 @@
         "desc": "Sua CA é <b>13 + modificador de Destreza</b>."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Constituição": 2,
+      "Sabedoria": 1
+    }
   },
   {
     "name": "Sátiro",
@@ -2224,7 +2765,11 @@
         "desc": "Adicione <b>1d8</b> (aprox. 1,5m a 2m) à distância dos seus saltos."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Carisma": 2,
+      "Destreza": 1
+    }
   },
   {
     "name": "Shadar-Kai",
@@ -2256,7 +2801,14 @@
         "desc": "Resistência a dano necrótico."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Constituição": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Tabaxi",
@@ -2289,7 +2841,14 @@
         "desc": "Dano desarmado de 1d6 + Força. Deslocamento de escalada igual ao de caminhada."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Carisma": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Thri-Krin",
@@ -2319,7 +2878,22 @@
         "desc": "Alcance de 36m."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Tiferinos",
@@ -2365,7 +2939,8 @@
             "name": "Alado",
             "desc": "Você tem asas de morcego. Deslocamento de voo de <b>9 metros</b> se não usar armadura pesada."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Variante: Fogo Infernal",
@@ -2378,7 +2953,8 @@
             "name": "Legado do Fogo Infernal",
             "desc": "Truque <i>taumaturgia</i>. Nv 3: <i>mãos flamejantes</i> (2º círculo, 1/dia). Nv 5: <i>escuridão</i> (1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Variante: Língua do Diabo",
@@ -2391,7 +2967,8 @@
             "name": "Língua do Diabo",
             "desc": "Truque <i>zombaria viciosa</i>. Nv 3: <i>enfeitiçar pessoa</i> (2º círculo, 1/dia). Nv 5: <i>cativar</i> (1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonusesNota": "Sem bônus extra além do bônus da raça base."
       },
       {
         "name": "Legado: Belzebu",
@@ -2404,7 +2981,13 @@
             "name": "Legado de Maladomini",
             "desc": "Truque <i>taumaturgia</i>. Nv 3: <i>raio adoecente</i> (2º círculo, 1/dia). Nv 5: <i>coroa da loucura</i> (1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonuses": {},
+        "abilityBonusesTotal": {
+          "Carisma": 2,
+          "Inteligência": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       },
       {
         "name": "Legado: Dis Pater",
@@ -2417,7 +3000,16 @@
             "name": "Legado de Dis",
             "desc": "Truque <i>taumaturgia</i>. Nv 3: <i>disfarçar-se</i> (1/dia). Nv 5: <i>detectar pensamentos</i> (1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Inteligência": -1,
+          "Destreza": 1
+        },
+        "abilityBonusesTotal": {
+          "Carisma": 2,
+          "Destreza": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       },
       {
         "name": "Legado: Fierna",
@@ -2430,7 +3022,16 @@
             "name": "Legado de Phlegethos",
             "desc": "Truque <i>amizade</i>. Nv 3: <i>enfeitiçar pessoa</i> (2º círculo, 1/dia). Nv 5: <i>sugestão</i> (1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Inteligência": -1,
+          "Sabedoria": 1
+        },
+        "abilityBonusesTotal": {
+          "Carisma": 2,
+          "Sabedoria": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       },
       {
         "name": "Legado: Glasya",
@@ -2443,7 +3044,16 @@
             "name": "Legado de Malbolge",
             "desc": "Truque <i>ilusão menor</i>. Nv 3: <i>disfarçar-se</i> (1/dia). Nv 5: <i>invisibilidade</i> (1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Inteligência": -1,
+          "Destreza": 1
+        },
+        "abilityBonusesTotal": {
+          "Carisma": 2,
+          "Destreza": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       },
       {
         "name": "Legado: Levistus",
@@ -2456,7 +3066,16 @@
             "name": "Legado de Stygia",
             "desc": "Truque <i>raio de gelo</i>. Nv 3: <i>armadura de Agathys</i> (2º círculo, 1/dia). Nv 5: <i>escuridão</i> (1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Inteligência": -1,
+          "Constituição": 1
+        },
+        "abilityBonusesTotal": {
+          "Carisma": 2,
+          "Constituição": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       },
       {
         "name": "Legado: Mamon",
@@ -2469,7 +3088,13 @@
             "name": "Legado de Minauros",
             "desc": "Truque <i>mãos mágicas</i>. Nv 3: <i>disco flutuante de Tenser</i> (1/descanso curto). Nv 5: <i>tranca arcana</i> (sem material, 1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonuses": {},
+        "abilityBonusesTotal": {
+          "Carisma": 2,
+          "Inteligência": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       },
       {
         "name": "Legado: Mefistófeles",
@@ -2482,7 +3107,13 @@
             "name": "Legado de Cania",
             "desc": "Truque <i>mãos mágicas</i>. Nv 3: <i>mãos flamejantes</i> (2º círculo, 1/dia). Nv 5: <i>lâmina flamejante</i> (1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonuses": {},
+        "abilityBonusesTotal": {
+          "Carisma": 2,
+          "Inteligência": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       },
       {
         "name": "Legado: Zariel",
@@ -2495,9 +3126,25 @@
             "name": "Legado de Avernus",
             "desc": "Truque <i>taumaturgia</i>. Nv 3: <i>destruição lancinante</i> (2º círculo, 1/dia). Nv 5: <i>marca da punição</i> (1/dia). (Carisma)."
           }
-        ]
+        ],
+        "abilityBonuses": {
+          "Inteligência": -1,
+          "Força": 1
+        },
+        "abilityBonusesTotal": {
+          "Carisma": 2,
+          "Força": 1
+        },
+        "abilityBonusesNota": "Substitui o bônus da raça base; abilityBonuses aqui é o ajuste para somar ao base sem dobrar, e abilityBonusesTotal é o total final."
       }
-    ]
+    ],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonuses": {
+      "Carisma": 2,
+      "Inteligência": 1
+    }
   },
   {
     "name": "Tortuga",
@@ -2536,7 +3183,11 @@
         "desc": "Ação para se recolher no casco. Ganha <b>+4 na CA</b> e vantagem em For/Con, mas fica caído e velocidade 0."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 2,
+      "Sabedoria": 1
+    }
   },
   {
     "name": "Tritão",
@@ -2569,7 +3220,15 @@
         "desc": "Você tem resistência a dano de <b>frio</b>."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Força": 1,
+      "Constituição": 1,
+      "Carisma": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Vedalken",
@@ -2609,7 +3268,11 @@
         "desc": "Pode respirar debaixo d'água por 1 hora."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Inteligência": 2,
+      "Sabedoria": 1
+    }
   },
   {
     "name": "Verdan",
@@ -2642,7 +3305,11 @@
         "desc": "Telepatia com alcance de 9m para transmitir ideias simples."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Carisma": 2,
+      "Constituição": 1
+    }
   },
   {
     "name": "Yuan-Ti",
@@ -2679,7 +3346,14 @@
         "desc": "Truque <i>rajada de veneno</i>. <i>Amizade animal</i> (apenas cobras, ilimitado). Nv 3: <i>sugestão</i> (1/longo). (Int, Sab ou Car)."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Carisma": 2,
+      "Inteligência": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Dampir",
@@ -2690,7 +3364,7 @@
     "climbSpeed": 10.5,
     "flySpeed": 0,
     "swimSpeed": 0,
-    "description": "Presos entre a vida e a morte, os Dampiros sentem uma fome insaciável — seja por sangue, sonhos ou energia vital. Eles herdam a velocidade e a predação dos vampiros, mas mantêm seu livre arbítrio.",
+    "description": "Presos entre a vida e a morte, os Dampiros sentem uma fome insaciável, seja por sangue, sonhos ou energia vital. Eles herdam a velocidade e a predação dos vampiros, mas mantêm seu livre arbítrio.",
     "image": "img/races/Dampir.webp",
     "chooseSkills": 2,
     "traits": [
@@ -2711,7 +3385,22 @@
         "desc": "Sua mordida é uma arma natural (1d4 + Con). Se estiver com metade dos PV ou menos, tem vantagem no ataque. Ao acertar, pode se curar ou ganhar bônus no próximo teste igual ao dano causado (Prof/longo)."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
     "name": "Renascido",
@@ -2741,7 +3430,19 @@
         "desc": "Ao fazer um teste de perícia, você pode canalizar memórias antigas e adicionar <b>1d6</b> ao resultado. Usos igual ao Bônus de Proficiência por descanso longo."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
     "name": "Sangue de Bruxa",
@@ -2765,10 +3466,22 @@
         "desc": "Você pode conjurar <i>disfarçar-se</i> e <i>maldição</i> uma vez cada por descanso longo. (Int, Sab ou Car)."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "+2 em um atributo e +1 em outro, ou +1 em três atributos diferentes",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Bônus flexível da raça; escolha do jogador, não aplicar fixo."
+    }
   },
   {
-    "name": "Draconato: Draconblood (Wildemount)",
+    "name": "Draconato: Sangue de Dragão",
     "type": "Humanoide",
     "size": "Médio",
     "speed": 9,
@@ -2791,14 +3504,21 @@
         "desc": "Enxerga na penumbra a até 18m como luz plena e na escuridão como penumbra."
       },
       {
-        "name": "Presença Imponente (Forceful Presence)",
+        "name": "Presença Imponente",
         "desc": "Vantagem em um teste de Carisma (Intimidação ou Persuasão). Recarga em descanso curto ou longo."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonuses": {
+      "Inteligência": 2,
+      "Carisma": 1
+    }
   },
   {
-    "name": "Draconato: Ravenite (Wildemount)",
+    "name": "Draconato: Ravenita",
     "type": "Humanoide",
     "size": "Médio",
     "speed": 9,
@@ -2813,14 +3533,21 @@
     ],
     "traits": [
       {
-        "name": "Traços de Ravenite",
+        "name": "Traços de Ravenita",
         "desc": "Substitui o Aumento de Atributo e Resistência a Dano do draconato padrão por traços físicos robustos e Visão no Escuro."
       }
     ],
-    "variations": []
+    "variations": [],
+    "senses": {
+      "darkvision": 18
+    },
+    "abilityBonuses": {
+      "Força": 2,
+      "Constituição": 1
+    }
   },
   {
-    "name": "Elfo Pálido (Pallid Elf - Wildemount)",
+    "name": "Elfo Pálido",
     "type": "Humanoide",
     "size": "Médio",
     "speed": 9,
@@ -2839,10 +3566,17 @@
         "desc": "Vantagem em testes de Inteligência (Investigação) e Sabedoria (Intuição); magia inata associada à luz lunar."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Sabedoria": 1
+    },
+    "senses": {
+      "darkvision": 18
+    }
   },
   {
-    "name": "Halfling de Lotusden (Lotusden Halfling - Wildemount)",
+    "name": "Halfling de Lotusden",
     "type": "Humanoide",
     "size": "Pequeno",
     "speed": 7.5,
@@ -2861,10 +3595,14 @@
         "desc": "Magias naturais ligadas à floresta e facilidade de movimento em terreno selvagem."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonuses": {
+      "Destreza": 2,
+      "Sabedoria": 1
+    }
   },
   {
-    "name": "Hollow One (Wildemount)",
+    "name": "Oco",
     "type": "Humanoide (Sobrenatural)",
     "size": "Médio ou Pequeno",
     "speed": 9,
@@ -2882,6 +3620,21 @@
         "desc": "Mantém seus traços raciais originais com características sobrenaturais associadas à morte e resistência a efeitos de detecção de vida."
       }
     ],
-    "variations": []
+    "variations": [],
+    "abilityBonusesFlexivel": {
+      "padrao": "sem bônus próprio",
+      "atributos": [
+        "Força",
+        "Destreza",
+        "Constituição",
+        "Inteligência",
+        "Sabedoria",
+        "Carisma"
+      ],
+      "nota": "Dádiva sobrenatural: mantém os bônus da raça original do personagem; não somar bônus novo."
+    },
+    "senses": {
+      "darkvision": 18
+    }
   }
 ]

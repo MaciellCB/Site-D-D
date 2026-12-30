@@ -2009,7 +2009,8 @@
     "caracteristicas": [
       "Arremesso (18m)",
       "Especial"
-    ]
+    ],
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_chifre_polvora",
@@ -2026,7 +2027,8 @@
     "alcance": "",
     "caracteristicas": [
       "Especial"
-    ]
+    ],
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_muniçao_zarabatana",
@@ -2080,7 +2082,8 @@
     "caracteristicas": [
       "Arremesso (18m)",
       "Especial"
-    ]
+    ],
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_municao_flechas",
@@ -2143,7 +2146,8 @@
     "caracteristicas": [
       "Especial"
     ],
-    "semDanoProprio": true
+    "semDanoProprio": true,
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_pedras_funda",
@@ -2187,7 +2191,8 @@
     "alcance": "",
     "caracteristicas": [
       "Especial"
-    ]
+    ],
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_cartucho_futurista",
@@ -2254,7 +2259,8 @@
     "alcance": "",
     "caracteristicas": [
       "Especial"
-    ]
+    ],
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_granada_pulso",
@@ -2271,7 +2277,8 @@
     "alcance": "",
     "caracteristicas": [
       "Especial"
-    ]
+    ],
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_lancador_granada",
@@ -4525,7 +4532,7 @@
   },
   {
     "id": "i_grampos_gelo",
-    "name": "Grampos de Gelo (Crampons)",
+    "name": "Grampos de Gelo",
     "category": "Utensílios",
     "subcategory": "Utensílios gerais",
     "type": "Geral",
@@ -4948,7 +4955,7 @@
   },
   {
     "id": "i_sind",
-    "name": "Sind (Bloqueador)",
+    "name": "Pasta Bloqueadora",
     "category": "Utensílios",
     "subcategory": "Utensílios gerais",
     "type": "Geral",
@@ -5988,7 +5995,8 @@
     "damage": "1d6",
     "proficiency": "Armas Simples",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Perfurante"
+    "damageType": "Perfurante",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_espada_da_vinganca",
@@ -6006,7 +6014,9 @@
     "damageBonus": "+1",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_tridente_de_comandante_de_peixes",
@@ -6022,7 +6032,9 @@
     "damage": "1d6",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Perfurante"
+    "damageType": "Perfurante",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d8"
   },
   {
     "id": "i_adaga_de_envenenamento",
@@ -6040,7 +6052,8 @@
     "damageBonus": "+1",
     "damageType": "Perfurante",
     "proficiency": "Armas Simples",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_arma_viciosa",
@@ -6077,7 +6090,9 @@
     "damage": "1d8",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Cortante"
+    "damageType": "Cortante",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_espada_do_sangramento",
@@ -6093,7 +6108,9 @@
     "damage": "1d8",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Cortante"
+    "damageType": "Cortante",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_lamina_do_sol",
@@ -6111,7 +6128,9 @@
     "damageBonus": "+2",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_lingua_flamejante",
@@ -6127,7 +6146,9 @@
     "damage": "1d8",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Cortante"
+    "damageType": "Cortante",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_maca_de_destruicao",
@@ -6143,7 +6164,8 @@
     "damage": "1d6",
     "proficiency": "Armas Simples",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Contundente"
+    "damageType": "Contundente",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_maca_do_rompimento",
@@ -6159,7 +6181,8 @@
     "damage": "1d6",
     "proficiency": "Armas Simples",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Contundente"
+    "damageType": "Contundente",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_maca_do_terror",
@@ -6175,7 +6198,8 @@
     "damage": "1d6",
     "proficiency": "Armas Simples",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Contundente"
+    "damageType": "Contundente",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_machado_furioso",
@@ -6193,7 +6217,9 @@
     "damageBonus": "+1",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_matadora_de_dragoes",
@@ -6211,7 +6237,9 @@
     "damageBonus": "+1",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_matador_de_gigantes",
@@ -6229,7 +6257,9 @@
     "damageBonus": "+1",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_arco_do_juramento",
@@ -6271,7 +6301,9 @@
     "damageBonus": "+3",
     "damageType": "Contundente",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_cimitarra_da_velocidade",
@@ -6289,7 +6321,8 @@
     "damageBonus": "+2",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_espada_dancarina",
@@ -6305,7 +6338,9 @@
     "damage": "1d8",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Cortante"
+    "damageType": "Cortante",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_espada_decepadora",
@@ -6323,7 +6358,9 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Cortante",
     "attackBonus": "+1",
-    "damageBonus": "+1"
+    "damageBonus": "+1",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_ladra_das_nove_vidas",
@@ -6341,7 +6378,9 @@
     "damageBonus": "+2",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_marca_congelante",
@@ -6357,7 +6396,9 @@
     "damage": "1d8",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Cortante"
+    "damageType": "Cortante",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_defensora",
@@ -6375,7 +6416,9 @@
     "damageBonus": "+3",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_espada_da_retaliacao",
@@ -6393,7 +6436,9 @@
     "damageBonus": "+3",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_espada_vorpal",
@@ -6411,7 +6456,9 @@
     "damageBonus": "+3",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_lamina_da_sorte",
@@ -6429,7 +6476,9 @@
     "damageBonus": "+1",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_martelo_dos_trovoes",
@@ -6447,7 +6496,8 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Contundente",
     "attackBonus": "+1",
-    "damageBonus": "+1"
+    "damageBonus": "+1",
+    "empunhadura": "Duas Mãos"
   },
   {
     "id": "i_vingadora_sagrada",
@@ -6465,7 +6515,9 @@
     "damageBonus": "+3",
     "damageType": "Cortante",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_armadura_de_adamante",
@@ -9206,7 +9258,9 @@
     "damage": "1d8",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Cortante"
+    "damageType": "Cortante",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_flecha_inquebravel",
@@ -9743,7 +9797,8 @@
     "armaBase": "",
     "armaBaseTipo": "qualquer arma",
     "requerArmaBase": true,
-    "criticalBonus": ""
+    "criticalBonus": "",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_needle_of_mending",
@@ -9761,7 +9816,8 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Perfurante",
     "attackBonus": "+1",
-    "damageBonus": "+1"
+    "damageBonus": "+1",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_ring_of_temporal_salvation",
@@ -9811,7 +9867,9 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Cortante",
     "attackBonus": "+1",
-    "damageBonus": "+1"
+    "damageBonus": "+1",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_bloodaxe",
@@ -9829,7 +9887,8 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Cortante",
     "attackBonus": "+2",
-    "damageBonus": "+2"
+    "damageBonus": "+2",
+    "empunhadura": "Duas Mãos"
   },
   {
     "id": "i_duskcrusher",
@@ -9845,7 +9904,9 @@
     "damage": "1d8",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Contundente"
+    "damageType": "Contundente",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_dispelling_stone",
@@ -9937,7 +9998,8 @@
     "requerArmaBase": true,
     "attackBonus": "",
     "damageBonus": "",
-    "criticalBonus": ""
+    "criticalBonus": "",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_cleansing_stone",
@@ -10061,7 +10123,8 @@
     "damage": "1d4",
     "proficiency": "Armas Simples",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Cortante"
+    "damageType": "Cortante",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_lash_of_immolation",
@@ -10079,7 +10142,8 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Cortante",
     "attackBonus": "+1",
-    "damageBonus": "+1"
+    "damageBonus": "+1",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_staff_of_the_rooted_hills",
@@ -10308,7 +10372,9 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Contundente",
     "attackBonus": "+2",
-    "damageBonus": "+2"
+    "damageBonus": "+2",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_shield_of_the_blazing_dreadnought",
@@ -10432,7 +10498,8 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Perfurante",
     "attackBonus": "+3",
-    "damageBonus": "+3"
+    "damageBonus": "+3",
+    "empunhadura": "Duas Mãos"
   },
   {
     "id": "i_hoopak",
@@ -10553,7 +10620,7 @@
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
     "rarity": "Incomum a Muito Raro",
-    "attunement": "Varia",
+    "attunement": "Sim (varia conforme a versão do item)",
     "source": "The Book of Many Things",
     "description": "<p>Conjunto de baralhos mágicos temáticos para adivinhação, manipulação espacial, truques e conjuração.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum a Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Varia</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> The Book of Many Things</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl (Incomum) / 70 pl (Rara) / 3 pd e 50 pl (Muito Rara)</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Baralho dos Oráculos, Baralho das Dimensões, Baralho das Cartas Selvagens, Baralho do Trapaceiro, Baralho da Miscelânea.png"
@@ -10574,7 +10641,9 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Cortante",
     "attackBonus": "+3",
-    "damageBonus": "+3"
+    "damageBonus": "+3",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_antimagic_armor_clockwork_armor_feywrought_armor_gloomwrought_armor_voidwalker_armor",
@@ -10630,7 +10699,7 @@
     "subcategory": "Itens Maravilhosos",
     "type": "Item Mágico",
     "rarity": "Incomum a Muito Raro",
-    "attunement": "Varia",
+    "attunement": "Sim (varia conforme a versão do item)",
     "source": "Guia do Mestre de Guildas para Ravnica",
     "description": "<p>Estatueta esculpida que se transforma em uma criatura ou aliado emblemático da guilda.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum a Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Varia</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre de Guildas para Ravnica</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 12 pl (Incomum) / 55 pl (Rara) / 2 pd e 80 pl (Muito Rara)</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Chave-Rúnica da Guilda.png"
@@ -10699,7 +10768,9 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Cortante",
     "attackBonus": "+1",
-    "damageBonus": "+1"
+    "damageBonus": "+1",
+    "empunhadura": "Versátil",
+    "damage2Hands": "1d10"
   },
   {
     "id": "i_adaga_de_ritual_rakdos",
@@ -10715,7 +10786,8 @@
     "damage": "1d4",
     "proficiency": "Armas Simples",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Perfurante"
+    "damageType": "Perfurante",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_greater_silver_sword",
@@ -10733,7 +10805,8 @@
     "tipoArma": "Corpo a Corpo",
     "damageType": "Cortante",
     "attackBonus": "+3",
-    "damageBonus": "+3"
+    "damageBonus": "+3",
+    "empunhadura": "Duas Mãos"
   },
   {
     "id": "i_cubo_termal",
@@ -10809,7 +10882,8 @@
     "damage": "1d6",
     "proficiency": "Armas Simples",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Contundente"
+    "damageType": "Contundente",
+    "empunhadura": "Uma Mão"
   },
   {
     "id": "i_escudo_torre_tower_shield",
