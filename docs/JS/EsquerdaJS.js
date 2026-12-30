@@ -1573,8 +1573,8 @@ function atualizarAC() {
     const habilidades = state.abilities || [];
 
     // 2. Identificação de Equipamentos Principais
-    const armadura = inventario.find(i => i.equip && (i.type === 'Proteção' || i.type === 'protecao') && (i.tipoItem || '').toLowerCase() === 'armadura');
-    const escudo = inventario.find(i => i.equip && (i.type === 'Proteção' || i.type === 'protecao') && (i.tipoItem || '').toLowerCase() === 'escudo');
+    const armadura = inventario.find(i => i.equip && (i.type === 'Proteção' || i.type === 'protecao') && (i.tipoItem || '').toLowerCase() === 'armadura' && !Number.isNaN(parseInt(i.defense, 10)));
+    const escudo = inventario.find(i => i.equip && (i.type === 'Proteção' || i.type === 'protecao') && (i.tipoItem || '').toLowerCase() === 'escudo' && !Number.isNaN(parseInt(i.defense, 10)));
     
     // Identificação de Habilidades de "Defesa sem Armadura"
     const barbDef = habilidades.some(a => a.active && a.title.toLowerCase().includes("bárbaro") && a.title.toLowerCase().includes("defesa"));
@@ -1641,7 +1641,7 @@ function atualizarAC() {
     let bonusHabs = 0;
 
     // A) Soma Escudo (Item)
-    if (escudo) bonusItens += (parseInt(escudo.defense) || 2);
+    if (escudo) bonusItens += (parseInt(escudo.defense) || 0);
 
     // B) Soma bonus de CA de item equipado com efeito ativo.
     // Braceletes de Defesa so valem sem armadura e sem escudo.

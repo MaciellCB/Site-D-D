@@ -6479,8 +6479,18 @@
     "description": "<p>Armadura média ou pesada reforçada com adamante; qualquer acerto crítico contra você se torna um ataque normal.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 18 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Adamante.png",
     "tipoItem": "Armadura",
-    "defense": "15",
-    "proficiency": "Media"
+    "proficiency": "Media/Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura média ou pesada, menos gibão de peles",
+    "armaduraBaseCategorias": [
+      "Media",
+      "Pesada"
+    ],
+    "armaduraBaseExclui": [
+      "Gibão de Peles"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_armadura_de_mitral",
@@ -6494,8 +6504,18 @@
     "description": "<p>Armadura média ou pesada leve; remove requisito de Força e desvantagem em Furtividade.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 16 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura de Mitral.png",
     "tipoItem": "Armadura",
-    "defense": "15",
-    "proficiency": "Media"
+    "proficiency": "Media/Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura média ou pesada, menos gibão de peles",
+    "armaduraBaseCategorias": [
+      "Media",
+      "Pesada"
+    ],
+    "armaduraBaseExclui": [
+      "Gibão de Peles"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_armadura_do_marinheiro",
@@ -6509,8 +6529,16 @@
     "description": "<p>Concede deslocamento de natação igual ao de caminhada e faz você flutuar se cair a 0 PV.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 16 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura do Marinheiro.png",
     "tipoItem": "Armadura",
-    "defense": "14",
-    "proficiency": "Media"
+    "proficiency": "Leve/Media/Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura leve, média ou pesada",
+    "armaduraBaseCategorias": [
+      "Leve",
+      "Media",
+      "Pesada"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_escudo_sentinela",
@@ -6524,8 +6552,14 @@
     "description": "<p>Concede vantagem em testes de iniciativa e em testes de Sabedoria (Percepção).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo Sentinela.png",
     "tipoItem": "Escudo",
-    "defense": "+2",
-    "proficiency": "Escudo"
+    "proficiency": "Escudo",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "escudo",
+    "armaduraBaseCategorias": [
+      "Escudo"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_armadura_da_resistencia",
@@ -6539,8 +6573,16 @@
     "description": "<p>Concede resistência a um tipo específico de dano determinado pela gema incrustada.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 15.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd e 10 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Resistência.png",
     "tipoItem": "Armadura",
-    "defense": "15",
-    "proficiency": "Media"
+    "proficiency": "Leve/Media/Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura leve, média ou pesada",
+    "armaduraBaseCategorias": [
+      "Leve",
+      "Media",
+      "Pesada"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_armadura_da_vulnerabilidade",
@@ -6554,8 +6596,16 @@
     "description": "<p>Concede resistência a um tipo de dano físico, mas amaldiçoa com vulnerabilidade aos outros dois.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 6.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd e 10 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Vulnerabilidade.png",
     "tipoItem": "Armadura",
-    "defense": "15",
-    "proficiency": "Media"
+    "proficiency": "Leve/Media/Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura leve, média ou pesada",
+    "armaduraBaseCategorias": [
+      "Leve",
+      "Media",
+      "Pesada"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_couro_batido_encantador",
@@ -6599,8 +6649,14 @@
     "description": "<p>Concede +2 na CA contra ataques à distância e reação para atrair projéteis contra aliados a 1,5m.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 5.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo Apanhador de Flechas.png",
     "tipoItem": "Escudo",
-    "defense": "+2",
-    "proficiency": "Escudo"
+    "proficiency": "Escudo",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "escudo",
+    "armaduraBaseCategorias": [
+      "Escudo"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_armadura_ana",
@@ -6659,8 +6715,14 @@
     "description": "<p>Com ação bônus, flutua para protegê-lo por 1 minuto deixando suas mãos livres.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 20.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 3 pd e 80 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo Animado.png",
     "tipoItem": "Escudo",
-    "defense": "+2",
-    "proficiency": "Escudo"
+    "proficiency": "Escudo",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "escudo",
+    "armaduraBaseCategorias": [
+      "Escudo"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_escudo_de_protecao_contra_magia",
@@ -6674,8 +6736,14 @@
     "description": "<p>Concede vantagem em testes de resistência contra magias e +2 na CA contra ataques mágicos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 25.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd e 50 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo de Proteção contra Magia.png",
     "tipoItem": "Escudo",
-    "defense": "+2",
-    "proficiency": "Escudo"
+    "proficiency": "Escudo",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "escudo",
+    "armaduraBaseCategorias": [
+      "Escudo"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_armadura_de_invulnerabilidade",
@@ -8795,8 +8863,16 @@
     "description": "<p>Fios de fumaça inofensivos e inodoros emanam da armadura enquanto equipada.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pl e 50 po</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Ardente.png",
     "tipoItem": "Armadura",
-    "defense": "14",
-    "proficiency": "Media"
+    "proficiency": "Leve/Media/Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura leve, média ou pesada",
+    "armaduraBaseCategorias": [
+      "Leve",
+      "Media",
+      "Pesada"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_armadura_brilhante",
@@ -8810,8 +8886,15 @@
     "description": "<p>Armadura média ou pesada que nunca se suja.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 70 po</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Brilhante.png",
     "tipoItem": "Armadura",
-    "defense": "15",
-    "proficiency": "Media"
+    "proficiency": "Media/Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura média ou pesada",
+    "armaduraBaseCategorias": [
+      "Media",
+      "Pesada"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_armadura_da_libertacao",
@@ -8825,8 +8908,16 @@
     "description": "<p>Você pode retirar esta armadura usando apenas uma ação.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 30 po</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Libertação.png",
     "tipoItem": "Armadura",
-    "defense": "14",
-    "proficiency": "Media"
+    "proficiency": "Leve/Media/Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura leve, média ou pesada",
+    "armaduraBaseCategorias": [
+      "Leve",
+      "Media",
+      "Pesada"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_bengala_do_veterano",
@@ -9068,8 +9159,14 @@
     "description": "<p>A face esculpida no escudo muda de expressão conforme seu comando com ação bônus.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pl e 80 po</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo da Expressão.png",
     "tipoItem": "Escudo",
-    "defense": "+2",
-    "proficiency": "Escudo"
+    "proficiency": "Escudo",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "escudo",
+    "armaduraBaseCategorias": [
+      "Escudo"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_esfera_da_direcao",
@@ -9607,8 +9704,14 @@
     "description": "<p>Escudo +1 com 3 cargas para empurrar alvos +3 metros e/ou derrubá-los ao empurrar.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Explorer's Guide to Wildemount</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 97 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo de Aríete.png",
     "tipoItem": "Escudo",
-    "defense": "+3",
-    "proficiency": "Escudo"
+    "proficiency": "Escudo",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "escudo",
+    "armaduraBaseCategorias": [
+      "Escudo"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": "+1"
   },
   {
     "id": "i_butcher_s_bib",
@@ -10014,8 +10117,14 @@
     "description": "<p>Armadura pesada que aumenta seus PV máximos em 10 + seu nível e conjura sinal de esperança 1x/dia.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 4 pd</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura da Salvaguarda.png",
     "tipoItem": "Armadura",
-    "defense": "17",
-    "proficiency": "Pesada"
+    "proficiency": "Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura pesada",
+    "armaduraBaseCategorias": [
+      "Pesada"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_bloodshed_blade",
@@ -10213,8 +10322,14 @@
     "description": "<p>Concede imunidade a fogo, cura doenças/condições e realiza Investida com Escudo (3d6 contundente + 3d6 fogo).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 36 pd</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Escudo do Encouraçado Flamejante.png",
     "tipoItem": "Escudo",
-    "defense": "+2",
-    "proficiency": "Escudo"
+    "proficiency": "Escudo",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "escudo",
+    "armaduraBaseCategorias": [
+      "Escudo"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_stonebreaker_s_breastplate",
@@ -10473,8 +10588,16 @@
     "description": "<p>Armaduras mágicas especiais ligadas à antimagia, planos feéricos, sombrios, mecânicos ou ao vazio.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum a Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> The Book of Many Things</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 18 pl (Incomum) / 80 pl (Rara) / 4 pd (Muito Rara)</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armaduras e Escudos Mágicos/Armadura Antimagia, Armadura Mecânica, Armadura Forjada pelas Fadas, Armadura Forjada na Penumbra, Armadura do Andarilho do Vazio.png",
     "tipoItem": "Armadura",
-    "defense": "15",
-    "proficiency": "Media"
+    "proficiency": "Leve/Media/Pesada",
+    "armaduraBase": "",
+    "armaduraBaseTipo": "armadura leve, média ou pesada",
+    "armaduraBaseCategorias": [
+      "Leve",
+      "Media",
+      "Pesada"
+    ],
+    "requerArmaduraBase": true,
+    "defenseBonus": ""
   },
   {
     "id": "i_jester_s_mask_euryale_s_aegis_spindle_of_fate_skull_helm_baleful_talon_fool_s_blade",

@@ -327,7 +327,8 @@ function normalizarItensFicha(target) {
     if (catalogo) {
       ['category', 'subcategory', 'rarity', 'source', 'defenseBonus', 'saveBonus',
         'defenseBonusCondicao', 'criticalBonus', 'criticalBonusSomente20',
-        'armaBaseTipo', 'requerArmaBase', 'semDanoProprio', 'estadoItem'].forEach(campo => {
+        'armaBaseTipo', 'requerArmaBase', 'semDanoProprio', 'estadoItem',
+        'armaduraBaseTipo', 'armaduraBaseCategorias', 'armaduraBaseExclui', 'requerArmaduraBase'].forEach(campo => {
         if (item[campo] === undefined && catalogo[campo] !== undefined) {
           item[campo] = catalogo[campo]; mudou = true;
         }
@@ -348,12 +349,21 @@ function normalizarItensFicha(target) {
     if (itemRequerSintonizacao(item) && item.sintonizado === undefined) {
       item.sintonizado = item.equip === true; mudou = true;
     }
-    if (item.type === 'Arma' && itemEhDistancia(item)) {
+    if (item.requerArmaduraBase && !item.armaduraBase && !item.defense) {
+    avisosItem.push('Sem armadura base escolhida: edite o item e escolha a base para herdar CA, tipo, teto de Destreza, furtividade e força mínima.');
+  }
+  if (item.type === 'Arma' && itemEhDistancia(item)) {
       const alcance = String(item.alcance || '').trim().replace('.', ',');
       if (!alcance || alcance === '1,5m') {
         const real = catalogo && String(catalogo.alcance || '').trim();
         item.alcance = real || ''; mudou = true;
       }
+    }
+    if (item.requerArmaduraBase && item.armaduraBase === undefined) {
+      // Ficha antiga ja tinha CA assumida gravada: preserva como base
+      // legada, sem quebrar a CA nem inventar uma base nova.
+      item.armaduraBase = item.defense ? 'Base antiga (CA gravada)' : '';
+      mudou = true;
     }
     if (item.type === 'Arma' && item.requerArmaBase && !item.armaBase
         && String(item.damage || '').trim() === '1d4') {
@@ -1892,7 +1902,7 @@ function openOrganizationOverlay(listKey) {
       detailValue('Material', item.material)
     ].join('') : [
       detailValue('Dano', damage?.display), detailValue('Dano detalhado', damage?.explanation), detailValue('Tipo de dano', item.damageTypes?.map(normalizarTipoDano).join(', ') || normalizarTipoDano(item.damageType)),
-      detailValue('Defesa', item.defense ? `CA ${item.defense}` : ''), detailValue('Bônus de acerto', item.acertoBonus || item.attackBonus),
+      detailValue('Defesa', item.defense ? `CA ${item.defense}` : (item.requerArmaduraBase ? `da base (${item.armaduraBaseTipo || 'escolher'})` : '')), detailValue('Armadura base', item.armaduraBase), detailValue('Bônus de acerto', item.acertoBonus || item.attackBonus),
       detailValue('Atributo de ataque', item.attackAttribute), detailValue('Atributo de dano', item.damageAttribute), detailValue('Crítico', item.crit), detailValue('Multiplicador', item.multiplicador),
       detailValue('Alcance', item.alcance), detailValue('Empunhadura', item.empunhadura), detailValue('Proficiência', item.proficiency), detailValue('Requisito', item.minStrength ? `FOR ${item.minStrength}` : ''),
       detailValue('Características', item.caracteristicas?.join(', ')), detailValue('Vantagens', item.advantageSkill?.join(', ')), detailValue('Desvantagens', item.disadvantageSkill?.join(', '))
@@ -1905,6 +1915,8 @@ function openOrganizationOverlay(listKey) {
     } else {
       if (damage?.display) detailEntries.push(['Dano', damage.display]);
       if (item.defense) detailEntries.push(['Defesa', `CA ${item.defense}`]);
+      else if (item.requerArmaduraBase) detailEntries.push(['Defesa', `da base (${item.armaduraBaseTipo || 'escolher'})`]);
+      if (item.armaduraBase) detailEntries.push(['Armadura base', item.armaduraBase]);
       if (item.damageTypes?.length) detailEntries.push(['Tipo', item.damageTypes.map(normalizarTipoDano).join(', ')]);
       else if (item.damageType) detailEntries.push(['Tipo', normalizarTipoDano(item.damageType)]);
       if (item.empunhadura) detailEntries.push(['Empunhadura', item.empunhadura]);
@@ -1990,7 +2002,7 @@ function openOrganizationOverlay(listKey) {
     });
     overlay.querySelector('.organization-summary').innerHTML = `<strong>${visibleItems.length}</strong> de ${items.length} itens <span>· ${items.filter(item => item.equip).length} equipados</span>`;
     listElement.innerHTML = visibleItems.length ? visibleItems.map(item => {
-      const secondary = item.type === 'Arma' ? getItemDamageDetails(item).display : (item.type === 'Proteção' || item.type === 'protecao' ? `CA ${item.defense || '-'}` : category(item));
+      const secondary = item.type === 'Arma' ? getItemDamageDetails(item).display : (item.type === 'Proteção' || item.type === 'protecao' ? `CA ${item.defense || (item.requerArmaduraBase ? 'base' : '-')}` : category(item));
       const quantity = item.quantity || item.qty;
       const visualImage = listKey === 'spells' || listKey === 'prepared'
         ? getSpellImage(item)
@@ -2926,7 +2938,7 @@ function formatInventoryItem(item) {
 
   } else if (item.type === 'Proteção' || item.type === 'protecao') {
     subTitle = [item.tipoItem, item.proficiency].filter(Boolean).join(' • ');
-    const def = item.defense || '-';
+    const def = item.defense || (item.requerArmaduraBase ? 'base' : '-');
     rightSideHtml = `
        <div class="card-meta spell-damage" style="font-weight: 800; color: #9c27b0; font-size: 16px; flex-shrink: 0; margin-top: -2px;">
           CA ${def}
@@ -3022,6 +3034,7 @@ function formatInventoryItem(item) {
   bonusGroup += createSimpleStat('Bônus de dano', item.damageBonus);
   bonusGroup += createSimpleStat('Bônus de crítico', item.criticalBonus
     ? `${item.criticalBonus}${item.criticalBonusSomente20 ? ' (20 natural)' : ''}` : '');
+  bonusGroup += createSimpleStat('Armadura base', item.armaduraBase || (item.requerArmaduraBase ? `escolher: ${item.armaduraBaseTipo || 'armadura'}` : ''));
   bonusGroup += createSimpleStat('Arma base', item.armaBase || (item.requerArmaBase ? `escolher: ${item.armaBaseTipo || 'arma'}` : ''));
   bonusGroup += createSimpleStat('Sintonização', item.attunement);
   // Grupo Defensivo
@@ -3646,6 +3659,12 @@ function openItemModal(existingItem = null) {
   const armasBaseCatalogo = itensCatalogoVisiveis()
     .filter(item => item.category === 'Armas' && item.type === 'Arma' && item.damage)
     .map(item => item.name);
+  const armadurasBaseCatalogo = itensCatalogoVisiveis()
+    .filter(item => item.category === 'Armaduras' && item.defense
+      && (pre.tipoItem ? item.tipoItem === pre.tipoItem : true)
+      && (!pre.armaduraBaseCategorias?.length || pre.armaduraBaseCategorias.includes(item.proficiency))
+      && !(pre.armaduraBaseExclui || []).includes(item.name))
+    .map(item => item.name);
 
   // Colocamos 'Nenhum' no início da lista
   const ATTR_OPTIONS = ['Nenhum', 'Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'];
@@ -3972,8 +3991,13 @@ function openItemModal(existingItem = null) {
               <h3 class="manual-editor-card-title">DEFESA &amp; REQUISITOS</h3>
               <span id="arm-ca-preview" class="manual-editor-preview">Prévia: CA ${escapeHtml(pre.defense || '11')} + Des</span>
             </div>
+            ${pre.requerArmaduraBase ? `
+            <div class="manual-editor-grid two" style="margin-bottom:12px;">
+              <div class="manual-editor-field"><label>Armadura Base (${escapeHtml(pre.armaduraBaseTipo || 'escolher')})</label><input id="item-armadura-base" type="text" list="armaduras-base-lista" value="${escapeHtml(pre.armaduraBase || '')}" placeholder="Escolha a base para herdar CA, tipo e requisitos" /></div>
+              <datalist id="armaduras-base-lista">${armadurasBaseCatalogo.map(nome => `<option value="${escapeHtml(nome)}"></option>`).join('')}</datalist>
+            </div>` : ''}
             <div class="manual-editor-grid four">
-              <div class="manual-editor-field"><label id="arm-defense-label">Defesa (CA)</label><input id="item-defense" type="text" value="${escapeHtml(pre.defense || '11')}" placeholder="11 a 18" /></div>
+              <div class="manual-editor-field"><label id="arm-defense-label">Defesa (CA)</label><input id="item-defense" type="text" value="${escapeHtml(pre.defense || (pre.requerArmaduraBase ? '' : '11'))}" placeholder="${pre.requerArmaduraBase ? 'vem da base' : '11 a 18'}" /></div>
               <div class="manual-editor-field">
                 <label>Requisito Mínimo</label>
                 <select id="arm-req-attr" class="dark-select">
@@ -4121,12 +4145,14 @@ function openItemModal(existingItem = null) {
         else if (Number(reqValue.value) === 0) reqValue.value = '13';
       };
 
-      const updateArmorType = (type) => {
+      const updateArmorType = (type, inicial = false) => {
         const isShield = type === 'Escudo';
         profContainer.style.opacity = isShield ? '.35' : '1';
         profContainer.style.pointerEvents = isShield ? 'none' : 'auto';
         defenseLabel.textContent = isShield ? 'Bônus de CA' : 'Defesa (CA)';
-        if (isShield) {
+        if (inicial && pre.requerArmaduraBase && !itemDefense.value.trim()) {
+          dexMode.value = isShield ? 'none' : dexMode.value;
+        } else if (isShield) {
           itemDefense.value = '+2';
           dexMode.value = 'none';
         } else if (itemDefense.value.trim().startsWith('+')) {
@@ -4135,6 +4161,36 @@ function openItemModal(existingItem = null) {
         }
         updatePreview();
       };
+      const inputArmaduraBase = modal.querySelector('#item-armadura-base');
+      if (inputArmaduraBase) {
+        inputArmaduraBase.addEventListener('change', () => {
+          const base = itensCatalogoVisiveis().find(item =>
+            item.category === 'Armaduras'
+            && item.name.toLowerCase() === inputArmaduraBase.value.trim().toLowerCase());
+          if (!base) return;
+          inputArmaduraBase.value = base.name;
+          itemDefense.value = base.defense || '';
+          modal.querySelectorAll('#arm-prof-pills .pill').forEach(pill => {
+            pill.classList.toggle('active', pill.getAttribute('data-val') === base.proficiency);
+          });
+          dexMode.value = base.proficiency === 'Pesada' || base.tipoItem === 'Escudo' ? 'none'
+            : base.proficiency === 'Media' ? 'max2' : 'full';
+          const mitral = /mitral|mithral/i.test(pre.name || '');
+          const desvantagemBase = mitral ? '' : (Array.isArray(base.disadvantageSkill) ? base.disadvantageSkill[0] : base.disadvantageSkill);
+          const campoDesvantagem = modal.querySelector('#arm-disadvantage');
+          if (campoDesvantagem) campoDesvantagem.value = desvantagemBase || '';
+          if (mitral) {
+            reqAttr.value = 'Nenhum'; reqValue.value = '0';
+          } else if (base.minStrength) {
+            reqAttr.value = 'Força'; reqValue.value = base.minStrength;
+          } else {
+            reqAttr.value = 'Nenhum'; reqValue.value = '0';
+          }
+          updateReqInput();
+          if (reqValue.value === '0' && reqAttr.value !== 'Nenhum') reqValue.value = base.minStrength || '13';
+          updatePreview();
+        });
+      }
 
       const applyProfSuggestion = (prof) => {
         if (prof === 'Leve') {
@@ -4162,7 +4218,7 @@ function openItemModal(existingItem = null) {
       updateReqInput();
       updatePreview();
       const activeType = modal.querySelector('#arm-tipo-pills .pill.active')?.getAttribute('data-val');
-      if (activeType) updateArmorType(activeType);
+      if (activeType) updateArmorType(activeType, true);
     }
 
     if (tab === 'Arma') {
@@ -4400,7 +4456,13 @@ function openItemModal(existingItem = null) {
       const advantage = valorCampo('#arm-advantage');
       newItem.disadvantageSkill = disadvantage ? [disadvantage] : [];
       newItem.advantageSkill = advantage ? [advantage] : [];
-      newItem.defense = valorCampo('#item-defense');
+      newItem.defense = valorCampo('#item-defense').trim();
+      newItem.armaduraBase = valorCampo('#item-armadura-base').trim() || pre.armaduraBase || '';
+      if (newItem.requerArmaduraBase && !newItem.armaduraBase && !newItem.defense) {
+        alert('Escolha a armadura base para herdar a CA, ou preencha a defesa manualmente. Nada foi salvo com CA inventada.');
+        modal.querySelector('#item-armadura-base')?.focus();
+        return;
+      }
       newItem.price = valorCampo('#arm-price').trim();
       newItem.weight = valorCampo('#arm-weight').trim();
     }
@@ -8029,7 +8091,7 @@ window.openItemCatalogOverlay = () => {
           item.proficiency, item.damageType,
           Array.isArray(item.damageTypes) ? item.damageTypes.join(' ') : '',
           item.caracteristicas ? item.caracteristicas.join(' ') : '',
-          item.category, item.subcategory, item.rarity, item.armaBase, item.armaBaseTipo,
+          item.category, item.subcategory, item.rarity, item.armaBase, item.armaBaseTipo, item.armaduraBase, item.armaduraBaseTipo,
           item.empunhadura, item.defense ? `CA ${item.defense}` : '',
           item.defenseBonus ? `CA ${item.defenseBonus}` : ''
         ].filter(Boolean).join(' ').toLowerCase();
@@ -8054,6 +8116,7 @@ window.openItemCatalogOverlay = () => {
       const highlightVal = item.type === 'Arma'
         ? (item.damage ? `${item.damage}${dano2M}` : (item.requerArmaBase ? 'arma base' : 'sem dano'))
         : item.defense ? `CA ${item.defense}`
+          : item.requerArmaduraBase ? 'armadura base'
           : item.defenseBonus ? `CA ${item.defenseBonus}` : item.subcategory || item.type || 'Item';
       const metaInfo = item.type === 'Arma'
         ? `${item.tipoArma || ''} • ${item.proficiency || ''}`
@@ -8091,7 +8154,8 @@ window.openItemCatalogOverlay = () => {
       selectedItem.empunhadura ? ['Empunhadura', selectedItem.empunhadura] : null,
       selectedItem.type === 'Arma' ? ['Alcance', alcanceExibicaoItem(selectedItem)] : null,
       selectedItem.caracteristicas?.length ? ['Características', selectedItem.caracteristicas.join(', ')] : null,
-      selectedItem.defense ? ['Defesa', `CA ${selectedItem.defense}`] : null,
+      selectedItem.defense ? ['Defesa', `CA ${selectedItem.defense}`]
+        : selectedItem.requerArmaduraBase ? ['Defesa', `da base (${selectedItem.armaduraBaseTipo || 'escolher'})`] : null,
       selectedItem.defenseBonus ? ['Bônus de CA', `${selectedItem.defenseBonus}${selectedItem.defenseBonusCondicao ? ` (${selectedItem.defenseBonusCondicao})` : ''}`] : null,
       selectedItem.saveBonus ? ['Bônus de resistência', selectedItem.saveBonus] : null,
       selectedItem.rarity ? ['Raridade', selectedItem.rarity] : null,
@@ -8192,10 +8256,13 @@ window.adicionarItemDoCatalogo = (id) => {
 
   // Arma generica sem base e arma sem dado nao entram com 1d4
   // silencioso: abre o editor para escolher a base/preencher.
-  if ((i.requerArmaBase && !i.armaBase) || (i.type === 'Arma' && !i.damage && !i.semDanoProprio)) {
+  if ((i.requerArmaBase && !i.armaBase) || (i.requerArmaduraBase && !i.armaduraBase)
+      || (i.type === 'Arma' && !i.damage && !i.semDanoProprio)) {
     const msg = i.requerArmaBase
       ? `${i.name} é uma propriedade sobre ${i.armaBaseTipo || 'uma arma'}: escolha a arma base para herdar dado, tipo, propriedades e alcance.`
-      : `${i.name} está sem dado de dano no catálogo: preencha o dano ou marque sem dano próprio.`;
+      : i.requerArmaduraBase
+        ? `${i.name} é um modelo sobre ${i.armaduraBaseTipo || 'uma armadura'}: escolha a armadura base para herdar CA, tipo, teto de Destreza, furtividade e força mínima.`
+        : `${i.name} está sem dado de dano no catálogo: preencha o dano ou marque sem dano próprio.`;
     if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
     document.querySelector('.catalog-overlay-large-items')?.remove();
     checkScrollLock();
@@ -8594,10 +8661,12 @@ function calculateArmorClassDetails() {
 
   const armadura = inventario.find(i =>
     i.equip && (i.type === 'Proteção' || i.type === 'protecao') &&
-    (i.tipoItem || '').toLowerCase() === 'armadura');
+    (i.tipoItem || '').toLowerCase() === 'armadura' &&
+    !Number.isNaN(parseInt(i.defense, 10)));
   const escudo = inventario.find(i =>
     i.equip && (i.type === 'Proteção' || i.type === 'protecao') &&
-    (i.tipoItem || '').toLowerCase() === 'escudo');
+    (i.tipoItem || '').toLowerCase() === 'escudo' &&
+    !Number.isNaN(parseInt(i.defense, 10)));
 
   const temDefesaSemArmadura = (classe) => habilidades.some(a =>
     a.active && normalizar(a.title).includes('defesa sem armadura') &&
@@ -8675,7 +8744,7 @@ function calculateArmorClassDetails() {
   }
 
   let bonusItens = 0;
-  if (escudo) bonusItens += parseInt(escudo.defense, 10) || 2;
+  if (escudo) bonusItens += parseInt(escudo.defense, 10) || 0;
   inventario.forEach(i => {
     if (!i.equip || !i.defenseBonus || !itemEfeitoAtivo(i)) return;
     const condicao = normalizar(i.defenseBonusCondicao || '');
