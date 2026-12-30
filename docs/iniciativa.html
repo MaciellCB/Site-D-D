@@ -122,6 +122,7 @@
             font-size: 14px; font-weight: 900; cursor: pointer;
         }
         #btn-next-turn:hover { background: #7b1fa2; }
+        #btn-next-turn:disabled { background: #333; border-color: #666; color: #ddd; cursor: not-allowed; }
         #btn-next-turn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) {
             .init-card { animation: none; opacity: 1; }
@@ -191,22 +192,80 @@
             return { list, turnId, turnIndex: list.findIndex(item => String(item.id) === turnId), round };
         }
 
-        if (params.get('master') === 'true') {
-            const btnNext = document.getElementById('btn-next-turn');
+        // Botao de passar a vez: estado de login sempre claro. 401 limpa
+        // a sessao guardada; 403 nao derruba o login, so avisa.
+        const btnNext = document.getElementById('btn-next-turn');
+        let podePassarVez = false;
+        let semPermissaoVez = false;
+        function atualizarBotaoProximaVez() {
+            if (params.get('master') !== 'true') return;
             btnNext.hidden = false;
-            if (!authToken) {
+            if (!localStorage.getItem('authToken')) {
+                podePassarVez = false;
                 btnNext.disabled = true;
                 btnNext.textContent = 'Faça login para passar a vez';
                 btnNext.title = 'Abra esta pagina no navegador logado na sua conta para usar o botao.';
+            } else if (!socket.connected) {
+                btnNext.disabled = true;
+                btnNext.textContent = 'Reconectando...';
+                btnNext.title = 'Sem conexao com o servidor no momento.';
+            } else if (semPermissaoVez) {
+                btnNext.disabled = true;
+                btnNext.textContent = 'Sem permissão para passar a vez';
+                btnNext.title = 'Esta conta nao tem permissao para passar a vez. O login continua valido.';
+            } else if (!podePassarVez) {
+                btnNext.disabled = true;
+                btnNext.textContent = 'Conferindo login...';
             } else {
-                btnNext.addEventListener('click', () => socket.emit('tracker_next_turn'));
+                btnNext.disabled = false;
+                btnNext.textContent = 'Próxima vez';
+                btnNext.title = 'Passar para a próxima vez na iniciativa';
             }
         }
+        if (params.get('master') === 'true') {
+            btnNext.addEventListener('click', () => {
+                if (podePassarVez && socket.connected) socket.emit('tracker_next_turn');
+            });
+            atualizarBotaoProximaVez();
+            if (authToken) {
+                fetch(`${window.APP_CONFIG.apiUrl}/accounts/me`, {
+                    headers: { 'Authorization': 'Bearer ' + authToken }
+                }).then(res => {
+                    if (res.status === 401) {
+                        localStorage.removeItem('authToken');
+                        podePassarVez = false;
+                    } else if (res.status === 403) {
+                        podePassarVez = false;
+                        semPermissaoVez = true;
+                    } else {
+                        podePassarVez = res.ok;
+                    }
+                    atualizarBotaoProximaVez();
+                }).catch(() => {
+                    // Sem rede nao da para conferir: mantem o botao travado
+                    // com o estado visivel em vez de clicar e nada acontecer.
+                    podePassarVez = false;
+                    atualizarBotaoProximaVez();
+                });
+            }
+        }
+        socket.on('connect', atualizarBotaoProximaVez);
+        socket.on('disconnect', atualizarBotaoProximaVez);
+        socket.on('connect_error', () => {
+            atualizarBotaoProximaVez();
+            if (!trackerDataAtual.list.length) {
+                document.getElementById('tracker-container').innerHTML =
+                    '<div class="empty-msg">Sem conexão. Tentando de novo...</div>';
+            }
+        });
 
-        async function init() {
+        async function init(tentativa = 0) {
             try {
                 if (gruposSelecionados.length > 0) {
                     const res = await fetch(`${window.APP_CONFIG.apiUrl}/layout`);
+                    if (!res.ok && tentativa < 1) {
+                        setTimeout(() => init(tentativa + 1), 5000);
+                    }
                     if (res.ok) {
                         const layout = await res.json();
                         const grupos = [
@@ -219,7 +278,9 @@
                             .map(normalizarNome);
                     }
                 }
-            } catch(e) {}
+            } catch(e) {
+                if (tentativa < 1) setTimeout(() => init(tentativa + 1), 5000);
+            }
             filtroPronto = true;
             if (trackerDataAtual.list.length > 0) {
                 render(trackerDataAtual);

@@ -107,6 +107,11 @@
         }
 
         .char-name {
+            max-width: 425px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-sizing: border-box;
             margin-left: 25px;
             margin-bottom: -2px;
             color: #fff;
@@ -366,15 +371,31 @@
 
         .death-text {
             position: absolute;
-            font-size: 10px;
-            color: #bbb;
+            font-size: 9px;
+            color: #ddd;
             font-weight: bold;
             letter-spacing: 2px;
-            top: -12px;
+            top: 1px;
             left: 50%;
             transform: translateX(-50%);
             white-space: nowrap;
         }
+        /* Erro/reconexao: nunca fica preso no CARREGANDO */
+        #portrait-status {
+            position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+            z-index: 50; display: none; align-items: center; gap: 14px;
+            background: #141414; color: #fff; border: 2px solid #b71c1c;
+            border-radius: 10px; padding: 14px 18px; font-size: 16px; font-weight: 700;
+            box-shadow: 0 8px 30px rgba(0,0,0,.6); max-width: calc(100vw - 36px);
+            box-sizing: border-box; text-align: left;
+        }
+        #portrait-status.visivel { display: flex; }
+        #portrait-status button {
+            flex: 0 0 auto; min-height: 44px; padding: 10px 18px; border: none;
+            border-radius: 6px; background: #9c27b0; color: #fff;
+            font: inherit; font-size: 15px; font-weight: 900; cursor: pointer;
+        }
+        #portrait-status button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) {
             .d-icon, .dice-result-box, .roll-card.fade-out { animation: none; }
             .dice-result-box { opacity: 1; transform: none; }
@@ -449,11 +470,59 @@
         <div id="dice-area" class="dice-area"></div>
     </div>
 
+    <div id="portrait-status" role="alert">
+        <span id="portrait-status-texto"></span>
+        <button type="button" id="portrait-tentar">Tentar de novo</button>
+    </div>
+
     <script>
         const socket = io(window.APP_CONFIG.serverUrl);
         const params = new URLSearchParams(window.location.search);
         const nomeOriginalURL = params.get('nome');
-        socket.on('connect', () => socket.emit('portrait:subscribe', { nome: nomeOriginalURL || '' }));
+        let fichaCarregada = false;
+        let carregandoFicha = false;
+
+        // Fonte OBS padrao (800x600) e outras fixas: o HUD inteiro cabe
+        // sem corte, encolhendo a escala em vez de vazar da tela.
+        function ajustarEscala() {
+            const escala = Math.min(1.5,
+                (window.innerWidth - 24) / 640,
+                (window.innerHeight - 24) / 320);
+            document.querySelector('.hud-wrapper').style.transform =
+                'scale(' + Math.max(0.2, escala) + ')';
+        }
+        window.addEventListener('resize', ajustarEscala);
+        ajustarEscala();
+
+        function mostrarStatusPortrait(mensagem, comBotao) {
+            const caixa = document.getElementById('portrait-status');
+            document.getElementById('portrait-status-texto').textContent = mensagem;
+            document.getElementById('portrait-tentar').style.display = comBotao === false ? 'none' : '';
+            caixa.classList.add('visivel');
+            if (!fichaCarregada) {
+                document.getElementById('display-nome').innerText = 'ERRO AO CARREGAR';
+            }
+        }
+        function esconderStatusPortrait() {
+            document.getElementById('portrait-status').classList.remove('visivel');
+        }
+        document.getElementById('portrait-tentar').addEventListener('click', () => {
+            esconderStatusPortrait();
+            if (!socket.connected) socket.connect();
+            carregarDados();
+        });
+
+        socket.on('connect', () => {
+            socket.emit('portrait:subscribe', { nome: nomeOriginalURL || '' });
+            esconderStatusPortrait();
+            carregarDados();
+        });
+        socket.on('disconnect', () => {
+            mostrarStatusPortrait('Conexão perdida. Tentando reconectar sozinho...', true);
+        });
+        socket.on('connect_error', () => {
+            mostrarStatusPortrait('Sem conexão com o servidor. Tentando reconectar...', true);
+        });
 
         // --- ATUALIZAÇÃO DA FICHA ---
         socket.on('ficha_atualizada', (novaFicha) => {
@@ -464,11 +533,16 @@
         });
 
         function atualizarInterface(data) {
+            fichaCarregada = true;
+            esconderStatusPortrait();
             const nomeExibicao = data.personagem || data.nome || "HERÓI";
             document.getElementById('display-nome').innerText = nomeExibicao;
 
             const imgEl = document.getElementById('img-personagem');
-            imgEl.src = (data.fotoPerfil && data.fotoPerfil.length > 10) ? data.fotoPerfil : 'img/imagem-no-site/personagem.png';
+            const foto = typeof data.fotoPerfil === 'string' ? data.fotoPerfil : '';
+            imgEl.src = (/^data:image\//i.test(foto) || /^https?:\/\//i.test(foto) || /^img\//i.test(foto))
+                ? foto : 'img/imagem-no-site/personagem.png';
+            imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = 'img/imagem-no-site/personagem.png'; };
 
             const atual = parseInt(data.vidaAtual) || 0;
             const total = parseInt(data.vidaTotalCalculada) || 1;
@@ -559,6 +633,9 @@
             const card = document.createElement('div');
             card.className = 'roll-card';
 
+            const escaparTexto = (valor) => String(valor === null || valor === undefined ? '' : valor)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
             let conteudoHTML = '';
             
             // Configurações das Imagens
@@ -590,7 +667,7 @@
                     conteudoHTML += `
                         <div class="dice-result-box" style="animation-delay: ${delay}s">
                             <img src="${iconeUsado}" class="d-icon" alt="" onerror="this.src='${imgPadrao}'">
-                            <div class="d-val ${classeCor}">${numLimpo}</div>
+                            <div class="d-val ${classeCor}">${escaparTexto(numLimpo)}</div>
                             ${index === 0 ? '<div class="d-label"></div>' : ''}
                         </div>
                     `;
@@ -608,7 +685,7 @@
                 conteudoHTML += `
                     <div class="dice-result-box" style="animation-delay: ${delayDano}s">
                         <img src="${iconeUsado}" class="d-icon" alt="" onerror="this.src='${imgPadrao}'">
-                        <div class="d-val ${valClass}">${data.dano.text}</div>
+                        <div class="d-val ${valClass}">${escaparTexto(data.dano.text)}</div>
                         <div class="d-label"></div>
                     </div>
                 `;
@@ -624,7 +701,12 @@
         }
 
         async function carregarDados() {
-            if (!nomeOriginalURL) return;
+            if (!nomeOriginalURL) {
+                mostrarStatusPortrait('Falta o nome da ficha no endereço (portrait.html?nome=NomeDaFicha).', false);
+                return;
+            }
+            if (carregandoFicha) return;
+            carregandoFicha = true;
             try {
                 const token = localStorage.getItem('authToken');
                 const res = await fetch(`${window.APP_CONFIG.apiUrl}/load-ficha-mestre`, {
@@ -632,11 +714,37 @@
                     headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) },
                     body: JSON.stringify({ nome: nomeOriginalURL })
                 });
-                if (res.ok) atualizarInterface(await res.json());
-            } catch (e) { console.error(e); }
+                if (res.ok) {
+                    atualizarInterface(await res.json());
+                    return;
+                }
+                if (res.status === 401) {
+                    // Sessao morta: limpa o login guardado. 403 abaixo nao limpa.
+                    localStorage.removeItem('authToken');
+                    mostrarStatusPortrait('A sessão expirou. Faça login de novo neste navegador e toque em Tentar de novo.', true);
+                } else if (res.status === 403) {
+                    mostrarStatusPortrait('Esta conta não tem permissão para ver esta ficha no portrait.', true);
+                } else if (res.status === 404) {
+                    mostrarStatusPortrait('Ficha "' + nomeOriginalURL + '" não encontrada. Confira o nome no endereço.', true);
+                } else {
+                    mostrarStatusPortrait('Não foi possível carregar a ficha (erro ' + res.status + ').', true);
+                }
+            } catch (e) {
+                console.error(e);
+                mostrarStatusPortrait('Sem conexão para carregar a ficha. Tentando de novo ao reconectar.', true);
+            } finally {
+                carregandoFicha = false;
+            }
         }
 
         carregarDados();
+        // Se nada chegar, avisa em vez de ficar no CARREGANDO para sempre.
+        setTimeout(() => {
+            if (!fichaCarregada && nomeOriginalURL
+                && !document.getElementById('portrait-status').classList.contains('visivel')) {
+                mostrarStatusPortrait('A ficha ainda não carregou. Verifique a conexão e tente de novo.', true);
+            }
+        }, 8000);
     </script>
 </body>
 

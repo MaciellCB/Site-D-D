@@ -593,7 +593,7 @@
     </section>
   </main>
 
-  <div id="painelClasses" class="painel-classes" aria-hidden="true">
+  <div id="painelClasses" class="painel-classes" role="dialog" aria-label="Classes">
     <div class="painel-inner">
       <div class="painel-header">
         <h4>Classes</h4><button id="fecharPainel">✖</button>
@@ -602,7 +602,7 @@
     </div>
   </div>
 
-  <div id="painelDadosVida" class="painel-classes" style="z-index: 20001;" aria-hidden="true">
+  <div id="painelDadosVida" class="painel-classes" style="z-index: 20001;" role="dialog" aria-label="Dados de vida">
     <div class="painel-inner">
       <div class="painel-header" style="cursor: move;">
         <h4>Dados de Vida</h4>
@@ -617,23 +617,47 @@
     </div>
   </div>
 
-  <div id="login-overlay"
-    style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:100000; display:none; align-items:center; justify-content:center; font-family: sans-serif;">
+  <div id="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-titulo"
+    style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:100000; display:flex; align-items:center; justify-content:center; font-family: sans-serif;">
     <div id="login-box"
       style="background:#1a1a1a; padding:24px; border-radius:12px; border:2px solid #9c27b0; text-align:center; width:360px; max-width:92%;">
       <img src="img/imagem-no-site/dado-logo.png" style="width:96px; margin-bottom:12px; border-radius:50%; ">
-      <h2 style="color:#fff; margin-bottom:12px; letter-spacing:1px;">LOGIN DE CONTA</h2>
+      <h2 id="login-titulo" style="color:#fff; margin-bottom:12px; letter-spacing:1px;">LOGIN DE CONTA</h2>
       <p style="color:#bbb; font-size:13px; margin-bottom:14px; line-height:1.4;"></p>
 
       <div id="account-forms">
-        <input type="text" id="login-nome" name="login-username" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Conta (username)"
-          style="width:100%; padding:10px; margin-bottom:8px; background:#000; color:#fff; border:1px solid #333; border-radius:4px;">
-        <input type="password" id="login-senha" name="account-secret" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="Senha"
-          style="width:100%; padding:10px; margin-bottom:12px; background:#000; color:#fff; border:1px solid #333; border-radius:4px;">
-        <div style="display:flex; gap:8px;">
-          <button id="btn-account-login" onclick="tentarLogin()"
-            style="flex:1; background:#9c27b0; color:#fff; border:none; padding:10px; cursor:pointer; font-weight:bold; border-radius:4px;">Entrar</button>
-        </div>
+        <form id="form-login" autocomplete="on">
+          <label for="login-nome" style="display:block; text-align:left; color:#ddd; font-size:13px; margin-bottom:4px;">Conta (usuário)</label>
+          <input type="text" id="login-nome" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Conta (username)"
+            style="width:100%; padding:10px; margin-bottom:8px; background:#000; color:#fff; border:1px solid #333; border-radius:4px; box-sizing:border-box;">
+          <label for="login-senha" style="display:block; text-align:left; color:#ddd; font-size:13px; margin-bottom:4px;">Senha</label>
+          <input type="password" id="login-senha" name="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required placeholder="Senha"
+            style="width:100%; padding:10px; margin-bottom:12px; background:#000; color:#fff; border:1px solid #333; border-radius:4px; box-sizing:border-box;">
+          <div style="display:flex; gap:8px;">
+            <button type="submit" id="btn-account-login"
+              style="flex:1; background:#9c27b0; color:#fff; border:none; padding:10px; min-height:44px; cursor:pointer; font-weight:bold; border-radius:4px;">Entrar</button>
+            <button type="button" id="btn-abrir-registro" onclick="abrirRegistro()"
+              style="flex:1; background:#222; color:#fff; border:1px solid #444; padding:10px; min-height:44px; cursor:pointer; font-weight:bold; border-radius:4px;">Criar conta</button>
+          </div>
+        </form>
+        <form id="form-registro" autocomplete="on" style="display:none;">
+          <label for="reg-username" style="display:block; text-align:left; color:#ddd; font-size:13px; margin-bottom:4px;">Usuário</label>
+          <input type="text" id="reg-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Nome de usuário"
+            style="width:100%; padding:10px; margin-bottom:8px; background:#000; color:#fff; border:1px solid #333; border-radius:4px; box-sizing:border-box;">
+          <label for="reg-email" style="display:block; text-align:left; color:#ddd; font-size:13px; margin-bottom:4px;">E-mail (opcional)</label>
+          <input type="email" id="reg-email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="voce@exemplo.com"
+            style="width:100%; padding:10px; margin-bottom:8px; background:#000; color:#fff; border:1px solid #333; border-radius:4px; box-sizing:border-box;">
+          <label for="reg-password" style="display:block; text-align:left; color:#ddd; font-size:13px; margin-bottom:4px;">Senha</label>
+          <input type="password" id="reg-password" name="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required placeholder="Senha"
+            style="width:100%; padding:10px; margin-bottom:12px; background:#000; color:#fff; border:1px solid #333; border-radius:4px; box-sizing:border-box;">
+          <p style="color:#bbb; font-size:13px; margin:0 0 12px; line-height:1.4;">Conta nova entra aguardando aprovação do mestre. A primeira conta do servidor nasce mestre.</p>
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="fecharRegistro()"
+              style="flex:1; background:#222; color:#fff; border:1px solid #444; padding:10px; min-height:44px; cursor:pointer; font-weight:bold; border-radius:4px;">Voltar</button>
+            <button type="submit" id="btn-account-register"
+              style="flex:1; background:#9c27b0; color:#fff; border:none; padding:10px; min-height:44px; cursor:pointer; font-weight:bold; border-radius:4px;">Criar conta</button>
+          </div>
+        </form>
       </div>
 
       <div id="account-characters" style="display:none; margin-top:12px; text-align:left;">
@@ -645,15 +669,16 @@
         </div>
       </div>
 
-      <div id="criar-ficha-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:100001; align-items:center; justify-content:center;">
-        <div style="background:#1a1a1a; padding:24px; border-radius:12px; border:2px solid #9c27b0; width:360px; max-width:92%; text-align:center;">
-          <h3 style="margin:0 0 12px; color:#fff;">Nova Ficha</h3>
-          <input id="novo-nome-ficha" type="text" placeholder="Nome da ficha" style="width:100%; padding:10px; margin-bottom:12px; background:#000; color:#fff; border:1px solid #333; border-radius:4px;">
+      <div id="criar-ficha-modal" role="dialog" aria-modal="true" aria-labelledby="criar-ficha-titulo" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:100001; align-items:center; justify-content:center;">
+        <form id="form-criar-ficha" style="background:#1a1a1a; padding:24px; border-radius:12px; border:2px solid #9c27b0; width:360px; max-width:92%; text-align:center;">
+          <h3 id="criar-ficha-titulo" style="margin:0 0 12px; color:#fff;">Nova Ficha</h3>
+          <label for="novo-nome-ficha" style="display:block; text-align:left; color:#ddd; font-size:13px; margin-bottom:4px;">Nome da ficha</label>
+          <input id="novo-nome-ficha" type="text" required placeholder="Nome da ficha" style="width:100%; padding:10px; margin-bottom:12px; background:#000; color:#fff; border:1px solid #333; border-radius:4px; box-sizing:border-box;">
           <div style="display:flex; gap:8px; justify-content:center;">
-            <button onclick="fecharCriarFichaModal()" class="btn-add" style="flex:1; background:#333; border:1px solid #444;">Cancelar</button>
-            <button onclick="criarPersonagemConfirm()" class="btn-add" style="flex:1; background:#9c27b0; border:none; color:#fff;">Criar</button>
+            <button type="button" onclick="fecharCriarFichaModal()" class="btn-add" style="flex:1; background:#333; border:1px solid #444; min-height:44px;">Cancelar</button>
+            <button type="submit" class="btn-add" style="flex:1; background:#9c27b0; border:none; color:#fff; min-height:44px;">Criar</button>
           </div>
-        </div>
+        </form>
       </div>
 
       <!-- registration moved to Gerenciar Contas modal -->
@@ -673,7 +698,7 @@
     </div>
   </div>
 
-  <div id="modal-crop-overlay"
+  <div id="modal-crop-overlay" role="dialog" aria-modal="true" aria-label="Ajustar imagem"
     style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:999999; flex-direction:column; align-items:center; justify-content:center;">
     <div
       style="background:#1a1a1a; padding:20px; border-radius:10px; border:1px solid #9c27b0; width:90%; max-width:500px; max-height:90vh; display:flex; flex-direction:column;">
@@ -855,6 +880,27 @@
       socket.connect();
     }
 
+    /* Ligacao do grid ao entrar logado: socket com o token da conta
+       e assinatura da ficha aberta. Sem token, nao liga. */
+    function ligarSocketFicha() {
+      const token = localStorage.getItem('authToken') || '';
+      if (!token) return;
+      if (!socket.connected || socket.auth?.token !== token) {
+        reconnectSocketWithAccountToken();
+        return; // o connect assina a ficha e recebe o tracker
+      }
+      subscribeToCharacterConditions();
+    }
+    window.ligarSocketFicha = ligarSocketFicha;
+
+    function aposLoginCatalogos() {
+      ligarSocketFicha();
+      if (typeof window.carregarCatalogosAposLogin === 'function') {
+        window.carregarCatalogosAposLogin();
+      }
+    }
+    window.aposLoginCatalogos = aposLoginCatalogos;
+
     socket.on('connect', () => {
       console.log("Conectado ao servidor de atualizações! ID:", socket.id);
       esconderBannerConexao();
@@ -999,7 +1045,57 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       const overlay = document.getElementById('login-overlay');
-      if (overlay) overlay.style.display = 'none';
+      // Login ja nasce visivel e a ficha inerte atras, sem piscar.
+      showLoginOverlay();
+      document.getElementById('form-login')?.addEventListener('submit', event => {
+        event.preventDefault();
+        tentarLogin();
+      });
+      document.getElementById('form-registro')?.addEventListener('submit', event => {
+        event.preventDefault();
+        registrarConta();
+      });
+      document.getElementById('form-criar-ficha')?.addEventListener('submit', event => {
+        event.preventDefault();
+        criarPersonagemConfirm();
+      });
+      document.getElementById('criar-ficha-modal')?.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); fecharCriarFichaModal(); }
+      });
+      // Foco preso no login e nos modais estaticos; Esc fecha os que fecham.
+      [['login-overlay', null], ['criar-ficha-modal', fecharCriarFichaModal],
+       ['map-picker-overlay', () => fecharSeletorMapa()],
+       ['modal-crop-overlay', () => document.getElementById('btn-cancelar-crop')?.click()]
+      ].forEach(([id, fechar]) => {
+        const caixa = document.getElementById(id);
+        if (!caixa) return;
+        caixa.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && fechar) {
+            event.preventDefault(); fechar(); return;
+          }
+          if (event.key !== 'Tab') return;
+          const focaveis = [...caixa.querySelectorAll(
+            'button:not([disabled]), input:not([disabled]), [href], select, textarea')]
+            .filter(el => el.offsetParent !== null);
+          if (!focaveis.length) return;
+          const primeiro = focaveis[0];
+          const ultimo = focaveis[focaveis.length - 1];
+          if (event.shiftKey && document.activeElement === primeiro) {
+            event.preventDefault(); ultimo.focus();
+          } else if (!event.shiftKey && document.activeElement === ultimo) {
+            event.preventDefault(); primeiro.focus();
+          }
+        });
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        ['painelClasses', 'painelDadosVida'].forEach(id => {
+          const painel = document.getElementById(id);
+          if (painel && painel.style.display !== 'none' && painel.offsetParent !== null) {
+            painel.style.display = 'none';
+          }
+        });
+      });
 
       const API_BASE = window.APP_CONFIG.apiUrl;
       const token = localStorage.getItem('authToken');
@@ -1030,11 +1126,10 @@
             // Catalogo de Itens Magicos e do mestre: a aba precisa
             // saber que quem abriu a ficha do player e o mestre.
             window.currentAccount = me;
+            aposLoginCatalogos();
             Object.assign(state, data);
             if (typeof window.aoCarregarFicha === 'function') window.aoCarregarFicha(data, { somenteSnapshot: true });
-            if (overlay) overlay.style.display = 'none';
-            const mainSheet = document.querySelector('main');
-            if (mainSheet) mainSheet.style.display = 'flex';
+            hideLoginOverlay();
             if (typeof setActiveTab === 'function') setActiveTab(state.activeTab || 'Combate');
             if (typeof preencherFichaNaTela === 'function') preencherFichaNaTela(data);
             if (typeof atualizarHeader === 'function') atualizarHeader();
@@ -1047,7 +1142,7 @@
             return;
           }
         } catch (e) {
-          if (e && e.message === 'AUTH_EXPIRED') return;
+          if (e && (e.message === 'AUTH_EXPIRED' || e.message === 'AUTH_PENDING')) return;
           console.error('Master view failed', e);
           exibirAvisoTemporario('Erro ao carregar a ficha do mestre.');
           return;
@@ -1065,6 +1160,7 @@
         if (meRes.ok) {
           const acc = await meRes.json();
           window.currentAccount = acc;
+          aposLoginCatalogos();
           resetSheetState();
           if (acc.isMaster) {
             window.location.href = 'mestre.html';
@@ -1074,7 +1170,7 @@
           return;
         }
       } catch (e) {
-        if (e && e.message === 'AUTH_EXPIRED') return;
+        if (e && (e.message === 'AUTH_EXPIRED' || e.message === 'AUTH_PENDING')) return;
         console.warn('Auto-login failed', e);
       }
 
@@ -1183,7 +1279,21 @@
       if (overlay) overlay.style.display = 'flex';
       const mainSheet = document.querySelector('main');
       if (mainSheet) mainSheet.style.display = 'none';
+      // Ficha atras nao recebe foco nem clique enquanto o login esta aberto.
+      document.querySelectorAll('main, header, #mobile-navbar').forEach(el => {
+        el.inert = true;
+        el.setAttribute('aria-hidden', 'true');
+      });
+      const forms = document.getElementById('account-forms');
+      const personagens = document.getElementById('account-characters');
+      const alvo = personagens && personagens.style.display !== 'none'
+        ? personagens.querySelector('button')
+        : forms?.querySelector('#form-login:not([style*="none"]) input, #form-registro:not([style*="none"]) input');
+      if (alvo && !overlay?.contains(document.activeElement)) {
+        requestAnimationFrame(() => alvo.focus());
+      }
     }
+    window.showLoginOverlay = showLoginOverlay;
 
     function resetLoginBoxSize() {
       const loginBox = document.getElementById('login-box');
@@ -1197,7 +1307,12 @@
       if (overlay) overlay.style.display = 'none';
       const mainSheet = document.querySelector('main');
       if (mainSheet) mainSheet.style.display = 'flex';
+      document.querySelectorAll('main, header, #mobile-navbar').forEach(el => {
+        el.inert = false;
+        el.removeAttribute('aria-hidden');
+      });
     }
+    window.hideLoginOverlay = hideLoginOverlay;
 
     let sessionExpiredBanner = null;
 
@@ -1205,7 +1320,7 @@
       if (sessionExpiredBanner) return;
       const currentToken = localStorage.getItem('authToken');
       if (!currentToken) {
-        document.getElementById('login-overlay')?.style && (document.getElementById('login-overlay').style.display = 'flex');
+        showLoginOverlay();
         return;
       }
       localStorage.removeItem('authToken');
@@ -1223,20 +1338,28 @@
         sessionExpiredBanner = null;
       }, 5000);
       setTimeout(() => {
-        const loginOverlay = document.getElementById('login-overlay');
-        if (loginOverlay) loginOverlay.style.display = 'flex';
+        showLoginOverlay();
         if (window.location.href.indexOf('?masterView=') !== -1) window.location.href = 'index.html';
       }, 500);
     }
+    window.triggerSessionExpired = triggerSessionExpired;
 
     async function fetchWithAuth(url, options = {}) {
       const token = localStorage.getItem('authToken');
       const headers = { ...(options.headers || {}) };
       if (token) headers.Authorization = 'Bearer ' + token;
       const response = await fetch(url, { ...options, headers });
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 401) {
         triggerSessionExpired('Sua sessão expirou ou foi encerrada em outra aba.');
         throw new Error('AUTH_EXPIRED');
+      }
+      if (response.status === 403) {
+        // 403 comum nao derruba a sessao. Pendente avisa e para.
+        const corpo = await response.clone().json().catch(() => ({}));
+        if (corpo.code === 'pending') {
+          exibirAvisoTemporario('Sua conta ainda aguarda aprovação do mestre.');
+          throw new Error('AUTH_PENDING');
+        }
       }
       return response;
     }
@@ -1245,103 +1368,117 @@
       if (event.key === 'authToken' && !localStorage.getItem('authToken')) {
         reconnectSocketWithAccountToken();
         window.currentAccount = null;
-        const loginOverlay = document.getElementById('login-overlay');
-        if (loginOverlay) loginOverlay.style.display = 'flex';
+        showLoginOverlay();
         exibirAvisoTemporario('Sessão alterada em outra aba. Faça login novamente.');
       }
     });
 
+    async function entrarComToken(token) {
+      localStorage.setItem('authToken', token);
+      aposLoginCatalogos();
+      const API_BASE = window.APP_CONFIG.apiUrl;
+      const me = await fetchWithAuth(`${API_BASE}/accounts/me`);
+      if (!me.ok) {
+        exibirAvisoTemporario('Erro ao carregar a conta.');
+        return false;
+      }
+      const acc = await me.json();
+      window.currentAccount = acc;
+      resetSheetState();
+      if (acc.isMaster) {
+        // Mesma aba, sem janela em branco piscando.
+        window.location.href = 'mestre.html';
+        return true;
+      }
+      showAccountCharacters(acc);
+      return true;
+    }
+
     async function tentarLogin() {
-      const nome = document.getElementById('login-nome').value;
+      const nome = document.getElementById('login-nome').value.trim();
       const senha = document.getElementById('login-senha').value;
       const API_BASE = window.APP_CONFIG.apiUrl;
-
       if (!nome || !senha) { exibirAvisoTemporario('Preencha todos os campos!'); return; }
-      const masterWindow = window.open('', '_blank');
+      const btn = document.getElementById('btn-account-login');
+      if (btn) btn.disabled = true;
       try {
-        const res = await fetch(`${API_BASE}/accounts/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: nome, password: senha }) });
+        const res = await fetch(`${API_BASE}/accounts/login`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: nome, password: senha })
+        });
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          if (masterWindow) masterWindow.close();
-          const err = await res.json().catch(() => ({}));
-          exibirAvisoTemporario(err.error === 'Invalid' ? 'Credenciais inválidas.' : 'Erro ao autenticar.');
-          return;
-        }
-        const data = await res.json();
-        localStorage.setItem('authToken', data.token);
-        reconnectSocketWithAccountToken();
-        const me = await fetchWithAuth(`${API_BASE}/accounts/me`);
-        if (!me.ok) {
-          if (masterWindow) masterWindow.close();
-          exibirAvisoTemporario('Erro ao carregar a conta.');
-          return;
-        }
-        const acc = await me.json();
-        window.currentAccount = acc;
-        resetSheetState();
-        if (acc.isMaster) {
-          if (masterWindow) {
-            masterWindow.location = 'mestre.html';
+          if (res.status === 403 && data.code === 'pending') {
+            exibirAvisoTemporario('Sua conta ainda aguarda aprovação do mestre. Quando ele aprovar, entre com o mesmo usuário e senha.');
           } else {
-            window.location.href = 'mestre.html';
+            exibirAvisoTemporario(data.error === 'Invalid' ? 'Credenciais inválidas.' : (data.error || 'Erro ao autenticar.'));
           }
-          document.getElementById('login-nome').value = '';
-          document.getElementById('login-senha').value = '';
-          exibirAvisoTemporario('Painel do Mestre aberto.');
           return;
         }
-        if (masterWindow) masterWindow.close();
-        showAccountCharacters(acc);
-        return;
+        document.getElementById('login-senha').value = '';
+        await entrarComToken(data.token);
       } catch (e) {
-        if (masterWindow) masterWindow.close();
+        if (e && (e.message === 'AUTH_EXPIRED' || e.message === 'AUTH_PENDING')) return;
         exibirAvisoTemporario('Erro de conexão ao autenticar.');
-        return;
-      }
-
-      // Fallback: legacy character login by name/password
-      if (typeof carregarDadosIniciais === 'function') {
-        carregarDadosIniciais(nome, senha);
-      } else {
-        exibirAvisoTemporario('Erro: Não foi possível autenticar.');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
     function abrirRegistro() {
-      exibirAvisoTemporario('Registro desativado aqui. Use Gerenciar Contas (botão Contas) para criar novas contas.');
+      document.getElementById('form-login').style.display = 'none';
+      document.getElementById('form-registro').style.display = 'block';
+      document.getElementById('login-titulo').textContent = 'CRIAR CONTA';
+      const usuario = document.getElementById('login-nome').value.trim();
+      if (usuario) document.getElementById('reg-username').value = usuario;
+      document.getElementById('reg-username').focus();
     }
 
     function fecharRegistro() {
-      document.getElementById('account-forms').style.display = 'block';
+      document.getElementById('form-registro').style.display = 'none';
+      document.getElementById('form-login').style.display = 'block';
+      document.getElementById('login-titulo').textContent = 'LOGIN DE CONTA';
+      document.getElementById('login-nome').focus();
     }
 
     async function registrarConta() {
-      const usrEl = document.getElementById('reg-username');
-      const pwdEl = document.getElementById('reg-password');
-      if (!usrEl || !pwdEl) { exibirAvisoTemporario('Registro desativado aqui. Use Gerenciar Contas.'); return; }
-      const username = usrEl.value;
-      const password = pwdEl.value;
+      const username = document.getElementById('reg-username').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
       const API_BASE = window.APP_CONFIG.apiUrl;
       if (!username || !password) { exibirAvisoTemporario('Preencha usuário e senha.'); return; }
+      const btn = document.getElementById('btn-account-register');
+      if (btn) btn.disabled = true;
       try {
-        const res = await fetch(`${API_BASE}/accounts/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
-        if (res.ok) {
-          if (usrEl) usrEl.value = '';
-          if (pwdEl) pwdEl.value = '';
-
-          const currentToken = localStorage.getItem('authToken');
-          if (currentToken && window.currentAccount) {
-            exibirAvisoTemporario('Conta criada com sucesso. Você continua na conta atual. Faça login manualmente para entrar nela.');
-            return;
-          }
-
-          exibirAvisoTemporario('Conta criada com sucesso. Faça login para entrar nela.');
-          showLoginOverlay();
+        const corpo = { username, password };
+        if (email) corpo.email = email;
+        const res = await fetch(`${API_BASE}/register`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(corpo)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          exibirAvisoTemporario(data.error || 'Erro ao criar conta.');
           return;
         }
-
-        const err = await res.json().catch(() => ({}));
-        exibirAvisoTemporario(err.error || 'Erro ao criar conta.');
-      } catch (e) { exibirAvisoTemporario('Erro de conexão ao criar conta.'); }
+        document.getElementById('reg-password').value = '';
+        if (data.token) {
+          // Primeira conta nasce mestre ja com token; conta aprovada
+          // na hora tambem entra direto e pode criar personagem.
+          exibirAvisoTemporario('Conta criada. Bem-vindo!');
+          await entrarComToken(data.token);
+          return;
+        }
+        // Pendente: sem token, aguardando o mestre aprovar.
+        document.getElementById('login-nome').value = username;
+        fecharRegistro();
+        exibirAvisoTemporario('Conta criada e aguardando aprovação do mestre. Quando ele aprovar, entre com o mesmo usuário e senha.');
+      } catch (e) {
+        if (e && (e.message === 'AUTH_EXPIRED' || e.message === 'AUTH_PENDING')) return;
+        exibirAvisoTemporario('Erro de conexão ao criar conta.');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     function showAccountCharacters(acc) {
@@ -1356,6 +1493,7 @@
         loginBox.style.maxWidth = '92vw';
       }
 
+      aposLoginCatalogos();
       document.getElementById('account-forms').style.display = 'none';
       document.getElementById('account-characters').style.display = 'block';
       showLoginOverlay();
@@ -1371,7 +1509,10 @@
       grid.style.gap = '10px';
       grid.style.width = '100%';
       if (chars.length === 0) {
-        const el = document.createElement('div'); el.style.color = '#aaa'; el.textContent = 'Nenhuma ficha. Crie uma nova abaixo.'; list.appendChild(el);
+        const el = document.createElement('div'); el.style.color = '#ccc'; el.textContent = 'Nenhuma ficha ainda. Crie seu primeiro personagem abaixo.'; list.appendChild(el);
+        requestAnimationFrame(() => {
+          document.querySelector('#account-characters .btn-add')?.focus();
+        });
       }
       chars.forEach(async (n) => {
         const card = document.createElement('div'); card.className = 'account-card';
@@ -1436,7 +1577,7 @@
           window.currentAccount.preferences = merged;
         }
       } catch (e) {
-        if (e && e.message === 'AUTH_EXPIRED') return;
+        if (e && (e.message === 'AUTH_EXPIRED' || e.message === 'AUTH_PENDING')) return;
         console.warn('Erro ao salvar preferências', e);
       }
     }
@@ -1449,6 +1590,7 @@
 
     function fecharCriarFichaModal() {
       document.getElementById('criar-ficha-modal').style.display = 'none';
+      document.querySelector('#account-characters .btn-add')?.focus();
     }
 
     async function criarPersonagemPrompt() {
@@ -1531,7 +1673,7 @@
           exibirAvisoTemporario(err.error || 'Erro ao criar personagem.');
         }
       } catch (e) {
-        if (e && e.message === 'AUTH_EXPIRED') return;
+        if (e && (e.message === 'AUTH_EXPIRED' || e.message === 'AUTH_PENDING')) return;
         exibirAvisoTemporario('Erro de conexão ao criar personagem.');
       }
     }
@@ -1547,9 +1689,8 @@
           if (typeof state !== 'undefined') {
             Object.assign(state, data);
             if (typeof window.aoCarregarFicha === 'function') window.aoCarregarFicha(data);
-            const mainSheet = document.querySelector('main');
-            if (mainSheet) mainSheet.style.display = 'flex';
-            document.getElementById('login-overlay').style.display = 'none';
+            hideLoginOverlay();
+            aposLoginCatalogos();
             if (typeof setActiveTab === 'function') setActiveTab(state.activeTab || 'Combate');
             if (typeof preencherFichaNaTela === 'function') preencherFichaNaTela(data);
             if (typeof atualizarHeader === 'function') atualizarHeader();
@@ -1562,7 +1703,7 @@
           exibirAvisoTemporario('Erro ao carregar personagem.');
         }
       } catch (e) {
-        if (e && e.message === 'AUTH_EXPIRED') return;
+        if (e && (e.message === 'AUTH_EXPIRED' || e.message === 'AUTH_PENDING')) return;
         exibirAvisoTemporario('Erro de conexão ao carregar personagem.');
       }
     }
@@ -1585,10 +1726,7 @@
       const senhaInput = document.getElementById('login-senha');
       if (loginInput) loginInput.value = '';
       if (senhaInput) senhaInput.value = '';
-      const loginOverlay = document.getElementById('login-overlay');
-      if (loginOverlay) loginOverlay.style.display = 'flex';
-      const mainSheet = document.querySelector('main');
-      if (mainSheet) mainSheet.style.display = 'none';
+      showLoginOverlay();
       if (window.location.href.indexOf('?masterView=') !== -1) {
         window.location.href = 'index.html';
       }
@@ -1818,7 +1956,7 @@
         }
       } catch (e) {
         if (vttWindow) vttWindow.close();
-        if (e && e.message === 'AUTH_EXPIRED') return;
+        if (e && (e.message === 'AUTH_EXPIRED' || e.message === 'AUTH_PENDING')) return;
         exibirAvisoTemporario('Erro de conexão com o servidor do VTT.');
       }
     }

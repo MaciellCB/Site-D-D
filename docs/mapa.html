@@ -49,6 +49,12 @@
         /* ================= SIDEBAR ================= */
         .sidebar { position: fixed; top: 20px; right: 0; width: 340px; height: calc(100vh - 40px); background: var(--bg-panel); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid var(--border); border-right: none; border-radius: 12px 0 0 12px; box-shadow: -10px 20px 50px rgba(0,0,0,0.8); z-index: 2000; display: flex; flex-direction: column; transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
         .sidebar.collapsed { transform: translateX(100%); }
+        .sidebar .sidebar-header, .sidebar .sidebar-content { transition: visibility 0s linear 0s; }
+        .sidebar.collapsed .sidebar-header, .sidebar.collapsed .sidebar-content {
+            visibility: hidden; transition-delay: 0.35s;
+        }
+        .lista-estado { color: #c9c9c9; font-size: 13px; line-height: 1.6; padding: 14px 10px; border: 1px dashed #444; border-radius: 6px; text-align: center; }
+        .lista-estado .btn-action { margin-top: 10px; }
         .sidebar-toggle { position: absolute; left: -40px; top: 20px; width: 40px; height: 40px; background: #151515; border: 1px solid var(--border); border-right: none; border-radius: 8px 0 0 8px; color: #e0aaff; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: -5px 5px 15px rgba(0,0,0,0.3); transition: 0.2s; }
         .sidebar-toggle:hover { color: #fff; background: var(--accent); border-color: var(--accent); padding-right: 5px; }
         .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02); border-radius: 12px 0 0 0; flex-shrink: 0; }
@@ -90,11 +96,11 @@
 
         .planes-section { border-top: 1px solid var(--border); padding-top: 15px; margin-top: auto; flex-shrink: 0; max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; }
         .plane-category { margin-bottom: 8px; }
-        .plane-cat-header { font-size: 10px; font-weight: bold; color: #666; text-transform: uppercase; letter-spacing: 1.5px; padding: 4px 2px; border-bottom: 1px solid #222; margin-bottom: 5px; }
+        .plane-cat-header { font-size: 11px; font-weight: bold; color: #bdbdbd; text-transform: uppercase; letter-spacing: 1.5px; padding: 4px 2px; border-bottom: 1px solid #222; margin-bottom: 5px; }
         .plane-card { background: #111; border: 1px solid #333; border-radius: 6px; margin-bottom: 4px; overflow: hidden; transition: 0.2s; }
-        .plane-header { padding: 9px 10px; cursor: pointer; font-weight: bold; font-size: 12px; color: #888; display: flex; justify-content: space-between; background: #1a1a1a; transition: 0.2s; }
+        .plane-header { padding: 9px 10px; cursor: pointer; font-weight: bold; font-size: 12px; color: #c9c9c9; display: flex; justify-content: space-between; background: #1a1a1a; transition: 0.2s; }
         .plane-header:hover { color: #fff; background: #222; }
-        .plane-body { padding: 12px; font-size: 12px; color: #999; line-height: 1.5; display: none; border-top: 1px solid #222; background: #0e0e0e; }
+        .plane-body { padding: 12px; font-size: 12px; color: #c9c9c9; line-height: 1.5; display: none; border-top: 1px solid #222; background: #0e0e0e; }
         .plane-card.open .plane-body { display: block; animation: fadeIn 0.3s; }
         .plane-card.open .plane-header { color: #e0aaff; background: #222; border-bottom: 1px solid #333; }
 
@@ -121,7 +127,7 @@
         .gallery-item { height: 90px; border-radius: 6px; border: 1px solid #444; overflow: hidden; position: relative; transition: transform 0.2s; }
         .gallery-item:hover { border-color: var(--accent); transform: scale(1.05); }
         .gallery-item img { width: 100%; height: 100%; object-fit: cover; }
-        .gallery-remove { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.8); color: #f44336; border: none; cursor: pointer; width: 20px; height: 20px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        .gallery-remove { position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.8); color: #ff8a80; border: none; cursor: pointer; width: 20px; height: 20px; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
 
         /* ================= LEAFLET E POPUPS ================= */
         .leaflet-popup-content-wrapper { background: #151515; border: 1px solid var(--accent); color: #ddd; border-radius: 8px; box-shadow: 0 5px 20px rgba(0,0,0,0.5); padding: 0; overflow: visible; }
@@ -152,7 +158,7 @@
         .popup-header-icon { width: 32px; height: 32px; border-radius: 50%; object-fit:cover; border:1px solid #555; background:#000; }
         .popup-title { font-weight: bold; color: #e0aaff; font-size: 15px; flex:1; text-transform: uppercase; }
         .popup-actions { display: flex; gap: 5px; align-items: center; }
-        .popup-edit-btn { background: none; border: none; color: #777; cursor: pointer; font-size: 16px; transition: 0.2s; padding: 0;}
+        .popup-edit-btn { background: none; border: none; color: #c9c9c9; cursor: pointer; font-size: 16px; transition: 0.2s; padding: 0; }
         .popup-edit-btn:hover { color: #fff; transform: scale(1.1); }
 
         .popup-desc-wrapper { position: relative; width: 100%; height: 90px; margin-bottom: 10px; }
@@ -161,7 +167,7 @@
         .popup-desc-view { width: 100%; flex: 1; padding: 15px; margin: 0; border: none; background: transparent; color: #ccc; font-size: 14px; font-family: inherit; line-height: 1.6; outline: none; resize: none; overflow-y: auto; white-space: pre-wrap; cursor: text; box-sizing: border-box; min-height: 0; }
         .popup-desc-view::-webkit-scrollbar { width: 4px; }
         .popup-desc-view::-webkit-scrollbar-thumb { background: #555; border-radius: 2px; }
-        .popup-drag-handle { font-family: inherit; border-left: none; border-right: none; border-bottom: none; background: #1a1a1a; color: #666; text-align: center; font-size: 10px; font-weight: bold; padding: 8px 0; border-top: 1px solid #333; width: 100%; user-select: none; letter-spacing: 1px; flex-shrink: 0; cursor: pointer; transition: background 0.2s; box-sizing: border-box; }
+        .popup-drag-handle { font-family: inherit; border-left: none; border-right: none; border-bottom: none; background: #1a1a1a; color: #c9c9c9; text-align: center; font-size: 11px; font-weight: bold; padding: 8px 0; border-top: 1px solid #333; width: 100%; user-select: none; letter-spacing: 1px; flex-shrink: 0; cursor: pointer; transition: background 0.2s; box-sizing: border-box; }
         .popup-drag-handle:hover { background: #222; color: #e0aaff; }
         
         .popup-img-main { width: 100%; height: 160px; object-fit: cover; border-radius: 6px; margin-bottom: 8px; cursor: pointer; border: 1px solid #333; display: block; transition: 0.2s; }
@@ -172,13 +178,13 @@
 
         .lightbox { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index: 10000; display:none; justify-content:center; align-items:center; cursor: zoom-out; animation: fadeIn 0.2s; }
         .lightbox img { max-width: 95%; max-height: 95%; border: 2px solid #333; box-shadow: 0 0 50px black; border-radius: 4px; }
-        .field-label { display:block; color:#aaa; font-size:12px; margin-bottom:5px; font-weight:bold; }
+        .field-label { display:block; color:#c9c9c9; font-size:12px; margin-bottom:5px; font-weight:bold; }
         #preview-submap { width: 100%; height: 100%; object-fit: cover !important; border-radius: 6px; }
 
         /* ================= COMPONENTES DE CONFIRMAÇÃO DIALOGS CUSTOMIZADOS ================= */
         .custom-dialog-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); z-index: 99999; display: flex; align-items: center; justify-content: center; animation: fadeIn 0.2s ease; }
         .custom-dialog { background: #121212; border: 1px solid var(--accent); width: 400px; max-width: 90%; border-radius: 10px; box-shadow: 0 15px 40px rgba(0,0,0,0.9), var(--shadow-sub); overflow: hidden; animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.2); }
-        .custom-dialog-body { padding: 25px 20px; font-size: 14px; color: #ddd; line-height: 1.5; text-align: center; }
+        .custom-dialog-body { padding: 25px 20px; font-size: 14px; color: #ddd; line-height: 1.5; text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
         .custom-dialog-footer { padding: 15px 20px; background: #0c0a0f; border-top: 1px solid #222; display: flex; justify-content: center; gap: 12px; }
         .dialog-btn { padding: 10px 24px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s; font-size: 13px; text-transform: uppercase; border: none; }
         .dialog-btn.confirm-yes { background: var(--accent); color: white; }
@@ -209,10 +215,13 @@
                 transition-duration: 0.01ms !important;
             }
         }
-        @media (max-width: 768px) {
+        @media (max-width: 768px), (pointer: coarse) {
             .popup-edit-btn { min-width: 40px; min-height: 40px; }
             .gallery-remove { width: 40px; height: 40px; }
             .search-options label { min-height: 40px; }
+            .lista-estado .btn-action { min-height: 44px; }
+            .popup-drag-handle { min-height: 40px; }
+            .dialog-btn { min-height: 44px; }
         }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -280,11 +289,11 @@
 
     <div class="sidebar collapsed" id="sidebar">
         <button type="button" class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" aria-label="Abrir ou fechar o painel do atlas" aria-expanded="false">⚙</button>
-        <div class="sidebar-header">
+        <div class="sidebar-header" inert aria-hidden="true">
             <h2>Atlas de Herdeiros</h2>
         </div>
 
-        <div class="sidebar-content">
+        <div class="sidebar-content" inert aria-hidden="true">
             
             <div class="map-switcher">
                 <label class="field-label" for="map-style-select">ESTILO DE MAPA</label>
@@ -348,7 +357,7 @@
 
             <div class="locais-container">
                 <span class="field-label">LOCAIS DESCOBERTOS</span>
-                <ul id="lista-locais" class="location-list"></ul>
+                <ul id="lista-locais" class="location-list"><li class="lista-estado" role="status">Carregando locais...</li></ul>
             </div>
 
             <div class="planes-section">
@@ -436,7 +445,7 @@
         </div>
     </div>
 
-    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada" tabindex="-1" onclick="this.style.display='none'">
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada" tabindex="-1" onclick="fecharLightbox()">
         <img id="lightbox-img" alt="Imagem ampliada do local">
     </div>
     <div id="toast-discreto" role="status" aria-live="polite"></div>
@@ -487,6 +496,40 @@
         // conferida, a tela trata todo mundo como jogador comum.
         let usuarioEhMestre = false;
         const LIMITE_VIDEO_SUBMAPA_BYTES = 7 * 1024 * 1024;
+
+        // Nome, descricao e imagem de pin sao texto, nunca HTML.
+        function escaparHtml(valor) {
+            return String(valor === null || valor === undefined ? '' : valor)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+        function urlImagemSegura(valor) {
+            const texto = String(valor === null || valor === undefined ? '' : valor).trim();
+            if (!texto) return '';
+            if (/^data:image\//i.test(texto)) return texto;
+            if (/^https?:\/\//i.test(texto)) return texto;
+            if (/^[a-z][a-z0-9+.-]*:/i.test(texto)) return '';
+            return texto;
+        }
+        function cabecalhoAuth() {
+            const token = localStorage.getItem('authToken');
+            return token ? { 'Authorization': 'Bearer ' + token } : {};
+        }
+        // 401 derruba a sessao guardada; 403 e so falta de permissao e
+        // nao mexe no login. Retorna true se a sessao caiu.
+        function tratar401(res) {
+            if (res.status !== 401 || !localStorage.getItem('authToken')) return false;
+            localStorage.removeItem('authToken');
+            usuarioEhMestre = false;
+            document.body.classList.remove('eh-mestre');
+            mostrarToastDiscreto('Sua sessão expirou. Faça login de novo para ver e editar como mestre.');
+            return true;
+        }
+        let estadoPins = 'carregando'; // carregando | ok | erro
+        let mensagemErroPins = '';
 
         let toastDiscretoTimer = null;
         function mostrarToastDiscreto(mensagem) {
@@ -659,6 +702,7 @@
             initSubMap();
             renderPlanes();
             popularSelectRoutas(); 
+            sincronizarSidebar();
             carregarDadosServidor();
             configurarProtecaoSidebar();
 
@@ -691,22 +735,30 @@
         // ================= SISTEMA DE POPUPS CONFIRM E ALERT ESTILIZADOS =================
         function exibirAviso(mensagem) {
             return new Promise((resolve) => {
+                const focoAnterior = document.activeElement;
                 const overlay = document.createElement('div');
                 overlay.className = 'custom-dialog-overlay';
                 overlay.setAttribute('role', 'alertdialog');
                 overlay.setAttribute('aria-modal', 'true');
-                overlay.innerHTML = `
-                    <div class="custom-dialog">
-                        <div class="custom-dialog-body">${mensagem}</div>
-                        <div class="custom-dialog-footer">
-                            <button class="dialog-btn confirm-yes">OK</button>
-                        </div>
-                    </div>
-                `;
+                const caixa = document.createElement('div');
+                caixa.className = 'custom-dialog';
+                const corpo = document.createElement('div');
+                corpo.className = 'custom-dialog-body';
+                corpo.textContent = mensagem;
+                const rodape = document.createElement('div');
+                rodape.className = 'custom-dialog-footer';
+                const ok = document.createElement('button');
+                ok.type = 'button';
+                ok.className = 'dialog-btn confirm-yes';
+                ok.textContent = 'OK';
+                rodape.appendChild(ok);
+                caixa.append(corpo, rodape);
+                overlay.appendChild(caixa);
                 document.body.appendChild(overlay);
-                overlay.querySelector('.confirm-yes').focus();
-                overlay.querySelector('.confirm-yes').onclick = () => {
+                ok.focus();
+                ok.onclick = () => {
                     overlay.remove();
+                    if (focoAnterior && document.contains(focoAnterior)) focoAnterior.focus();
                     resolve();
                 };
             });
@@ -714,29 +766,38 @@
 
         function exibirConfirmacao(mensagem) {
             return new Promise((resolve) => {
+                const focoAnterior = document.activeElement;
                 const overlay = document.createElement('div');
                 overlay.className = 'custom-dialog-overlay';
                 overlay.setAttribute('role', 'alertdialog');
                 overlay.setAttribute('aria-modal', 'true');
-                overlay.innerHTML = `
-                    <div class="custom-dialog">
-                        <div class="custom-dialog-body">${mensagem}</div>
-                        <div class="custom-dialog-footer">
-                            <button class="dialog-btn confirm-no">Cancelar</button>
-                            <button class="dialog-btn confirm-yes">Confirmar</button>
-                        </div>
-                    </div>
-                `;
+                const caixa = document.createElement('div');
+                caixa.className = 'custom-dialog';
+                const corpo = document.createElement('div');
+                corpo.className = 'custom-dialog-body';
+                corpo.textContent = mensagem;
+                const rodape = document.createElement('div');
+                rodape.className = 'custom-dialog-footer';
+                const cancelar = document.createElement('button');
+                cancelar.type = 'button';
+                cancelar.className = 'dialog-btn confirm-no';
+                cancelar.textContent = 'Cancelar';
+                const confirmar = document.createElement('button');
+                confirmar.type = 'button';
+                confirmar.className = 'dialog-btn confirm-yes';
+                confirmar.textContent = 'Confirmar';
+                rodape.append(cancelar, confirmar);
+                caixa.append(corpo, rodape);
+                overlay.appendChild(caixa);
                 document.body.appendChild(overlay);
-                overlay.querySelector('.confirm-no').focus();
-                overlay.querySelector('.confirm-no').onclick = () => {
+                cancelar.focus();
+                const fechar = (valor) => {
                     overlay.remove();
-                    resolve(false);
+                    if (focoAnterior && document.contains(focoAnterior)) focoAnterior.focus();
+                    resolve(valor);
                 };
-                overlay.querySelector('.confirm-yes').onclick = () => {
-                    overlay.remove();
-                    resolve(true);
-                };
+                cancelar.onclick = () => fechar(false);
+                confirmar.onclick = () => fechar(true);
             });
         }
 
@@ -753,6 +814,10 @@
         }
 
         document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && document.getElementById('ctx-menu').style.display === 'block') {
+                fecharContextMenu();
+                return;
+            }
             const dialogo = document.querySelector('.custom-dialog-overlay')
                 || (document.getElementById('modal-form').style.display === 'flex' ? document.getElementById('modal-form') : null)
                 || (document.getElementById('lightbox').style.display === 'flex' ? document.getElementById('lightbox') : null);
@@ -760,7 +825,7 @@
                 e.preventDefault();
                 e.stopPropagation();
                 if (dialogo.id === 'modal-form') fecharModal();
-                else if (dialogo.id === 'lightbox') dialogo.style.display = 'none';
+                else if (dialogo.id === 'lightbox') fecharLightbox();
                 else {
                     const cancelar = dialogo.querySelector('.confirm-no') || dialogo.querySelector('.confirm-yes');
                     if (cancelar) cancelar.click();
@@ -769,7 +834,7 @@
             }
             if (dialogo && e.key === 'Tab') {
                 const focaveis = [...dialogo.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]')]
-                    .filter(el => el.offsetParent !== null);
+                    .filter(el => el.getClientRects().length > 0);
                 if (!focaveis.length) return;
                 const primeiro = focaveis[0];
                 const ultimo = focaveis[focaveis.length - 1];
@@ -890,14 +955,19 @@
                 
                 const paletaCores = ['#d32f2f', '#388e3c', '#7b1fa2', '#fbc02d', '#1976d2', '#e64a19', '#009688'];
                 
-                if(layout.folders && layout.folders.length > 0) {
-                    layout.folders.forEach((pasta, index) => {
-                        const cor = paletaCores[index % paletaCores.length];
-                        select.innerHTML += `<option value="${pasta.name}" data-color="${cor}">${pasta.name}</option>`;
-                    });
-                } else {
-                    select.innerHTML = '<option value="Padrão" data-color="#d32f2f">Padrão</option>';
-                }
+                const opcoes = (layout.folders && layout.folders.length > 0)
+                    ? layout.folders.map((pasta, index) => ({
+                        valor: pasta.name, rotulo: pasta.name,
+                        cor: paletaCores[index % paletaCores.length]
+                    }))
+                    : [{ valor: 'Padrão', rotulo: 'Padrão', cor: '#d32f2f' }];
+                opcoes.forEach(opcao => {
+                    const el = document.createElement('option');
+                    el.value = opcao.valor;
+                    el.textContent = opcao.rotulo;
+                    el.dataset.color = opcao.cor;
+                    select.appendChild(el);
+                });
             } catch(e) { console.error("Erro ao puxar grupos:", e); }
         }
 
@@ -1055,7 +1125,7 @@
                 size = '48px';
             }
             
-            return `<img src="${iconSrc}" alt="" class="${className}" style="width:${size}; height:${size};">`;
+            return `<img src="${escaparHtml(urlImagemSegura(iconSrc) || IMG_DEFAULT_ICON)}" alt="" class="${className}" style="width:${size}; height:${size};">`;
         }
 
         function criarMarcadorMundi(data) {
@@ -1133,39 +1203,43 @@
         }
 
         function gerarPopupContent(pin, isSub) {
+            const nome = escaparHtml(pin.nome || 'Local sem nome');
+            const idNumerico = Number(pin.id);
+            const idSeguro = Number.isFinite(idNumerico) ? idNumerico : 0;
             let html = `
                 <div class="popup-header">
-                    <img src="${pin.icon}" alt="" class="popup-header-icon">
-                    <span class="popup-title">${pin.nome}</span>
-                    ${usuarioEhMestre ? `<div class="popup-actions">
-                        <button class="popup-edit-btn" onclick="abrirModal(${pin.id}, ${isSub})" title="Editar" aria-label="Editar ${pin.nome}">✏️</button>
+                    <img src="${escaparHtml(urlImagemSegura(pin.icon) || IMG_DEFAULT_ICON)}" alt="" class="popup-header-icon">
+                    <span class="popup-title">${nome}</span>
+                    ${usuarioEhMestre && idSeguro ? `<div class="popup-actions">
+                        <button class="popup-edit-btn" onclick="abrirModal(${idSeguro}, ${isSub})" title="Editar" aria-label="Editar ${nome}">✏️</button>
                     </div>` : ''}
                 </div>
             `;
             let todasImagens = [];
             if(pin.gallery && pin.gallery.length > 0) todasImagens.push(...pin.gallery);
             if(pin.icon !== IMG_DEFAULT_ICON && !todasImagens.includes(pin.icon)) todasImagens.unshift(pin.icon);
+            todasImagens = todasImagens.map(urlImagemSegura).filter(Boolean);
             if(todasImagens.length === 0) todasImagens.push(IMG_DEFAULT_ICON);
 
-            html += `<img src="${todasImagens[0]}" alt="Imagem de ${pin.nome}" id="main-img-${pin.id}" class="popup-img-main" onclick="verFull(this.src)">`;
+            html += `<img src="${escaparHtml(todasImagens[0])}" alt="Imagem de ${nome}" id="main-img-${idSeguro}" class="popup-img-main" onclick="verFull(this.src)">`;
 
             if(todasImagens.length > 1) {
                 html += `<div class="popup-gallery">`;
-                todasImagens.forEach((img) => { html += `<img src="${img}" alt="" class="popup-thumb" onclick="trocarImagemPrincipal(this, ${pin.id})">`; });
+                todasImagens.forEach((img) => { html += `<img src="${escaparHtml(img)}" alt="" class="popup-thumb" onclick="trocarImagemPrincipal(this, ${idSeguro})">`; });
                 html += `</div>`;
             }
 
-            let descHtml = pin.desc || "Sem descrição disponível.";
+            const desc = escaparHtml(pin.desc || "Sem descrição disponível.");
             html += `
                 <div class="popup-desc-wrapper">
-                    <div class="popup-desc-container" id="desc-box-${pin.id}">
-                        <textarea readonly class="popup-desc-view" aria-label="Descrição de ${pin.nome}">${descHtml}</textarea>
-                        <button type="button" class="popup-drag-handle" onclick="toggleExpandirLore(this, ${pin.id})">⤡ Clique para expandir lore ⤡</button>
+                    <div class="popup-desc-container" id="desc-box-${idSeguro}">
+                        <textarea readonly class="popup-desc-view" aria-label="Descrição de ${nome}">${desc}</textarea>
+                        <button type="button" class="popup-drag-handle" onclick="toggleExpandirLore(this, ${idSeguro})">⤡ Clique para expandir lore ⤡</button>
                     </div>
                 </div>
             `;
-            if(!isSub && pin.subMapUrl && !pin.isSimple) {
-                html += `<button class="btn-action btn-enter-locale" onclick="entrarNoLocal(${pin.id})">🗺️ EXPLORAR MAPA INTERNO</button>`;
+            if(!isSub && pin.subMapUrl && !pin.isSimple && idSeguro) {
+                html += `<button class="btn-action btn-enter-locale" onclick="entrarNoLocal(${idSeguro})">🗺️ EXPLORAR MAPA INTERNO</button>`;
             }
             return html;
         }
@@ -1174,7 +1248,19 @@
             const mainImg = document.getElementById(`main-img-${pinId}`);
             if(mainImg) mainImg.src = element.src; 
         };
-        window.verFull = (src) => { document.getElementById('lightbox-img').src = src; document.getElementById('lightbox').style.display = 'flex'; };
+        let focoAntesLightbox = null;
+        window.verFull = (src) => {
+            focoAntesLightbox = document.activeElement;
+            document.getElementById('lightbox-img').src = src;
+            const lightbox = document.getElementById('lightbox');
+            lightbox.style.display = 'flex';
+            lightbox.focus();
+        };
+        window.fecharLightbox = () => {
+            document.getElementById('lightbox').style.display = 'none';
+            if (focoAntesLightbox && document.contains(focoAntesLightbox)) focoAntesLightbox.focus();
+            focoAntesLightbox = null;
+        };
         
         window.toggleExpandirLore = (btn, pinId) => {
             const box = document.getElementById(`desc-box-${pinId}`);
@@ -1202,9 +1288,11 @@
         };
 
         // ================= FORMULÁRIO MODAL =================
+        let focoAntesModalPin = null;
         async function abrirModal(pinId, isSub) {
             document.getElementById('ctx-menu').style.display = 'none';
             if (!usuarioEhMestre) { await avisarSomenteMestre(); return; }
+            focoAntesModalPin = document.activeElement;
             isEditingSubPin = isSub; 
             
             const fieldSubMapUrl = document.getElementById('group-submap-url');
@@ -1248,7 +1336,12 @@
             renderFormVisuals(); setPasteTarget('gallery');
         }
 
-        function fecharModal() { document.getElementById('modal-form').style.display = 'none'; tempCoords = null;}
+        function fecharModal() {
+            document.getElementById('modal-form').style.display = 'none';
+            tempCoords = null;
+            if (focoAntesModalPin && document.contains(focoAntesModalPin)) focoAntesModalPin.focus();
+            focoAntesModalPin = null;
+        }
 
         async function salvarPin() {
             if (!usuarioEhMestre) { await avisarSomenteMestre(); return; }
@@ -1550,7 +1643,7 @@
                 const mapDom = activeMainPinId ? document.getElementById('sub-map') : document.getElementById('map');
                 mapDom.style.cursor = 'crosshair'; 
                 isDrawingMeasure = false;
-                document.getElementById('distancia-res').innerHTML = "<br><span style='color:#666;'>Clique no mapa para começar</span>";
+                document.getElementById('distancia-res').innerHTML = "<br><span style='color:#bdbdbd;'>Clique no mapa para começar</span>";
             }
         }
 
@@ -1578,43 +1671,64 @@
             });
             const todosDados = [...dadosParaSalvarPinos, ...rotasSalvas];
             try {
-                const token = localStorage.getItem('authToken');
-                const res = await fetch(`${API_URL}/mapa-pins`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': 'Bearer ' + token } : {}) }, body: JSON.stringify(todosDados) });
+                const res = await fetch(`${API_URL}/mapa-pins`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...cabecalhoAuth() }, body: JSON.stringify(todosDados) });
                 if(!res.ok) {
+                    const sessaoCaiu = tratar401(res);
                     const d = await res.json().catch(() => ({}));
-                    throw new Error(d.error || ('Falha ao salvar (erro ' + res.status + ').'));
+                    throw new Error(sessaoCaiu
+                        ? 'Sua sessão expirou. Faça login de novo e salve outra vez.'
+                        : res.status === 403
+                            ? 'Sua conta não tem permissão de mestre para salvar pins e rotas. O login continua válido.'
+                            : (d.error || ('Falha ao salvar (erro ' + res.status + ').')));
                 }
                 return true;
             } catch(e) {
                 console.error("Erro na sincronização:", e);
-                await exibirAviso((e && e.message ? e.message : 'Erro de conexão ao salvar o mapa.') + '<br><br>As alterações aparecem na tela, mas podem sumir na próxima sincronização se não forem salvas.');
+                await exibirAviso((e && e.message ? e.message : 'Erro de conexão ao salvar o mapa.') + '\n\nAs alterações aparecem na tela, mas podem sumir na próxima sincronização se não forem salvas.');
                 return false;
             }
         }
 
         async function carregarDadosServidor() {
+            estadoPins = 'carregando';
+            atualizarListaLateral();
             try {
-                const res = await fetch(`${API_URL}/mapa-pins`);
-                if (!res.ok) return;
-                const data = await res.json();
-                if(Array.isArray(data)) {
-                    const pinos = data.filter(d => !d.isRoute);
-                    rotasSalvas = data.filter(d => d.isRoute);
-                    pinos.forEach(p => {
-                        p.isSimple = p.isSimple === true || p.isSimple === 'true';
-                        p.isCapital = p.isCapital === true || p.isCapital === 'true';
-                        p.subMapMediaType = p.subMapMediaType || inferSubMapMediaType(p.subMapUrl);
-                        criarMarcadorMundi(p);
-                    });
-                    atualizarListaLateral();
-                    if(isRouteModeActive) renderAllRoutes();
+                // Todos os pins sao publicos e chegam para todo mundo.
+                let res = await fetch(`${API_URL}/mapa-pins`, { headers: cabecalhoAuth(), cache: 'no-store' });
+                if (tratar401(res)) {
+                    res = await fetch(`${API_URL}/mapa-pins`, { cache: 'no-store' });
                 }
-            } catch(err) { console.error("Erro ao carregar dados:", err); }
+                if (!res.ok) throw new Error('mapa-pins ' + res.status);
+                const data = await res.json();
+                if(!Array.isArray(data)) throw new Error('mapa-pins sem lista');
+                const pinos = data.filter(d => !d.isRoute);
+                rotasSalvas = data.filter(d => d.isRoute);
+                pinos.forEach(p => {
+                    p.isSimple = p.isSimple === true || p.isSimple === 'true';
+                    p.isCapital = p.isCapital === true || p.isCapital === 'true';
+                    delete p.visibility; (p.subPins || []).forEach(sp => { if (sp && typeof sp === 'object') delete sp.visibility; });
+                    p.subMapMediaType = p.subMapMediaType || inferSubMapMediaType(p.subMapUrl);
+                    criarMarcadorMundi(p);
+                });
+                estadoPins = 'ok';
+                mensagemErroPins = '';
+                atualizarListaLateral();
+                if(isRouteModeActive) renderAllRoutes();
+            } catch(err) {
+                console.error("Erro ao carregar dados:", err);
+                estadoPins = 'erro';
+                mensagemErroPins = 'Não foi possível carregar os locais do mapa. Verifique a conexão e tente de novo.';
+                atualizarListaLateral();
+                mostrarToastDiscreto(mensagemErroPins);
+            }
         }
 
         async function sincronizarMapa() {
             try {
-                const res = await fetch(`${API_URL}/mapa-pins`);
+                let res = await fetch(`${API_URL}/mapa-pins`, { headers: cabecalhoAuth(), cache: 'no-store' });
+                if (tratar401(res)) {
+                    res = await fetch(`${API_URL}/mapa-pins`, { cache: 'no-store' });
+                }
                 if (!res.ok) return;
                 const data = await res.json();
                 if(!Array.isArray(data)) return;
@@ -1630,15 +1744,18 @@
                 pinosServidor.forEach(sp => {
                     sp.isSimple = sp.isSimple === true || sp.isSimple === 'true';
                     sp.isCapital = sp.isCapital === true || sp.isCapital === 'true';
+                    delete sp.visibility; (sp.subPins || []).forEach(sub => { if (sub && typeof sub === 'object') delete sub.visibility; });
                     sp.subMapMediaType = sp.subMapMediaType || inferSubMapMediaType(sp.subMapUrl);
 
                     const localPin = markersMundi.find(m => m.id === sp.id);
                     if (!localPin) criarMarcadorMundi(sp);
                     else {
-                        const mudou = localPin.nome !== sp.nome || localPin.desc !== sp.desc || localPin.icon !== sp.icon || localPin.subMapUrl !== sp.subMapUrl || localPin.subMapMediaType !== sp.subMapMediaType || localPin.isSimple !== sp.isSimple || localPin.isCapital !== sp.isCapital || (localPin.subPins?.length || 0) !== (sp.subPins?.length || 0) || JSON.stringify(localPin.gallery) !== JSON.stringify(sp.gallery);
+                        const mudou = localPin.nome !== sp.nome || localPin.desc !== sp.desc || localPin.icon !== sp.icon || localPin.subMapUrl !== sp.subMapUrl || localPin.subMapMediaType !== sp.subMapMediaType || localPin.isSimple !== sp.isSimple || localPin.isCapital !== sp.isCapital || JSON.stringify(localPin.subPins || []) !== JSON.stringify(sp.subPins || []) || JSON.stringify(localPin.gallery) !== JSON.stringify(sp.gallery);
                         if (mudou) { Object.assign(localPin, sp); localPin.subPins = sp.subPins || []; refreshMarkerVisuals(localPin, false); }
                     }
                 });
+                estadoPins = 'ok';
+                mensagemErroPins = '';
                 atualizarListaLateral();
             } catch(e) {}
         }
@@ -1654,28 +1771,70 @@
                     headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+token },
                     body: JSON.stringify({ preferences: { [chave]: valor } })
                 });
-                if (!res.ok) throw new Error('preferencias ' + res.status);
+                if (!res.ok) {
+                    tratar401(res);
+                    throw new Error('preferencias ' + res.status);
+                }
             } catch (e) {
                 mostrarToastDiscreto('Não foi possível salvar sua preferência do mapa. Ela vale só nesta visita.');
             }
         }
 
+        // Recolhida, a sidebar sai do Tab e da leitura: so o botao de
+        // abrir continua alcancavel.
+        function sincronizarSidebar() {
+            const sb = document.getElementById('sidebar');
+            const recolhida = sb.classList.contains('collapsed');
+            sb.querySelectorAll('.sidebar-header, .sidebar-content').forEach(parte => {
+                parte.inert = recolhida;
+                if (recolhida) parte.setAttribute('aria-hidden', 'true');
+                else parte.removeAttribute('aria-hidden');
+            });
+            const toggle = document.getElementById('sidebar-toggle');
+            if (toggle) {
+                toggle.setAttribute('aria-expanded', String(!recolhida));
+                toggle.setAttribute('aria-label', recolhida ? 'Abrir o painel do atlas' : 'Fechar o painel do atlas');
+                if (recolhida && sb.contains(document.activeElement) && document.activeElement !== toggle) {
+                    toggle.focus();
+                }
+            }
+        }
         function toggleSidebar(forceClose = false, salvar = true) {
             const sb = document.getElementById('sidebar');
             if(forceClose) sb.classList.add('collapsed'); else sb.classList.toggle('collapsed');
-            const toggle = document.getElementById('sidebar-toggle');
-            if (toggle) toggle.setAttribute('aria-expanded', String(!sb.classList.contains('collapsed')));
+            sincronizarSidebar();
             if (salvar) salvarPreferencia('sidebarCollapsed', sb.classList.contains('collapsed'));
         }
 
         function renderPlanes() {
             const container = document.getElementById('planes-container'); container.innerHTML = "";
             PLANE_CATEGORIES.forEach(cat => {
-                const catDiv = document.createElement('div'); catDiv.className = 'plane-category'; catDiv.innerHTML = `<div class="plane-cat-header">${cat.name}</div>`;
+                const catDiv = document.createElement('div'); catDiv.className = 'plane-category';
+                const cabecalho = document.createElement('div');
+                cabecalho.className = 'plane-cat-header';
+                cabecalho.textContent = cat.name;
+                catDiv.appendChild(cabecalho);
                 const planesInCat = PLANES_DATA.filter(p => p.cat === cat.id);
                 planesInCat.forEach(plane => {
                     const card = document.createElement('div'); card.className = 'plane-card';
-                    card.innerHTML = `<button type="button" class="plane-header" aria-expanded="false" onclick="const aberto=this.parentElement.classList.toggle('open'); this.setAttribute('aria-expanded', String(aberto));"><span>${plane.name}</span><span aria-hidden="true">▾</span></button><div class="plane-body">${plane.desc.replace(/\n/g, '<br>')}</div>`;
+                    const botao = document.createElement('button');
+                    botao.type = 'button';
+                    botao.className = 'plane-header';
+                    botao.setAttribute('aria-expanded', 'false');
+                    const nome = document.createElement('span');
+                    nome.textContent = plane.name;
+                    const seta = document.createElement('span');
+                    seta.setAttribute('aria-hidden', 'true');
+                    seta.textContent = '▾';
+                    botao.append(nome, seta);
+                    botao.onclick = () => {
+                        const aberto = card.classList.toggle('open');
+                        botao.setAttribute('aria-expanded', String(aberto));
+                    };
+                    const corpo = document.createElement('div');
+                    corpo.className = 'plane-body';
+                    corpo.textContent = plane.desc;
+                    card.append(botao, corpo);
                     catDiv.appendChild(card);
                 });
                 container.appendChild(catDiv);
@@ -1696,7 +1855,10 @@
             if (!token) return;
             try {
                 const res = await fetch(`${window.APP_CONFIG.apiUrl}/accounts/me`, { headers: { 'Authorization': 'Bearer ' + token } });
-                if (!res.ok) throw new Error('conta ' + res.status);
+                if (!res.ok) {
+                    tratar401(res);
+                    throw new Error('conta ' + res.status);
+                }
                 const acc = await res.json();
                 usuarioEhMestre = Boolean(acc.isMaster);
                 document.body.classList.toggle('eh-mestre', usuarioEhMestre);
@@ -1704,32 +1866,73 @@
                 if (prefs.sidebarCollapsed) {
                     const sb = document.getElementById('sidebar'); if (sb) sb.classList.add('collapsed');
                 }
+                sincronizarSidebar();
                 if (prefs.mapStyle) {
                     const sel = document.getElementById('map-style-select'); if (sel) { sel.value = prefs.mapStyle; mudarMapa(prefs.mapStyle); }
                 }
             } catch (e) {
+                sincronizarSidebar();
                 mostrarToastDiscreto('Não foi possível carregar suas preferências do mapa. Nada foi apagado.');
             }
         })();
 
+        function estadoListaLocais(mensagem, comRetry) {
+            const lista = document.getElementById('lista-locais');
+            lista.innerHTML = '';
+            const li = document.createElement('li');
+            li.className = 'lista-estado';
+            li.setAttribute('role', 'status');
+            const texto = document.createElement('div');
+            texto.textContent = mensagem;
+            li.appendChild(texto);
+            if (comRetry) {
+                const tentar = document.createElement('button');
+                tentar.type = 'button';
+                tentar.className = 'btn-action';
+                tentar.textContent = 'Tentar de novo';
+                tentar.onclick = () => carregarDadosServidor();
+                li.appendChild(tentar);
+            }
+            lista.appendChild(li);
+        }
         function atualizarListaLateral() {
+            if (estadoPins === 'carregando' && !markersMundi.length) {
+                estadoListaLocais('Carregando locais...');
+                return;
+            }
+            if (estadoPins === 'erro' && !markersMundi.length) {
+                estadoListaLocais(mensagemErroPins || 'Não foi possível carregar os locais.', true);
+                return;
+            }
             const lista = document.getElementById('lista-locais'); lista.innerHTML = "";
             const termo = document.getElementById('search-input').value.toLowerCase();
             const filterType = document.querySelector('input[name="search-filter"]:checked').value;
+            let visiveis = 0;
             markersMundi.forEach(pin => {
                 let match = false;
                 if(filterType === 'nome') match = pin.nome.toLowerCase().includes(termo); else match = (pin.desc || "").toLowerCase().includes(termo);
                 if(termo !== "" && !match) return;
+                visiveis += 1;
                 const li = document.createElement('li'); li.className = 'location-item';
                 li.tabIndex = 0;
                 li.setAttribute('role', 'button');
                 li.setAttribute('aria-label', `Ir para ${pin.nome}`);
-                const iconSrc = pin.icon || IMG_DEFAULT_ICON; li.innerHTML = `<img src="${iconSrc}" alt="" class="loc-icon-small"> <span></span>`;
-                li.querySelector('span').textContent = pin.nome;
+                const img = document.createElement('img');
+                img.src = urlImagemSegura(pin.icon) || IMG_DEFAULT_ICON;
+                img.alt = '';
+                img.className = 'loc-icon-small';
+                const nomeEl = document.createElement('span');
+                nomeEl.textContent = pin.nome;
+                li.append(img, nomeEl);
                 li.onclick = () => { if(activeMainPinId) voltarMapaMundi(); mapMundi.setMaxBounds(null); mapMundi.flyTo([pin.lat, pin.lng], 1, { animate: true, duration: 1 }); setTimeout(() => pin.marker.openPopup(), 1200); };
                 li.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); li.click(); } };
                 lista.appendChild(li);
             });
+            if (!visiveis) {
+                estadoListaLocais(markersMundi.length
+                    ? 'Nenhum local bate com essa pesquisa.'
+                    : 'Nenhum local descoberto ainda neste mapa.');
+            }
         }
         function filtrarLocais() { atualizarListaLateral(); }
 
@@ -1839,7 +2042,18 @@
         function renderFormVisuals() {
             const container = document.getElementById('gallery-container'); container.innerHTML = "";
             galleryImages.forEach((img, idx) => {
-                const div = document.createElement('div'); div.className = 'gallery-item'; div.innerHTML = `<img src="${img}" alt=""><button type="button" class="gallery-remove" aria-label="Remover imagem da galeria" onclick="removeImg(event, ${idx})">×</button>`; container.appendChild(div);
+                const div = document.createElement('div'); div.className = 'gallery-item';
+                const imgEl = document.createElement('img');
+                imgEl.src = urlImagemSegura(img) || IMG_DEFAULT_ICON;
+                imgEl.alt = '';
+                const remover = document.createElement('button');
+                remover.type = 'button';
+                remover.className = 'gallery-remove';
+                remover.setAttribute('aria-label', 'Remover imagem da galeria');
+                remover.textContent = '×';
+                remover.onclick = (e) => removeImg(e, idx);
+                div.append(imgEl, remover);
+                container.appendChild(div);
             });
             const prevIcon = document.getElementById('preview-icon'); const placeIcon = document.getElementById('placeholder-icon'); const areaIcon = document.getElementById('area-icon');
             if(iconImage && iconImage !== IMG_DEFAULT_ICON) { prevIcon.src = iconImage; prevIcon.style.display = 'block'; placeIcon.style.display = 'none'; areaIcon.classList.add('has-file'); } else { prevIcon.style.display = 'none'; placeIcon.style.display = 'flex'; areaIcon.classList.remove('has-file'); }

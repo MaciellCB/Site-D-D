@@ -66,7 +66,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? window.bonusSalvaguardaItens() : 0;
 
             // CÁLCULO DO BÔNUS TOTAL
-            const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : 0) + (parseInt(dados.outros) || 0) + bonusItens;
+            const fazTudo = (!dados.treinado && !ehSalvaguarda &&
+                typeof window.bonusFazTudoBardo === 'function')
+                ? window.bonusFazTudoBardo(prof) : 0;
+            const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : fazTudo) + (parseInt(dados.outros) || 0) + bonusItens;
             const nomeSeguro = typeof escapeHtml === 'function' ? escapeHtml(nome) : nome;
 
             const li = document.createElement("li");
@@ -81,7 +84,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         ${atributosOpcoes.map(attr => `<option value="${attr}" ${dados.atributo === attr ? 'selected' : ''}>${attr}</option>`).join('')}
                     </select>
                 </div>
-                <div class="col-bonus"><span class="bonus-span">(${bonusTotal >= 0 ? '+' : ''}${bonusTotal})</span></div>
+                <div class="col-bonus"><span class="bonus-span" ${fazTudo ? 'title="Inclui Faz-Tudo do Bardo: metade da proficiência"' : ''}>(${bonusTotal >= 0 ? '+' : ''}${bonusTotal})</span></div>
                 <div class="col-treino">
                     <input type="checkbox" class="treino" aria-label="Proficiência em ${nomeSeguro}" title="${dados.especializacao ? 'Proficiente com especialização (bônus dobrado)' : 'Proficiência'}" ${dados.treinado ? 'checked' : ''}>
                 </div>
@@ -106,13 +109,29 @@ document.addEventListener("DOMContentLoaded", () => {
                     // Como é clique rápido, vamos simular uma rolagem normal via advantage function pra manter padrão visual
                     // Salvaguarda e teste de resistencia: exaustao so
                     // atrapalha do nivel 3, nao do 1 como habilidade.
-                    const desvantagem = typeof window.desvantagemPorExaustao === 'function'
-                        ? window.desvantagemPorExaustao(ehSalvaguarda ? 'resistencia' : 'habilidade') : 0;
+                    const atributoRolagem = dados.atributo || '';
+                    const falhaAuto = ehSalvaguarda &&
+                        typeof window.falhaAutomaticaSalvaguarda === 'function'
+                        ? window.falhaAutomaticaSalvaguarda(atributoRolagem) : '';
+                    if (falhaAuto) {
+                        showCombatResults(`Perícia: ${nome}`, {
+                            total: 0, text: 'Falha automática',
+                            detail: `${falhaAuto}: falha automática em salvaguarda de Força e Destreza.`,
+                            isCrit: false, isFumble: true, label: 'SALVAGUARDA'
+                        }, null);
+                        return;
+                    }
+                    const autoDis = typeof window.desvantagemAutomatica === 'function'
+                        ? window.desvantagemAutomatica(
+                            ehSalvaguarda ? 'resistencia' : 'habilidade', atributoRolagem)
+                        : { qtd: 0, motivos: [] };
                     const resultado = (typeof rollDiceWithAdvantage === 'function')
-                        ? rollDiceWithAdvantage(expressao, 0, desvantagem)
-                        : rollDiceExpression(expressao); // Fallback
-
-                    showCombatResults(`Perícia: ${nome}`, resultado, null); 
+                        ? rollDiceWithAdvantage(expressao, 0, autoDis.qtd)
+                        : rollDiceExpression(expressao);
+                    if (autoDis.qtd) {
+                        resultado.detail += ` · desvantagem: ${autoDis.motivos.join(', ')}`;
+                    }
+                    showCombatResults(`Perícia: ${nome}`, resultado, null);
                 } 
             });
 
@@ -169,7 +188,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const prof = getProficienciaDoState();
         const bonusItens = /^salvaguarda\b/i.test(nome) && typeof window.bonusSalvaguardaItens === 'function'
             ? window.bonusSalvaguardaItens() : 0;
-        const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : 0) + (parseInt(dados.outros) || 0) + bonusItens;
+        const fazTudo = (!dados.treinado && !/^salvaguarda\b/i.test(nome) &&
+            typeof window.bonusFazTudoBardo === 'function')
+            ? window.bonusFazTudoBardo(prof) : 0;
+        const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : fazTudo) + (parseInt(dados.outros) || 0) + bonusItens;
         li.querySelector('.bonus-span').textContent = `(${bonusTotal >= 0 ? '+' : ''}${bonusTotal})`;
     }
 
@@ -352,11 +374,12 @@ document.addEventListener("DOMContentLoaded", () => {
         <div id="sanidade-panel" class="sanidade-panel" style="display: none;">
             
             <div class="sanidade-row">
-                <label for="input-estresse" class="sanidade-label-interactive" tabindex="0">
+                <label for="input-estresse" class="sanidade-label-interactive">
                     Estresse
                     <div class="estresse-tooltip">
-                        <div><strong>25%</strong> Teste Mental <span class="txt-verde">[Verde]</span></div>
-                        <div><strong>50%</strong> Teste Mental <span class="txt-amarelo">[Amarelo]</span></div>
+                        <div><strong>0 a 24%</strong> <span class="txt-verde">[Verde]</span></div>
+                        <div><strong>25%</strong> Teste Mental <span class="txt-amarelo">[Amarelo]</span></div>
+                        <div><strong>50%</strong> Teste Mental <span class="txt-laranja">[Laranja]</span></div>
                         <div><strong>75%</strong> Teste Mental <span class="txt-vermelho">[Vermelho]</span></div>
                         <div style="margin-top:4px; border-top:1px solid #333; padding-top:4px;">
                             <strong>100%</strong> Crise Completa <span class="txt-roxo">(Destruição ou Virtude)</span>
