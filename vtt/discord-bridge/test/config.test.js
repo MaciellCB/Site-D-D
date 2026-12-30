@@ -85,3 +85,77 @@ test("segredo curto gera aviso, mas nao bloqueia", () => {
     assert.equal(config.avisos.length, 1);
     assert.ok(!config.avisos[0].includes("x9z"));
 });
+
+test("modo fixo antigo continua igual, sem seguir ninguem", () => {
+    const config = loadConfig(VALIDO);
+    assert.equal(config.seguirMestre, false);
+    assert.equal(config.masterUserId, null);
+    assert.equal(config.voiceChannelId, VALIDO.DISCORD_VOICE_CHANNEL_ID);
+    assert.deepEqual(config.voiceChannelIds, [VALIDO.DISCORD_VOICE_CHANNEL_ID]);
+});
+
+test("seguir o mestre com lista de canais e ID do mestre", () => {
+    const { DISCORD_VOICE_CHANNEL_ID, ...resto } = VALIDO;
+    void DISCORD_VOICE_CHANNEL_ID;
+    const config = loadConfig({
+        ...resto,
+        DISCORD_GUILD_ID: "1288894985588052090",
+        DISCORD_VOICE_CHANNEL_IDS:
+            "1486438694692061205, 1486438721988333839,1486438783460315188",
+        DISCORD_MASTER_USER_ID: "345678901234567890",
+    });
+    assert.equal(config.seguirMestre, true);
+    assert.equal(config.masterUserId, "345678901234567890");
+    assert.deepEqual(config.voiceChannelIds, [
+        "1486438694692061205",
+        "1486438721988333839",
+        "1486438783460315188",
+    ]);
+});
+
+test("lista de canais sem ID do mestre e recusada com orientacao", () => {
+    assert.throws(
+        () =>
+            loadConfig({
+                ...VALIDO,
+                DISCORD_VOICE_CHANNEL_IDS: "1486438694692061205,1486438721988333839",
+            }),
+        (erro) => {
+            assert.ok(erro instanceof ConfigError);
+            assert.match(erro.message, /DISCORD_MASTER_USER_ID/);
+            return true;
+        },
+    );
+});
+
+test("ID do mestre com canal unico antigo segue so naquele canal", () => {
+    const config = loadConfig({ ...VALIDO, DISCORD_MASTER_USER_ID: "345678901234567890" });
+    assert.equal(config.seguirMestre, true);
+    assert.deepEqual(config.voiceChannelIds, [VALIDO.DISCORD_VOICE_CHANNEL_ID]);
+});
+
+test("canal repetido na lista entra uma vez so, ID torto e recusado", () => {
+    const config = loadConfig({
+        ...VALIDO,
+        DISCORD_VOICE_CHANNEL_IDS: "1486438694692061205,1486438694692061205",
+        DISCORD_MASTER_USER_ID: "345678901234567890",
+    });
+    assert.ok(config.voiceChannelIds.includes("1486438694692061205"));
+    assert.equal(
+        config.voiceChannelIds.filter((id) => id === "1486438694692061205").length,
+        1,
+    );
+    assert.throws(
+        () =>
+            loadConfig({
+                ...VALIDO,
+                DISCORD_VOICE_CHANNEL_IDS: "canal-geral,1486438694692061205",
+                DISCORD_MASTER_USER_ID: "345678901234567890",
+            }),
+        ConfigError,
+    );
+    assert.throws(
+        () => loadConfig({ ...VALIDO, DISCORD_MASTER_USER_ID: "pedro" }),
+        ConfigError,
+    );
+});

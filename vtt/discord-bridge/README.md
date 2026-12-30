@@ -104,7 +104,9 @@ No Windows, copie o arquivo pelo Explorer ou com
 | --- | --- |
 | `DISCORD_BOT_TOKEN` | Token do bot, do passo 1. Segredo. |
 | `DISCORD_GUILD_ID` | ID numérico do servidor do Discord. |
-| `DISCORD_VOICE_CHANNEL_ID` | ID numérico do canal de voz da mesa. |
+| `DISCORD_VOICE_CHANNEL_ID` | ID numérico do canal de voz da mesa, no modo fixo de um canal só. |
+| `DISCORD_VOICE_CHANNEL_IDS` | Opcional, modo seguir o mestre: lista de IDs de canais de voz permitidos, separados por vírgula. Veja a seção abaixo. |
+| `DISCORD_MASTER_USER_ID` | Opcional, modo seguir o mestre: ID numérico do usuário mestre no Discord. |
 | `VTT_BASE_URL` | Endereço do servidor do VTT, sem barra no final. Local costuma ser `http://localhost:8000`. Se o VTT roda atrás de um caminho, inclua o caminho. |
 | `VTT_ROOM` | Sala no formato `criador/nome-da-sala`, o mesmo trecho de `/game/<criador>/<sala>`. |
 | `DISCORD_BRIDGE_SECRET` | Segredo compartilhado com o servidor do VTT. Veja abaixo. |
@@ -112,6 +114,38 @@ No Windows, copie o arquivo pelo Explorer ou com
 Para copiar os IDs: no Discord, **Configurações > Avançado > Modo do
 desenvolvedor** ligado; depois botão direito no servidor > **Copiar ID
 do servidor**, e botão direito no canal de voz > **Copiar ID do canal**.
+Para o ID do mestre: botão direito no nome dele > **Copiar ID do
+usuário**.
+
+### Mesa em mais de um canal de voz: seguir o mestre
+
+Um bot só não fica em dois canais de voz do mesmo servidor ao mesmo
+tempo. Se a mesa joga em vários canais, o modo seguir o mestre
+resolve sem precisar de vários bots: o bot entra no canal permitido
+onde o mestre estiver, acompanha ele trocando de canal entre os
+permitidos e sai quando ele sair de voz ou for para um canal fora
+da lista. Se o mestre já estiver num canal permitido quando a ponte
+subir, o bot entra direto nele. Ao trocar de canal, a ponte avisa o
+VTT que quem falava no canal anterior parou, para nenhum personagem
+ficar pulando fantasma.
+
+Exemplo com 3 canais permitidos, sem segredo nenhum, só IDs:
+
+```text
+DISCORD_GUILD_ID=1288894985588052090
+DISCORD_VOICE_CHANNEL_IDS=1486438694692061205,1486438721988333839,1486438783460315188
+DISCORD_MASTER_USER_ID=<ID do usuário mestre>
+```
+
+Com essas duas variáveis novas preenchidas, pode apagar
+`DISCORD_VOICE_CHANNEL_ID`. Quem já configurou o canal único antigo
+continua funcionando igual, sem seguir ninguém. Também dá para
+preencher só `DISCORD_MASTER_USER_ID` junto do canal único antigo:
+aí o bot só fica naquele canal enquanto o mestre estiver nele.
+
+Limite honesto: grupo dividido em dois canais ao mesmo tempo só tem
+um canal ouvido, o do mestre. Para ouvir os 3 canais ao mesmo tempo
+seriam 3 bots e 3 cópias da ponte, uma por canal.
 
 ### O segredo, igual nos dois lados
 
@@ -208,8 +242,8 @@ e o botão Testar falando continua valendo para conferir o visual.
 A ponte roda **junto** do VTT, como um processo separado: pode ficar
 na mesma máquina do servidor ou em outra, desde que alcance o
 `VTT_BASE_URL` e a internet (para o Discord). Uma ponte atende uma
-sala e um canal de voz; para outra mesa, rode outra cópia com outro
-`.env`.
+sala e um canal de voz por vez, ou segue o mestre entre os canais
+permitidos; para outra mesa, rode outra cópia com outro `.env`.
 
 ## Se algo der errado
 
@@ -233,6 +267,10 @@ O log é curto, em português, e nunca mostra token, segredo nem voz.
 - **Bot no canal, mas ninguém anima**: confira o mapeamento, o cargo
   da pessoa e se ela está falando no mesmo canal onde o bot está.
   Quem está mutado no Discord não gera sinal de falando.
+- **Bot não entra ou não acompanha o mestre**: no modo seguir o
+  mestre, confira `DISCORD_MASTER_USER_ID` e se o canal onde o
+  mestre está na lista `DISCORD_VOICE_CHANNEL_IDS`. O log diz quando
+  ele entrou, acompanhou a troca e saiu porque o mestre saiu.
 - **Personagem errado pulando**: a pessoa pode ter vários cargos
   ligados, vale o primeiro da lista na aba, e a aba mostra o aviso.
   Ligação direta da pessoa também manda antes do cargo. Se for você,

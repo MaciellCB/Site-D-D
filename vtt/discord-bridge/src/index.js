@@ -29,6 +29,7 @@ import { VoiceConnectionStatus, entersState, joinVoiceChannel } from "@discordjs
 
 import { loadConfig, ConfigError } from "./config.js";
 import { createBridge } from "./bridge.js";
+import { createFollowMaster } from "./followMaster.js";
 import { backoffDelayMs } from "./backoff.js";
 
 function log(mensagem) {
@@ -133,16 +134,24 @@ function ehBotConhecido(userId) {
 
 function agendarReconectar(motivo) {
     if (shuttingDown || reconnectTimer !== null) return;
+    // Seguindo o mestre, so reconecta se ele continua num canal
+    // permitido. Se ele saiu, quem chama de volta e a entrada dele.
+    if (config.seguirMestre && !follow.deveReconectar()) {
+        log("O mestre nao esta em canal permitido, esperando ele entrar para acompanhar.");
+        return;
+    }
     const espera = backoffDelayMs(reconnectAttempt);
     reconnectAttempt += 1;
     log(`${motivo} Tentando de novo em ${Math.round(espera / 1000)} s.`);
     reconnectTimer = setTimeout(() => {
         reconnectTimer = null;
-        conectarVoz().catch((erro) => agendarReconectar(`Falha ao reconectar (${erro.message}).`));
+        const destino = config.seguirMestre ? follow.canalDesejado() : config.voiceChannelId;
+        if (!destino) return;
+        conectarVoz(destino).catch((erro) => agendarReconectar(`Falha ao reconectar (${erro.message}).`));
     }, espera);
 }
 
-async function conectarVoz() {
+async function conectarVoz(canalId = config.voiceChannelId) {
     if (shuttingDown) return;
     generation += 1;
     const minhaGeracao = generation;
@@ -155,11 +164,11 @@ async function conectarVoz() {
         return;
     }
 
-    const canal = await guild.channels.fetch(config.voiceChannelId).catch(() => null);
+    const canal = await guild.channels.fetch(canalId).catch(() => null);
     if (!canal || !canal.isVoiceBased()) {
         agendarReconectar(
-            "Nao achei o canal de voz (DISCORD_VOICE_CHANNEL_ID), ou ele nao e um canal de voz. " +
-                "Confira o ID e se o bot tem permissao de ver o canal.",
+            "Nao achei o canal de voz configurado, ou ele nao e um canal de voz. " +
+                "Confira o ID (DISCORD_VOICE_CHANNEL_ID ou DISCORD_VOICE_CHANNEL_IDS) e se o bot tem permissao de ver o canal.",
         );
         return;
     }
@@ -211,6 +220,9 @@ async function conectarVoz() {
                 // Ja estava destruida.
             }
             if (connection === conn) connection = null;
+            // Seguindo o mestre e ele ja saiu: nao reconectar para
+            // canal vazio, esperar ele entrar de novo.
+            if (config.seguirMestre && !follow.deveReconectar()) return;
             agendarReconectar("Conexao de voz caiu.");
         }
     });
@@ -235,6 +247,36 @@ async function conectarVoz() {
     }
 }
 
+// Modo seguir o mestre: um bot so nao fica em dois canais do mesmo
+// servidor ao mesmo tempo, entao ele acompanha o mestre entre os
+// canais permitidos. Ao trocar ou sair, avisa o VTT que quem falava
+// no canal anterior parou, para ninguem ficar pulando fantasma.
+async function sairDoCanal() {
+    if (reconnectTimer !== null) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
+    generation += 1;
+    await bridge.stopAll().catch(() => {});
+    try {
+        if (connection) connection.destroy();
+    } catch {
+        // Ja estava destruida.
+    }
+    connection = null;
+}
+
+const follow = createFollowMaster({
+    allowedChannelIds: config.voiceChannelIds,
+    entrar: async (canalId) => {
+        if (connection) await sairDoCanal();
+        await conectarVoz(canalId);
+    },
+    sair: async () => {
+        await sairDoCanal();
+    },
+});
+
 // Quem esta falando tem o membro buscado de novo a cada 10 s, para
 // trocar o cargo no meio da fala trocar o personagem sem remapear.
 const cargosTimer = setInterval(() => {
@@ -242,9 +284,38 @@ const cargosTimer = setInterval(() => {
 }, 10000);
 if (typeof cargosTimer.unref === "function") cargosTimer.unref();
 
-client.once(Events.ClientReady, (pronto) => {
-    log(`Bot conectado ao Discord como ${pronto.user.username}. Entrando no canal de voz...`);
-    conectarVoz().catch((erro) => agendarReconectar(`Falha ao entrar no canal de voz (${erro.message}).`));
+client.once(Events.ClientReady, async (pronto) => {
+    if (!config.seguirMestre) {
+        log(`Bot conectado ao Discord como ${pronto.user.username}. Entrando no canal de voz...`);
+        conectarVoz().catch((erro) => agendarReconectar(`Falha ao entrar no canal de voz (${erro.message}).`));
+        return;
+    }
+    log(
+        `Bot conectado ao Discord como ${pronto.user.username}. ` +
+            `Seguindo o mestre entre ${config.voiceChannelIds.length} canal(is) permitido(s).`,
+    );
+    // Se o mestre ja estiver num canal permitido, entra direto nele.
+    // Senao, espera ele entrar: o evento de estado de voz chama.
+    const guild = await client.guilds.fetch(config.guildId).catch(() => null);
+    const membro = guild
+        ? await guild.members.fetch(config.masterUserId).catch(() => null)
+        : null;
+    const canalDoMestre = membro?.voice?.channelId || null;
+    if (canalDoMestre && config.voiceChannelIds.includes(canalDoMestre)) {
+        log("O mestre ja esta num canal permitido, entrando nele.");
+        follow.mestreNoCanal(canalDoMestre, "inicial");
+    } else {
+        log("O mestre nao esta em canal permitido agora, esperando ele entrar para acompanhar.");
+    }
+});
+
+// Acompanha o mestre trocando de canal, entrando e saindo de voz.
+client.on(Events.VoiceStateUpdate, (_antes, depois) => {
+    if (!config.seguirMestre || shuttingDown) return;
+    const userId = depois.id || depois.member?.id;
+    if (userId !== config.masterUserId) return;
+    if (depois.guild && depois.guild.id !== config.guildId) return;
+    follow.mestreNoCanal(depois.channelId || null);
 });
 
 client.on(Events.Error, (erro) => {

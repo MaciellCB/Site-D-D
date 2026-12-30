@@ -58,10 +58,58 @@ export function loadConfig(env = process.env) {
         problemas.push("DISCORD_GUILD_ID precisa ser o ID numerico do servidor do Discord (so digitos).");
     }
 
+    // Canais de voz, dois modos:
+    // - Fixo (o de sempre): so DISCORD_VOICE_CHANNEL_ID, o bot entra
+    //   naquele canal e fica la, sem seguir ninguem.
+    // - Seguir o mestre: DISCORD_VOICE_CHANNEL_IDS com a lista de
+    //   canais permitidos (separados por virgula) e
+    //   DISCORD_MASTER_USER_ID com o ID do mestre. O bot entra no
+    //   canal permitido onde o mestre estiver e acompanha ele.
+    //   Um bot so nao fica em dois canais do mesmo servidor ao mesmo
+    //   tempo, entao a lista e de canais possiveis, nao simultaneos.
     const voiceChannelId = texto(env, "DISCORD_VOICE_CHANNEL_ID");
-    if (!ID_RE.test(voiceChannelId)) {
+    const listaBruta = texto(env, "DISCORD_VOICE_CHANNEL_IDS");
+    const masterUserId = texto(env, "DISCORD_MASTER_USER_ID");
+
+    let voiceChannelIds = [];
+    if (listaBruta !== "") {
+        const itens = listaBruta.split(/[,\s]+/).filter((item) => item !== "");
+        const invalidos = itens.filter((item) => !ID_RE.test(item));
+        if (invalidos.length > 0 || itens.length === 0) {
+            problemas.push(
+                "DISCORD_VOICE_CHANNEL_IDS precisa ser uma lista de IDs numericos de canais de voz separados por virgula (so digitos em cada um).",
+            );
+        } else if (itens.length > 25) {
+            problemas.push("DISCORD_VOICE_CHANNEL_IDS aceita no maximo 25 canais permitidos.");
+        } else {
+            // Sem repetido, mantendo a ordem configurada.
+            voiceChannelIds = [...new Set(itens)];
+        }
+    }
+
+    if (voiceChannelId !== "" && !ID_RE.test(voiceChannelId)) {
         problemas.push("DISCORD_VOICE_CHANNEL_ID precisa ser o ID numerico do canal de voz (so digitos).");
     }
+    if (voiceChannelIds.length === 0 && voiceChannelId === "") {
+        problemas.push(
+            "Informe o canal de voz: DISCORD_VOICE_CHANNEL_ID para um canal so, ou DISCORD_VOICE_CHANNEL_IDS com a lista de canais permitidos para seguir o mestre.",
+        );
+    }
+    // Canal unico tambem entra na lista de permitidos, para quem
+    // configurar o mestre sem trocar a variavel antiga.
+    if (ID_RE.test(voiceChannelId) && !voiceChannelIds.includes(voiceChannelId)) {
+        voiceChannelIds = [voiceChannelId, ...voiceChannelIds];
+    }
+
+    if (masterUserId !== "" && !ID_RE.test(masterUserId)) {
+        problemas.push("DISCORD_MASTER_USER_ID precisa ser o ID numerico do usuario mestre no Discord (so digitos).");
+    }
+    if (listaBruta !== "" && masterUserId === "") {
+        problemas.push(
+            "DISCORD_VOICE_CHANNEL_IDS pede DISCORD_MASTER_USER_ID: sem o ID do mestre a ponte nao sabe quem seguir entre os canais.",
+        );
+    }
+    const seguirMestre = ID_RE.test(masterUserId) && voiceChannelIds.length > 0;
 
     let vttBaseUrl = texto(env, "VTT_BASE_URL").replace(/\/+$/, "");
     if (vttBaseUrl === "") {
@@ -110,7 +158,12 @@ export function loadConfig(env = process.env) {
     return {
         token,
         guildId,
-        voiceChannelId,
+        // Modo fixo usa voiceChannelId. Modo seguir o mestre usa
+        // voiceChannelIds (permitidos) e masterUserId.
+        voiceChannelId: voiceChannelId || voiceChannelIds[0] || "",
+        voiceChannelIds,
+        masterUserId: seguirMestre ? masterUserId : null,
+        seguirMestre,
         vttBaseUrl,
         // Endpoint exato do contrato com o servidor do VTT.
         speakingUrl: `${vttBaseUrl}/api/discord-speaking`,
