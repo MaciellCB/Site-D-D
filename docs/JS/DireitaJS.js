@@ -1362,12 +1362,16 @@ function getDefaultSpellImage(spell) {
 
 function renderItemImage(item, className = 'item-card-image') {
   const fallback = escapeHtml(getDefaultItemImage(item));
-  return `<img class="${className}" src="${escapeHtml(getItemImage(item))}" alt="${escapeHtml(item?.name || item?.title || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
+  const srcItem = getItemImage(item);
+  const icone = /^(img\/img-|img\/imagem-no-site\/dado)/.test(srcItem) ? ' is-icon-white' : '';
+  return `<img class="${className}${icone}" src="${escapeHtml(srcItem)}" alt="${escapeHtml(item?.name || item?.title || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
 }
 
 function renderSpellImage(spell, className = 'spell-card-image') {
   const fallback = escapeHtml(getDefaultSpellImage(spell));
-  return `<img class="${className}" src="${escapeHtml(getSpellImage(spell))}" alt="${escapeHtml(spell?.name || spell?.title || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
+  const srcMagia = getSpellImage(spell);
+  const icone = /^(img\/img-|img\/icon-escolas)/.test(srcMagia) ? ' is-icon-white' : '';
+  return `<img class="${className}${icone}" src="${escapeHtml(srcMagia)}" alt="${escapeHtml(spell?.name || spell?.title || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
 }
 
 function renderSpellSchoolIcon(spell) {
@@ -1857,7 +1861,7 @@ const ORGANIZATION_OPTIONS = {
 };
 
 function getOrganizationConfig(listKey) {
-  const saved = getLocalUiState().organization?.[listKey] || {};
+  const saved = state.organization?.[listKey] || getLocalUiState().organization?.[listKey] || {};
   const validSort = ORGANIZATION_OPTIONS[listKey].some(option => option.value === saved.sort);
   const defaultSort = validSort ? saved.sort : ORGANIZATION_OPTIONS[listKey][0].value;
   return {
@@ -1867,9 +1871,14 @@ function getOrganizationConfig(listKey) {
 }
 
 function saveOrganizationConfig(listKey, config) {
+  const anterior = state.organization?.[listKey] || getLocalUiState().organization?.[listKey] || {};
+  const merged = { ...anterior, ...config };
+  if (!merged.customOrder && anterior.customOrder) merged.customOrder = anterior.customOrder;
+  state.organization = { ...(state.organization || {}), [listKey]: merged };
   const uiState = getLocalUiState();
-  uiState.organization = { ...(uiState.organization || {}), [listKey]: config };
+  uiState.organization = { ...(uiState.organization || {}), [listKey]: merged };
   if (state.nome) localStorage.setItem(`${LOCAL_UI_PREFIX}${state.nome}`, JSON.stringify(uiState));
+  if (typeof saveStateToServer === 'function') saveStateToServer();
 }
 
 function renderOrganizationControls(listKey) {
@@ -1987,7 +1996,7 @@ function bindOrganizationControls(listKey, rerender) {
 function sortOrganizedList(items, listKey) {
   const config = getOrganizationConfig(listKey);
   const result = [...items];
-  const customOrder = getLocalUiState().organization?.[listKey]?.customOrder || [];
+  const customOrder = state.organization?.[listKey]?.customOrder || getLocalUiState().organization?.[listKey]?.customOrder || [];
   const favorite = item => !!item.favorite;
   const text = value => String(value || '').toLowerCase();
   const damageScore = value => {
@@ -2009,7 +2018,7 @@ function sortOrganizedList(items, listKey) {
   };
 
   result.sort((a, b) => {
-    if (favorite(a) !== favorite(b)) return favorite(a) ? -1 : 1;
+    if (config.sort !== 'custom' && favorite(a) !== favorite(b)) return favorite(a) ? -1 : 1;
 
     let comparison = 0;
     if (config.sort === 'custom') {
@@ -2029,7 +2038,7 @@ function sortOrganizedList(items, listKey) {
     }
     if (config.sort === 'school') comparison = text(a.school).localeCompare(text(b.school));
     if (config.sort === 'name') comparison = text(a.name || a.title).localeCompare(text(b.name || b.title));
-    if (config.direction === 'desc') comparison *= -1;
+    if (config.sort !== 'custom' && config.direction === 'desc') comparison *= -1;
     return comparison || text(a.name || a.title).localeCompare(text(b.name || b.title));
   });
   return result;
@@ -2037,7 +2046,7 @@ function sortOrganizedList(items, listKey) {
 
 function formatRichDescription(value, fallback = '') {
   if (!value) return fallback;
-  const source = String(value);
+  const source = String(value).replace(/<li[^>]*>\s*<strong[^>]*>\s*(?:◈\s*)?(?:Preço(?: Sugerido)?|Peso|Custo):<\/strong>[^<]*<\/li>/gi, '');
   const documentFragment = new DOMParser().parseFromString(source, 'text/html').body;
   const allowedTags = new Set(['P', 'BR', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'I', 'U']);
   const renderNode = node => {
@@ -2058,6 +2067,8 @@ function openOrganizationOverlay(listKey) {
     abilities: state.abilities || []
   };
   let items = sortOrganizedList(collections[listKey], listKey);
+  const ordemInicial = items.map(entry => String(entry.id));
+  const configInicial = JSON.parse(JSON.stringify(state.organization?.[listKey] || getLocalUiState().organization?.[listKey] || {}));
   const isInventory = listKey === 'inventory';
   const overlay = document.createElement('div');
   overlay.className = 'organization-overlay catalog-overlay-large item-catalog-prototype';
@@ -2104,6 +2115,7 @@ function openOrganizationOverlay(listKey) {
       </div>
       <div class="organization-modal-actions item-catalog-inspector-actions">
         <button type="button" class="item-catalog-add-sheet organization-use-custom">Usar esta ordem</button>
+        <button type="button" class="organization-cancel">Cancelar</button>
         <button type="button" class="item-catalog-customize organization-close-action">Concluir</button>
       </div>
     </div>
@@ -2225,6 +2237,7 @@ function openOrganizationOverlay(listKey) {
         }
       };
       if (state.nome) localStorage.setItem(`${LOCAL_UI_PREFIX}${state.nome}`, JSON.stringify(uiState));
+      saveOrganizationConfig(listKey, { ...getOrganizationConfig(listKey), sort: 'custom', customOrder: items.map(entry => String(entry.id)) });
       sortElement.value = 'custom';
       renderSortChips();
       renderItems();
@@ -2347,6 +2360,8 @@ function openOrganizationOverlay(listKey) {
         const [moved] = items.splice(sourceIndex, 1);
         const adjustedTargetIndex = items.indexOf(item) + (insertAfter ? 1 : 0);
         items.splice(adjustedTargetIndex, 0, moved);
+        saveOrganizationConfig(listKey, { ...getOrganizationConfig(listKey), sort: 'custom', customOrder: items.map(entry => String(entry.id)) });
+        sortElement.value = 'custom'; renderSortChips();
         renderItems();
       });
     });
@@ -2379,22 +2394,17 @@ function openOrganizationOverlay(listKey) {
   renderItems();
 
   const close = () => overlay.remove();
+  const persistirOrdem = () => saveOrganizationConfig(listKey, {
+    ...getOrganizationConfig(listKey), sort: 'custom',
+    customOrder: items.map(item => String(item.id))
+  });
   overlay.querySelector('.organization-close').onclick = close;
-  overlay.querySelector('.organization-close-action').onclick = close;
-  overlay.querySelector('.organization-use-custom').onclick = () => {
-    const uiState = getLocalUiState();
-    uiState.organization = {
-      ...(uiState.organization || {}),
-      [listKey]: {
-        ...getOrganizationConfig(listKey),
-        sort: 'custom',
-        customOrder: items.map(item => String(item.id))
-      }
-    };
-    if (state.nome) localStorage.setItem(`${LOCAL_UI_PREFIX}${state.nome}`, JSON.stringify(uiState));
-    close();
-    renderActiveTab();
+  overlay.querySelector('.organization-cancel').onclick = () => {
+    saveOrganizationConfig(listKey, { ...configInicial, customOrder: configInicial.customOrder || ordemInicial });
+    close(); renderActiveTab();
   };
+  overlay.querySelector('.organization-close-action').onclick = () => { persistirOrdem(); close(); renderActiveTab(); };
+  overlay.querySelector('.organization-use-custom').onclick = () => { persistirOrdem(); close(); renderActiveTab(); };
 }
 
 function renderSpellLevelGroups(spells, listKey) {
@@ -2555,8 +2565,7 @@ function atualizarSeloSalvamento(estadoSelo) {
     selo.className = 'save-status';
     selo.setAttribute('role', 'status');
     selo.setAttribute('aria-live', 'polite');
-    selo.style.cssText = 'position:fixed; right:12px; bottom:12px; z-index:100001; display:flex; gap:8px; align-items:center;';
-    document.body.appendChild(selo);
+    (document.querySelector('.navbar .nav-links') || document.querySelector('.navbar') || document.body).appendChild(selo);
   }
   selo.classList.remove('is-saving', 'is-saved', 'is-error');
   if (estadoSelo === 'saving') {
@@ -3377,7 +3386,8 @@ function formatInventoryItem(item) {
     ? `<div class="item-avisos" role="alert" style="color:#ffb74d;font-size:12px;margin:6px 0;">${avisosItem.map(aviso => `<div>${escapeHtml(aviso)}</div>`).join('')}</div>`
     : '';
 
-  const descHtml = item.description ? `<div class="item-description item-description-text">${formatRichDescription(item.description)}</div>` : '';
+  const precoPesoHtml = (item.price || item.weight) ? `<div class="item-price-weight">${item.price ? `<span><strong>◈ Preço:</strong> ${escapeHtml(item.price)}</span>` : ''}${item.weight ? `<span><strong>◈ Peso:</strong> ${escapeHtml(String(item.weight).replace(/\s*kg$/i, ''))} kg</span>` : ''}</div>` : '';
+  const descHtml = (item.description || precoPesoHtml) ? `<div class="item-description item-description-text">${formatRichDescription(item.description)}${precoPesoHtml}</div>` : '';
 
   return `
     <div class="card item-card ${item.expanded ? 'expanded' : ''}" data-id="${item.id}">
@@ -4041,7 +4051,10 @@ function openItemModal(existingItem = null) {
       }
     }
 
-    const descContent = pre.description || '';
+    const descBruta = pre.description || '';
+    if (!pre.price) { const m = descBruta.match(/◈ Preço(?: Sugerido)?:<\/strong>\s*([^<]+)/) || descBruta.match(/<strong>Custo:<\/strong>\s*([^<]+)/); if (m) pre.price = m[1].trim(); }
+    if (!pre.weight) { const m = descBruta.match(/◈ Peso:<\/strong>\s*([^<]+)/); if (m) pre.weight = m[1].trim().replace(/\s*kg$/i, ''); }
+    const descContent = descBruta.replace(/<li[^>]*>\s*<strong[^>]*>\s*(?:◈\s*)?(?:Preço(?: Sugerido)?|Peso|Custo):<\/strong>[^<]*<\/li>/gi, '');
     const editorHTML = createRichEditorHTML(descContent, 'item-editor-content');
     const imageEditorHTML = `
       <div class="entity-image-editor" data-image-editor="item">
@@ -6165,7 +6178,6 @@ function formatMySpellCard(s) {
       ${createSpec('Alvo', isBloodCurse ? s.attrs?.alvo : alvoExibicaoMagia(s, selectedCircle), false, 'alvo')}
       ${createSpec('Resistência', cdTexto, true)}
       ${valores && (resolucao === 'ataque' || resolucao === 'arma') ? createSpec('Ataque', `${valores.ataque >= 0 ? '+' : ''}${valores.ataque}`, true) : ''}
-      ${!isBloodCurse ? createSpec('Origem', ORIGENS_MAGIA[origem]) : ''}
     </div>
   `;
 
@@ -6397,7 +6409,7 @@ function gerarRecursosClasse() {
     'retomar o folego', 'surto de acao', 'indomavel', 'sentido divino',
     'cura pelas maos', 'lampejo de genialidade', 'golpe de sorte', 'furia',
     'pontos de ki', 'pontos de feiticaria', 'magia de pacto', 'infusoes conhecidas',
-    'inspiracao bardica', 'fonte de inspiracao', 'cantico de descanso',
+    'inspiracao bardica', 'fonte de inspiracao', 'inspiracao superior', 'imposicao de maos', 'cantico de descanso',
     'magia do pacto', 'fonte de magia', 'restauracao magica',
     'modelo de armadura', 'segundo folego', 'maldicao de sangue'];
   (state.abilities || []).forEach(hab => {
@@ -6432,6 +6444,29 @@ function gerarRecursosClasse() {
   return recursos;
 }
 window.gerarRecursosClasse = gerarRecursosClasse;
+
+function contadorRecursoHabilidadeHtml(a) {
+  const norm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^\[nivel \d+\]\s*/, '').trim();
+  const titulo = norm(a?.title);
+  const aliases = { 'inspiracao bardica': 'inspiracao de bardo', 'fonte de inspiracao': 'inspiracao de bardo', 'inspiracao superior': 'inspiracao de bardo', 'segundo folego': 'retomar o folego', 'imposicao de maos': 'cura pelas maos (pv)' };
+  const alvo = aliases[titulo] || titulo;
+  const recurso = gerarRecursosClasse().find(r => norm(r.nome) === alvo || alvo.includes(norm(r.nome)) || norm(r.nome).includes(alvo));
+  if (!recurso) return '';
+  const gasto = Math.min(recurso.max, Math.max(0, parseInt(state.classResources?.[recurso.key]?.used, 10) || 0));
+  const restantes = recurso.max >= 99 ? 'Ilimitado' : `${recurso.max - gasto} / ${recurso.max}`;
+  return `<div class="ability-resource-counter"><span>Usos: <strong>${restantes}</strong></span><span style="color:#999;font-size:12px">recarga em descanso ${recurso.recarga}</span><button type="button" class="mini-btn-res class-resource-btn" data-class-resource="${escapeHtml(recurso.key)}" data-delta="1" ${gasto >= recurso.max ? 'disabled' : ''}>Gastar</button><button type="button" class="mini-btn-res class-resource-btn" data-class-resource="${escapeHtml(recurso.key)}" data-delta="-1" ${gasto <= 0 ? 'disabled' : ''} aria-label="Recuperar 1 uso">+1</button></div>`;
+}
+document.addEventListener('click', event => {
+  const btn = event.target.closest?.('.ability-resource-counter .class-resource-btn');
+  if (!btn || btn.disabled) return;
+  event.preventDefault(); event.stopPropagation();
+  const recurso = gerarRecursosClasse().find(r => r.key === btn.dataset.classResource);
+  if (!recurso) return;
+  if (!state.classResources) state.classResources = {};
+  const atual = parseInt(state.classResources[recurso.key]?.used, 10) || 0;
+  state.classResources[recurso.key] = { used: Math.max(0, Math.min(recurso.max, atual + (parseInt(btn.dataset.delta, 10) || 0))) };
+  saveStateToServer(); renderActiveTab();
+});
 
 function renderSpellSlotsHTML() {
   initSpellSlotsState();
@@ -8253,6 +8288,7 @@ function renderPreparedSpells() {
           </div>
           <div class="card-body" style="${a.expanded ? '' : 'display:none;'}">
               <div>${a.description || 'Sem descrição.'}</div>
+              ${contadorRecursoHabilidadeHtml(a)}
               <div style="margin-top:8px;">
                   <button type="button" class="remover-hab" data-id="${a.id}">Remover</button>
                   <button type="button" class="editar-hab" data-id="${a.id}">Editar</button>
@@ -10131,6 +10167,7 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
               <div class="spec-box"><span class="spec-label">Subclasse</span><span class="spec-val" title="${escapeHtml(a.subclass || a.damageType || '-')}">${escapeHtml(a.subclass || a.damageType || '-')}</span></div>
             </div>
             <div class="hab-desc-text">${abilityDescription}</div>
+            ${contadorRecursoHabilidadeHtml(a)}
             ${acquisitionEffectsHtml}
             
             <div class="hab-card-footer">

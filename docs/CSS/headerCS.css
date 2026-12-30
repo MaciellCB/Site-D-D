@@ -1626,3 +1626,111 @@
     min-height: 44px;
   }
 }
+
+/* Revisao de design 30/12: cartoes, condicoes, filtros, sanidade e selo no topo */
+.card,.item-card,.spell-card,.ability-card{overflow:hidden;max-width:100%;box-sizing:border-box}
+.card-body,.item-card-body,.item-card-details,.attr-grid,.attr-row{min-width:0;max-width:100%;box-sizing:border-box}
+.attr-row{display:flex;flex-wrap:wrap;gap:4px 14px}
+.attr-row>*{min-width:0;overflow-wrap:anywhere}
+.item-card-layout{display:flex;gap:10px;min-width:0}
+.item-card-details{flex:1 1 auto}
+.item-card-art{flex:0 0 auto;max-width:38%}
+.item-card-art-image{max-width:100%;height:auto;box-shadow:none!important}
+.is-icon-white{filter:invert(1)}
+.item-price-weight{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;color:#e8e8e8}
+.item-price-weight strong{color:#d06be0}
+.item-actions-footer,.item-card-footer,.card-footer-actions{display:flex;justify-content:space-between;gap:10px;padding-top:10px}
+.remover-item,.editar-item,.remover-magia,.editar-magia,.remover-habilidade,.editar-habilidade{min-height:36px;padding:7px 16px;border-radius:8px;font-weight:800;cursor:pointer}
+.remover-item,.remover-magia,.remover-habilidade{background:#3a1418;color:#ff8a94;border:1px solid #7a2a34}
+.editar-item,.editar-magia,.editar-habilidade{background:#12351f;color:#7fe3a0;border:1px solid #2e6b42}
+.conditions-panel{overflow:hidden;max-width:100%;box-sizing:border-box}
+.conditions-list{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.condition-chip{flex:0 1 auto;max-width:100%}
+.exhaustion-level{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;box-sizing:border-box;padding:8px 10px;border-radius:10px;background:#2a1233;border:1px solid #5b2a6e;color:#f3e5f7}
+.exhaustion-level button{width:30px;height:30px;border-radius:8px;background:#3d1a4d;color:#fff;border:1px solid #7b3f96;font-weight:800;cursor:pointer}
+.exhaustion-effects{flex:1 1 160px;min-width:0;overflow-wrap:anywhere;font-size:12px;line-height:1.45}
+.sanidade-panel{padding:16px 14px;box-sizing:border-box;max-width:100%}
+.sanidade-row{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sanidade-progress-container{height:12px;border-radius:999px;overflow:hidden;background:#1c1c22;border:1px solid #3a3a44;margin:12px 0 6px}
+.sanidade-progress-bar{height:100%;border-radius:999px;background:linear-gradient(90deg,#7b1fa2,#d06be0)}
+.estresse-footer{text-align:center;color:#bbb;font-size:12px}
+.btn-sanidade-img img,.btn-sanidade1-img img{width:100%;height:auto;border-radius:10px;object-fit:cover}
+.list-toolbar,.quick-list-toolbar{display:flex;align-items:center;gap:8px;min-width:0}
+.list-toolbar input[type="search"],.quick-list-toolbar input[type="search"]{flex:1 1 auto;min-width:0}
+.list-filter-menu{position:relative;flex:0 0 auto}
+.list-filter-menu summary,.organization-expand{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:9px;background:#241430;color:#f3e5f7;border:1px solid #5b2a6e;font-weight:700;cursor:pointer;white-space:nowrap}
+.list-filter-popover{position:absolute;right:0;top:calc(100% + 8px);z-index:9000;min-width:230px;padding:14px;border-radius:12px;background:#17121d;border:1px solid #4a2a5e;box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.list-filter-popover label{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 8px;border-radius:8px;color:#eee;cursor:pointer}
+.list-filter-popover label:hover{background:#241430}
+.list-filter-popover input[type="checkbox"]{width:20px;height:20px;accent-color:#b23fc9;flex:0 0 auto}
+.list-filter-clear,.list-filter-advanced{width:100%;min-height:38px;margin-top:8px;border-radius:8px;background:#2a1233;color:#e9c8f2;border:1px solid #5b2a6e;font-weight:700;cursor:pointer}
+.save-status{margin-left:14px;flex:0 0 auto}
+.navbar .nav-links{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media (max-width:768px){
+ .item-card-art{max-width:30%}
+ .list-filter-popover{position:fixed;left:12px;right:12px;top:auto;min-width:0}
+ .save-status{margin-left:6px;font-size:10px;padding:2px 8px}
+}
+.slots-container{border-radius:14px;padding:12px;background:linear-gradient(180deg,#17121d,#100d14)!important}
+.slots-header-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.slots-title{font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#f3e5f7}
+.rest-buttons .mini-btn-res,.mini-btn-res{min-height:36px;padding:6px 14px!important;border-radius:9px;background:#2a1233;color:#f3e5f7;border:1px solid #6a3480;font-weight:800;cursor:pointer}
+.mini-btn-res:disabled{opacity:.45;cursor:not-allowed}
+.slots-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.slot-group{background:#1d1624;border:1px solid #38244a;border-radius:12px;padding:10px 12px;min-width:104px}
+.slot-label{font-size:12px;font-weight:800;color:#d9b8e6;margin-bottom:8px}
+.slot-pips{display:flex;gap:7px;flex-wrap:wrap}
+.slot-pip{width:28px;height:28px;border-radius:50%;border:2px solid #b23fc9;background:#d06be0;cursor:pointer}
+.slot-pip.used{background:transparent;opacity:.45}
+.class-resources{width:100%}
+.class-resource-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 10px!important;border:1px solid #38244a;border-radius:11px;background:#1a1421;margin-top:8px}
+.spell-card-footer,.spell-actions-footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:12px}
+.btn-conjurar,.conjurar-btn{min-height:42px;padding:9px 22px;border-radius:10px;background:#8e24aa;color:#fff;border:1px solid #c34bd6;font-weight:900;cursor:pointer}
+.spell-origin-field,.spell-count-field{display:flex;align-items:center;gap:8px;color:#ddd;font-size:13px}
+.spell-origin-field select{min-height:38px;border-radius:8px;background:#1d1624;color:#fff;border:1px solid #4a2a5e;padding:0 10px}
+.ability-resource-counter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;padding:10px;border:1px solid #38244a;border-radius:11px;background:#1a1421}
+.organization-modal{max-width:min(1180px,96vw);max-height:92dvh;display:flex;flex-direction:column}
+.organization-workspace{min-height:0;flex:1}
+.organization-modal-list{overflow:auto;min-height:0}
+.organization-modal-item{cursor:grab}
+.organization-modal-item.dragging{opacity:.55;outline:2px dashed #b23fc9}
+.organization-modal-actions{display:flex;gap:10px;justify-content:flex-end;padding:12px;flex-wrap:wrap}
+.organization-use-custom,.organization-close-action{min-height:44px;padding:10px 20px;border-radius:10px;font-weight:900;cursor:pointer}
+.organization-use-custom{background:#8e24aa;color:#fff;border:1px solid #c34bd6}
+.organization-close-action{background:#241430;color:#f3e5f7;border:1px solid #5b2a6e}
+.cast-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:12px;border:1px solid #38244a;border-radius:12px;background:#1a1421}
+.cast-label{display:inline-flex;align-items:center;gap:8px;color:#e8e8e8;font-size:13px;min-height:40px}
+.cast-label select{min-height:40px;border-radius:8px;background:#241430;color:#fff;border:1px solid #5b2a6e;padding:0 10px}
+.cast-label input[type="checkbox"]{width:20px;height:20px;accent-color:#b23fc9}
+.spell-cast-button,.curse-use-button{min-height:42px;padding:9px 22px;border-radius:10px;background:#8e24aa;color:#fff;border:1px solid #c34bd6;font-weight:900;cursor:pointer;margin-left:auto}
+.spell-count-controls{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;padding:10px 12px;border:1px solid #2c2038;border-radius:12px;background:#14101a}
+.spell-card-footer,.hab-card-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px}
+.footer-action-link,.remover-hab,.editar-hab,.remover-spell,.editar-spell{min-height:38px;padding:8px 18px;border-radius:9px;font-weight:900;cursor:pointer;background:transparent}
+.remover-hab,.remover-spell{background:#3a1418;color:#ff8a94;border:1px solid #7a2a34}
+.editar-hab,.editar-spell{background:#12351f;color:#7fe3a0;border:1px solid #2e6b42}
+.organization-cancel{min-height:44px;padding:10px 20px;border-radius:10px;font-weight:900;cursor:pointer;background:#2a1418;color:#ff9aa4;border:1px solid #7a2a34}
+.spell-card-art-image{box-shadow:none!important}
+.comp-art-row{display:flex;gap:12px;align-items:stretch;min-width:0}
+.comp-card{flex:1 1 auto;min-width:0}
+.spell-art-frame{flex:0 0 auto;max-width:34%}
+.spell-art-frame img{max-width:100%;height:auto}
+@media (max-width:768px){.spell-cast-button{margin-left:0;width:100%}.cast-label{flex:1 1 100%}}
+.item-data-row,.item-caracteristicas,.attr-row{white-space:normal!important;flex-wrap:wrap}
+.spec-val{white-space:normal!important;text-overflow:clip!important;overflow-wrap:anywhere}
+.card-title,.spell-title{white-space:normal!important;text-overflow:clip!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-sub,.spell-subtitle{white-space:normal!important;text-overflow:clip!important}
+.hab-desc-text img,.spell-desc-box img,.item-description img{max-width:100%;height:auto}
+.hab-desc-text table,.spell-desc-box table{display:block;max-width:100%;overflow-x:auto}
+.slots-header-actions .rest-buttons button{flex:0 0 auto!important;min-height:34px}
+.class-resource-row>*{min-width:0}
+.slot-group{max-width:100%;box-sizing:border-box}
+.slot-label{overflow-wrap:anywhere}
+.cast-controls{flex-wrap:wrap!important}
+.spell-count-controls .cast-label{flex:1 1 220px}
+.list-toolbar{max-width:100%!important;width:100%;box-sizing:border-box}
+.list-search{flex:1 1 140px;min-width:0;display:flex;align-items:center;gap:6px}
+.list-search input{min-width:0;width:100%}
+.btn-sanidade1-img{width:150px!important;margin-left:auto;margin-right:auto;display:block}
+.estresse-tooltip{max-width:min(260px,86vw)!important;text-transform:none!important;letter-spacing:normal!important}
+.sanidade-panel{overflow:hidden}
+@media (max-width:768px){.item-card-art{flex-basis:88px}.slots-header-actions .rest-buttons button{min-height:40px}}

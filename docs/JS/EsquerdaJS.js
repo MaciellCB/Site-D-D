@@ -213,7 +213,7 @@ function renderizarCondicoesFicha() {
         const texto = id === 'exhaustion' && nivelExaustao > 0 ? `${label} ${nivelExaustao}` : label;
         return `<button type="button" class="condition-chip${active ? ' is-active' : ''}" data-condition="${id}" aria-pressed="${active}" ${canEdit ? '' : 'disabled'}>${texto}</button>`;
     }).join('') + `
-        <div class="exhaustion-level" role="group" aria-label="Nível de exaustão">
+        <div class="exhaustion-level" data-level="${nivelExaustao}" role="group" aria-label="Nível de exaustão">
             <span>Exaustão</span>
             <button type="button" data-exhaustion-delta="-1" aria-label="Diminuir exaustão" ${nivelExaustao <= 0 ? 'disabled' : ''}>−</button>
             <strong>${nivelExaustao}</strong>
