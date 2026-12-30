@@ -633,6 +633,7 @@ function openSkillSelector(count, sourceName, limitToList = null, onComplete = n
 var BASE_API_URL = (typeof API_URL !== 'undefined') ? API_URL : window.APP_CONFIG.apiUrl;
 
 async function carregarDadosHeader() {
+    if (!localStorage.getItem('authToken')) return false;
     try {
         const [races, backgrounds, classes, catalogItems] = await Promise.all([
             window.carregarCatalogoCompartilhado('races_db'),
@@ -645,11 +646,14 @@ async function carregarDadosHeader() {
         CLASSES_DB = classes;
         items = catalogItems;
         itemCatalog = catalogItems;
+        return true;
     } catch (e) {
         console.warn("Erro ao carregar dados:", e);
+        return false;
     }
 }
-carregarDadosHeader();
+// Catalogos do cabecalho tambem so depois do login (index chama).
+window.carregarDadosHeader = carregarDadosHeader;
 
 function autoResize(el) {
     if (!el) return;
@@ -812,9 +816,12 @@ function perguntarRemoverAntigo(tipo, atual, novo) {
    ============================================================= */
 function openBackgroundSelectionModal() {
     if (BACKGROUNDS_DB.length === 0) {
+        if (typeof exibirAvisoTemporario === 'function') {
+            exibirAvisoTemporario('Carregando catálogo de antecedentes...');
+        }
         carregarDadosHeader().then(() => {
             if (BACKGROUNDS_DB.length > 0) openBackgroundSelectionModal();
-            else alert("Erro: Banco de antecedentes vazio.");
+            else alert("Catálogo de antecedentes ainda carregando ou indisponível. Tente de novo em instantes.");
         });
         return;
     }
@@ -1231,9 +1238,12 @@ function processarMecanicas(...sources) {
 
 function openRaceSelectionModal() {
     if (RACES_DB.length === 0) {
+        if (typeof exibirAvisoTemporario === 'function') {
+            exibirAvisoTemporario('Carregando catálogo de raças...');
+        }
         carregarDadosHeader().then(() => {
             if (RACES_DB.length > 0) openRaceSelectionModal();
-            else alert("Erro: Banco de raças vazio.");
+            else alert("Catálogo de raças ainda carregando ou indisponível. Tente de novo em instantes.");
         });
         return;
     }
@@ -1466,9 +1476,12 @@ let currentClassLevelPreview = 0;
 
 function openClassSelectionModal() {
     if (CLASSES_DB.length === 0) {
+        if (typeof exibirAvisoTemporario === 'function') {
+            exibirAvisoTemporario('Carregando catálogo de classes...');
+        }
         carregarDadosHeader().then(() => {
             if (CLASSES_DB.length > 0) openClassSelectionModal();
-            else alert("Erro: Banco de classes vazio.");
+            else alert("Catálogo de classes ainda carregando ou indisponível. Tente de novo em instantes.");
         });
         return;
     }
@@ -1964,9 +1977,7 @@ function aplicarClasseNaFicha(cls, subCls) {
                 }
 
                 if (!abilityCatalog.length) {
-                    const response = await fetch(`${BASE_API_URL}/catalog/abilities`);
-                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                    abilityCatalog = await response.json();
+                    abilityCatalog = await window.carregarCatalogoCompartilhado('abilities');
                 }
 
                 const conhecidas = new Set((state.abilities || []).map(item => normalizarTextoClasse(item.title)));
@@ -3065,6 +3076,105 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
     if (variationData && variationData.traits) traitsToAdd = traitsToAdd.concat(variationData.traits.map(t => ({ ...t, origin: variationData.name })));
     if (lineageData && lineageData.traits) traitsToAdd = traitsToAdd.concat(lineageData.traits.map(t => ({ ...t, origin: lineageData.name })));
 
+    // Campos estruturados da frente de dados (abilityBonuses, senses,
+    // darkvision, hpBonusPerLevel) mandam quando existem; sem eles,
+    // vale a leitura do texto atual das caracteristicas.
+    const fontesRaca = [raceData, variationData, lineageData, ancestryData].filter(Boolean);
+    const mesclarAbilityBonuses = (fontes) => {
+        const total = {};
+        let achou = false;
+        fontes.forEach(fonte => {
+            const bruto = fonte?.abilityBonuses;
+            if (!bruto) return;
+            achou = true;
+            const entradas = Array.isArray(bruto)
+                ? bruto.map(i => [i?.attribute || i?.attr || i?.name, i?.amount ?? i?.bonus ?? i?.value])
+                : Object.entries(bruto);
+            entradas.forEach(([chave, valor]) => {
+                // Chave pode vir acentuada (Inteligência) ou curta (int).
+                const k = String(chave || '').normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+                const numero = valor && typeof valor === 'object'
+                    ? (valor.amount ?? valor.bonus ?? valor.value) : valor;
+                total[k] = (total[k] || 0) + (parseInt(numero, 10) || 0);
+            });
+        });
+        return achou ? total : null;
+    };
+    const bonusEstruturadoRaca = mesclarAbilityBonuses(fontesRaca);
+    const bonusEstruturadoTrait = traitsToAdd.some(t => t.abilityBonuses);
+    if (bonusEstruturadoRaca || bonusEstruturadoTrait) {
+        // Texto de aumento nao soma de novo por cima do estruturado.
+        traitsToAdd.forEach(t => {
+            if (!t.abilityBonuses) t.suppressAttributeText = true;
+        });
+        const normalizarMapaBonus = mapa => JSON.stringify(Object.entries(mapa || {})
+            .map(([k, v]) => [String(k).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(),
+                parseInt(v && typeof v === 'object' ? (v.amount ?? v.bonus ?? v.value) : v, 10) || 0])
+            .filter(([, v]) => v).sort());
+        const traitRepeteRaca = bonusEstruturadoRaca && traitsToAdd.some(t =>
+            t.abilityBonuses &&
+            normalizarMapaBonus(t.abilityBonuses) === normalizarMapaBonus(bonusEstruturadoRaca));
+        if (bonusEstruturadoRaca && !bonusEstruturadoTrait) {
+            traitsToAdd.unshift({
+                name: 'Aumento no Valor de Atributo',
+                desc: 'Bônus de atributo da raça aplicado automaticamente.',
+                origin: raceData.name,
+                abilityBonuses: bonusEstruturadoRaca
+            });
+        } else if (bonusEstruturadoRaca && bonusEstruturadoTrait && !traitRepeteRaca) {
+            traitsToAdd.unshift({
+                name: 'Aumento no Valor de Atributo (base)',
+                desc: 'Bônus de atributo da raça aplicado automaticamente.',
+                origin: raceData.name,
+                abilityBonuses: bonusEstruturadoRaca
+            });
+        }
+    }
+    // Bonus flexivel da raca/variacao (abilityBonusesFlexivel): escolha
+    // do jogador, nao soma fixo. Vira um traco proprio pendente e o
+    // modal de escolha (DireitaJS) aplica na parcela rastreada.
+    // Formato "sem bonus proprio" (ex.: Oco) nao gera escolha.
+    const flexivelAcionavel = flex => {
+        if (!flex || typeof flex !== 'object') return false;
+        if (flex.opcoes && Object.keys(flex.opcoes).length) return true;
+        if (Number(flex.quantidade) > 0 && Number(flex.valor)) return true;
+        const padrao = String(flex.padrao || '');
+        return /\+2/.test(padrao) && /tr[eê]s/i.test(padrao);
+    };
+    const flexiveisRaca = [];
+    const flexiveisVistos = new Set(traitsToAdd
+        .filter(t => t.abilityBonusesFlexivel)
+        .map(t => JSON.stringify(t.abilityBonusesFlexivel)));
+    fontesRaca.forEach(fonte => {
+        const flex = fonte?.abilityBonusesFlexivel;
+        if (!flexivelAcionavel(flex)) return;
+        const chave = JSON.stringify(flex);
+        if (flexiveisVistos.has(chave)) return;
+        flexiveisVistos.add(chave);
+        flexiveisRaca.push({ flex, origin: fonte.name || raceData.name });
+    });
+    if (flexiveisRaca.length || traitsToAdd.some(t => flexivelAcionavel(t.abilityBonusesFlexivel))) {
+        // Texto de aumento nao soma de novo por cima da escolha.
+        traitsToAdd.forEach(t => {
+            if (!t.abilityBonuses) t.suppressAttributeText = true;
+        });
+        flexiveisRaca.forEach(({ flex, origin }) => {
+            traitsToAdd.unshift({
+                name: 'Aumento no Valor de Atributo (escolha da raça)',
+                desc: `Bônus flexível da raça: ${flex.padrao || 'à escolha do jogador'}. Escolha onde aplicar ao adicionar a raça, ou depois pelo botão Escolher bônus neste traço.`,
+                origin,
+                abilityBonusesFlexivel: flex,
+                suppressAttributeText: true
+            });
+        });
+    }
+    const hpBonusEstruturado = Math.max(0, ...fontesRaca.map(f =>
+        Number(f.hpBonusPerLevel) || 0), ...traitsToAdd.map(t =>
+        Number(t.hpBonusPerLevel) || 0));
+    if (hpBonusEstruturado > 0) state.hpBonusPerLevelRaca = hpBonusEstruturado;
+    else delete state.hpBonusPerLevelRaca;
+
     const novasHabilidades = traitsToAdd
         .filter(t => t.name && t.name.trim() !== "")
         .map(t => ({
@@ -3088,7 +3198,13 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
             useStandardAttack: !!t.useStandardAttack,
             defenseBonus: t.defenseBonus || '',
             speedBonus: t.speedBonus || '',
-            saveDC: t.saveDC || ''
+            saveDC: t.saveDC || '',
+            ...(t.abilityBonuses ? { abilityBonuses: t.abilityBonuses } : {}),
+            ...(t.abilityBonusesFlexivel ? { abilityBonusesFlexivel: t.abilityBonusesFlexivel, raceFlexPending: true } : {}),
+            ...(t.hpBonusPerLevel ? { hpBonusPerLevel: t.hpBonusPerLevel } : {}),
+            ...(t.senses ? { senses: t.senses } : {}),
+            ...(t.darkvision !== undefined ? { darkvision: t.darkvision } : {}),
+            ...(t.suppressAttributeText ? { suppressAttributeText: true } : {})
         }));
 
     const normalizarSentido = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -3110,6 +3226,64 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
         else {
             const atual = parseInt(state.sentidos[existente].match(/(\d+)m/)?.[1], 10) || 0;
             if ((parseInt(alcance, 10) || 0) > atual) state.sentidos[existente] = rotulo;
+        }
+    });
+
+    // Sentidos estruturados: senses como mapa, lista ou texto, e
+    // darkvision solto. Sem campo, ficam os lidos do texto acima.
+    const rotulosSentido = {
+        darkvision: 'Visão no escuro', 'visao no escuro': 'Visão no escuro',
+        blindsight: 'Percepção às cegas', 'percepcao as cegas': 'Percepção às cegas',
+        tremorsense: 'Sentido sísmico', 'sentido sismico': 'Sentido sísmico',
+        truesight: 'Visão verdadeira', 'visao verdadeira': 'Visão verdadeira'
+    };
+    const adicionarSentido = (chave, valor) => {
+        const chaveNorm = normalizarSentido(chave).trim();
+        const rotuloBase = rotulosSentido[chaveNorm];
+        if (!rotuloBase) {
+            if (typeof valor === 'string' && valor.trim() &&
+                !state.sentidos.includes(valor.trim())) state.sentidos.push(valor.trim());
+            return;
+        }
+        const alcance = parseInt(String(valor ?? '').match(/\d+/)?.[0], 10) || 0;
+        const rotulo = alcance ? `${rotuloBase} ${alcance}m` : rotuloBase;
+        const existente = state.sentidos.findIndex(item => item.startsWith(rotuloBase));
+        if (existente < 0) state.sentidos.push(rotulo);
+        else {
+            const atual = parseInt(state.sentidos[existente].match(/(\d+)m/)?.[1], 10) || 0;
+            if (alcance > atual) state.sentidos[existente] = rotulo;
+        }
+    };
+    fontesRaca.forEach(fonte => {
+        if (fonte.darkvision !== undefined) adicionarSentido('darkvision', fonte.darkvision);
+        const senses = fonte.senses ?? fonte.sentidos;
+        if (!senses) return;
+        if (Array.isArray(senses)) {
+            senses.forEach(item => {
+                if (typeof item === 'string') {
+                    const m = item.match(/^(.+?)(?:\s+(\d+)\s*m?)?$/);
+                    adicionarSentido(m?.[1] || item, m?.[2] || '');
+                } else if (item && typeof item === 'object') {
+                    Object.entries(item).forEach(([k, v]) => adicionarSentido(k, v));
+                }
+            });
+        } else if (typeof senses === 'object') {
+            Object.entries(senses).forEach(([k, v]) => adicionarSentido(k, v));
+        }
+    });
+    traitsToAdd.forEach(t => {
+        if (t.darkvision !== undefined) adicionarSentido('darkvision', t.darkvision);
+        if (Array.isArray(t.senses)) {
+            t.senses.forEach(item => {
+                if (typeof item === 'string') {
+                    const m = item.match(/^(.+?)(?:\s+(\d+)\s*m?)?$/);
+                    adicionarSentido(m?.[1] || item, m?.[2] || '');
+                } else if (item && typeof item === 'object') {
+                    Object.entries(item).forEach(([k, v]) => adicionarSentido(k, v));
+                }
+            });
+        } else if (t.senses && typeof t.senses === 'object') {
+            Object.entries(t.senses).forEach(([k, v]) => adicionarSentido(k, v));
         }
     });
 
@@ -4047,6 +4221,8 @@ window.removeTrackerItem = function(id) {
 };
 
 window.limparTracker = function() {
+    if (!trackerListGlobal.length) return;
+    if (!confirm(`Limpar a iniciativa de todos (${trackerListGlobal.length} combatentes)?`)) return;
     if(window.socket) window.socket.emit('update_tracker', { list: [], turnId: null, round: 1, confirmClear: true });
 };
 

@@ -441,7 +441,7 @@ input[type=number] {
 
 /* Cores de Texto Utilitárias */
 .txt-verde {
-  color: #4caf50;
+  color: #81c784;
   font-weight: bold;
 }
 
@@ -450,13 +450,18 @@ input[type=number] {
   font-weight: bold;
 }
 
+.txt-laranja {
+  color: #ffb74d;
+  font-weight: bold;
+}
+
 .txt-vermelho {
-  color: #f44336;
+  color: #ff8a80;
   font-weight: bold;
 }
 
 .txt-roxo {
-  color: #e040fb;
+  color: #ea80fc;
   font-weight: bold;
 }
 

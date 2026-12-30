@@ -1411,3 +1411,218 @@
   }
   .save-status.is-saving::before { animation: none; }
 }
+
+/* =============================================================
+   FICHA 2026-12-29: notebook, contraste, toque e catalogo
+============================================================= */
+
+/* Tres colunas sem apertar nem quebrar em notebook 1280/1366:
+   proporcoes fluidas com minimos, direita limitada a 400px. */
+@media (min-width: 769px) and (max-width: 1440px) {
+  .container {
+    flex-wrap: nowrap;
+    width: 100%;
+    padding: 12px 8px;
+    gap: 8px;
+  }
+  .lado-esquerdo {
+    flex: 1.15 1 0;
+    width: auto;
+    min-width: 330px;
+    padding: 16px 10px 12px;
+  }
+  .lado-centro {
+    flex: 0.85 1 0;
+    width: auto;
+    max-width: none;
+    min-width: 250px;
+  }
+  .lado-direito {
+    flex: 1 1 0;
+    width: auto;
+    max-width: 400px;
+    min-width: 320px;
+  }
+}
+
+/* Texto pequeno roxo e cinza com contraste de pelo menos 4.5:1
+   sobre os fundos escuros da ficha. Roxo vivo fica para borda,
+   fundo e icone, nao para texto de leitura. */
+.purple-label,
+.organization-kicker,
+.organization-detail-type,
+.spell-tag,
+.tag-ritual,
+.tag-conc,
+.hab-highlight,
+.spec-label,
+.purple {
+  color: #ce93d8;
+}
+.organization-empty,
+.organization-details-empty,
+.organization-detail-description.muted,
+.organization-detail-grid span,
+.organization-item-meta,
+.quick-empty p,
+.spell-scope-switch span,
+.empty-tip,
+.item-description .muted,
+.catalog-text-card-subtitle,
+.catalog-text-card-meta {
+  color: #bdbdbd;
+}
+.favorite-toggle {
+  color: #bdbdbd;
+}
+.lado-direito .item-card-header .favorite-toggle {
+  color: #c9c9d1;
+}
+
+/* Fontes de leitura abaixo de 12px sobem para 12px. Etiqueta
+   decorativa de 1 letra em tag continua compacta. */
+.organization-item-meta,
+.organization-detail-grid span,
+.organization-kicker,
+.quick-empty p,
+.spell-scope-switch span,
+.item-avisos,
+.roll-context-menu .roll-label {
+  font-size: 12px;
+}
+.catalog-text-card-subtitle,
+.catalog-text-card-excerpt,
+.catalog-text-card-meta {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* Densidade de cartao no PC como era: alvo de toque maior so no
+   celular ou ponteiro grosso. Estrutura de botao e foco valem
+   sempre, tamanho nao. */
+.card-header:focus-visible {
+  outline: 2px solid #e0aaff;
+  outline-offset: -2px;
+}
+.footer-action-link,
+.remover-item,
+.editar-item,
+.remover-hab,
+.editar-hab {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.slot-pip {
+  position: relative;
+  flex: 0 0 auto;
+}
+@media (max-width: 768px), (pointer: coarse) {
+  .favorite-toggle,
+  .card-state-label,
+  .lado-direito .item-card-header .favorite-toggle,
+  .lado-direito .item-card-header .item-action-btn.equipped,
+  .lado-direito .item-card-header .item-action-btn.equipped .card-state-label {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .spell-header .card-actions .favorite-toggle,
+  .spell-header .card-state-label {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .footer-action-link,
+  .remover-item,
+  .editar-item,
+  .remover-hab,
+  .editar-hab {
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+  .item-sintonizado-check {
+    min-height: 36px;
+    padding: 4px 0;
+  }
+  .item-sintonizado-checkbox,
+  .item-equip-checkbox {
+    width: 20px;
+    height: 20px;
+  }
+  .pericia-item .treino {
+    width: 22px;
+    height: 22px;
+  }
+  .pericia-item .col-treino {
+    min-height: 36px;
+  }
+  /* Bolinha de recurso: desenho de 14px, area de toque maior sem
+     invadir a vizinha. */
+  .slot-pips {
+    gap: 10px;
+  }
+  .slot-pip::after {
+    content: "";
+    position: absolute;
+    inset: -13px;
+    border-radius: 50%;
+  }
+  .ds-circle::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+  }
+  /* Fechar de modal e do prompt de pacto com pelo menos 40px. */
+  .modal-close,
+  .catalog-large-close,
+  .organization-close,
+  .class-selection-overlay button[aria-label="Cancelar"],
+  #modal-crop-overlay button,
+  #map-picker-overlay button,
+  .painel-classes button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+/* Catalogo de magias e habilidades no celular: 2 colunas legiveis
+   (titulo 14px, subtitulo e trecho 12px, detalhe em folha ao
+   tocar) ate 420px; abaixo disso, 1 coluna bem feita. */
+@media (max-width: 600px) and (min-width: 421px) {
+  .catalogs-text-first .catalog-text-cards,
+  .catalog-text-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .catalog-text-card-title {
+    font-size: 14px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .catalog-text-card-excerpt {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .catalog-text-card-add {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 420px) {
+  .catalogs-text-first .catalog-text-cards,
+  .catalog-text-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog-text-card-add {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

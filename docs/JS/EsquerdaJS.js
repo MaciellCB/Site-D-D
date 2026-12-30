@@ -691,13 +691,25 @@ function recuperarDadosDeVidaDescansoLongo() {
 }
 
 window.realizarDescansoCurto = function() {
+    const concluindo = state.descansoCurtoAtivo === true;
+    if (!concluindo && (parseInt(state.descansosCurtosDesdeLongo, 10) || 0) > 0) {
+        // Trava contra farm de pacto e recursos: repetir descanso
+        // curto desde o ultimo longo pede confirmacao consciente.
+        if (!confirm('Já houve descanso curto desde o último descanso longo.\n\n' +
+            'Começar outro só vale se passou pelo menos 1 hora de descanso no jogo. Continuar?')) return;
+    }
     if (window.dsSaveTimer) { clearTimeout(window.dsSaveTimer); window.dsSaveTimer = null; }
     ativarBloqueioUI();
-    const concluindo = state.descansoCurtoAtivo === true;
     state.descansoCurtoAtivo = !concluindo;
-    const linhas = !concluindo && typeof window.aplicarDescansoRecursos === 'function'
+    // Pacto e recursos voltam ao concluir, nao ao comecar: ligar e
+    // desligar o descanso nao recupera nada.
+    const linhas = concluindo && typeof window.aplicarDescansoRecursos === 'function'
         ? window.aplicarDescansoRecursos('curto')
         : [];
+    if (concluindo) {
+        state.descansosCurtosDesdeLongo =
+            (parseInt(state.descansosCurtosDesdeLongo, 10) || 0) + 1;
+    }
     registrarInteracaoLocal();
     saveStateToServer();
     atualizarTudoVisual();
@@ -706,8 +718,8 @@ window.realizarDescansoCurto = function() {
     if (typeof renderActiveTab === 'function') renderActiveTab();
     if (typeof exibirAvisoTemporario === 'function') {
         exibirAvisoTemporario(concluindo
-            ? 'Descanso curto concluído.'
-            : 'Descanso curto iniciado.' + (linhas.length ? '<br>' + linhas.join('<br>') : '') + '<br>Gaste dados de vida pelos botões e conclua quando terminar.');
+            ? 'Descanso curto concluído.' + (linhas.length ? '<br>' + linhas.join('<br>') : '')
+            : 'Descanso curto iniciado. Gaste dados de vida pelos botões e conclua quando terminar: pacto e recursos voltam na conclusão.');
     }
 };
 
@@ -733,14 +745,20 @@ window.realizarDescansoLongo = function() {
     ativarBloqueioUI();
     state.descansoCurtoAtivo = false;
 
+    state.descansosCurtosDesdeLongo = 0;
+    state.vidaTempAtual = 0;
+    state.danoNecroAtual = 0;
+    // Exaustao reduz antes de encher a vida: com exaustao 4 caindo
+    // para 3, o descanso restaura a vida cheia do maximo novo.
+    if (nivelExaustao > 0 && nivelExaustao < 6) {
+        definirNivelExaustao(nivelExaustao - 1, { semSalvar: true });
+    }
     atualizarVidaCalculada();
     if (!mortoPorExaustao) {
         state.vidaAtual = state.vidaTotalCalculada;
         state.deathSaves = { successes: [false, false, false], failures: [false, false, false] };
         if (state.sanidade) state.sanidade.estresse = Math.floor(estresseAtual / 2);
     }
-    state.vidaTempAtual = 0;
-    state.danoNecroAtual = 0;
     // Descanso longo encerra a concentracao, na ficha e no grid.
     state.concentracaoMagia = null;
     if (Array.isArray(state.conditions) && state.conditions.includes('concentrating')) {
@@ -755,7 +773,6 @@ window.realizarDescansoLongo = function() {
         }
     }
     const dadosRecuperados = recuperarDadosDeVidaDescansoLongo();
-    if (nivelExaustao > 0 && nivelExaustao < 6) definirNivelExaustao(nivelExaustao - 1, { semSalvar: true });
     const linhas = typeof window.aplicarDescansoRecursos === 'function'
         ? window.aplicarDescansoRecursos('longo')
         : [];
@@ -981,6 +998,13 @@ window.salvarDadoVida = (id, val) => {
 };
 
 function bonusVidaAnaoColina(nivelTotal) {
+    // Campo estruturado da raca (hpBonusPerLevel) manda; sem ele,
+    // vale a leitura atual do Anao da Colina pelo nome ou habilidade.
+    const estruturado = Number(state.hpBonusPerLevelRaca ??
+        (state.abilities || []).find(a => Number(a.hpBonusPerLevel) > 0)?.hpBonusPerLevel);
+    if (Number.isFinite(estruturado) && estruturado > 0) {
+        return estruturado * nivelTotal;
+    }
     const normalizar = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const racaTexto = normalizar(`${state.raca || ''} ${state.subRaca || ''}`);
     const temTenacidade = (state.abilities || []).some(a => normalizar(a.title).includes('tenacidade ana'));
@@ -1020,14 +1044,23 @@ function atualizarVidaCalculada() {
         + (temResistente ? nivelTotal * 2 : 0)
         + (temResilienciaDraconica ? nivelFeiticeiro : 0);
     if (nivelExaustaoAtual() >= 4) vidaMax = Math.floor(vidaMax / 2);
-    if (vidaMax < 1) vidaMax = 1;
+    // Dano necrotico reduz a vida maxima efetiva em todo lugar:
+    // total exibido, teto da vida atual, cura e descanso usam este valor.
+    const danoNecro = Math.max(0, parseInt(state.danoNecroAtual, 10) || 0);
+    state.vidaMaximaSemNecro = Math.max(1, vidaMax);
+    vidaMax = Math.max(1, vidaMax - danoNecro);
     state.vidaTotalCalculada = vidaMax;
     state.vidaAtual = Math.max(0, Math.min(vidaMax, parseInt(state.vidaAtual, 10) || 0));
     const elVidaTotal = document.getElementById('vida-total');
     if (elVidaTotal) {
         elVidaTotal.textContent = vidaMax;
-        elVidaTotal.title = nivelExaustaoAtual() >= 4
-            ? 'Vida máxima reduzida pela metade (exaustão 4 ou mais)'
+        const motivosMax = [];
+        if (nivelExaustaoAtual() >= 4) motivosMax.push('exaustão 4 ou mais: metade');
+        if ((parseInt(state.danoNecroAtual, 10) || 0) > 0) {
+            motivosMax.push(`dano necrótico: -${parseInt(state.danoNecroAtual, 10)} no máximo`);
+        }
+        elVidaTotal.title = motivosMax.length
+            ? `Vida máxima efetiva ${vidaMax} de ${state.vidaMaximaSemNecro} (${motivosMax.join('; ')})`
             : '';
     }
 
@@ -1181,29 +1214,49 @@ function atualizarBarraUI(prefixo, atual, total) {
 // ======================================
 
 function sentidosDaFicha() {
-    if (Array.isArray(state.sentidos) && state.sentidos.length) return state.sentidos;
     const normalizar = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const sentidos = [];
+    const sentidos = Array.isArray(state.sentidos) ? [...state.sentidos] : [];
+    const rotulos = {
+        darkvision: 'Visão no escuro', 'visao no escuro': 'Visão no escuro',
+        blindsight: 'Percepção às cegas', 'percepcao as cegas': 'Percepção às cegas',
+        tremorsense: 'Sentido sísmico', 'sentido sismico': 'Sentido sísmico',
+        truesight: 'Visão verdadeira', 'visao verdadeira': 'Visão verdadeira'
+    };
+    const adicionar = (chave, valor) => {
+        const base = rotulos[normalizar(chave).trim()];
+        if (!base) return;
+        const alcance = parseInt(String(valor ?? '').match(/\d+/)?.[0], 10) || 0;
+        const rotulo = alcance ? `${base} ${alcance}m` : base;
+        const idx = sentidos.findIndex(item => item.startsWith(base));
+        if (idx < 0) sentidos.push(rotulo);
+        else {
+            const atual = parseInt(sentidos[idx].match(/(\d+)m/)?.[1], 10) || 0;
+            if (alcance > atual) sentidos[idx] = rotulo;
+        }
+    };
     (state.abilities || []).forEach(a => {
+        // Estruturado primeiro: senses.darkvision e afins.
+        if (a.darkvision !== undefined) adicionar('darkvision', a.darkvision);
+        if (Array.isArray(a.senses)) {
+            a.senses.forEach(item => {
+                if (typeof item === 'string') {
+                    const m = item.match(/^(.+?)(?:\s+(\d+)\s*m?)?$/);
+                    adicionar(m?.[1] || item, m?.[2] || '');
+                } else if (item && typeof item === 'object') {
+                    Object.entries(item).forEach(([k, v]) => adicionar(k, v));
+                }
+            });
+        } else if (a.senses && typeof a.senses === 'object') {
+            Object.entries(a.senses).forEach(([k, v]) => adicionar(k, v));
+        }
+        // Fallback de texto para ficha antiga sem campo estruturado.
         const titulo = normalizar(a.title);
         const texto = String(a.description || '').replace(/<[^>]*>/g, ' ');
-        const alcance = texto.match(/(\d+)\s*(?:metros|m\b)/i)?.[1];
-        const sufixo = alcance ? ` ${alcance}m` : '';
-        if (titulo.includes('visao no escuro')) {
-            const rotulo = `Visão no escuro${sufixo}`;
-            if (!sentidos.some(item => item.startsWith('Visão no escuro'))) sentidos.push(rotulo);
-            else if (alcance) {
-                const idx = sentidos.findIndex(item => item.startsWith('Visão no escuro'));
-                const atual = parseInt(sentidos[idx].match(/(\d+)m/)?.[1], 10) || 0;
-                if (parseInt(alcance, 10) > atual) sentidos[idx] = rotulo;
-            }
-        } else if (titulo.includes('percepcao as cegas') || titulo.includes('visao as cegas')) {
-            sentidos.push(`Percepção às cegas${sufixo}`);
-        } else if (titulo.includes('sentido sismico') || titulo.includes('tremor')) {
-            sentidos.push(`Sentido sísmico${sufixo}`);
-        } else if (titulo.includes('visao verdadeira')) {
-            sentidos.push(`Visão verdadeira${sufixo}`);
-        }
+        const alcance = texto.match(/(\d+)\s*(?:metros|m\b)/i)?.[1] || '';
+        if (titulo.includes('visao no escuro')) adicionar('darkvision', alcance);
+        else if (titulo.includes('percepcao as cegas') || titulo.includes('visao as cegas')) adicionar('blindsight', alcance);
+        else if (titulo.includes('sentido sismico') || titulo.includes('tremor')) adicionar('tremorsense', alcance);
+        else if (titulo.includes('visao verdadeira')) adicionar('truesight', alcance);
     });
     return sentidos;
 }
@@ -1215,19 +1268,24 @@ function atualizarPassiva() {
     // Percepcao passiva usa Sabedoria (n3), nao o atributo editado da pericia.
     const atributoValor = parseInt(state.atributos?.n3 ?? 10, 10);
     const modAtributo = Math.floor(((Number.isNaN(atributoValor) ? 10 : atributoValor) - 10) / 2);
+    const nivelTotalPassiva = Object.values(state.niveisClasses || {}).reduce((a, b) => a + (parseInt(b, 10) || 0), 0) || 1;
+    const profPassiva = Math.floor((nivelTotalPassiva - 1) / 4) + 2;
     let bonusProf = 0;
     if (dados.treinado) {
-        const nivelTotal = Object.values(state.niveisClasses || {}).reduce((a, b) => a + (parseInt(b, 10) || 0), 0) || 1;
-        bonusProf = (Math.floor((nivelTotal - 1) / 4) + 2) * (dados.especializacao ? 2 : 1);
+        bonusProf = profPassiva * (dados.especializacao ? 2 : 1);
+    } else if (typeof window.bonusFazTudoBardo === 'function') {
+        bonusProf = window.bonusFazTudoBardo(profPassiva);
     }
     const outros = parseInt(dados.outros, 10) || 0;
-    const desvantagem = nivelExaustaoAtual() >= 1 ? 5 : 0;
+    const autoDisPassiva = typeof window.desvantagemAutomatica === 'function'
+        ? window.desvantagemAutomatica('habilidade') : { qtd: 0, motivos: [] };
+    const desvantagem = autoDisPassiva.qtd ? 5 : 0;
     const valorPassiva = 10 + modAtributo + bonusProf + outros - desvantagem;
     if (el) {
         el.textContent = valorPassiva;
         el.title = desvantagem
-            ? 'Desvantagem em testes de habilidade (exaustão): -5 na passiva'
-            : '10 + Sabedoria + proficiência (se treinado)';
+            ? `Desvantagem em testes de habilidade (${autoDisPassiva.motivos.join(', ')}): -5 na passiva`
+            : '10 + Sabedoria + proficiência (se treinado) ou metade dela (Faz-Tudo)';
     }
     const elSentidos = document.getElementById('sentidosFicha');
     if (elSentidos) {
@@ -1494,7 +1552,20 @@ function atualizarMarcosEXP() {
     const elXPText = document.getElementById('xpTotalText');
     if (elXPText) elXPText.textContent = `/ ${tabela.max}`;
     const elXPBar = document.getElementById('xpBar');
-    if (elXPBar) elXPBar.style.width = (nivelTotal >= 20 ? 100 : Math.min(100, (parseInt(state.xp || 0) / tabela.max) * 100)) + "%";
+    if (elXPBar) {
+        // Progresso dentro do nivel atual, nao desde o zero.
+        const xpMinimoNivel = nivelTotal <= 1 ? 0 : xpPorNivel[nivelTotal - 1].max;
+        const faixa = Math.max(1, tabela.max - xpMinimoNivel);
+        const dentro = Math.max(0, Math.min(faixa, (parseInt(state.xp, 10) || 0) - xpMinimoNivel));
+        elXPBar.style.width = (nivelTotal >= 20 ? 100 : (dentro / faixa) * 100) + "%";
+        elXPBar.parentElement?.setAttribute('role', 'progressbar');
+        elXPBar.parentElement?.setAttribute('aria-label',
+            `Progresso de XP no nível ${nivelTotal}: ${dentro} de ${faixa}`);
+        elXPBar.parentElement?.setAttribute('aria-valuenow',
+            String(nivelTotal >= 20 ? 100 : Math.round((dentro / faixa) * 100)));
+        elXPBar.parentElement?.setAttribute('aria-valuemin', '0');
+        elXPBar.parentElement?.setAttribute('aria-valuemax', '100');
+    }
     const marcoMax = tabela.marco;
     const elMarcoMax = document.getElementById('marcoMax');
     if (elMarcoMax) elMarcoMax.value = marcoMax;
@@ -1524,11 +1595,17 @@ function atualizarFocoClasseRotativo() {
     if (ativas.length > 1) rotateInterval = setInterval(mudar, 5000);
 }
 
+function bonusFazTudoIniciativa() {
+    if (typeof window.bonusFazTudoBardo !== 'function') return 0;
+    const nivelTotal = Object.values(state.niveisClasses || {})
+        .reduce((a, b) => a + (parseInt(b, 10) || 0), 0) || 1;
+    return window.bonusFazTudoBardo(Math.floor((nivelTotal - 1) / 4) + 2);
+}
 function atualizarIniciativaTotal() {
     const dexScore = state.atributos?.n2 ?? 10;
     const dexMod = Math.floor((dexScore - 10) / 2);
     const bonus = parseInt(state.iniciativaBonus) || 0;
-    const total = dexMod + bonus;
+    const total = dexMod + bonus + bonusFazTudoIniciativa();
     const sinal = total >= 0 ? "+" : "";
     const elIni = document.getElementById('iniciativaValor');
     if (elIni) elIni.textContent = `${sinal}${total}`;
@@ -2038,7 +2115,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const bonus = parseInt(document.getElementById('iniciativaBonus').value) || 0;
             const dexScore = state.atributos?.n2 ?? 10;
             const dexMod = Math.floor((parseInt(dexScore) - 10) / 2);
-            const totalBonus = dexMod + bonus;
+            const totalBonus = dexMod + bonus + bonusFazTudoIniciativa();
             const sinal = totalBonus >= 0 ? "+" : "";
             return `1d20 ${sinal} ${totalBonus}`;
         };
@@ -2054,7 +2131,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Rola direto se as funções existirem
             if (typeof rollDiceExpression === 'function' && typeof showCombatResults === 'function') {
-                const res = rollDiceExpression(expressao);
+                const autoDis = typeof window.desvantagemAutomatica === 'function'
+                    ? window.desvantagemAutomatica('habilidade') : { qtd: 0, motivos: [] };
+                const res = typeof rollDiceWithAdvantage === 'function'
+                    ? rollDiceWithAdvantage(expressao, 0, autoDis.qtd)
+                    : rollDiceExpression(expressao);
+                if (autoDis.qtd) res.detail += ` · desvantagem: ${autoDis.motivos.join(', ')}`;
                 
                 showCombatResults("Iniciativa", res, null);
 

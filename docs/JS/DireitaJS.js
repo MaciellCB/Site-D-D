@@ -238,12 +238,68 @@ const SUBCLASSE_ALIASES = {
 function itemRequerSintonizacao(item) {
   return /^sim\b/i.test(String(item?.attunement || '').trim());
 }
-function itemEfeitoAtivo(item) {
-  if (!itemRequerSintonizacao(item)) return true;
-  if (item.sintonizado === true) return true;
-  // Ficha antiga ainda nao migrada: equipado valia como efeito ligado.
-  return item.sintonizado === undefined && item.equip === true;
+function itensSintonizadosAtivos(inventario = state?.inventory) {
+  // Ficha antiga pode vir com mais de 3 sintonizados: os 3 primeiros
+  // na ordem do inventario valem, os excedentes ficam com o efeito
+  // desligado (sem apagar nem dessintonizar o item).
+  const ativos = new Set();
+  (inventario || []).forEach(item => {
+    if (!itemRequerSintonizacao(item)) return;
+    const sintonizado = item.sintonizado === true ||
+      (item.sintonizado === undefined && item.equip === true);
+    if (sintonizado && ativos.size < LIMITE_SINTONIZADOS) ativos.add(item);
+  });
+  return ativos;
 }
+function itemSintonizacaoExcedente(item, inventario = state?.inventory) {
+  if (!itemRequerSintonizacao(item)) return false;
+  // Copia fora do inventario (catalogo/editor) nao e excedente.
+  if (!(inventario || []).includes(item)) return false;
+  const sintonizado = item.sintonizado === true ||
+    (item.sintonizado === undefined && item.equip === true);
+  return sintonizado && !itensSintonizadosAtivos(inventario).has(item);
+}
+function itemEfeitoAtivo(item, inventario = state?.inventory) {
+  if (!itemRequerSintonizacao(item)) return true;
+  const sintonizado = item.sintonizado === true ||
+    (item.sintonizado === undefined && item.equip === true);
+  if (!sintonizado) return false;
+  // Fora do inventario nao ha ordem dos 3 para aplicar.
+  if (!(inventario || []).includes(item)) return true;
+  return itensSintonizadosAtivos(inventario).has(item);
+}
+window.itensSintonizadosAtivos = itensSintonizadosAtivos;
+window.itemSintonizacaoExcedente = itemSintonizacaoExcedente;
+
+/* Armadura modelo com base nomeada: CA, tipo e teto de Destreza vem
+   da base do catalogo na hora de calcular, sem copiar a CA para o
+   item. Base achada por id quando houver, senao pelo nome (com ou
+   sem o parenteses em ingles das fichas antigas). */
+function normalizarNomeCatalogo(valor) {
+  return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/\s*\([^)]*\)\s*$/, '').trim();
+}
+window.normalizarNomeCatalogo = normalizarNomeCatalogo;
+function baseArmaduraCatalogo(item) {
+  if (!item?.armaduraBase && !item?.armaduraBaseId) return null;
+  const catalogo = itemCatalog || [];
+  if (item.armaduraBaseId) {
+    const porId = catalogo.find(entry => String(entry.id) === String(item.armaduraBaseId));
+    if (porId) return porId;
+  }
+  const alvo = normalizarNomeCatalogo(item.armaduraBase);
+  if (!alvo || alvo.startsWith('base antiga')) return null;
+  return catalogo.find(entry =>
+    normalizarNomeCatalogo(entry.name) === alvo && entry.defense) || null;
+}
+window.baseArmaduraCatalogo = baseArmaduraCatalogo;
+function defesaDerivadaItem(item) {
+  const base = baseArmaduraCatalogo(item);
+  if (base) return parseInt(base.defense, 10);
+  const propria = parseInt(item?.defense, 10);
+  return Number.isNaN(propria) ? null : propria;
+}
+window.defesaDerivadaItem = defesaDerivadaItem;
 function bonusNumericoItem(valor) {
   const numero = parseInt(String(valor ?? '').trim(), 10);
   return Number.isNaN(numero) ? 0 : numero;
@@ -321,9 +377,23 @@ function normalizarItensFicha(target) {
   if (!target || !Array.isArray(target.inventory)) return false;
   let mudou = false;
   const porNome = new Map((itemCatalog || []).map(item => [item.name, item]));
+  const porNomeLimpo = new Map((itemCatalog || []).map(item =>
+    [normalizarNomeCatalogo(item.name), item]));
+  const porId = new Map((itemCatalog || []).map(item => [String(item.id), item]));
   target.inventory.forEach(item => {
     if (!item || typeof item !== 'object') return;
-    const catalogo = porNome.get(item.name);
+    const catalogo = (item.catalogId && porId.get(String(item.catalogId))) ||
+      porNome.get(item.name) ||
+      porNomeLimpo.get(normalizarNomeCatalogo(item.name));
+    if (catalogo) {
+      if (!item.catalogId) { item.catalogId = catalogo.id; mudou = true; }
+      // Nome antigo com parenteses em ingles migra para o nome atual
+      // do catalogo, achado pelo id. Nome personalizado fica.
+      if (item.name !== catalogo.name &&
+          normalizarNomeCatalogo(item.name) === normalizarNomeCatalogo(catalogo.name)) {
+        item.name = catalogo.name; mudou = true;
+      }
+    }
     if (catalogo) {
       ['category', 'subcategory', 'rarity', 'source', 'defenseBonus', 'saveBonus',
         'defenseBonusCondicao', 'criticalBonus', 'criticalBonusSomente20',
@@ -349,14 +419,25 @@ function normalizarItensFicha(target) {
     if (itemRequerSintonizacao(item) && item.sintonizado === undefined) {
       item.sintonizado = item.equip === true; mudou = true;
     }
-    if (item.requerArmaduraBase && !item.armaduraBase && !item.defense) {
-    avisosItem.push('Sem armadura base escolhida: edite o item e escolha a base para herdar CA, tipo, teto de Destreza, furtividade e força mínima.');
-  }
   if (item.type === 'Arma' && itemEhDistancia(item)) {
       const alcance = String(item.alcance || '').trim().replace('.', ',');
       if (!alcance || alcance === '1,5m') {
         const real = catalogo && String(catalogo.alcance || '').trim();
         item.alcance = real || ''; mudou = true;
+      }
+    }
+    if (item.requerArmaduraBase && item.armaduraBase) {
+      const base = baseArmaduraCatalogo(item);
+      if (base) {
+        if (!item.armaduraBaseId) { item.armaduraBaseId = base.id; mudou = true; }
+        if (item.armaduraBase !== base.name &&
+            normalizarNomeCatalogo(item.armaduraBase) === normalizarNomeCatalogo(base.name)) {
+          item.armaduraBase = base.name; mudou = true;
+        }
+        // CA copiada da base sai do item: a conta deriva da base.
+        if (String(item.defense ?? '') === String(base.defense ?? '')) {
+          item.defense = ''; mudou = true;
+        }
       }
     }
     if (item.requerArmaduraBase && item.armaduraBase === undefined) {
@@ -379,6 +460,23 @@ function normalizarItensFicha(target) {
   (target.abilities || []).forEach(hab => {
     if (hab && SUBCLASSE_ALIASES[hab.subclass]) { hab.subclass = SUBCLASSE_ALIASES[hab.subclass]; mudou = true; }
   });
+  // Magias e habilidades antigas: nome migra pelo catalogId quando
+  // houver; sem id, casa pelo nome sem o parenteses em ingles.
+  const migrarNome = (entrada, catalogo, campoNome) => {
+    if (!entrada || !catalogo?.length) return;
+    const porIdCat = new Map(catalogo.map(e => [String(e.id), e]));
+    const porNomeLimpoCat = new Map(catalogo.map(e => [normalizarNomeCatalogo(e.name), e]));
+    const achado = (entrada.catalogId && porIdCat.get(String(entrada.catalogId))) ||
+      porNomeLimpoCat.get(normalizarNomeCatalogo(entrada[campoNome]));
+    if (!achado) return;
+    if (!entrada.catalogId) { entrada.catalogId = achado.id; mudou = true; }
+    if (entrada[campoNome] !== achado.name &&
+        normalizarNomeCatalogo(entrada[campoNome]) === normalizarNomeCatalogo(achado.name)) {
+      entrada[campoNome] = achado.name; mudou = true;
+    }
+  };
+  (target.spells || []).forEach(spell => migrarNome(spell, spellCatalog, 'name'));
+  (target.abilities || []).forEach(hab => migrarNome(hab, abilityCatalog, 'title'));
   return mudou;
 }
 window.itemRequerSintonizacao = itemRequerSintonizacao;
@@ -392,8 +490,11 @@ window.LIMITE_SINTONIZADOS = LIMITE_SINTONIZADOS;
 
 // --- CATALOGOS COMPARTILHADOS: uma promessa por catalogo, sem baixar em duplicidade ---
 const catalogPromises = {};
+window.catalogosEstado = 'idle'; // idle | carregando | pronto | erro
 window.carregarCatalogoCompartilhado = function (nome) {
   const token = localStorage.getItem('authToken') || '';
+  // Catalogo so baixa depois do login, nunca na tela de entrada.
+  if (!token) return Promise.reject(new Error('CATALOGO_SEM_LOGIN'));
   const chave = nome === 'items' ? `items:${token}` : nome;
   if (!catalogPromises[chave]) {
     catalogPromises[chave] = (async () => {
@@ -413,6 +514,10 @@ window.carregarCatalogoCompartilhado = function (nome) {
 };
 
 async function carregarCatalogosDireita() {
+  if (!localStorage.getItem('authToken')) return false;
+  if (window.catalogosEstado === 'pronto') return true;
+  window.catalogosEstado = 'carregando';
+  window.dispatchEvent(new CustomEvent('catalogos-estado'));
   try {
     const [spells, abilities, items] = await Promise.all([
       window.carregarCatalogoCompartilhado('spells'),
@@ -422,11 +527,44 @@ async function carregarCatalogosDireita() {
     spellCatalog = spells;
     abilityCatalog = abilities;
     itemCatalog = items;
-    if (typeof state !== 'undefined' && state.inventory?.length) normalizarItensFicha(state);
+    window.catalogosEstado = 'pronto';
+    window.dispatchEvent(new CustomEvent('catalogos-estado'));
+    if (typeof state !== 'undefined' && state.nome &&
+        normalizarItensFicha(state) && typeof saveStateToServer === 'function') {
+      saveStateToServer();
+    }
+    if (typeof renderActiveTab === 'function' && state?.nome) renderActiveTab();
+    return true;
   } catch (e) {
+    window.catalogosEstado = 'erro';
+    window.dispatchEvent(new CustomEvent('catalogos-estado'));
     console.error("Erro ao carregar catálogos da Direita:", e);
-    alert("Erro: Não foi possível carregar Itens/Magias/Habilidades. Verifique se o servidor está rodando.");
+    if (typeof exibirAvisoTemporario === 'function') {
+      exibirAvisoTemporario('Não foi possível carregar Itens/Magias/Habilidades. Verifique se o servidor está rodando.');
+    }
+    return false;
   }
+}
+window.carregarCatalogosDireita = carregarCatalogosDireita;
+/* Abre catalogo esperando o download: enquanto baixa mostra estado
+   de carregando, nunca "nenhum encontrado". */
+async function abrirCatalogoAposCarregar(abrir) {
+  if (window.catalogosEstado === 'pronto') { abrir(); return; }
+  const overlay = document.createElement('div');
+  overlay.className = 'catalog-loading-overlay';
+  overlay.style.cssText = 'position:fixed; inset:0; z-index:20000; background:rgba(0,0,0,.85); display:flex; align-items:center; justify-content:center;';
+  overlay.innerHTML = `<div role="dialog" aria-modal="true" aria-label="Carregando catálogo"
+    style="background:#1a1a1a; border:2px solid #9c27b0; border-radius:12px; padding:28px 36px; color:#fff; text-align:center;">
+    <p style="margin:0 0 14px; font-size:16px;">Carregando catálogo...</p>
+    <button type="button" class="btn-add catalog-loading-cancel" style="min-height:44px; padding:10px 22px;">Cancelar</button></div>`;
+  document.body.appendChild(overlay);
+  let cancelado = false;
+  overlay.querySelector('.catalog-loading-cancel').onclick = () => { cancelado = true; overlay.remove(); };
+  overlay.querySelector('.catalog-loading-cancel').focus();
+  const ok = await carregarCatalogosDireita();
+  overlay.remove();
+  if (cancelado) return;
+  if (ok) abrir();
 }
 
 /* --- FUNÇÃO AUXILIAR: CALCULA NÍVEL TOTAL DO PERSONAGEM --- */
@@ -652,10 +790,29 @@ window.avisarLimitePreparadas = avisarLimitesMagias;
    Paladino, Patrulheiro, Feiticeiro, Bruxo e terco nao tem ritual de
    classe. Magia concedida por raca, antecedente ou habilidade pode ser
    ritual se a concessao disser; aqui o check da magia manda. */
+/* Correcao de Pedro: magia concedida por raca, antecedente ou
+   habilidade com ritual=true libera ritual SEMPRE, sem gastar
+   espaco e mesmo sem preparar. A origem gravada na magia manda;
+   habilidade da ficha citando a magia tambem marca a concessao. */
+const ORIGENS_RITUAL_CONCEDIDO = new Set(['raca', 'antecedente', 'habilidade']);
+function concessaoRitual(nomeMagia) {
+  const alvo = normalizarChaveMagia(nomeMagia);
+  if (!alvo) return null;
+  const achada = (state?.abilities || []).find(h => {
+    const texto = normalizarChaveMagia(
+      `${h.title || ''} ${String(h.description || '').replace(/<[^>]*>/g, ' ')}`);
+    return texto.includes(alvo);
+  });
+  if (!achada) return null;
+  const categoria = normalizarChaveMagia(achada.category);
+  return categoria.includes('raca') ? 'raca'
+    : categoria.includes('antecedente') ? 'antecedente' : 'habilidade';
+}
+window.concessaoRitual = concessaoRitual;
 function regraRitualDaMagia(spell) {
   if (!spell?.ritual) return '';
   if (spell.ritualConcedido) return 'concedido';
-  if (origemDaMagia(spell) !== 'classe') return 'concedido';
+  if (ORIGENS_RITUAL_CONCEDIDO.has(origemDaMagia(spell))) return 'concedido';
   const chave = chaveClasseMagia(spell.spellClass);
   return CLASSES_MAGIA_INFO[chave]?.ritual || '';
 }
@@ -891,6 +1048,8 @@ function sincronizarCondicaoConcentracao(ativa) {
 }
 
 function encerrarConcentracao(motivo = '') {
+  if (danoConcentracaoTimer) { clearTimeout(danoConcentracaoTimer); danoConcentracaoTimer = null; }
+  danoConcentracaoPendente = 0;
   const anterior = concentracaoAtual();
   const tinhaCondicao = Array.isArray(state.conditions) && state.conditions.includes('concentrating');
   if (!anterior && !tinhaCondicao) return false;
@@ -903,17 +1062,32 @@ function encerrarConcentracao(motivo = '') {
 }
 window.encerrarConcentracao = encerrarConcentracao;
 
+let danoConcentracaoPendente = 0;
+let danoConcentracaoTimer = null;
 function avisarDanoConcentracao(dano) {
   const valor = Math.max(0, parseInt(dano, 10) || 0);
   const ativa = concentracaoAtual();
   const concentrando = ativa || (Array.isArray(state?.conditions) && state.conditions.includes('concentrating'));
   if (!valor || !concentrando) return;
-  const cd = Math.max(10, Math.floor(valor / 2));
-  if (typeof exibirAvisoTemporario === 'function') {
-    exibirAvisoTemporario(
-      `Você sofreu ${valor} de dano concentrando${ativa ? ` em ${ativa}` : ''}. ` +
-      `Role uma salvaguarda de Constituição CD ${cd} para manter a concentração. Nada foi rolado automaticamente.`);
-  }
+  // Dano dividido entre vida temporaria e atual, editado em duas
+  // caixas seguidas, soma num aviso so, com a CD da soma.
+  danoConcentracaoPendente += valor;
+  if (danoConcentracaoTimer) clearTimeout(danoConcentracaoTimer);
+  danoConcentracaoTimer = setTimeout(() => {
+    const total = danoConcentracaoPendente;
+    danoConcentracaoPendente = 0;
+    danoConcentracaoTimer = null;
+    const nomeAtual = concentracaoAtual();
+    const ainda = nomeAtual ||
+      (Array.isArray(state?.conditions) && state.conditions.includes('concentrating'));
+    if (!total || !ainda) return;
+    const cd = Math.max(10, Math.floor(total / 2));
+    if (typeof exibirAvisoTemporario === 'function') {
+      exibirAvisoTemporario(
+        `Você sofreu ${total} de dano concentrando${nomeAtual ? ` em ${nomeAtual}` : ''}. ` +
+        `Role uma salvaguarda de Constituição CD ${cd} para manter a concentração. Nada foi rolado automaticamente.`);
+    }
+  }, 700);
 }
 window.avisarDanoConcentracao = avisarDanoConcentracao;
 
@@ -930,8 +1104,11 @@ window.travarTelaParaClique = function () {
 };
 
 
-// Executa assim que o arquivo é lido
-carregarCatalogosDireita();
+// Catalogos so depois do login: o index chama ao entrar na conta.
+window.carregarCatalogosAposLogin = function () {
+  carregarCatalogosDireita();
+  if (typeof carregarDadosHeader === 'function') carregarDadosHeader();
+};
 
 
 let saveTimer = null;
@@ -1470,8 +1647,87 @@ function getSkillChoiceConfigs(ability) {
   return configs.filter((config, index) => configs.findIndex(item => item.key === config.key) === index);
 }
 
+/* abilityBonuses estruturado (frente de dados): aceita mapa
+   {for:2, con:1}, {strength:2}, {FOR:2} ou lista
+   [{attribute:'for', amount:2}]. Sem o campo, vale o texto. */
+function bonusAtributoEstruturado(ability) {
+  const bruto = ability?.abilityBonuses;
+  if (!bruto) return null;
+  const apelidos = {
+    for: 'Força', forca: 'Força', strength: 'Força', str: 'Força',
+    des: 'Destreza', dex: 'Destreza', destreza: 'Destreza', dexterity: 'Destreza',
+    con: 'Constituição', constituicao: 'Constituição', constitution: 'Constituição',
+    int: 'Inteligência', inteligencia: 'Inteligência', intelligence: 'Inteligência',
+    sab: 'Sabedoria', wis: 'Sabedoria', sabedoria: 'Sabedoria', wisdom: 'Sabedoria',
+    car: 'Carisma', cha: 'Carisma', carisma: 'Carisma', charisma: 'Carisma'
+  };
+  const entradas = Array.isArray(bruto)
+    ? bruto.map(item => [item?.attribute || item?.attr || item?.name,
+        item?.amount ?? item?.bonus ?? item?.value])
+    : Object.entries(bruto);
+  const bonuses = [];
+  entradas.forEach(([chave, valor]) => {
+    const label = apelidos[String(chave || '').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()];
+    const amount = parseInt(valor && typeof valor === 'object'
+      ? (valor.amount ?? valor.bonus ?? valor.value) : valor, 10);
+    if (label && amount) {
+      bonuses.push({ label, attributeKey: TALENT_ATTRIBUTE_KEYS[label], amount, max: 20 });
+    }
+  });
+  return bonuses.length ? bonuses : null;
+}
+window.bonusAtributoEstruturado = bonusAtributoEstruturado;
+
+/* abilityBonusesFlexivel da raca: escolha do jogador. Formatos reais
+   do catalogo: padrao "+2 em um atributo e +1 em outro, ou +1 em
+   tres atributos diferentes"; {quantidade, valor, atributos};
+   {opcoes: {nome: {atributo: valor}}} de sub-raca. "Sem bonus
+   proprio" (Oco) retorna null e nao pede escolha. */
+function bonusFlexivelRaca(ability) {
+  const flex = ability?.abilityBonusesFlexivel;
+  if (!flex || typeof flex !== 'object') return null;
+  const todos = Object.keys(TALENT_ATTRIBUTE_KEYS);
+  const atributos = (Array.isArray(flex.atributos) && flex.atributos.length
+    ? flex.atributos.filter(label => TALENT_ATTRIBUTE_KEYS[label]) : todos);
+  if (!atributos.length) return null;
+  const paraBonus = mapa => Object.entries(mapa || {})
+    .filter(([label, valor]) => TALENT_ATTRIBUTE_KEYS[label] && parseInt(valor, 10))
+    .map(([label, valor]) => ({
+      label, attributeKey: TALENT_ATTRIBUTE_KEYS[label],
+      amount: parseInt(valor, 10), max: 20
+    }));
+  if (flex.opcoes && typeof flex.opcoes === 'object') {
+    const opcoes = Object.entries(flex.opcoes)
+      .map(([nome, mapa]) => ({ nome, bonuses: paraBonus(mapa) }))
+      .filter(opcao => opcao.bonuses.length);
+    if (opcoes.length) return { tipo: 'opcoes', padrao: flex.padrao || '', atributos, opcoes };
+  }
+  const quantidade = parseInt(flex.quantidade, 10);
+  const valor = parseInt(flex.valor, 10);
+  if (quantidade > 0 && valor) {
+    return { tipo: 'quantidade', padrao: flex.padrao || '', atributos, quantidade, valor };
+  }
+  const padrao = String(flex.padrao || '');
+  if (/\+2/.test(padrao) && /tr[eê]s/i.test(padrao)) {
+    return { tipo: 'padrao21', padrao, atributos };
+  }
+  return null;
+}
+window.bonusFlexivelRaca = bonusFlexivelRaca;
+
+function bonusFlexivelRacaPendente(ability) {
+  if (!bonusFlexivelRaca(ability) || ability.raceFlexPending === false) return false;
+  return !(ability.attributeBonusApplications || [])
+    .some(application => application.source === 'race-flex');
+}
+
 function getFixedAttributeBonuses(ability) {
   if (getAbilityScoreIncreaseConfig(ability) || getAbilityAttributeChoiceConfig(ability)) return [];
+  const estruturado = bonusAtributoEstruturado(ability);
+  if (estruturado) return estruturado;
+  if (bonusFlexivelRaca(ability)) return [];
+  if (ability?.suppressAttributeText) return [];
 
   const text = normalizeAbilityMechanicText(getAbilityMechanicText(ability));
   const maxMatch = text.match(/maximo(?: para esses atributos)?(?: agora)?(?: (?:e|de))?\s*(\d+)/);
@@ -2245,6 +2501,7 @@ let saveInFlight = false;
 function limparFichaParaSnapshot(ficha) {
   const copia = JSON.parse(JSON.stringify(ficha || {}));
   delete copia.collapsedSections;
+  delete copia.vidaMaximaSemNecro;
   delete copia.hpRev;
   delete copia._rev;
   delete copia._baseRev;
@@ -2505,7 +2762,20 @@ async function saveStateToServer() {
             _changedFields: changedFields
           })
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) {
+          const erro = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            // Sessao invalida derruba; 403 comum nao.
+            if (typeof window.triggerSessionExpired === 'function') {
+              window.triggerSessionExpired('Sua sessão expirou ou foi encerrada em outra aba.');
+            }
+            throw new Error('AUTH_EXPIRED');
+          }
+          if (response.status === 403 && erro.code === 'pending') {
+            throw new Error('AUTH_PENDING');
+          }
+          throw new Error(erro.error || `HTTP ${response.status}`);
+        }
         const resultado = await response.json().catch(() => ({}));
         saveFailed = false;
         if (favoritosMigracaoPendente) {
@@ -2516,6 +2786,10 @@ async function saveStateToServer() {
           if (state.nome) localStorage.setItem(`${LOCAL_UI_PREFIX}${state.nome}`, JSON.stringify(uiState));
         }
         if (resultado.hpIgnorado) {
+          // Snapshot acompanha o HP que valeu, senao fica pendencia
+          // fantasma comparando o digitado com o do grid para sempre.
+          if (Number.isFinite(Number(resultado.vidaAtual))) fichaParaSalvar.vidaAtual = Number(resultado.vidaAtual);
+          if (Number.isFinite(Number(resultado.vidaTempAtual))) fichaParaSalvar.vidaTempAtual = Number(resultado.vidaTempAtual);
           // Aba velha: o HP do token venceu e o valor digitado aqui nao
           // entrou. Avisa e mostra o valor que vale, em vez de sumir.
           if (Number.isFinite(Number(resultado.vidaAtual))) state.vidaAtual = Number(resultado.vidaAtual);
@@ -2542,6 +2816,14 @@ async function saveStateToServer() {
         atualizarSeloSalvamento('saved');
       } catch (error) {
         console.error("Erro ao salvar a ficha:", error);
+        if (error.message === 'AUTH_PENDING') {
+          saveFailed = false;
+          atualizarSeloSalvamento('error');
+          if (typeof exibirAvisoTemporario === 'function') {
+            exibirAvisoTemporario('Sua conta ainda aguarda aprovação do mestre.');
+          }
+          return;
+        }
         saveFailed = true;
         atualizarSeloSalvamento('error');
         if (typeof exibirAvisoTemporario === 'function') {
@@ -2580,9 +2862,12 @@ async function carregarDadosIniciais(nome, senha) {
           if (user && pass) {
             try {
               // Try to register; if exists, try to login
-              const r = await fetch(`${API_URL}/accounts/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) });
-              if (r.ok) {
-                const d = await r.json(); localStorage.setItem('authToken', d.token);
+              const r = await fetch(`${API_URL}/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) });
+              const d = await r.json().catch(() => ({}));
+              if (r.ok && d.token) {
+                localStorage.setItem('authToken', d.token);
+              } else if (r.ok && d.status === 'pending') {
+                alert('Conta criada e aguardando aprovação do mestre. A ficha vincula depois da aprovação.');
               } else {
                 // try login
                 const r2 = await fetch(`${API_URL}/accounts/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: user, password: pass }) });
@@ -2606,10 +2891,12 @@ async function carregarDadosIniciais(nome, senha) {
         window.normalizePassiveAbilityActivation();
       }
 
-      // Se por acaso ainda estiver vazio (internet lenta ou erro anterior), tenta de novo
-      if (spellCatalog.length === 0) await carregarCatalogosDireita();
-
-      document.getElementById('login-overlay').style.display = 'none';
+      if (localStorage.getItem('authToken')) {
+        if (typeof window.aposLoginCatalogos === 'function') window.aposLoginCatalogos();
+        else await carregarCatalogosDireita();
+      }
+      if (typeof window.hideLoginOverlay === 'function') window.hideLoginOverlay();
+      else document.getElementById('login-overlay').style.display = 'none';
       setActiveTab(state.activeTab || 'Combate');
 
       // Atualiza tudo
@@ -2918,7 +3205,9 @@ function formatInventoryItem(item) {
 
   // --- CABEÇALHO (Lado Direito) ---
   if (item.type === 'Arma') {
-    subTitle = [item.proficiency, item.tipoArma].filter(Boolean).join(' • ');
+    subTitle = [item.proficiency, item.tipoArma,
+      personagemProficienteArma(item) ? '' : 'sem proficiência']
+      .filter(Boolean).join(' • ');
 
     // Lógica Versátil
     const damageDetails = getItemDamageDetails(item);
@@ -2938,7 +3227,8 @@ function formatInventoryItem(item) {
 
   } else if (item.type === 'Proteção' || item.type === 'protecao') {
     subTitle = [item.tipoItem, item.proficiency].filter(Boolean).join(' • ');
-    const def = item.defense || (item.requerArmaduraBase ? 'base' : '-');
+    const defDerivada = defesaDerivadaItem(item);
+    const def = defDerivada !== null ? defDerivada : (item.requerArmaduraBase ? 'base' : '-');
     rightSideHtml = `
        <div class="card-meta spell-damage" style="font-weight: 800; color: #9c27b0; font-size: 16px; flex-shrink: 0; margin-top: -2px;">
           CA ${def}
@@ -3014,7 +3304,7 @@ function formatInventoryItem(item) {
   } else if (item.type === 'Proteção' || item.type === 'protecao') {
     bodyContent += `
        <div class="item-stats-row">
-          ${item.defense ? createSimpleStat('Defesa', item.defense) : ''}
+          ${defesaDerivadaItem(item) !== null ? createSimpleStat('Defesa', defesaDerivadaItem(item)) : ''}
           ${item.minStrength ? createSimpleStat('Mín. FOR', item.minStrength) : ''}
           ${item.minReqAttrs && item.minReqAttrs.length ? createSimpleStat('Requisitos', item.minReqAttrs.join(', ')) : ''}
        </div>
@@ -3070,8 +3360,13 @@ function formatInventoryItem(item) {
   if (item.type === 'Arma' && itemEhDistancia(item) && !String(item.alcance || '').trim()) {
     avisosItem.push('Alcance não definido para arma a distância: edite o item e preencha o alcance.');
   }
-  if (itemRequerSintonizacao(item) && !itemEfeitoAtivo(item)) {
+  if (itemSintonizacaoExcedente(item)) {
+    avisosItem.push(`Sintonização acima do limite de ${LIMITE_SINTONIZADOS}: o efeito mágico e os bônus deste item estão inativos. Dessintonize outro item para este voltar a valer.`);
+  } else if (itemRequerSintonizacao(item) && !itemEfeitoAtivo(item)) {
     avisosItem.push('Não sintonizado: o efeito mágico e os bônus deste item estão inativos.');
+  }
+  if (item.requerArmaduraBase && !item.armaduraBase && defesaDerivadaItem(item) === null) {
+    avisosItem.push('Sem armadura base escolhida: edite o item e escolha a base para herdar CA, tipo, teto de Destreza, furtividade e força mínima.');
   }
   const sintonizacaoHtml = itemRequerSintonizacao(item) ? `
     <label class="item-sintonizado-check" style="display:flex;gap:6px;align-items:center;margin:6px 0;">
@@ -3117,8 +3412,8 @@ function formatInventoryItem(item) {
         ${avisosHtml}
         ${descHtml}
         <div class="item-actions-footer item-card-footer">
-          <a href="#" class="remover-item" data-id="${item.id}">Remover</a>
-          <a href="#" class="editar-item" data-id="${item.id}">Editar</a>
+          <button type="button" class="remover-item" data-id="${item.id}">Remover</button>
+          <button type="button" class="editar-item" data-id="${item.id}">Editar</button>
         </div>
       </div>
     </div>
@@ -3238,7 +3533,7 @@ function setInventoryItemEquipped(item, isEquipped) {
    de dano, dados dobrados no critico (fixos nao dobram) e bonus de
    critico somado depois, sem dobrar. Sem dado de dano, avisa em vez
    de inventar 1d4. */
-function rolarItemInventario(item, vantagem = 0, desvantagem = 0) {
+function rolarItemInventario(item, vantagem = 0, desvantagem = 0, opcoesDisJaIncluiAutomatica = false) {
   if (!item) return;
   const margemCritico = parseInt(String(item.crit || '20').match(/\d+/)?.[0], 10) || 20;
   const temAtributoDefinido = item.attackAttribute && item.attackAttribute !== 'Nenhum';
@@ -3248,7 +3543,7 @@ function rolarItemInventario(item, vantagem = 0, desvantagem = 0) {
     const { modAttr, profBonus, itemBonus, attrUsed } = getItemAttackValues(item);
     const totalBonus = modAttr + profBonus + itemBonus;
     attackRes = rollDiceWithAdvantage(`1d20 + ${totalBonus}`, vantagem,
-      desvantagem + desvantagemPorExaustao('ataque'));
+      desvantagem + (opcoesDisJaIncluiAutomatica ? 0 : desvantagemAutomatica('ataque').qtd));
     dadoNatural = attackRes.total - totalBonus;
     attackRes.dado = dadoNatural;
     attackRes.isCrit = dadoNatural >= margemCritico;
@@ -3256,6 +3551,9 @@ function rolarItemInventario(item, vantagem = 0, desvantagem = 0) {
     const partes = [attackRes.detail];
     if (modAttr !== 0) partes.push(`${modAttr} (${(attrUsed || 'Força').substring(0, 3)})`);
     if (profBonus !== 0) partes.push(`${profBonus} (Prof)`);
+    else if (item.type === 'Arma') partes.push('sem proficiência (sem bônus)');
+    const autoDis = desvantagemAutomatica('ataque');
+    if (autoDis.qtd) partes.push(`desvantagem: ${autoDis.motivos.join(', ')}`);
     if (itemBonus !== 0) partes.push(`${itemBonus} (Bônus de acerto)`);
     attackRes.detail = partes.join(' + ');
   }
@@ -3355,7 +3653,7 @@ function bindInventoryCardEvents() {
           const item = state.inventory.find(i => String(i.id) === String(rawId));
           if (!item) return;
           window.abrirMenuRolagem(e, item.name, '1d20', null,
-            (adv, dis) => rolarItemInventario(item, adv, dis));
+            (adv, dis) => rolarItemInventario(item, adv, dis, true));
         });
       }
     }
@@ -4169,7 +4467,10 @@ function openItemModal(existingItem = null) {
             && item.name.toLowerCase() === inputArmaduraBase.value.trim().toLowerCase());
           if (!base) return;
           inputArmaduraBase.value = base.name;
-          itemDefense.value = base.defense || '';
+          inputArmaduraBase.dataset.baseId = base.id;
+          // CA nao copia para o item: deriva da base ao calcular.
+          itemDefense.value = '';
+          itemDefense.placeholder = `vem da base (CA ${base.defense || '-'})`;
           modal.querySelectorAll('#arm-prof-pills .pill').forEach(pill => {
             pill.classList.toggle('active', pill.getAttribute('data-val') === base.proficiency);
           });
@@ -4456,8 +4757,12 @@ function openItemModal(existingItem = null) {
       const advantage = valorCampo('#arm-advantage');
       newItem.disadvantageSkill = disadvantage ? [disadvantage] : [];
       newItem.advantageSkill = advantage ? [advantage] : [];
-      newItem.defense = valorCampo('#item-defense').trim();
       newItem.armaduraBase = valorCampo('#item-armadura-base').trim() || pre.armaduraBase || '';
+      newItem.armaduraBaseId = modal.querySelector('#item-armadura-base')?.dataset.baseId
+        || pre.armaduraBaseId || '';
+      // Com base nomeada a CA deriva do catalogo, sem copia gravada.
+      newItem.defense = newItem.requerArmaduraBase && newItem.armaduraBase
+        ? '' : valorCampo('#item-defense').trim();
       if (newItem.requerArmaduraBase && !newItem.armaduraBase && !newItem.defense) {
         alert('Escolha a armadura base para herdar a CA, ou preencha a defesa manualmente. Nada foi salvo com CA inventada.');
         modal.querySelector('#item-armadura-base')?.focus();
@@ -4561,6 +4866,7 @@ function getRaceAbilityChoiceOptions(ability) {
 }
 
 function getAbilityMechanicChoiceConfigs(ability) {
+  if (bonusFlexivelRaca(ability)) return [];
   const mechanicChoices = [];
   const attributeChoice = getAbilityAttributeChoiceConfig(ability);
   if (attributeChoice) mechanicChoices.push({ key: 'attribute-increase', ...attributeChoice });
@@ -4569,6 +4875,7 @@ function getAbilityMechanicChoiceConfigs(ability) {
 }
 
 function getAbilityChoiceConfig(ability) {
+  if (bonusFlexivelRaca(ability)) return null;
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const category = normalize(ability.category);
   const explicitOptions = Array.isArray(ability.choiceOptions) ? ability.choiceOptions : [];
@@ -4962,6 +5269,170 @@ function applyAbilityChoiceMechanics(ability, selectedChoices, choice) {
   return effects;
 }
 
+
+function openRaceFlexBonusModal(ability, onComplete, options = {}) {
+  const config = bonusFlexivelRaca(ability);
+  if (!config) {
+    if (typeof onComplete === 'function') onComplete();
+    return;
+  }
+  const overlay = document.createElement('div');
+  overlay.className = 'spell-modal-overlay ability-choice-overlay';
+  if (options.zIndex) overlay.style.zIndex = String(options.zIndex);
+  const selectHtml = (classe, rotulo, selecionado = 0) => `
+    <label style="display:block;margin-top:10px;">${escapeHtml(rotulo)}
+      <select class="${classe}" style="display:block;width:100%;margin-top:4px;">
+        ${config.atributos.map((label, index) => `<option value="${escapeHtml(label)}" ${index === selecionado ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}
+      </select>
+    </label>`;
+  let corpoHtml = '';
+  if (config.tipo === 'opcoes') {
+    corpoHtml = `<div class="ability-choice-options">${config.opcoes.map((opcao, index) => `
+      <label class="ability-choice-option">
+        <input type="radio" name="race-flex-opcao" value="${index}" ${index === 0 ? 'checked' : ''}>
+        <span class="ability-choice-option-content"><strong>${escapeHtml(opcao.nome)}</strong>
+          <span>${escapeHtml(opcao.bonuses.map(b => `${b.amount > 0 ? '+' : ''}${b.amount} em ${b.label}`).join(', '))}</span>
+        </span>
+      </label>`).join('')}</div>`;
+  } else if (config.tipo === 'quantidade') {
+    corpoHtml = Array.from({ length: config.quantidade }, (_, index) =>
+      selectHtml(`race-flex-attr race-flex-attr-${index}`,
+        `${config.valor > 0 ? '+' : ''}${config.valor} em${config.quantidade > 1 ? ` (atributo ${index + 1} de ${config.quantidade}, diferentes)` : ''}:`, index)
+    ).join('');
+  } else {
+    corpoHtml = `
+      <div class="ability-choice-options">
+        <label class="ability-choice-option">
+          <input type="radio" name="race-flex-mode" value="doisUm" checked>
+          <span class="ability-choice-option-content"><strong>+2 em um atributo e +1 em outro</strong></span>
+        </label>
+        <label class="ability-choice-option">
+          <input type="radio" name="race-flex-mode" value="tresUm">
+          <span class="ability-choice-option-content"><strong>+1 em três atributos diferentes</strong></span>
+        </label>
+      </div>
+      <div class="race-flex-dois-um">
+        ${selectHtml('race-flex-attr race-flex-mais-dois', '+2 em:')}
+        ${selectHtml('race-flex-attr race-flex-mais-um', '+1 em (outro atributo):', 1)}
+      </div>
+      <div class="race-flex-tres-um" hidden>
+        ${selectHtml('race-flex-attr race-flex-tres-0', '+1 em (primeiro atributo):')}
+        ${selectHtml('race-flex-attr race-flex-tres-1', '+1 em (segundo atributo):', 1)}
+        ${selectHtml('race-flex-attr race-flex-tres-2', '+1 em (terceiro atributo):', 2)}
+      </div>`;
+  }
+  overlay.innerHTML = `
+    <section class="spell-modal ability-choice-modal" role="dialog" aria-modal="true" aria-labelledby="race-flex-title">
+      <div class="modal-header">
+        <div>
+          <h3 id="race-flex-title">Bônus de atributo da raça</h3>
+          <p>${escapeHtml(ability.subclass || ability.title || 'Raça')}</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Fechar">✖</button>
+      </div>
+      <div class="modal-body">
+        <p class="ability-choice-instructions">${escapeHtml(config.padrao || 'Escolha onde aplicar o bônus da raça.')}</p>
+        ${corpoHtml}
+        <p class="race-flex-aviso" aria-live="polite"></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="ability-choice-later">Escolher depois</button>
+        <button type="button" class="btn-add btn-save-modal race-flex-confirm">Confirmar</button>
+      </div>
+    </section>`;
+  document.body.appendChild(overlay);
+  if (typeof checkScrollLock === 'function') checkScrollLock();
+
+  const confirmButton = overlay.querySelector('.race-flex-confirm');
+  const aviso = overlay.querySelector('.race-flex-aviso');
+  const close = () => {
+    overlay.remove();
+    if (typeof checkScrollLock === 'function') checkScrollLock();
+  };
+  // Cancelar nao trava a raca: fica pendente no botao do traco.
+  const defer = () => {
+    ability.raceFlexPending = true;
+    ability.raceFlexDeferred = true;
+    saveStateToServer();
+    close();
+    renderActiveTab();
+    if (typeof onComplete === 'function') onComplete();
+  };
+  const lerEscolha = () => {
+    if (config.tipo === 'opcoes') {
+      const indice = Number(overlay.querySelector('input[name="race-flex-opcao"]:checked')?.value);
+      const opcao = config.opcoes[indice];
+      return opcao ? { rotulo: opcao.nome, bonuses: opcao.bonuses } : null;
+    }
+    const bonusDe = (label, amount) => ({
+      label, attributeKey: TALENT_ATTRIBUTE_KEYS[label], amount, max: 20
+    });
+    if (config.tipo === 'quantidade') {
+      const labels = Array.from(overlay.querySelectorAll('.race-flex-attr')).map(sel => sel.value);
+      if (new Set(labels).size !== labels.length) return null;
+      return { rotulo: labels.join(', '), bonuses: labels.map(label => bonusDe(label, config.valor)) };
+    }
+    const mode = overlay.querySelector('input[name="race-flex-mode"]:checked')?.value || 'doisUm';
+    if (mode === 'tresUm') {
+      const labels = [0, 1, 2].map(i => overlay.querySelector(`.race-flex-tres-${i}`).value);
+      if (new Set(labels).size !== labels.length) return null;
+      return { rotulo: '+1 em três atributos', bonuses: labels.map(label => bonusDe(label, 1)) };
+    }
+    const maisDois = overlay.querySelector('.race-flex-mais-dois').value;
+    const maisUm = overlay.querySelector('.race-flex-mais-um').value;
+    if (maisDois === maisUm) return null;
+    return { rotulo: '+2 e +1', bonuses: [bonusDe(maisDois, 2), bonusDe(maisUm, 1)] };
+  };
+  const updateState = () => {
+    if (config.tipo === 'padrao21') {
+      const mode = overlay.querySelector('input[name="race-flex-mode"]:checked')?.value || 'doisUm';
+      overlay.querySelector('.race-flex-dois-um').hidden = mode !== 'doisUm';
+      overlay.querySelector('.race-flex-tres-um').hidden = mode !== 'tresUm';
+    }
+    const escolha = lerEscolha();
+    confirmButton.disabled = !escolha;
+    aviso.textContent = escolha ? '' : 'Escolha atributos diferentes para continuar.';
+  };
+  overlay.querySelectorAll('input, select').forEach(input =>
+    input.addEventListener('change', updateState));
+  updateState();
+  overlay.querySelector('.modal-close').onclick = defer;
+  overlay.querySelector('.ability-choice-later').onclick = defer;
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) defer();
+  });
+  confirmButton.onclick = () => {
+    const escolha = lerEscolha();
+    if (!escolha) return;
+    // Reescolher nao dobra: desfaz a parcela anterior antes de somar.
+    (ability.attributeBonusApplications || [])
+      .filter(application => application.source === 'race-flex')
+      .forEach(application => {
+        if (!state.atributos || !application.attributeKey) return;
+        state.atributos[application.attributeKey] =
+          valorAtributoSeguro(application.attributeKey) - (Number(application.appliedAmount) || 0);
+      });
+    ability.attributeBonusApplications = (ability.attributeBonusApplications || [])
+      .filter(application => application.source !== 'race-flex');
+    ability.acquisitionEffects = (ability.acquisitionEffects || [])
+      .filter(effect => effect.source !== 'race-flex');
+    const effects = escolha.bonuses.map(bonus => addAbilityAttributeBonus(ability, bonus, 'race-flex'));
+    ability.raceFlexChoice = {
+      rotulo: escolha.rotulo,
+      bonuses: escolha.bonuses.map(bonus => ({ label: bonus.label, amount: bonus.amount }))
+    };
+    ability.raceFlexPending = false;
+    ability.raceFlexDeferred = false;
+    saveStateToServer();
+    close();
+    renderActiveTab();
+    window.dispatchEvent(new CustomEvent('sheet-updated'));
+    showAbilityAcquisitionNotice(ability, effects, onComplete,
+      options.zIndex ? Number(options.zIndex) + 1 : undefined);
+  };
+}
+window.openRaceFlexBonusModal = openRaceFlexBonusModal;
+
 function processAbilityAcquisition(ability, onComplete, options = {}) {
   if (!ability) {
     if (typeof onComplete === 'function') onComplete();
@@ -4988,7 +5459,9 @@ function processAbilityAcquisition(ability, onComplete, options = {}) {
     ];
   }
 
-  if (getAbilityScoreIncreaseConfig(ability) && ability.asiPending) {
+  if (bonusFlexivelRacaPendente(ability) && !ability.raceFlexDeferred) {
+    tasks.push(next => openRaceFlexBonusModal(ability, next));
+  } else if (getAbilityScoreIncreaseConfig(ability) && ability.asiPending) {
     tasks.push(next => openAbilityASIChoiceModal(ability, next));
   } else {
     const choice = getAbilityChoiceConfig(ability);
@@ -5566,7 +6039,8 @@ function bindAbilityEvents() {
         event.stopPropagation();
         const hab = findHab();
         if (!hab) return;
-        if (getAbilityScoreIncreaseConfig(hab)) openAbilityASIChoiceModal(hab);
+        if (bonusFlexivelRacaPendente(hab)) openRaceFlexBonusModal(hab);
+        else if (getAbilityScoreIncreaseConfig(hab)) openAbilityASIChoiceModal(hab);
         else openAbilityChoiceModal(hab);
       };
     }
@@ -5591,7 +6065,7 @@ function bindAbilityEvents() {
         const spanDano = card.querySelector('.spell-damage span');
         const exprDano = spanDano ? spanDano.textContent : hab.damage;
 
-        const atkRes = exprAtk ? rollDiceWithAdvantage(exprAtk, 0, desvantagemPorExaustao('ataque')) : null;
+        const atkRes = exprAtk ? rollDiceWithAdvantage(exprAtk, 0, desvantagemAutomatica('ataque').qtd) : null;
         const dmgRes = rollDiceExpression(exprDano);
         showCombatResults(hab.title, atkRes, dmgRes);
       });
@@ -5666,8 +6140,8 @@ function formatMySpellCard(s) {
               ${levelOptions}
           </select>` : ''}
           ${s.concentration ? '<span class="spell-tag tag-conc" title="Requer concentração">Concentração</span>' : ''}
-          ${s.ritual && regraRitual ? `<label class="cast-label" for="spell-ritual-${s.id}"><input type="checkbox" id="spell-ritual-${s.id}" class="spell-ritual-toggle" data-id="${s.id}"> Ritual (sem espaço${regraRitual === 'grimorio' ? ', pelo grimório' : ''})</label>` : ''}
-          ${s.ritual && !regraRitual ? '<span class="cast-label" title="A classe gravada nesta magia não conjura ritual">Ritual não disponível para esta classe</span>' : ''}
+          ${s.ritual && regraRitual ? `<label class="cast-label" for="spell-ritual-${s.id}"><input type="checkbox" id="spell-ritual-${s.id}" class="spell-ritual-toggle" data-id="${s.id}"> Ritual (sem espaço${regraRitual === 'grimorio' ? ', pelo grimório' : regraRitual === 'concedido' ? `, pela origem: ${ORIGENS_MAGIA[origem] || 'concedida'}` : ''})</label>` : ''}
+          ${s.ritual && !regraRitual ? '<span class="cast-label" title="A classe gravada nesta magia não conjura ritual. Se ela veio de raça, antecedente ou habilidade, marque a origem no editor.">Ritual não disponível para esta classe</span>' : ''}
           <button type="button" class="btn-add spell-cast-button" data-id="${s.id}">Conjurar</button>
       </div>
       ${textoUpcast ? `<div class="spell-upcast-note" data-upcast-note>Em ${selectedCircle}º círculo: ${escapeHtml(textoUpcast)}</div>` : '<div class="spell-upcast-note" data-upcast-note style="display:none;"></div>'}
@@ -5783,8 +6257,8 @@ function formatMySpellCard(s) {
             ${castControlsHTML}
             ${contaCheckHTML}
             <div class="spell-card-footer">
-                <a href="#" class="footer-action-link remover-spell" data-id="${s.id}">Remover</a>
-                <a href="#" class="footer-action-link editar-spell" data-id="${s.id}">Editar</a>
+                <button type="button" class="footer-action-link remover-spell" data-id="${s.id}">Remover</button>
+                <button type="button" class="footer-action-link editar-spell" data-id="${s.id}">Editar</button>
             </div>
         </div>
       </div>
@@ -6804,7 +7278,7 @@ function bindSpellEvents() {
           const exprAtk = valores && (resolucao === 'ataque' || resolucao === 'arma')
             ? `1d20 + ${valores.ataque}` : null;
           window.abrirMenuRolagem(e, s.name, exprAtk, null, (adv, dis) => {
-            conjurarMagia(s, card, { vantagem: adv, desvantagem: dis });
+            conjurarMagia(s, card, { vantagem: adv, desvantagem: dis, desvantagemJaIncluiAutomatica: true });
           });
         });
       }
@@ -6882,7 +7356,7 @@ function bindSpellEvents() {
           const exprAtk = valores && (resolucao === 'ataque' || resolucao === 'arma')
             ? `1d20 + ${valores.ataque}` : null;
           window.abrirMenuRolagem(e, s.name, exprAtk, null, (adv, dis) => {
-            conjurarMagia(s, card, { vantagem: adv, desvantagem: dis });
+            conjurarMagia(s, card, { vantagem: adv, desvantagem: dis, desvantagemJaIncluiAutomatica: true });
           });
         });
       }
@@ -7103,6 +7577,7 @@ function openSpellModal(existingSpell = null, options = {}) {
                   <label><input id="modal-count-prepared" type="checkbox" ${existingSpell && magiaContaPreparadas(existingSpell) ? 'checked' : ''} /> Conta no limite de preparadas</label>
                   <label><input id="modal-count-known" type="checkbox" ${existingSpell && magiaContaConhecidas(existingSpell) ? 'checked' : ''} /> Conta no limite de conhecidas/truques</label>
                   <label><input id="modal-always-prepared" type="checkbox" ${existingSpell?.alwaysPrepared ? 'checked' : ''} /> Sempre preparada</label>
+                  <label><input id="modal-ritual-concedido" type="checkbox" ${existingSpell?.ritualConcedido ? 'checked' : ''} /> Ritual concedido pela origem (raça, antecedente ou habilidade libera sempre, sem preparar)</label>
                 </div>
               </div>
           </div>
@@ -7219,7 +7694,9 @@ function openSpellModal(existingSpell = null, options = {}) {
         resolucao: modal.querySelector('#modal-resolution').value,
         contaPreparadas: modal.querySelector('#modal-count-prepared').checked,
         contaConhecidas: modal.querySelector('#modal-count-known').checked,
-        alwaysPrepared: modal.querySelector('#modal-always-prepared').checked
+        alwaysPrepared: modal.querySelector('#modal-always-prepared').checked,
+        ritualConcedido: modal.querySelector('#modal-ritual-concedido').checked ||
+          ORIGENS_RITUAL_CONCEDIDO.has(modal.querySelector('#modal-origin').value)
       };
       if (!novo.atributoConjuracao) delete novo.atributoConjuracao;
       if (!novo.resolucao) delete novo.resolucao;
@@ -7243,6 +7720,10 @@ function openSpellModal(existingSpell = null, options = {}) {
 
 /* --- SUBSTITUA A FUNÇÃO openSpellCatalogOverlay INTEIRA POR ESTA --- */
 function openSpellCatalogOverlay(parentModal = null) {
+  if (window.catalogosEstado !== 'pronto') {
+    abrirCatalogoAposCarregar(() => openSpellCatalogOverlay(parentModal));
+    return;
+  }
   const existing = document.querySelector('.catalog-overlay-large');
   if (existing) { existing.remove(); return; }
 
@@ -7595,10 +8076,12 @@ function openSpellCatalogOverlay(parentModal = null) {
     const chave = chaveClasseMagia(classeFinal);
     const nomeClasse = chave ? CLASSES_MAGIA_INFO[chave].nome : (classeFinal || '');
     const concessao = concessaoSemContagem(c.name);
-    const origemFinal = concessao || origem;
+    const concessaoDeRitual = c.ritual ? concessaoRitual(c.name) : null;
+    const origemFinal = concessao || concessaoDeRitual || origem;
     const nova = {
       ...c,
       id: uid(),
+      catalogId: c.id,
       expanded: false,
       active: true,
       spellClass: nomeClasse,
@@ -7606,6 +8089,7 @@ function openSpellCatalogOverlay(parentModal = null) {
       image: c.image || ''
     };
     Object.assign(nova, defaultsContagemMagia(nova, origemFinal));
+    if (concessaoDeRitual) nova.ritualConcedido = true;
     if (concessao) {
       nova.contaPreparadas = false;
       nova.contaConhecidas = false;
@@ -7770,8 +8254,8 @@ function renderPreparedSpells() {
           <div class="card-body" style="${a.expanded ? '' : 'display:none;'}">
               <div>${a.description || 'Sem descrição.'}</div>
               <div style="margin-top:8px;">
-                  <a href="#" class="remover-hab" data-id="${a.id}">Remover</a>
-                  <a href="#" class="editar-hab" data-id="${a.id}" style="float:right;color:#2e7d32">Editar</a>
+                  <button type="button" class="remover-hab" data-id="${a.id}">Remover</button>
+                  <button type="button" class="editar-hab" data-id="${a.id}">Editar</button>
               </div>
           </div>
       </div>
@@ -7989,6 +8473,10 @@ window.itensCatalogoVisiveis = itensCatalogoVisiveis;
 
 /* ---------------- CATALOGO DE ITENS (DESIGN RESTAURADO + BOTÃO MANUAL) ---------------- */
 window.openItemCatalogOverlay = () => {
+  if (window.catalogosEstado !== 'pronto') {
+    abrirCatalogoAposCarregar(() => window.openItemCatalogOverlay());
+    return;
+  }
   const existing = document.querySelector('.catalog-overlay-large-items');
   if (existing) existing.remove();
 
@@ -8323,6 +8811,10 @@ window.adicionarItemDoCatalogo = (id) => {
 
 /* ---------------- HABILIDADES CATALOG / NOVA HABILIDADE ---------------- */
 function openAbilityCatalogOverlay() {
+  if (window.catalogosEstado !== 'pronto') {
+    abrirCatalogoAposCarregar(() => openAbilityCatalogOverlay());
+    return;
+  }
   const existing = document.querySelector('.catalog-overlay-large-abilities');
   if (existing) { existing.remove(); checkScrollLock(); cancelPendingASISelection(); return; }
 
@@ -8662,11 +9154,11 @@ function calculateArmorClassDetails() {
   const armadura = inventario.find(i =>
     i.equip && (i.type === 'Proteção' || i.type === 'protecao') &&
     (i.tipoItem || '').toLowerCase() === 'armadura' &&
-    !Number.isNaN(parseInt(i.defense, 10)));
+    defesaDerivadaItem(i) !== null);
   const escudo = inventario.find(i =>
     i.equip && (i.type === 'Proteção' || i.type === 'protecao') &&
     (i.tipoItem || '').toLowerCase() === 'escudo' &&
-    !Number.isNaN(parseInt(i.defense, 10)));
+    defesaDerivadaItem(i) !== null);
 
   const temDefesaSemArmadura = (classe) => habilidades.some(a =>
     a.active && normalizar(a.title).includes('defesa sem armadura') &&
@@ -8719,11 +9211,12 @@ function calculateArmorClassDetails() {
 
   let escolhida;
   if (armadura) {
-    let baseArmor = parseInt(armadura.defense, 10);
-    if (Number.isNaN(baseArmor)) baseArmor = 10;
+    let baseArmor = defesaDerivadaItem(armadura);
+    if (baseArmor === null || Number.isNaN(baseArmor)) baseArmor = 10;
     if (baseArmor < 5) baseArmor = 10 + baseArmor;
-    const prof = normalizar(armadura.proficiency);
-    const dexMode = normalizar(armadura.dexMode);
+    const baseCatalogo = baseArmaduraCatalogo(armadura);
+    const prof = normalizar(baseCatalogo?.proficiency || armadura.proficiency);
+    const dexMode = normalizar(baseCatalogo?.dexMode || armadura.dexMode);
     escolhida = {
       valorBase: baseArmor, labelBase: 'ARMADURA',
       valorAttr1: mods.DES, labelAttr1: 'DES', valorAttr2: 0, labelAttr2: '',
@@ -8744,7 +9237,7 @@ function calculateArmorClassDetails() {
   }
 
   let bonusItens = 0;
-  if (escudo) bonusItens += parseInt(escudo.defense, 10) || 0;
+  if (escudo) bonusItens += defesaDerivadaItem(escudo) || 0;
   inventario.forEach(i => {
     if (!i.equip || !i.defenseBonus || !itemEfeitoAtivo(i)) return;
     const condicao = normalizar(i.defenseBonusCondicao || '');
@@ -8828,6 +9321,7 @@ function formatCatalogAbilityDescription(ability) {
 function createAbilityFromCatalog(entry) {
   const ability = {
     id: uid(),
+    catalogId: entry.id,
     title: entry.name,
     description: formatCatalogAbilityDescription(entry),
     expanded: false,
@@ -9004,7 +9498,19 @@ function openNewAbilityModal(existingAbility = null, options = {}) {
   const editorHTML = createRichEditorHTML(descContent, 'hab-editor-content');
   const choiceConfig = existingAbility ? getAbilityChoiceConfig(existingAbility) : null;
   const mechanicChoiceConfigs = existingAbility ? getAbilityMechanicChoiceConfigs(existingAbility) : [];
-  const choiceEditorHTML = mechanicChoiceConfigs.length
+  const raceFlexConfig = existingAbility ? bonusFlexivelRaca(existingAbility) : null;
+  const raceFlexEditorHTML = raceFlexConfig ? `
+      <div class="ability-choice-editor">
+        <label>Bônus flexível da raça</label>
+        <p>${existingAbility.raceFlexChoice?.bonuses?.length
+          ? `Selecionado: ${escapeHtml(existingAbility.raceFlexChoice.bonuses.map(b => `${b.amount > 0 ? '+' : ''}${b.amount} em ${b.label}`).join(', '))}`
+          : 'Nenhum bônus escolhido ainda.'}</p>
+        <button type="button" class="btn-add ability-race-flex-edit-trigger">
+          ${existingAbility.raceFlexChoice?.bonuses?.length ? 'Alterar bônus' : 'Escolher bônus'}
+        </button>
+      </div>
+    ` : '';
+  const choiceEditorHTML = raceFlexEditorHTML + (mechanicChoiceConfigs.length
     ? mechanicChoiceConfigs.map(choice => {
       const saved = (existingAbility.choiceSelections || []).find(selection => selection.key === choice.key);
       const selected = saved?.labels || (existingAbility.selectedChoices || [])
@@ -9025,7 +9531,7 @@ function openNewAbilityModal(existingAbility = null, options = {}) {
         <p>${(existingAbility.selectedChoices || []).length ? `Selecionado: ${escapeHtml(existingAbility.selectedChoices.join(', '))}` : 'Nenhuma opção selecionada.'}</p>
         <button type="button" class="btn-add ability-choice-edit-trigger">Alterar escolha</button>
       </div>
-    ` : '';
+    ` : '');
 
   // Valores iniciais seguros
   const vals = {
@@ -9190,6 +9696,18 @@ function openNewAbilityModal(existingAbility = null, options = {}) {
   const closeAll = () => { modal.remove(); checkScrollLock(); };
   modal.querySelector('.modal-close').addEventListener('click', closeAll);
   modal.querySelector('.btn-cancel-hab').addEventListener('click', (ev) => { ev.preventDefault(); closeAll(); });
+  const raceFlexEditButton = modal.querySelector('.ability-race-flex-edit-trigger');
+  if (raceFlexEditButton && existingAbility) {
+    raceFlexEditButton.addEventListener('click', () => {
+      openRaceFlexBonusModal(existingAbility, () => {
+        const status = raceFlexEditButton.closest('.ability-choice-editor')?.querySelector('p');
+        if (status && existingAbility.raceFlexChoice?.bonuses?.length) {
+          status.textContent = `Selecionado: ${existingAbility.raceFlexChoice.bonuses.map(b => `${b.amount > 0 ? '+' : ''}${b.amount} em ${b.label}`).join(', ')}`;
+          raceFlexEditButton.textContent = 'Alterar bônus';
+        }
+      }, { zIndex: Number(modal.style.zIndex) + 1 });
+    });
+  }
   const editChoiceButtons = modal.querySelectorAll('.ability-choice-edit-trigger');
   if (editChoiceButtons.length && existingAbility) {
     editChoiceButtons.forEach(editChoiceButton => editChoiceButton.addEventListener('click', () => {
@@ -9563,10 +10081,11 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
     const hasSelectedChoice = Boolean(choiceConfig && choiceConfig.options.some(option => selectedChoices.includes(option.label)));
     const abilityDescription = hasSelectedChoice ? formatSelectedAbilityChoice(a) : (a.description || 'Sem descrição.');
     const hasPendingASI = Boolean(getAbilityScoreIncreaseConfig(a) && a.asiPending);
-    const choiceControlHtml = (choiceConfig && !hasSelectedChoice || hasPendingASI) ? `
+    const hasPendingRaceFlex = bonusFlexivelRacaPendente(a);
+    const choiceControlHtml = (choiceConfig && !hasSelectedChoice || hasPendingASI || hasPendingRaceFlex) ? `
       <div class="ability-choice-control">
         <button type="button" class="ability-choice-button" data-id="${escapeHtml(a.id)}">
-          Escolher
+          ${hasPendingRaceFlex ? 'Escolher bônus da raça' : 'Escolher'}
         </button>
       </div>
     ` : '';
@@ -9615,9 +10134,9 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
             ${acquisitionEffectsHtml}
             
             <div class="hab-card-footer">
-              <a href="#" class="footer-action-link remover-hab" data-id="${a.id}">Remover</a>
+              <button type="button" class="footer-action-link remover-hab" data-id="${a.id}">Remover</button>
               ${choiceControlHtml}
-              <a href="#" class="footer-action-link editar-hab" data-id="${a.id}">Editar</a>
+              <button type="button" class="footer-action-link editar-hab" data-id="${a.id}">Editar</button>
             </div>
           </div>
         </div>
@@ -10293,6 +10812,52 @@ function getFieldNum(k) {
   return 6; // for
 }
 
+const PROFICIENCIAS_ARMA_CLASSE = {
+  barbaro: ['armas simples', 'armas marciais'],
+  bardo: ['armas simples', 'besta de mao', 'espada longa', 'rapieira', 'espada curta'],
+  bruxo: ['armas simples'],
+  clerigo: ['armas simples'],
+  druida: ['clava', 'adaga', 'dardo', 'azagaia', 'maca', 'bordao', 'cimitarra', 'foice', 'funda', 'lanca'],
+  feiticeiro: ['adaga', 'dardo', 'funda', 'bordao', 'besta leve'],
+  guerreiro: ['armas simples', 'armas marciais'],
+  ladino: ['armas simples', 'besta de mao', 'espada longa', 'rapieira', 'espada curta'],
+  mago: ['adaga', 'dardo', 'funda', 'bordao', 'besta leve'],
+  monge: ['armas simples', 'espada curta'],
+  paladino: ['armas simples', 'armas marciais'],
+  patrulheiro: ['armas simples', 'armas marciais'],
+  artifice: ['armas simples'],
+  'blood hunter': ['armas simples', 'armas marciais']
+};
+function personagemProficienteArma(item) {
+  if (!item || item.type !== 'Arma') return false;
+  const categoria = normalizarNomeCatalogo(item.proficiency);
+  if (!categoria || categoria === 'nenhuma' || categoria === 'nao') return false;
+  const nomesArma = [item.name, item.armaBase]
+    .map(normalizarNomeCatalogo).filter(Boolean);
+  const lista = (state?.proficienciasList || []).map(normalizarNomeCatalogo);
+  const MAPA_CATEGORIA_ARMA = {
+    simples: 'armas simples', marcial: 'armas marciais',
+    marciais: 'armas marciais', fogo: 'armas de fogo',
+    'arma simples': 'armas simples', 'arma marcial': 'armas marciais',
+    'arma de fogo': 'armas de fogo'
+  };
+  const categoriaNorm = MAPA_CATEGORIA_ARMA[categoria] || categoria;
+  if (lista.includes(categoria) || lista.includes(categoriaNorm)) return true;
+  if (nomesArma.some(nome => lista.includes(nome))) return true;
+  // Arma de pacto do Bruxo: proficiente enquanto empunhar.
+  if (/arma de pacto/i.test(String(item.name || '')) &&
+      (state?.abilities || []).some(a => /pacto da lamina/i.test(
+        String(a.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) return true;
+  const niveis = state?.niveisClasses || {};
+  return Object.entries(niveis).some(([classe, nivel]) => {
+    if ((parseInt(nivel, 10) || 0) <= 0) return false;
+    const profs = PROFICIENCIAS_ARMA_CLASSE[normalizarNomeCatalogo(classe)] || [];
+    return profs.includes(categoria) || profs.includes(categoriaNorm) ||
+      nomesArma.some(nome => profs.includes(nome));
+  });
+}
+window.personagemProficienteArma = personagemProficienteArma;
+
 // Calcula ataque do Item (Arma/Geral)
 function getItemAttackValues(item) {
   let modAttr = 0;
@@ -10318,18 +10883,22 @@ function getItemAttackValues(item) {
     modAttr = getAttributeMod(attrName);
   }
 
-  // Lógica de Proficiência
+  // Proficiencia so soma se o personagem for proficiente com a arma:
+  // pela categoria, pelo nome da arma/base na lista de proficiencias
+  // ou pela proficiencia padrao da classe (ficha antiga sem a lista).
+  const proficiente = personagemProficienteArma(item);
   let profBonus = 0;
-  // Se o item diz que tem proficiência (e não é "Nenhuma"), pega o valor da ficha
-  if (item.proficiency && item.proficiency !== 'Nenhuma' && item.proficiency !== 'Não') {
+  if (proficiente) {
     const profEl = document.getElementById('proficienciaValor');
-    if (profEl) profBonus = parseInt(profEl.textContent.replace('+', '')) || 2;
+    profBonus = profEl
+      ? (parseInt(profEl.textContent.replace('+', ''), 10) || 2)
+      : proficienciaAtualMagia();
   }
 
   // Bonus de acerto e campo proprio, separado do bonus de dano.
   const itemBonus = bonusAcertoItem(item);
 
-  return { modAttr, profBonus, itemBonus, attrUsed, damageBonus: bonusDanoItem(item) };
+  return { modAttr, profBonus, itemBonus, attrUsed, proficiente, damageBonus: bonusDanoItem(item) };
 }
 
 // Calcula ataque de Magia (Spell)
@@ -10628,9 +11197,12 @@ function promptEscolhaMagia(titulo, texto, opcoes, callback) {
   overlay.className = 'class-selection-overlay';
   overlay.style = 'position:fixed; inset:0; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; z-index:20000; font-family:sans-serif;';
   const content = document.createElement('div');
+  content.setAttribute('role', 'dialog');
+  content.setAttribute('aria-modal', 'true');
+  content.setAttribute('aria-label', titulo);
   content.style = 'background:#1a1a1a; padding:25px; border-radius:8px; border:2px solid #9c27b0; text-align:center; width:320px; max-width:92vw; box-shadow:0 0 20px rgba(156,39,176,0.4); position:relative;';
   content.innerHTML = `
-    <button type="button" title="Cancelar" aria-label="Cancelar" style="position:absolute; top:8px; right:10px; background:transparent; border:none; color:#888; font-size:18px; font-weight:bold; cursor:pointer;">✖</button>
+    <button type="button" title="Cancelar" aria-label="Cancelar" style="position:absolute; top:4px; right:4px; width:44px; height:44px; min-width:44px; min-height:44px; background:transparent; border:none; color:#bbb; font-size:18px; font-weight:bold; cursor:pointer;">✖</button>
     <h4 style="color:#fff; margin:5px 0 12px;">${escapeHtml(titulo)}</h4>
     <p style="color:#bbb; font-size:13px; margin-bottom:18px;">${escapeHtml(texto)}</p>
     <div style="display:flex; flex-direction:column; gap:10px;"></div>`;
@@ -10706,7 +11278,8 @@ function rolarAtaqueMagia(spell, opcoes = {}) {
   if (!valores) return null;
   const critRange = parseInt(state.spellDCConfig?.critRange, 10) || 20;
   const adv = opcoes.vantagem || 0;
-  const dis = (opcoes.desvantagem || 0) + desvantagemPorExaustao('ataque');
+  const dis = (opcoes.desvantagem || 0) +
+    (opcoes.desvantagemJaIncluiAutomatica ? 0 : desvantagemAutomatica('ataque').qtd);
   const resultado = rollDiceWithAdvantage(`1d20 + ${valores.ataque}`, adv, dis);
   const dadoEscolhido = resultado.total - valores.ataque;
   resultado.isCrit = dadoEscolhido >= critRange;
@@ -10824,7 +11397,7 @@ function executarConjuracao(spell, escolha, opcoes = {}) {
       const { modAttr, profBonus, itemBonus, attrUsed } = getItemAttackValues(arma);
       const bonus = modAttr + profBonus + itemBonus;
       const resultado = rollDiceWithAdvantage(`1d20 + ${bonus}`,
-        opcoes.vantagem || 0, (opcoes.desvantagem || 0) + desvantagemPorExaustao('ataque'));
+        opcoes.vantagem || 0, (opcoes.desvantagem || 0) + (opcoes.desvantagemJaIncluiAutomatica ? 0 : desvantagemAutomatica('ataque').qtd));
       const dado = resultado.total - bonus;
       attackRes = {
         ...resultado, dado,
@@ -10840,7 +11413,7 @@ function executarConjuracao(spell, escolha, opcoes = {}) {
       avisoMagia('Nenhuma arma corpo a corpo equipada. Rolando ataque com o maior entre Força e Destreza, sem dano de arma.');
       const bonus = Math.max(modificadorAtributoMagia('for'), modificadorAtributoMagia('dex')) + proficienciaAtualMagia();
       const resultado = rollDiceWithAdvantage(`1d20 + ${bonus}`,
-        opcoes.vantagem || 0, (opcoes.desvantagem || 0) + desvantagemPorExaustao('ataque'));
+        opcoes.vantagem || 0, (opcoes.desvantagem || 0) + (opcoes.desvantagemJaIncluiAutomatica ? 0 : desvantagemAutomatica('ataque').qtd));
       const dado = resultado.total - bonus;
       attackRes = { ...resultado, dado, isCrit: dado === 20, isFumble: dado === 1, label: 'ACERTO (ARMA)' };
       damageRes = extraDados > 0 ? rolarFormulaMagia(`${extraDados}d8`, attackRes.isCrit, 'DANO EXTRA') : null;
@@ -10956,6 +11529,74 @@ window.conjurarMagia = conjurarMagia;
 ============================================================= */
 
 // 1. Função Matemática Atualizada (Suporta N dados)
+
+/* =============================================================
+   CONDICOES E DESVANTAGEM AUTOMATICA
+   Envenenado e Amedrontado: desvantagem em ataques e testes de
+   atributo. Cego, Caido e Impedido: desvantagem nos ataques
+   proprios. Impedido tambem em salvaguarda de Destreza.
+   Paralisado, Atordoado, Petrificado e Inconsciente falham
+   automaticamente em salvaguarda de Forca e Destreza (nao e
+   desvantagem). Exaustao entra junto. O menu de rolagem mostra
+   os motivos e o ajuste manual continua possivel nele.
+============================================================= */
+const CONDICOES_DESVANTAGEM = {
+  poisoned: { nome: 'Envenenado', tipos: ['ataque', 'habilidade'] },
+  frightened: { nome: 'Amedrontado', tipos: ['ataque', 'habilidade'] },
+  blinded: { nome: 'Cego', tipos: ['ataque'] },
+  prone: { nome: 'Caído', tipos: ['ataque'] },
+  restrained: { nome: 'Impedido', tipos: ['ataque'], salvaguardaAttr: ['DEX', 'DES'] }
+};
+const CONDICOES_FALHA_AUTOMATICA = {
+  paralyzed: 'Paralisado', stunned: 'Atordoado',
+  petrified: 'Petrificado', unconscious: 'Inconsciente'
+};
+function condicoesAtivasFicha() {
+  return new Set(Array.isArray(state?.conditions) ? state.conditions : []);
+}
+function desvantagemAutomatica(tipo, atributo = '') {
+  const motivos = [];
+  const ativas = condicoesAtivasFicha();
+  Object.entries(CONDICOES_DESVANTAGEM).forEach(([id, regra]) => {
+    if (!ativas.has(id)) return;
+    if (regra.tipos.includes(tipo)) motivos.push(regra.nome);
+    else if (tipo === 'resistencia' && regra.salvaguardaAttr &&
+        regra.salvaguardaAttr.includes(String(atributo || '').toUpperCase())) {
+      motivos.push(regra.nome);
+    }
+  });
+  if (desvantagemPorExaustao(tipo)) motivos.push('Exaustão');
+  // Varias fontes nao empilham: desvantagem e uma so.
+  return { qtd: motivos.length ? 1 : 0, motivos };
+}
+window.desvantagemAutomatica = desvantagemAutomatica;
+function falhaAutomaticaSalvaguarda(atributo = '') {
+  const attr = String(atributo || '').toUpperCase();
+  if (!['FOR', 'DEX', 'DES'].includes(attr)) return '';
+  const ativas = condicoesAtivasFicha();
+  const achada = Object.entries(CONDICOES_FALHA_AUTOMATICA)
+    .find(([id]) => ativas.has(id));
+  return achada ? achada[1] : '';
+}
+window.falhaAutomaticaSalvaguarda = falhaAutomaticaSalvaguarda;
+
+/* Faz-Tudo do Bardo (nivel 2+): metade da proficiencia, para baixo,
+   em teste de atributo sem proficiencia, na passiva e na iniciativa.
+   Nao vale em salvaguarda nem onde ja ha proficiencia. */
+function temFazTudoBardo() {
+  const nivelBardo = parseInt(state?.niveisClasses?.bardo, 10) || 0;
+  if (nivelBardo >= 2) return true;
+  return (state?.abilities || []).some(a =>
+    /faz[-\s]?tudo|jack of all trades/i.test(String(a.title || '')));
+}
+function bonusFazTudoBardo(proficiencia) {
+  if (!temFazTudoBardo()) return 0;
+  const prof = Number.isFinite(proficiencia) ? proficiencia : proficienciaAtualMagia();
+  return Math.floor(prof / 2);
+}
+window.temFazTudoBardo = temFazTudoBardo;
+window.bonusFazTudoBardo = bonusFazTudoBardo;
+
 /* Exaustao: nivel 1 desvantagem em testes de habilidade;
    nivel 3 tambem em ataques e testes de resistencia. */
 function desvantagemPorExaustao(tipo) {
@@ -11043,10 +11684,19 @@ window.abrirMenuRolagem = function (e, titulo, expressionAttack, expressionDamag
   if (old) old.remove();
 
   const tituloNorm = String(titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const tipoRolagem = tituloNorm.startsWith('pericia') || tituloNorm === 'iniciativa'
-    ? 'habilidade'
-    : (tituloNorm.includes('salvaguarda') || tituloNorm.includes('resistencia') ? 'resistencia' : 'ataque');
-  menuState = { adv: 0, dis: desvantagemPorExaustao(tipoRolagem) };
+  const ehPura = tituloNorm.startsWith('rolagem pura') || tituloNorm.startsWith('dados puros');
+  const ehSalvaguarda = tituloNorm.includes('salvaguarda');
+  const tipoRolagem = ehPura ? ''
+    : ehSalvaguarda ? 'resistencia'
+    : (tituloNorm.startsWith('pericia') || tituloNorm === 'iniciativa' ? 'habilidade' : 'ataque');
+  const attrSalvaguarda = ehSalvaguarda
+    ? ({ forca: 'FOR', destreza: 'DEX', constituicao: 'CON', inteligencia: 'INT', sabedoria: 'SAB', carisma: 'CAR' }[
+        (tituloNorm.match(/\(([^)]+)\)/) || [])[1] || ''] || '')
+    : '';
+  const autoDis = tipoRolagem ? desvantagemAutomatica(tipoRolagem, attrSalvaguarda)
+    : { qtd: 0, motivos: [] };
+  const falhaAuto = ehSalvaguarda ? falhaAutomaticaSalvaguarda(attrSalvaguarda) : '';
+  menuState = { adv: 0, dis: autoDis.qtd };
 
   const menu = document.createElement('div');
   menu.className = 'roll-context-menu';
@@ -11076,7 +11726,8 @@ window.abrirMenuRolagem = function (e, titulo, expressionAttack, expressionDamag
                 </div>
             </div>
 
-            ${menuState.dis ? `<div style="font-size:11px; color:#ffb74d; text-align:center;">Exaustão: desvantagem aplicada</div>` : ''}
+            ${autoDis.qtd ? `<div style="font-size:12px; color:#ffb74d; text-align:center;">Desvantagem automática: ${autoDis.motivos.join(', ')}. Ajuste abaixo se não valer.</div>` : ''}
+            ${falhaAuto ? `<div style="font-size:12px; color:#ff8a80; text-align:center;">${falhaAuto}: falha automática nesta salvaguarda.</div>` : ''}
             <div class="roll-row">
                 <div class="roll-label" style="color:#f44336;">DESVANTAGEM</div>
                 <div class="roll-controls">
@@ -11360,3 +12011,135 @@ document.addEventListener('click', event => {
   }
   overlay.classList.add('inspector-open');
 });
+
+/* =============================================================
+   ACESSIBILIDADE DE MODAIS E CARTOES DA FICHA
+   Todo overlay de modal que entra no DOM ganha role=dialog,
+   aria-modal, Esc para fechar, foco preso dentro e devolvido ao
+   fechar. Cartao de item, magia e habilidade expande por teclado
+   (Enter ou Espaco no cabecalho, com aria-expanded).
+============================================================= */
+(function acessibilidadeFicha() {
+  const SELETOR_OVERLAY = [
+    '.spell-modal-overlay', '.catalog-overlay-large', '.organization-overlay',
+    '.ability-choice-overlay', '.desc-confirm-overlay', '.class-selection-overlay',
+    '.race-modal-overlay', '.dt-modal-overlay', '.catalog-loading-overlay',
+    '.ajuda-modal-overlay', '.lightbox-overlay'
+  ].join(', ');
+  const SELETOR_FOCAVEL = 'button:not([disabled]), [href], input:not([disabled]), ' +
+    'select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const focoAnterior = new WeakMap();
+
+  function dialogoDoOverlay(overlay) {
+    return overlay.querySelector('[role="dialog"], .spell-modal, .catalog-large, ' +
+      '.organization-modal, .item-catalog-modal, .desc-confirm-dialog') || overlay;
+  }
+  function focaveis(overlay) {
+    return [...overlay.querySelectorAll(SELETOR_FOCAVEL)]
+      .filter(el => el.offsetParent !== null || el === document.activeElement);
+  }
+  function fecharOverlay(overlay) {
+    const botaoFechar = overlay.querySelector(
+      '.modal-close, .catalog-large-close, .organization-close, .desc-confirm-cancel');
+    if (botaoFechar) { botaoFechar.click(); return; }
+    overlay.remove();
+    if (typeof checkScrollLock === 'function') checkScrollLock();
+  }
+  function melhorarOverlay(overlay) {
+    if (overlay.dataset.a11yModal) return;
+    overlay.dataset.a11yModal = '1';
+    const dialogo = dialogoDoOverlay(overlay);
+    if (!dialogo.getAttribute('role')) dialogo.setAttribute('role', 'dialog');
+    dialogo.setAttribute('aria-modal', 'true');
+    if (!dialogo.getAttribute('aria-label') && !dialogo.getAttribute('aria-labelledby')) {
+      const titulo = dialogo.querySelector('h2, h3, h4');
+      if (titulo) {
+        if (!titulo.id) titulo.id = 'dialogo-titulo-' + Math.random().toString(36).slice(2, 8);
+        dialogo.setAttribute('aria-labelledby', titulo.id);
+      } else {
+        dialogo.setAttribute('aria-label', 'Janela da ficha');
+      }
+    }
+    focoAnterior.set(overlay, document.activeElement);
+    overlay.addEventListener('keydown', event => {
+      // So o modal do topo responde: outro overlay aberto depois manda.
+      const overlays = [...document.querySelectorAll(SELETOR_OVERLAY)]
+        .filter(el => el.offsetParent !== null || el.style.display === 'flex');
+      if (overlays.length && overlays[overlays.length - 1] !== overlay) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        fecharOverlay(overlay);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const lista = focaveis(overlay);
+      if (!lista.length) { event.preventDefault(); return; }
+      const primeiro = lista[0];
+      const ultimo = lista[lista.length - 1];
+      if (event.shiftKey && document.activeElement === primeiro) {
+        event.preventDefault(); ultimo.focus();
+      } else if (!event.shiftKey && document.activeElement === ultimo) {
+        event.preventDefault(); primeiro.focus();
+      } else if (!overlay.contains(document.activeElement)) {
+        event.preventDefault(); primeiro.focus();
+      }
+    });
+    // Foco inicial dentro do modal, sem roubar de campo ja focado nele.
+    requestAnimationFrame(() => {
+      if (!overlay.isConnected || overlay.contains(document.activeElement)) return;
+      const alvo = overlay.querySelector(
+        'input[type="search"], input[type="text"], .modal-close, .catalog-large-close') ||
+        focaveis(overlay)[0];
+      if (alvo) alvo.focus();
+    });
+  }
+  function devolverFoco(overlay) {
+    const anterior = focoAnterior.get(overlay);
+    if (anterior && anterior.isConnected &&
+        (!document.activeElement || document.activeElement === document.body ||
+         overlay.contains(document.activeElement))) {
+      anterior.focus();
+    }
+  }
+  function melhorarCartao(card) {
+    const header = card.querySelector(':scope > .card-header');
+    if (!header || header.dataset.a11yCard) return;
+    header.dataset.a11yCard = '1';
+    header.setAttribute('tabindex', '0');
+    header.setAttribute('role', 'button');
+    const nome = card.querySelector('.card-title')?.textContent?.trim() || 'cartão';
+    header.setAttribute('aria-label', `Expandir ou recolher ${nome}`);
+    const sincronizar = () => header.setAttribute('aria-expanded',
+      String(card.classList.contains('expanded')));
+    sincronizar();
+    header.addEventListener('click', () => setTimeout(sincronizar, 0));
+    header.addEventListener('keydown', event => {
+      if (event.target !== header) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        header.click();
+        setTimeout(sincronizar, 0);
+      }
+    });
+  }
+  function varrer(raiz) {
+    if (!raiz || raiz.nodeType !== 1) return;
+    if (raiz.matches?.(SELETOR_OVERLAY)) melhorarOverlay(raiz);
+    raiz.querySelectorAll?.(SELETOR_OVERLAY).forEach(melhorarOverlay);
+    if (raiz.matches?.('.item-card, .spell-card, .hab-card')) melhorarCartao(raiz);
+    raiz.querySelectorAll?.('.item-card, .spell-card, .hab-card').forEach(melhorarCartao);
+  }
+  const observer = new MutationObserver(mutations => {
+    mutations.forEach(mutation => {
+      mutation.addedNodes.forEach(varrer);
+      mutation.removedNodes.forEach(node => {
+        if (node.nodeType !== 1) return;
+        if (node.matches?.(SELETOR_OVERLAY)) devolverFoco(node);
+        node.querySelectorAll?.(SELETOR_OVERLAY).forEach(devolverFoco);
+      });
+    });
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  varrer(document.body);
+})();

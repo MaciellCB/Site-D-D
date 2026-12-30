@@ -6591,7 +6591,7 @@
       "resistencia": "Destreza"
     },
     "description": "<p>Você dispara uma peça de munição não mágica ou arremessa uma arma não mágica, e ela se multiplica em centenas de duplicatas num cone de 18 metros.</p><p>Cada criatura no cone deve fazer uma resistência de <strong>Destreza</strong>. Sofre <strong>3d8</strong> de dano se falhar, ou metade se passar. O tipo de dano é o mesmo da munição ou arma usada.</p><p><strong>Níveis Superiores:</strong> O dano aumenta em <strong>1d8</strong> para cada nível de slot acima do 3º.</p>",
-    "image": "img/img-magias/conjuracao/Conjurar Saraivada.png",
+    "image": "img/img-magias/conjuracao/Conjurar Rajada.png",
     "concentration": false,
     "ritual": false
   },
@@ -7009,7 +7009,7 @@
   },
   {
     "id": "s_malogro",
-    "name": "Malogro (Blight)",
+    "name": "Malogro",
     "levelNumber": 4,
     "school": "Necromancia",
     "spellClass": "Druida, Feiticeiro, Bruxo, Mago",
@@ -8257,7 +8257,7 @@
   },
   {
     "id": "s_inundacao_energia_magica",
-    "name": "Inundação de Energia Mágica (Skill Empowerment)",
+    "name": "Inundação de Energia Mágica",
     "levelNumber": 5,
     "school": "Transmutação",
     "spellClass": "Artífice, Bardo, Feiticeiro, Mago",
@@ -8282,7 +8282,7 @@
   },
   {
     "id": "s_invocacao_sagrada",
-    "name": "Invocação Sagrada (Holy Weapon)",
+    "name": "Invocação Sagrada",
     "levelNumber": 5,
     "school": "Evocação",
     "spellClass": "Clérigo, Paladino",
@@ -8386,7 +8386,7 @@
   },
   {
     "id": "s_mao_longe",
-    "name": "Mão de Longe (Far Step)",
+    "name": "Mão de Longe",
     "levelNumber": 5,
     "school": "Conjuração",
     "spellClass": "Feiticeiro, Bruxo, Mago",
@@ -8410,7 +8410,7 @@
   },
   {
     "id": "s_missao",
-    "name": "Missão (Geas)",
+    "name": "Missão",
     "levelNumber": 5,
     "school": "Encantamento",
     "spellClass": "Bardo, Clérigo, Druida, Paladino, Mago",
@@ -8540,7 +8540,7 @@
   },
   {
     "id": "s_nevoa_mortal",
-    "name": "Névoa Mortal (Cloudkill)",
+    "name": "Névoa Mortal",
     "levelNumber": 5,
     "school": "Conjuração",
     "spellClass": "Feiticeiro, Mago",
@@ -8589,7 +8589,7 @@
   },
   {
     "id": "s_praga",
-    "name": "Praga (Contagion)",
+    "name": "Praga",
     "levelNumber": 5,
     "school": "Necromancia",
     "spellClass": "Clérigo, Druida",
@@ -8879,7 +8879,7 @@
   },
   {
     "id": "s_ataque_visual",
-    "name": "Ataque Visual (Eyebite)",
+    "name": "Ataque Visual",
     "levelNumber": 6,
     "school": "Necromancia",
     "spellClass": "Bardo, Feiticeiro, Bruxo, Mago",
@@ -9200,7 +9200,7 @@
   },
   {
     "id": "s_cura_completa",
-    "name": "Cura Completa (Heal)",
+    "name": "Cura Completa",
     "levelNumber": 6,
     "school": "Evocação",
     "spellClass": "Clérigo, Druida",
@@ -9277,7 +9277,7 @@
   },
   {
     "id": "s_dispersar",
-    "name": "Dispersar (Scatter)",
+    "name": "Dispersar",
     "levelNumber": 6,
     "school": "Conjuração",
     "spellClass": "Feiticeiro, Bruxo, Mago",
@@ -9301,7 +9301,7 @@
   },
   {
     "id": "s_doenca_plena",
-    "name": "Doença Plena (Harm)",
+    "name": "Doença Plena",
     "levelNumber": 6,
     "school": "Necromancia",
     "spellClass": "Clérigo",
@@ -9874,7 +9874,7 @@
   },
   {
     "id": "s_recipiente_arcano",
-    "name": "Recipiente Arcano (Magic Jar)",
+    "name": "Recipiente Arcano",
     "levelNumber": 6,
     "school": "Necromancia",
     "spellClass": "Mago",
@@ -10187,7 +10187,7 @@
   },
   {
     "id": "s_isolamento",
-    "name": "Isolamento (Sequester)",
+    "name": "Isolamento",
     "levelNumber": 7,
     "school": "Transmutação",
     "spellClass": "Mago",
@@ -10241,7 +10241,7 @@
   },
   {
     "id": "s_miragem",
-    "name": "Miragem (Mirage Arcane)",
+    "name": "Miragem",
     "levelNumber": 7,
     "school": "Ilusão",
     "spellClass": "Bardo, Druida, Mago",
@@ -11307,7 +11307,7 @@
   },
   {
     "id": "s_desejo",
-    "name": "Desejo (Wish)",
+    "name": "Desejo",
     "levelNumber": 9,
     "school": "Conjuração",
     "spellClass": "Feiticeiro, Mago",
@@ -11570,7 +11570,7 @@
   },
   {
     "id": "s_portal",
-    "name": "Portal (Gate)",
+    "name": "Portal",
     "levelNumber": 9,
     "school": "Conjuração",
     "spellClass": "Clérigo, Feiticeiro, Mago",
@@ -11651,7 +11651,7 @@
   },
   {
     "id": "s_sexto_sentido",
-    "name": "Sexto Sentido (Foresight)",
+    "name": "Sexto Sentido",
     "levelNumber": 9,
     "school": "Adivinhação",
     "spellClass": "Bardo, Druida, Bruxo, Mago",
@@ -12270,7 +12270,7 @@
   },
   {
     "id": "s_farpas_prateadas",
-    "name": "Farpas Prateadas (Silvery Barbs)",
+    "name": "Farpas Prateadas",
     "levelNumber": 1,
     "school": "Encantamento",
     "spellClass": "Bardo, Feiticeiro, Mago",
@@ -12297,7 +12297,7 @@
   },
   {
     "id": "s_conhecimento_emprestado",
-    "name": "Conhecimento Emprestado (Borrowed Knowledge)",
+    "name": "Conhecimento Emprestado",
     "levelNumber": 2,
     "school": "Adivinhação",
     "spellClass": "Bardo, Clérigo, Bruxo, Mago",
@@ -12324,7 +12324,7 @@
   },
   {
     "id": "s_passo_cinetico",
-    "name": "Passo Cinético (Kinetic Jaunt)",
+    "name": "Passo Cinético",
     "levelNumber": 2,
     "school": "Transmutação",
     "spellClass": "Artífice, Bardo, Feiticeiro, Mago",
@@ -12351,7 +12351,7 @@
   },
   {
     "id": "s_distorcao_vortice",
-    "name": "Distorção de Vórtice (Vortex Warp)",
+    "name": "Distorção de Vórtice",
     "levelNumber": 2,
     "school": "Conjuração",
     "spellClass": "Artífice, Feiticeiro, Mago",
@@ -12378,7 +12378,7 @@
   },
   {
     "id": "s_murchar_florescer",
-    "name": "Murchar e Florescer (Wither and Bloom)",
+    "name": "Murchar e Florescer",
     "levelNumber": 2,
     "school": "Necromancia",
     "spellClass": "Druida, Feiticeiro, Mago",
@@ -12433,7 +12433,7 @@
   },
   {
     "id": "s_nathair_mischief",
-    "name": "Travessura de Nathair (Nathair's Mischief)",
+    "name": "Travessura de Nathair",
     "levelNumber": 2,
     "school": "Ilusão",
     "spellClass": "Bardo, Feiticeiro, Mago",
@@ -12460,7 +12460,7 @@
   },
   {
     "id": "s_rime_binding_ice",
-    "name": "Gelo Aprisionador de Rime (Rime's Binding Ice)",
+    "name": "Gelo Aprisionador de Rime",
     "levelNumber": 2,
     "school": "Evocação",
     "spellClass": "Feiticeiro, Mago",
@@ -12487,7 +12487,7 @@
   },
   {
     "id": "s_ashardalon_stride",
-    "name": "Passo de Ashardalon (Ashardalon's Stride)",
+    "name": "Passo de Ashardalon",
     "levelNumber": 3,
     "school": "Transmutação",
     "spellClass": "Patrulheiro, Feiticeiro, Mago",
@@ -12513,7 +12513,7 @@
   },
   {
     "id": "s_raulothim_psychic_lance",
-    "name": "Lança Psíquica de Raulothim (Raulothim's Psychic Lance)",
+    "name": "Lança Psíquica de Raulothim",
     "levelNumber": 4,
     "school": "Encantamento",
     "spellClass": "Bardo, Feiticeiro, Bruxo, Mago",
@@ -12539,7 +12539,7 @@
   },
   {
     "id": "s_summon_draconic_spirit",
-    "name": "Invocar Espírito Dracônico (Summon Draconic Spirit)",
+    "name": "Invocar Espírito Dracônico",
     "levelNumber": 5,
     "school": "Conjuração",
     "spellClass": "Druida, Feiticeiro, Mago",
@@ -12566,7 +12566,7 @@
   },
   {
     "id": "s_fizban_platinum_shield",
-    "name": "Escudo de Platina de Fizban (Fizban's Platinum Shield)",
+    "name": "Escudo de Platina de Fizban",
     "levelNumber": 6,
     "school": "Abjuração",
     "spellClass": "Feiticeiro, Mago",
@@ -12593,7 +12593,7 @@
   },
   {
     "id": "s_draconic_transformation",
-    "name": "Transformação Dracônica (Draconic Transformation)",
+    "name": "Transformação Dracônica",
     "levelNumber": 7,
     "school": "Transmutação",
     "spellClass": "Druida, Feiticeiro, Mago",
@@ -12620,7 +12620,7 @@
   },
   {
     "id": "s_sapping_sting",
-    "name": "Picada Debilitante (Sapping Sting)",
+    "name": "Picada Debilitante",
     "levelNumber": 0,
     "school": "Necromancia",
     "spellClass": "Mago",
@@ -12647,7 +12647,7 @@
   },
   {
     "id": "s_gift_of_alacrity",
-    "name": "Dádiva da Presteza (Gift of Alacrity)",
+    "name": "Dádiva da Presteza",
     "levelNumber": 1,
     "school": "Adivinhação",
     "spellClass": "Mago",
@@ -12674,7 +12674,7 @@
   },
   {
     "id": "s_magnify_gravity",
-    "name": "Ampliar Gravidade (Magnify Gravity)",
+    "name": "Ampliar Gravidade",
     "levelNumber": 1,
     "school": "Transmutação",
     "spellClass": "Mago",
@@ -12701,7 +12701,7 @@
   },
   {
     "id": "s_fortunes_favor",
-    "name": "Favor da Fortuna (Fortune's Favor)",
+    "name": "Favor da Fortuna",
     "levelNumber": 2,
     "school": "Adivinhação",
     "spellClass": "Mago",
@@ -12729,7 +12729,7 @@
   },
   {
     "id": "s_immovable_object",
-    "name": "Objeto Imóvel (Immovable Object)",
+    "name": "Objeto Imóvel",
     "levelNumber": 2,
     "school": "Transmutação",
     "spellClass": "Mago",
@@ -12757,7 +12757,7 @@
   },
   {
     "id": "s_wristpocket",
-    "name": "Bolso de Pulso (Wristpocket)",
+    "name": "Bolso de Pulso",
     "levelNumber": 2,
     "school": "Conjuração",
     "spellClass": "Mago",
@@ -12784,7 +12784,7 @@
   },
   {
     "id": "s_pulse_wave",
-    "name": "Onda de Pulso (Pulse Wave)",
+    "name": "Onda de Pulso",
     "levelNumber": 3,
     "school": "Evocação",
     "spellClass": "Mago",
@@ -12811,7 +12811,7 @@
   },
   {
     "id": "s_gravity_sinkhole",
-    "name": "Sumidouro Gravitacional (Gravity Sinkhole)",
+    "name": "Sumidouro Gravitacional",
     "levelNumber": 4,
     "school": "Evocação",
     "spellClass": "Mago",
@@ -12839,7 +12839,7 @@
   },
   {
     "id": "s_temporal_shunt",
-    "name": "Desvio Temporal (Temporal Shunt)",
+    "name": "Desvio Temporal",
     "levelNumber": 5,
     "school": "Transmutação",
     "spellClass": "Mago",
@@ -12866,7 +12866,7 @@
   },
   {
     "id": "s_gravity_fissure",
-    "name": "Fissura Gravitacional (Gravity Fissure)",
+    "name": "Fissura Gravitacional",
     "levelNumber": 6,
     "school": "Evocação",
     "spellClass": "Mago",
@@ -12894,7 +12894,7 @@
   },
   {
     "id": "s_tether_essence",
-    "name": "Vincular Essência (Tether Essence)",
+    "name": "Vincular Essência",
     "levelNumber": 7,
     "school": "Necromancia",
     "spellClass": "Mago",
@@ -12922,7 +12922,7 @@
   },
   {
     "id": "s_dark_star",
-    "name": "Estrela Sombria (Dark Star)",
+    "name": "Estrela Sombria",
     "levelNumber": 8,
     "school": "Evocação",
     "spellClass": "Mago",
@@ -12950,7 +12950,7 @@
   },
   {
     "id": "s_reality_break",
-    "name": "Ruptura da Realidade (Reality Break)",
+    "name": "Ruptura da Realidade",
     "levelNumber": 8,
     "school": "Conjuração",
     "spellClass": "Mago",
@@ -12978,7 +12978,7 @@
   },
   {
     "id": "s_ravenous_void",
-    "name": "Vazio Voraz (Ravenous Void)",
+    "name": "Vazio Voraz",
     "levelNumber": 9,
     "school": "Evocação",
     "spellClass": "Mago",
@@ -13006,7 +13006,7 @@
   },
   {
     "id": "s_time_ravage",
-    "name": "Devastação do Tempo (Time Ravage)",
+    "name": "Devastação do Tempo",
     "levelNumber": 9,
     "school": "Necromancia",
     "spellClass": "Mago",
@@ -13034,7 +13034,7 @@
   },
   {
     "id": "s_distort_value",
-    "name": "Distorcer Valor (Distort Value)",
+    "name": "Distorcer Valor",
     "levelNumber": 1,
     "school": "Ilusão",
     "spellClass": "Bardo, Feiticeiro, Bruxo, Mago",
@@ -13060,7 +13060,7 @@
   },
   {
     "id": "s_jims_magic_missile",
-    "name": "Mísseis Mágicos de Jim (Jim's Magic Missile)",
+    "name": "Mísseis Mágicos de Jim",
     "levelNumber": 1,
     "school": "Evocação",
     "spellClass": "Mago",
@@ -13087,7 +13087,7 @@
   },
   {
     "id": "s_gift_of_gab",
-    "name": "Dom da Lábia (Gift of Gab)",
+    "name": "Dom da Lábia",
     "levelNumber": 2,
     "school": "Encantamento",
     "spellClass": "Bardo, Mago",
@@ -13114,7 +13114,7 @@
   },
   {
     "id": "s_jims_glowing_coin",
-    "name": "Moeda Brilhante de Jim (Jim's Glowing Coin)",
+    "name": "Moeda Brilhante de Jim",
     "levelNumber": 2,
     "school": "Encantamento",
     "spellClass": "Mago",
@@ -13141,7 +13141,7 @@
   },
   {
     "id": "s_fast_friends",
-    "name": "Amigos Rápidos (Fast Friends)",
+    "name": "Amigos Rápidos",
     "levelNumber": 3,
     "school": "Encantamento",
     "spellClass": "Bardo, Clérigo, Mago",
@@ -13167,7 +13167,7 @@
   },
   {
     "id": "s_incite_greed",
-    "name": "Incitar Ganância (Incite Greed)",
+    "name": "Incitar Ganância",
     "levelNumber": 3,
     "school": "Encantamento",
     "spellClass": "Clérigo, Feiticeiro, Bruxo, Mago",
@@ -13194,7 +13194,7 @@
   },
   {
     "id": "s_motivational_speech",
-    "name": "Discurso Motivacional (Motivational Speech)",
+    "name": "Discurso Motivacional",
     "levelNumber": 3,
     "school": "Encantamento",
     "spellClass": "Bardo, Clérigo",
@@ -13220,7 +13220,7 @@
   },
   {
     "id": "s_warp_sense",
-    "name": "Sentir Distorção (Warp Sense)",
+    "name": "Sentir Distorção",
     "levelNumber": 2,
     "school": "Adivinhação",
     "spellClass": "Feiticeiro, Bruxo, Mago",
@@ -13246,7 +13246,7 @@
   },
   {
     "id": "s_gate_seal",
-    "name": "Selo do Portal (Gate Seal)",
+    "name": "Selo do Portal",
     "levelNumber": 4,
     "school": "Abjuração",
     "spellClass": "Feiticeiro, Bruxo, Mago",
@@ -13273,7 +13273,7 @@
   },
   {
     "id": "s_spray_of_cards",
-    "name": "Chuva de Cartas (Spray of Cards)",
+    "name": "Chuva de Cartas",
     "levelNumber": 2,
     "school": "Conjuração",
     "spellClass": "Bardo, Feiticeiro, Bruxo, Mago",
@@ -13300,7 +13300,7 @@
   },
   {
     "id": "s_antagonize",
-    "name": "Antagonizar (Antagonize)",
+    "name": "Antagonizar",
     "levelNumber": 3,
     "school": "Encantamento",
     "spellClass": "Bardo, Feiticeiro, Bruxo, Mago",
@@ -13327,7 +13327,7 @@
   },
   {
     "id": "s_spirit_of_death",
-    "name": "Espírito da Morte (Spirit of Death)",
+    "name": "Espírito da Morte",
     "levelNumber": 4,
     "school": "Necromancia",
     "spellClass": "Feiticeiro, Bruxo, Mago",
@@ -13354,7 +13354,7 @@
   },
   {
     "id": "s_fagulha_estelar",
-    "name": "Fagulha Estelar (Starry Wisp)",
+    "name": "Fagulha Estelar",
     "levelNumber": 0,
     "school": "Evocação",
     "spellClass": "Bardo, Druida",
@@ -13380,7 +13380,7 @@
   },
   {
     "id": "s_bleeding_disease",
-    "name": "Doença Sangrenta (Bleeding Disease)",
+    "name": "Doença Sangrenta",
     "levelNumber": 1,
     "school": "Necromancia",
     "spellClass": "Clérigo",
@@ -13407,7 +13407,7 @@
   },
   {
     "id": "s_detect_return",
-    "name": "Detectar Retorno (Detect Return)",
+    "name": "Detectar Retorno",
     "levelNumber": 1,
     "school": "Adivinhação",
     "spellClass": "Clérigo, Mago",
@@ -13433,7 +13433,7 @@
   },
   {
     "id": "s_identify_undead",
-    "name": "Identificar Morto-Vivo (Identify Undead)",
+    "name": "Identificar Morto-Vivo",
     "levelNumber": 1,
     "school": "Adivinhação",
     "spellClass": "Mago",
@@ -13457,11 +13457,11 @@
     "image": "img/img-magias/adivinhacao/Identificar Morto-Vivo.png",
     "concentration": false,
     "ritual": true,
-    "origemCatalogo": "Dread Necromancer"
+    "origemCatalogo": "Necromante Temível"
   },
   {
     "id": "s_missteps",
-    "name": "Passos em Falso (Missteps)",
+    "name": "Passos em Falso",
     "levelNumber": 1,
     "school": "Necromancia",
     "spellClass": "Bardo",
@@ -13487,7 +13487,7 @@
   },
   {
     "id": "s_painless_death",
-    "name": "Morte Indolor (Painless Death)",
+    "name": "Morte Indolor",
     "levelNumber": 1,
     "school": "Necromancia",
     "spellClass": "Clérigo",
@@ -13514,7 +13514,7 @@
   },
   {
     "id": "s_parching_touch",
-    "name": "Toque Ressecador (Parching Touch)",
+    "name": "Toque Ressecador",
     "levelNumber": 1,
     "school": "Necromancia",
     "spellClass": "Druida, Feiticeiro, Mago",
@@ -13540,7 +13540,7 @@
   },
   {
     "id": "s_exhume",
-    "name": "Exumar (Exhume)",
+    "name": "Exumar",
     "levelNumber": 2,
     "school": "Necromancia",
     "spellClass": "Mago",
@@ -13567,7 +13567,7 @@
   },
   {
     "id": "s_find_skeletal_steed",
-    "name": "Convocar Montaria Esquelética (Find Skeletal Steed)",
+    "name": "Convocar Montaria Esquelética",
     "levelNumber": 2,
     "school": "Conjuração",
     "spellClass": "Paladino",
@@ -13593,10 +13593,10 @@
   },
   {
     "id": "s_necrotic_cyst",
-    "name": "Cisto Necrótico (Necrotic Cyst)",
+    "name": "Cisto Necrótico",
     "levelNumber": 2,
     "school": "Necromancia",
-    "spellClass": "",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13621,10 +13621,10 @@
   },
   {
     "id": "s_spirit_worm",
-    "name": "Verme Espiritual (Spirit Worm)",
+    "name": "Verme Espiritual",
     "levelNumber": 2,
     "school": "Necromancia",
-    "spellClass": "",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13649,10 +13649,10 @@
   },
   {
     "id": "s_summon_undead_minions",
-    "name": "Invocar Lacaios Mortos-Vivos (Summon Undead Minions)",
+    "name": "Invocar Lacaios Mortos-Vivos",
     "levelNumber": 4,
     "school": "Conjuração",
-    "spellClass": "",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13673,14 +13673,14 @@
     "image": "img/img-magias/conjuracao/Invocar Lacaios Mortos-Vivos.png",
     "concentration": true,
     "ritual": false,
-    "origemCatalogo": "Dread Necromancer"
+    "origemCatalogo": "Necromante Temível"
   },
   {
     "id": "s_contact_ancient_spirits",
-    "name": "Contatar Espíritos Antigos (Contact Ancient Spirits)",
+    "name": "Contatar Espíritos Antigos",
     "levelNumber": 5,
     "school": "Necromancia",
-    "spellClass": "",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13701,11 +13701,11 @@
     "image": "img/img-magias/necromancia/Contatar Espíritos Antigos.png",
     "concentration": false,
     "ritual": true,
-    "origemCatalogo": "Dread Necromancer"
+    "origemCatalogo": "Necromante Temível"
   },
   {
     "id": "s_unfetter_undead",
-    "name": "Libertar Mortos-Vivos (Unfetter Undead)",
+    "name": "Libertar Mortos-Vivos",
     "levelNumber": 6,
     "school": "Necromancia",
     "spellClass": "Clérigo, Mago",
@@ -13732,10 +13732,10 @@
   },
   {
     "id": "s_chain_of_sorrow",
-    "name": "Corrente da Tristeza (Chain of Sorrow)",
+    "name": "Corrente da Tristeza",
     "levelNumber": 7,
     "school": "Necromancia",
-    "spellClass": "",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13760,7 +13760,7 @@
   },
   {
     "id": "s_mass_sheltered_vitality",
-    "name": "Vitalidade Protegida em Massa (Mass Sheltered Vitality)",
+    "name": "Vitalidade Protegida em Massa",
     "levelNumber": 8,
     "school": "Abjuração",
     "spellClass": "Clérigo, Druida",
@@ -13784,14 +13784,14 @@
     "image": "img/img-magias/abjuracao/Vitalidade Protegida em Massa.png",
     "concentration": false,
     "ritual": false,
-    "origemCatalogo": "Dread Necromancer"
+    "origemCatalogo": "Necromante Temível"
   },
   {
     "id": "s_necrotic_termination",
-    "name": "Extermínio Necrótico (Necrotic Termination)",
+    "name": "Extermínio Necrótico",
     "levelNumber": 9,
     "school": "Necromancia",
-    "spellClass": "",
+    "spellClass": "Mago",
     "damage": "25d10",
     "scaling": "-",
     "components": {

@@ -10,8 +10,20 @@ const path = require('path');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const zlib = require('zlib');
+const crypto = require('crypto');
+const net = require('net');
+const tls = require('tls');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
+// Sem JWT_SECRET forte no ambiente, o segredo e aleatorio e efemero:
+// nasce neste boot, morre com o processo e as sessoes caem ao reiniciar.
+// Nunca existe um valor fixo conhecido de reserva.
+const JWT_SECRET_BRUTO = typeof process.env.JWT_SECRET === 'string' ? process.env.JWT_SECRET.trim() : '';
+const JWT_SECRET_FRACO = !JWT_SECRET_BRUTO || JWT_SECRET_BRUTO.length < 16
+    || /change[_-]?me|troque|example|exemplo|dev[_-]?secret|chave-local|apenas-para-desenvolvimento|replace-with/i.test(JWT_SECRET_BRUTO);
+const JWT_SECRET = JWT_SECRET_FRACO ? crypto.randomBytes(48).toString('hex') : JWT_SECRET_BRUTO;
+if (JWT_SECRET_FRACO) {
+    console.warn('AVISO: JWT_SECRET ausente ou fraco. Usando segredo aleatorio efemero deste boot; as sessoes vao cair ao reiniciar o servidor. Configure JWT_SECRET com pelo menos 32 caracteres aleatorios no ambiente.');
+}
 const PLANARALLY_URL = (process.env.PLANARALLY_URL || 'http://localhost:8000').replace(/\/+$/, '');
 const PLANARALLY_INTERNAL_URL = (process.env.PLANARALLY_INTERNAL_URL || PLANARALLY_URL).replace(/\/+$/, '');
 const SSO_SECRET = process.env.SSO_SECRET;
@@ -28,6 +40,34 @@ function escapeRegExp(value) {
 }
 function exactRegex(value) {
     return new RegExp(`^${escapeRegExp(value)}$`, 'i');
+}
+
+// Erro com codigo estavel para o front decidir sem derrubar a sessao:
+// 401 usa code 'unauthorized', 403 comum usa 'forbidden' e conta
+// aguardando aprovacao usa 'pending'.
+function responderErro(res, status, error, code) {
+    return res.status(status).json(code ? { error, code } : { error });
+}
+function responderForbidden(res, error = 'Forbidden') {
+    return responderErro(res, 403, error, 'forbidden');
+}
+function responderUnauthorized(res, error = 'Unauthorized') {
+    return responderErro(res, 401, error, 'unauthorized');
+}
+
+// Nome de ficha novo ou renomeado: ate 80 caracteres, sem < > nem
+// controle. Acento e pontuacao comum continuam valendo.
+const NOME_FICHA_MAX = 80;
+function validarNomeFicha(nome) {
+    const limpo = typeof nome === 'string' ? nome.trim() : '';
+    if (!limpo) throw new ValidationError('Nome da ficha e obrigatorio.');
+    if (limpo.length > NOME_FICHA_MAX) {
+        throw new ValidationError(`Nome da ficha longo demais (maximo ${NOME_FICHA_MAX} caracteres).`);
+    }
+    if (/[<>\u0000-\u001f\u007f]/.test(limpo)) {
+        throw new ValidationError('Nome da ficha nao pode conter <, > ou caracteres de controle.');
+    }
+    return limpo;
 }
 
 // Origens que podem chamar a API pelo navegador. Hospedagem nova entra
@@ -105,6 +145,9 @@ function validateFichaData(data) {
     if (out.nome !== undefined) {
         if (typeof out.nome !== 'string' || !out.nome.trim()) throw new ValidationError('Campo nome deve ser texto nao vazio.');
         out.nome = out.nome.trim();
+        if (/[<>\u0000-\u001f\u007f]/.test(out.nome)) {
+            throw new ValidationError('Campo nome nao pode conter <, > ou caracteres de controle.');
+        }
     }
     ['personagem', 'accountUsername', 'activeTab', 'fotoPerfil'].forEach(field => {
         if (out[field] !== undefined && out[field] !== null && typeof out[field] !== 'string') {
@@ -488,7 +531,20 @@ function deathSavesResumo(valor) {
         const quantidade = Math.min(3, Math.max(0, inteiroResumo(bruto)));
         return [0, 1, 2].map(indice => indice < quantidade);
     };
-    return { successes: ler('successes', 'sucessos'), failures: ler('failures', 'falhas') };
+    const successesList = ler('successes', 'sucessos');
+    const failuresList = ler('failures', 'falhas');
+    const successes = successesList.filter(Boolean).length;
+    const failures = failuresList.filter(Boolean).length;
+    // A ficha grava listas de booleanos; o painel le contagens. Os dois
+    // formatos vao juntos para nenhum consumidor precisar adivinhar.
+    return {
+        successes,
+        failures,
+        sucessos: successes,
+        falhas: failures,
+        successesList,
+        failuresList
+    };
 }
 // Restantes de um espaco ou recurso: status gravado manda (false e
 // disponivel, vaga sem status tambem); sem status, total menos used.
@@ -506,7 +562,7 @@ function restantesSlotResumo(slot, total) {
 function espacosResumo(spellSlots) {
     if (!isPlainObject(spellSlots)) return [];
     const espacos = [];
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 'pact'].forEach(circulo => {
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 'pact', 'pact_alma'].forEach(circulo => {
         const bruto = spellSlots[String(circulo)];
         if (bruto === undefined || bruto === null) return;
         const slot = Array.isArray(bruto) ? { status: bruto }
@@ -522,7 +578,35 @@ function espacosResumo(spellSlots) {
         const tamanhoStatus = Array.isArray(slot.status) ? slot.status.length : 0;
         const total = Math.min(999, Math.max(0, maxGravado > 0 ? maxGravado : tamanhoStatus));
         if (total <= 0) return;
-        espacos.push({ circulo, total, restantes: restantesSlotResumo(slot, total) });
+        const restantes = restantesSlotResumo(slot, total);
+        if (circulo === 'pact' || circulo === 'pact_alma') {
+            // Pacto nao e circulo comum: rotulo pronto evita texto como
+            // "pact" seguido de ordinal no painel. Bruxo e Alma Profana
+            // sao reservas separadas e vao em entradas separadas.
+            const nivelBruto = inteiroResumo(
+                slot.level !== undefined ? slot.level
+                    : slot.nivel !== undefined ? slot.nivel : slot.circulo);
+            const nivel = nivelBruto >= 1 && nivelBruto <= 9 ? nivelBruto : null;
+            const fonte = circulo === 'pact' ? 'Pacto do Bruxo' : 'Pacto da Alma Profana';
+            espacos.push({
+                circulo,
+                tipo: circulo,
+                fonte,
+                nivel,
+                rotulo: nivel ? `${fonte} (${nivel}\u00ba c\u00edrculo)` : fonte,
+                total,
+                restantes
+            });
+            return;
+        }
+        espacos.push({
+            circulo,
+            tipo: 'comum',
+            nivel: circulo,
+            rotulo: `${circulo}\u00ba c\u00edrculo`,
+            total,
+            restantes
+        });
     });
     return espacos;
 }
@@ -563,6 +647,57 @@ function recursosResumo(ficha) {
             adicionar(recurso.name || recurso.nome, restantes, maximoNumero);
         });
     }
+    // Recursos nomeados gravados em spellSlots (Ki, Furia e afins): o
+    // total e o max gravado ou o tamanho da lista de status.
+    const recursosSpellSlots = {
+        ki: 'Ki',
+        furia: 'F\u00faria',
+        sorcery: 'Pontos de Feiti\u00e7aria',
+        mutagen: 'Mutag\u00eanicos',
+        blood_curse: 'Maldi\u00e7\u00f5es de Sangue',
+        infusions: 'Itens Infundidos'
+    };
+    Object.entries(recursosSpellSlots).forEach(([chave, nome]) => {
+        const bruto = spellSlots[chave];
+        if (bruto === undefined || bruto === null) return;
+        const slot = Array.isArray(bruto) ? { status: bruto }
+            : isPlainObject(bruto) ? bruto
+            : toFiniteNumber(bruto) !== null ? { max: bruto } : null;
+        if (!slot) return;
+        const maxGravado = inteiroResumo(
+            slot.max !== undefined ? slot.max
+                : slot.total !== undefined ? slot.total
+                : slot.maximo !== undefined ? slot.maximo : slot.qtd);
+        const tamanhoStatus = Array.isArray(slot.status) ? slot.status.length : 0;
+        const total = Math.min(999, Math.max(0, maxGravado > 0 ? maxGravado : tamanhoStatus));
+        if (total <= 0) return;
+        adicionar(nome, restantesSlotResumo(slot, total), total);
+    });
+    // Recursos de classe com maximo derivavel do nivel e do atributo.
+    // O gasto vem de classResources[chave].used, como na ficha.
+    const niveis = isPlainObject(ficha.niveisClasses) ? ficha.niveisClasses : {};
+    const atributos = isPlainObject(ficha.atributos) ? ficha.atributos : {};
+    const nivelDe = (chave) => Math.max(0, inteiroResumo(niveis[chave]));
+    const modDe = (chave) => Math.floor((numeroResumo(atributos[chave], 10) - 10) / 2);
+    const gastoClasse = (chave) => {
+        const registro = isPlainObject(ficha.classResources) ? ficha.classResources[chave] : null;
+        return isPlainObject(registro) ? Math.max(0, inteiroResumo(registro.used)) : 0;
+    };
+    const derivados = [];
+    if (nivelDe('bardo') >= 1) derivados.push(['bardo-inspiracao', 'Inspira\u00e7\u00e3o de Bardo', Math.max(1, modDe('n4'))]);
+    if (nivelDe('clerigo') >= 2) derivados.push(['clerigo-canalizar', 'Canalizar Divindade', nivelDe('clerigo') >= 18 ? 3 : nivelDe('clerigo') >= 6 ? 2 : 1]);
+    if (nivelDe('druida') >= 2 && nivelDe('druida') < 20) derivados.push(['druida-forma-selvagem', 'Forma Selvagem', 2]);
+    if (nivelDe('guerreiro') >= 1) derivados.push(['guerreiro-retomar-folego', 'Retomar o F\u00f4lego', 1]);
+    if (nivelDe('guerreiro') >= 2) derivados.push(['guerreiro-surto', 'Surto de A\u00e7\u00e3o', nivelDe('guerreiro') >= 17 ? 2 : 1]);
+    if (nivelDe('guerreiro') >= 9) derivados.push(['guerreiro-indomavel', 'Indom\u00e1vel', nivelDe('guerreiro') >= 17 ? 3 : nivelDe('guerreiro') >= 13 ? 2 : 1]);
+    if (nivelDe('paladino') >= 1) derivados.push(['paladino-sentido-divino', 'Sentido Divino', 1 + Math.max(0, modDe('n4'))]);
+    if (nivelDe('paladino') >= 2) derivados.push(['paladino-cura-pelas-maos', 'Cura pelas M\u00e3os (PV)', nivelDe('paladino') * 5]);
+    if (nivelDe('paladino') >= 3) derivados.push(['paladino-canalizar', 'Canalizar Divindade (Paladino)', 1]);
+    if (nivelDe('artifice') >= 7) derivados.push(['artifice-lampejo', 'Lampejo de Genialidade', Math.max(1, modDe('n5'))]);
+    if (nivelDe('ladino') >= 20) derivados.push(['ladino-golpe-de-sorte', 'Golpe de Sorte', 1]);
+    derivados.forEach(([chave, nome, maximo]) => {
+        adicionar(nome, maximo - gastoClasse(chave), maximo);
+    });
     // classResources da ficha atual guarda so o gasto (used), sem nome
     // nem maximo: so entra quando der para ler os dois com seguranca.
     const entradasClasse = Array.isArray(ficha.classResources)
@@ -654,7 +789,7 @@ function montarResumoFichaMestre(fichaBruta) {
 }
 async function responderResumoFichasMestre(req, res, buscarFichas) {
     if (!req.account || !req.account.isMaster) {
-        return res.status(403).json({ error: 'Forbidden' });
+        return responderForbidden(res);
     }
     try {
         const fichas = await buscarFichas();
@@ -697,6 +832,16 @@ app.use((req, res, next) => {
 
 const io = new Server(server, { cors: corsOptions });
 app.use(cors(corsOptions));
+// O backend nao serve arquivos estaticos (o front e hospedado fora).
+// Resposta de API nao fica em cache compartilhado: conta, ficha e
+// painel sempre frescos. Catalogo define o cache dele na rota.
+app.use('/api', (req, res, next) => {
+    if (!req.path.startsWith('/catalog/')) {
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.setHeader('Vary', 'Authorization');
+    }
+    next();
+});
 
 // Compressao gzip com o zlib do proprio Node, sem dependencia nova.
 app.use((req, res, next) => {
@@ -756,6 +901,13 @@ const AccountSchema = new mongoose.Schema({
     username: { type: String, required: true, unique: true },
     passwordHash: { type: String, required: true },
     isMaster: { type: Boolean, default: false },
+    // Conta antiga sem status e ativa. Conta nova com o banco ja povoado
+    // nasce 'pending' e so entra depois que o mestre aprova no painel.
+    status: { type: String, enum: ['active', 'pending'], default: 'active' },
+    email: { type: String, default: '' },
+    // Troca de senha incrementa: token antigo (tv menor, ou sem tv depois
+    // da primeira troca) deixa de valer. Token sem tv vale como tv 0.
+    tokenVersion: { type: Number, default: 0 },
     preferences: { type: mongoose.Schema.Types.Mixed, default: {} },
     characters: [{ type: String }]
 }, { timestamps: true });
@@ -912,6 +1064,35 @@ function payloadFichaVtt(ficha) {
     };
 }
 
+// Payload ficha -> token enriquecido: mantem tudo do payloadFichaVtt
+// (incluindo deslocamento) e soma foto, velocidade, iniciativa, death
+// saves, inspiracao, recursos, espacos e dano necrotico, no formato do
+// resumo do mestre. Campo desconhecido e ignorado por VTT antigo.
+function montarPayloadSyncFicha(fichaBruta) {
+    const ficha = fichaBruta && typeof fichaBruta.toObject === 'function'
+        ? fichaBruta.toObject() : (fichaBruta || {});
+    const resumo = montarResumoFichaMestre(ficha);
+    const foto = typeof ficha.fotoPerfil === 'string' && ficha.fotoPerfil.length <= 2000000
+        ? ficha.fotoPerfil : '';
+    const iniciativaAtual = toFiniteNumber(ficha.iniciativaAtual);
+    return {
+        ...payloadFichaVtt(ficha),
+        fotoPerfil: foto,
+        foto: foto,
+        danoNecroAtual: ficha.danoNecroAtual,
+        exhaustionLevel: resumo.exaustao,
+        velocidade: resumo.velocidade,
+        metros: resumo.velocidade,
+        iniciativa: iniciativaAtual === null ? resumo.iniciativa : iniciativaAtual,
+        iniciativaAtual,
+        iniciativaBonus: inteiroResumo(ficha.iniciativaBonus),
+        deathSaves: resumo.deathSaves,
+        inspiracao: resumo.inspiracao,
+        espacos: resumo.espacos,
+        recursos: resumo.recursos
+    };
+}
+
 async function syncFichaToPlanarAlly(ficha) {
     if (!SSO_SECRET) return false;
     try {
@@ -921,7 +1102,7 @@ async function syncFichaToPlanarAlly(ficha) {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${SSO_SECRET}`
             },
-            body: JSON.stringify(payloadFichaVtt(ficha)),
+            body: JSON.stringify(montarPayloadSyncFicha(ficha)),
             signal: AbortSignal.timeout(5000)
         });
         if (!response.ok) {
@@ -991,6 +1172,109 @@ function schedulePlanarAllySync(ficha, reqAccount, ip) {
     return true;
 }
 
+// Vinculo com o VTT mora na ficha em planarAllyMap e planarAllyMaps
+// (e qualquer campo vtt* que venha a existir). Renomear, desvincular,
+// apagar a ficha ou apagar a conta revoga no VTT e limpa esses campos,
+// para acesso antigo nao continuar valendo com nome ou dono trocado.
+function vinculosVTTDaFicha(ficha) {
+    if (!ficha) return [];
+    const obj = typeof ficha.toObject === 'function' ? ficha.toObject() : ficha;
+    const porChave = new Map();
+    [...(Array.isArray(obj.planarAllyMaps) ? obj.planarAllyMaps : []), obj.planarAllyMap]
+        .filter(Boolean)
+        .forEach(link => {
+            const chave = [link.creator, link.room_name, String(link.location_id),
+                String(link.username || '').toLowerCase(),
+                String(link.personagem || '').toLowerCase()].join('\u0000');
+            porChave.set(chave, link);
+        });
+    return [...porChave.values()];
+}
+function unsetVinculoVTT(ficha) {
+    const unset = { planarAllyMap: 1, planarAllyMaps: 1 };
+    const lista = Array.isArray(ficha) ? ficha : [ficha];
+    lista.forEach(item => {
+        const obj = item && typeof item.toObject === 'function' ? item.toObject() : item;
+        if (obj && typeof obj === 'object') {
+            Object.keys(obj).forEach(chave => {
+                if (/^vtt/i.test(chave) || /^planarally/i.test(chave)) unset[chave] = 1;
+            });
+        }
+    });
+    return unset;
+}
+// Melhor esforco: falha do VTT nao trava a operacao no site, mas fica
+// registrada no log e na contagem devolvida. O campo local e limpo pelo
+// chamador na mesma escrita, entao o site nao aponta mais para o token.
+async function revogarVinculosVTT(ficha, opcoes = {}) {
+    const links = vinculosVTTDaFicha(ficha);
+    const resultado = { vinculos: links.length, revogados: 0, falhas: 0 };
+    if (!links.length) return resultado;
+    if (!SSO_SECRET) {
+        resultado.falhas = links.length;
+        console.warn('Vinculo VTT nao revogado no servidor do grid: SSO_SECRET nao configurado. Campos locais serao limpos.');
+        return resultado;
+    }
+    let outrasFichas = [];
+    try {
+        outrasFichas = await Ficha.find({}, 'nome planarAllyMap planarAllyMaps').lean();
+    } catch {
+        outrasFichas = [];
+    }
+    const idProprio = ficha && ficha._id ? String(ficha._id) : null;
+    for (const link of links) {
+        if (!link.username || !link.personagem || !link.creator || !link.room_name
+            || !Number.isSafeInteger(Number(link.location_id))) {
+            resultado.falhas += 1;
+            continue;
+        }
+        // Outra ficha com o mesmo acesso mantem as localizacoes dela.
+        const preservar = new Set();
+        outrasFichas.forEach(outra => {
+            if (idProprio && String(outra._id) === idProprio) return;
+            if (!idProprio && opcoes.nomeProprio && outra.nome === opcoes.nomeProprio) return;
+            vinculosVTTDaFicha(outra).forEach(outroLink => {
+                const mesmoAcesso = String(outroLink.username || '').toLowerCase() === String(link.username).toLowerCase()
+                    && String(outroLink.personagem || '').toLowerCase() === String(link.personagem).toLowerCase()
+                    && outroLink.creator === link.creator
+                    && outroLink.room_name === link.room_name;
+                if (mesmoAcesso && Number.isSafeInteger(Number(outroLink.location_id))) {
+                    preservar.add(Number(outroLink.location_id));
+                }
+            });
+        });
+        try {
+            const response = await fetch(`${PLANARALLY_INTERNAL_URL}/api/revogar-mapa`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${SSO_SECRET}`
+                },
+                body: JSON.stringify({
+                    username: link.username,
+                    personagem: link.personagem,
+                    creator: link.creator,
+                    room_name: link.room_name,
+                    location_id: Number(link.location_id),
+                    scope: link.scope === 'location' ? 'location' : 'room',
+                    preserve_location_ids: [...preservar]
+                }),
+                signal: AbortSignal.timeout(5000)
+            });
+            const data = await response.json().catch(() => ({}));
+            if (response.ok && data.ok) resultado.revogados += 1;
+            else {
+                resultado.falhas += 1;
+                console.warn(`VTT nao confirmou revogacao de vinculo (HTTP ${response.status}).`);
+            }
+        } catch (error) {
+            resultado.falhas += 1;
+            console.warn('Falha ao revogar vinculo no VTT:', error.message);
+        }
+    }
+    return resultado;
+}
+
 const LayoutSchema = new mongoose.Schema({
     id: { type: String, default: "master_layout" },
     folders: [{ id: String, name: String, items: [String] }],
@@ -1017,6 +1301,231 @@ const TrackerSchema = new mongoose.Schema({
     round: { type: Number, default: 1 }
 }, { timestamps: true });
 const TrackerState = mongoose.model('TrackerState', TrackerSchema);
+
+// Encontro montado pelo mestre, guardado no servidor para sincronizar
+// entre aparelhos. Um documento so, como o layout e o tracker.
+const EncontroMestreSchema = new mongoose.Schema({
+    id: { type: String, default: 'master_encounter', unique: true },
+    items: { type: [mongoose.Schema.Types.Mixed], default: [] }
+}, { timestamps: true });
+const EncontroMestre = mongoose.model('EncontroMestre', EncontroMestreSchema);
+
+function validarItensEncontro(bruto) {
+    const items = Array.isArray(bruto) ? bruto
+        : isPlainObject(bruto) && Array.isArray(bruto.items) ? bruto.items
+        : isPlainObject(bruto) && Array.isArray(bruto.encontro) ? bruto.encontro
+        : null;
+    if (!items) throw new ValidationError('Encontro deve ser uma lista de itens ou um objeto com items.');
+    if (items.length > 200) throw new ValidationError('Encontro com itens demais (maximo 200).');
+    const limpos = items.map((item, indice) => {
+        if (!isPlainObject(item)) throw new ValidationError(`Item ${indice + 1} do encontro invalido: deve ser um objeto.`);
+        const chaves = Object.keys(item);
+        if (chaves.length > 30) throw new ValidationError(`Item ${indice + 1} do encontro com campos demais.`);
+        const limpo = {};
+        chaves.forEach(chave => {
+            if (chave === '__proto__' || chave === 'constructor' || chave === 'prototype') return;
+            const valor = item[chave];
+            if (typeof valor === 'string') limpo[chave] = valor.trim().slice(0, 500);
+            else if (typeof valor === 'number' && Number.isFinite(valor)) limpo[chave] = valor;
+            else if (typeof valor === 'boolean' || valor === null) limpo[chave] = valor;
+            else if (Array.isArray(valor) && valor.length <= 20
+                && valor.every(v => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')) {
+                limpo[chave] = valor.map(v => typeof v === 'string' ? v.slice(0, 200) : v);
+            } else if (isPlainObject(valor) && JSON.stringify(valor).length <= 2000) {
+                limpo[chave] = JSON.parse(JSON.stringify(valor));
+            } else {
+                throw new ValidationError(`Item ${indice + 1} do encontro: campo ${chave} invalido ou grande demais.`);
+            }
+        });
+        const nome = limpo.nome || limpo.name || limpo.monsterId || limpo.id;
+        if (nome === undefined || nome === null || String(nome).trim() === '') {
+            throw new ValidationError(`Item ${indice + 1} do encontro sem nome nem id.`);
+        }
+        const qtdBruta = limpo.qty !== undefined ? limpo.qty
+            : limpo.quantidade !== undefined ? limpo.quantidade : limpo.qtd;
+        if (qtdBruta !== undefined) {
+            const qtd = Math.trunc(Number(qtdBruta));
+            if (!Number.isFinite(qtd) || qtd < 1 || qtd > 999) {
+                throw new ValidationError(`Item ${indice + 1} do encontro: quantidade invalida.`);
+            }
+            limpo.qty = qtd;
+            limpo.quantidade = qtd;
+        }
+        return limpo;
+    });
+    if (JSON.stringify(limpos).length > 200000) {
+        throw new ValidationError('Encontro grande demais (maximo 200 mil caracteres).');
+    }
+    return limpos;
+}
+
+// --- EMAIL AO MESTRE (SMTP nativo, sem dependencia nova) ---
+// Configuracao por ambiente: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS,
+// SMTP_FROM e MASTER_EMAIL. Porta 465 usa TLS direto; nas outras, usa
+// STARTTLS quando o servidor anuncia. Sem configuracao, so loga aviso:
+// cadastro pendente nunca trava por causa de email, e a aprovacao no
+// painel do mestre e o caminho principal.
+function enderecoEmailSimples(valor) {
+    if (typeof valor !== 'string') return '';
+    const texto = valor.trim();
+    const entreSinais = texto.match(/<([^<>\s]+@[^<>\s]+)>/);
+    const endereco = entreSinais ? entreSinais[1] : texto;
+    return /^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(endereco) && endereco.length <= 254
+        ? endereco : '';
+}
+function smtpEnviar({ host, port, user, pass, from, to, subject, text }) {
+    return new Promise((resolve, reject) => {
+        const secureDireto = port === 465 || String(process.env.SMTP_SECURE || '').toLowerCase() === 'true';
+        let socket = null;
+        let buffer = '';
+        let esperando = null;
+        let encerrado = false;
+        const timer = setTimeout(() => falhar(new Error('tempo esgotado no SMTP')), 10000);
+        function falhar(erro) {
+            if (encerrado) return;
+            encerrado = true;
+            clearTimeout(timer);
+            if (socket) socket.destroy();
+            reject(erro);
+        }
+        function concluir() {
+            if (encerrado) return;
+            encerrado = true;
+            clearTimeout(timer);
+            if (socket) socket.end();
+            resolve(true);
+        }
+        function aoReceber(dados) {
+            buffer += dados.toString('utf8');
+            let indice;
+            while ((indice = buffer.indexOf('\n')) >= 0) {
+                const linha = buffer.slice(0, indice).replace(/\r$/, '');
+                buffer = buffer.slice(indice + 1);
+                if (!esperando) continue;
+                esperando.linhas.push(linha);
+                // Resposta SMTP termina em linha "NNN texto" (espaco apos o codigo).
+                if (/^\d{3}( |$)/.test(linha)) {
+                    const { resolve: resolver } = esperando;
+                    const linhas = esperando.linhas;
+                    esperando = null;
+                    resolver({ code: Number(linha.slice(0, 3)), linhas });
+                }
+            }
+        }
+        function lerResposta() {
+            return new Promise(resolver => { esperando = { linhas: [], resolve: resolver }; });
+        }
+        async function comando(linha, codigosAceitos) {
+            if (linha !== null) socket.write(`${linha}\r\n`);
+            const resposta = await lerResposta();
+            if (codigosAceitos && !codigosAceitos.includes(resposta.code)) {
+                throw new Error(`SMTP respondeu ${resposta.code} para ${String(linha || 'saudacao').split(' ')[0]}`);
+            }
+            return resposta;
+        }
+        function ligarSocket(novoSocket) {
+            socket = novoSocket;
+            socket.setEncoding('utf8');
+            socket.on('data', aoReceber);
+            socket.on('error', falhar);
+        }
+        (async () => {
+            const conectar = () => new Promise((resolver, rejeitar) => {
+                const opcoes = { host, port, servername: host };
+                const bruto = secureDireto ? tls.connect(opcoes) : net.connect(opcoes);
+                bruto.once(secureDireto ? 'secureConnect' : 'connect', () => resolver(bruto));
+                bruto.once('error', rejeitar);
+            });
+            ligarSocket(await conectar());
+            await comando(null, [220]);
+            let ehlo = await comando(`EHLO ${host}`, [250]);
+            const anunciaStartTls = ehlo.linhas.some(linha => /STARTTLS/i.test(linha));
+            if (!secureDireto && anunciaStartTls) {
+                await comando('STARTTLS', [220]);
+                const socketPlano = socket;
+                socketPlano.removeAllListeners('data');
+                socketPlano.removeAllListeners('error');
+                const seguro = tls.connect({ socket: socketPlano, servername: host });
+                await new Promise((resolver, rejeitar) => {
+                    seguro.once('secureConnect', resolver);
+                    seguro.once('error', rejeitar);
+                });
+                buffer = '';
+                ligarSocket(seguro);
+                ehlo = await comando(`EHLO ${host}`, [250]);
+            }
+            if (user && pass) {
+                await comando('AUTH LOGIN', [334]);
+                await comando(Buffer.from(user, 'utf8').toString('base64'), [334]);
+                await comando(Buffer.from(pass, 'utf8').toString('base64'), [235]);
+            }
+            await comando(`MAIL FROM:<${from}>`, [250]);
+            await comando(`RCPT TO:<${to}>`, [250, 251]);
+            await comando('DATA', [354]);
+            const assunto = `=?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`;
+            const corpo = String(text).replace(/\r\n|\r|\n/g, '\r\n')
+                .split('\r\n').map(linha => linha.startsWith('.') ? `.${linha}` : linha).join('\r\n');
+            socket.write([
+                `From: ${from}`,
+                `To: ${to}`,
+                `Subject: ${assunto}`,
+                'MIME-Version: 1.0',
+                'Content-Type: text/plain; charset=UTF-8',
+                '',
+                corpo,
+                '.',
+                ''
+            ].join('\r\n'));
+            await comando(null, [250]);
+            try { await comando('QUIT', [221]); } catch { /* email ja aceito */ }
+            concluir();
+        })().catch(falhar);
+    });
+}
+async function enviarEmailContaPendente(conta) {
+    try {
+        const host = String(process.env.SMTP_HOST || '').trim();
+        const port = Number(process.env.SMTP_PORT) || 587;
+        const user = String(process.env.SMTP_USER || '').trim();
+        const pass = String(process.env.SMTP_PASS || '');
+        let destino = enderecoEmailSimples(process.env.MASTER_EMAIL || '');
+        if (!destino) {
+            const mestres = await Account.find({
+                isMaster: true, status: { $ne: 'pending' }, email: { $exists: true, $ne: '' }
+            }).select('email').lean().catch(() => []);
+            destino = mestres.map(mestre => enderecoEmailSimples(mestre.email)).find(Boolean) || '';
+        }
+        const remetente = enderecoEmailSimples(process.env.SMTP_FROM || '') || enderecoEmailSimples(user) || destino;
+        if (!host || !destino || !remetente) {
+            console.warn('Conta pendente criada sem email ao mestre: configure SMTP_HOST, SMTP_FROM e MASTER_EMAIL no ambiente. A aprovacao segue disponivel no painel do mestre.');
+            return false;
+        }
+        if ((user && !pass) || (!user && pass)) {
+            console.warn('SMTP com usuario ou senha faltando: tentando enviar sem autenticacao.');
+        }
+        await smtpEnviar({
+            host,
+            port,
+            user: user && pass ? user : '',
+            pass: user && pass ? pass : '',
+            from: remetente,
+            to: destino,
+            subject: `Conta pendente para aprovar: ${conta.username}`,
+            text: [
+                'Uma conta nova pediu acesso ao Herdeiros do Caos e esta aguardando aprovacao.',
+                '',
+                `Usuario: ${conta.username}`,
+                conta.email ? `Email informado: ${conta.email}` : 'Email informado: nenhum',
+                '',
+                'Para aprovar ou recusar, abra o painel do mestre, na area de contas pendentes.'
+            ].join('\n')
+        });
+        return true;
+    } catch (error) {
+        console.warn('Falha ao enviar email de conta pendente ao mestre:', error.message);
+        return false;
+    }
+}
 
 let trackerState = { list: [], turnIndex: -1, turnId: null, round: 1 };
 let trackerLoaded = false;
@@ -1218,6 +1727,62 @@ function addToTrackerState(current, rawItem) {
     };
 }
 
+// --- SESSAO: status da conta e versao do token ---
+function contaEstaAtiva(conta) {
+    return !!conta && conta.status !== 'pending';
+}
+function tokenVersionDaConta(conta) {
+    const tv = Number(conta && conta.tokenVersion);
+    return Number.isFinite(tv) && tv > 0 ? Math.trunc(tv) : 0;
+}
+function assinarTokenConta(conta) {
+    return jwt.sign(
+        { id: conta._id, username: conta.username, isMaster: !!conta.isMaster, tv: tokenVersionDaConta(conta) },
+        JWT_SECRET,
+        { expiresIn: '7d' }
+    );
+}
+// Token antigo sem tv vale como tv 0: o deploy nao derruba ninguem, mas
+// depois da primeira troca de senha (tv sobe) o token sem tv cai junto.
+async function resolverContaDoToken(token) {
+    let payload;
+    try {
+        payload = jwt.verify(token, JWT_SECRET);
+    } catch {
+        return { erro: 'unauthorized' };
+    }
+    if (!payload || !mongoose.Types.ObjectId.isValid(payload.id)) {
+        return { erro: 'unauthorized' };
+    }
+    const conta = await Account.findById(payload.id)
+        .select('username isMaster status tokenVersion email').lean();
+    if (!conta) return { erro: 'unauthorized' };
+    if (!contaEstaAtiva(conta)) return { erro: 'pending' };
+    const tvToken = payload.tv === undefined || payload.tv === null ? 0 : Math.trunc(Number(payload.tv));
+    if (!Number.isFinite(tvToken) || tvToken !== tokenVersionDaConta(conta)) {
+        return { erro: 'unauthorized' };
+    }
+    return {
+        account: {
+            id: conta._id,
+            username: conta.username,
+            isMaster: !!conta.isMaster,
+            status: 'active',
+            email: conta.email || ''
+        }
+    };
+}
+async function contaDaRequisicao(req) {
+    const auth = req.headers.authorization;
+    if (!auth || !auth.startsWith('Bearer ')) return null;
+    try {
+        const resolvido = await resolverContaDoToken(auth.substring(7));
+        return resolvido.account || null;
+    } catch {
+        return null;
+    }
+}
+
 // Socket anonimo so escuta (overlays de iniciativa e portrait).
 // Escrever (dados, tracker, condicoes) exige conta logada e valida no banco.
 io.use(async (socket, next) => {
@@ -1225,11 +1790,9 @@ io.use(async (socket, next) => {
     const token = socket.handshake.auth && socket.handshake.auth.token;
     if (typeof token === 'string' && token.length > 0) {
         try {
-            const payload = jwt.verify(token, JWT_SECRET);
-            const account = await Account.findById(payload.id).select('username isMaster').lean();
-            if (account) {
-                socket.data.account = { id: payload.id, username: account.username, isMaster: !!account.isMaster };
-            }
+            const resolvido = await resolverContaDoToken(token);
+            socket.data.account = resolvido.account || null;
+            socket.data.authError = resolvido.erro || null;
         } catch {
             socket.data.account = null;
         }
@@ -1241,9 +1804,22 @@ function sanitizeTrackerItem(item) {
     if (!item || typeof item !== 'object') return null;
     const name = typeof item.name === 'string' ? item.name.trim().slice(0, 80) : '';
     if (!name) return null;
-    const img = typeof item.img === 'string' && item.img.length <= 2_000_000
-        && (/^data:image\//i.test(item.img) || /^(?:\.?\/)?img\//i.test(item.img)) ? item.img : '';
+    const fotoBruta = typeof item.img === 'string' && item.img ? item.img
+        : typeof item.fotoPerfil === 'string' ? item.fotoPerfil
+        : typeof item.foto === 'string' ? item.foto : '';
+    const img = fotoBruta.length <= 2_000_000
+        && (/^data:image\//i.test(fotoBruta) || /^(?:\.?\/)?img\//i.test(fotoBruta)
+            || /^https:\/\//i.test(fotoBruta)) ? fotoBruta : '';
     const ficha = typeof item.ficha === 'string' ? item.ficha.trim().slice(0, 80) : '';
+    const characterIdBruto = item.characterId !== undefined ? item.characterId : item.fichaId;
+    const characterId = typeof characterIdBruto === 'string'
+        && mongoose.Types.ObjectId.isValid(characterIdBruto) ? characterIdBruto : '';
+    const velocidadeBruta = toFiniteNumber(item.velocidade !== undefined ? item.velocidade : item.metros);
+    const velocidade = velocidadeBruta === null ? null
+        : Math.min(999, Math.max(0, velocidadeBruta));
+    const iniciativaBonusBruto = toFiniteNumber(item.iniciativaBonus);
+    const iniciativaAtualBruta = toFiniteNumber(
+        item.iniciativaAtual !== undefined ? item.iniciativaAtual : item.iniciativa);
     // Id estavel: ficha manda o dela; item antigo sem id deriva do nome,
     // para normalizar de novo nao trocar a identidade da pessoa.
     let id = typeof item.id === 'number' || typeof item.id === 'string' ? String(item.id).trim().slice(0, 120) : '';
@@ -1257,7 +1833,14 @@ function sanitizeTrackerItem(item) {
         dex,
         seq,
         ...(ficha ? { ficha } : {}),
-        img
+        ...(characterId ? { characterId } : {}),
+        img,
+        fotoPerfil: img,
+        velocidade,
+        metros: velocidade,
+        iniciativaBonus: iniciativaBonusBruto === null ? 0
+            : Math.min(99, Math.max(-99, Math.trunc(iniciativaBonusBruto))),
+        iniciativaAtual: iniciativaAtualBruta
     };
 }
 
@@ -1280,11 +1863,168 @@ function sanitizeDicePayload(data) {
     return { personagem, inspiracao: !!data.inspiracao, ataque: part(data.ataque), dano: part(data.dano) };
 }
 
+// Ligacao iniciativa/grid pela ficha: jogador logado que entra recebe
+// as fichas dele (id, nome, foto, velocidade e iniciativa) junto do
+// estado completo do tracker (lista, turno e rodada), para o front e o
+// grid casarem token com ficha sem adivinhar por nome.
+async function montarVinculoIniciativa(account) {
+    const base = {
+        username: account ? account.username : null,
+        isMaster: !!(account && account.isMaster),
+        fichas: [],
+        tracker: trackerState
+    };
+    if (!account) return base;
+    try {
+        const filtro = account.isMaster
+            ? {}
+            : { accountUsername: { $regex: exactRegex(account.username) } };
+        const fichas = await Ficha.find(filtro,
+            'nome personagem fotoPerfil metros velocidade iniciativaAtual iniciativaBonus atributos accountUsername')
+            .limit(account.isMaster ? 200 : 50).lean();
+        base.fichas = fichas.map(ficha => {
+            const foto = typeof ficha.fotoPerfil === 'string' && ficha.fotoPerfil.length <= 300000
+                ? ficha.fotoPerfil : '';
+            const velocidade = toFiniteNumber(ficha.metros !== undefined ? ficha.metros : ficha.velocidade);
+            return {
+                characterId: String(ficha._id),
+                nome: ficha.nome,
+                ficha: ficha.nome,
+                personagem: ficha.personagem || ficha.nome,
+                accountUsername: ficha.accountUsername || '',
+                fotoPerfil: foto,
+                img: foto,
+                velocidade,
+                metros: velocidade,
+                iniciativaAtual: toFiniteNumber(ficha.iniciativaAtual),
+                iniciativaBonus: inteiroResumo(ficha.iniciativaBonus),
+                dex: inteiroResumo(isPlainObject(ficha.atributos) ? ficha.atributos.n2 : 10, 10)
+            };
+        });
+    } catch (error) {
+        console.warn('Falha ao montar vinculo de iniciativa:', error.message);
+    }
+    return base;
+}
+// Item do tracker que aponta para ficha so ganha characterId, foto,
+// velocidade e iniciativa conferidos no banco se a conta pode editar a
+// ficha (dono ou mestre). Sem isso, o vinculo e removido do item.
+async function enriquecerItensTracker(items, account) {
+    const lista = Array.isArray(items) ? items : [];
+    if (!account || !lista.length) {
+        return lista.map(item => {
+            const limpo = { ...item };
+            delete limpo.characterId;
+            return limpo;
+        });
+    }
+    const nomes = [...new Set(lista.map(item => item.ficha).filter(Boolean))];
+    const ids = [...new Set(lista.map(item => item.characterId)
+        .filter(id => id && mongoose.Types.ObjectId.isValid(id)))];
+    if (!nomes.length && !ids.length) return lista;
+    let fichas = [];
+    try {
+        const condicoes = [];
+        if (nomes.length) condicoes.push({ nome: { $in: nomes } });
+        if (ids.length) condicoes.push({ _id: { $in: ids } });
+        fichas = await Ficha.find({ $or: condicoes },
+            'nome personagem fotoPerfil metros velocidade iniciativaAtual iniciativaBonus atributos accountUsername')
+            .lean();
+    } catch (error) {
+        console.warn('Falha ao enriquecer itens do tracker:', error.message);
+        return lista;
+    }
+    const porNome = new Map(fichas.map(ficha => [String(ficha.nome).toLowerCase(), ficha]));
+    const porId = new Map(fichas.map(ficha => [String(ficha._id), ficha]));
+    return lista.map(item => {
+        const ficha = (item.characterId && porId.get(item.characterId))
+            || (item.ficha && porNome.get(String(item.ficha).toLowerCase()));
+        if (!ficha || !canEditFicha(account, ficha)) {
+            const limpo = { ...item };
+            delete limpo.characterId;
+            return limpo;
+        }
+        const foto = typeof ficha.fotoPerfil === 'string' && ficha.fotoPerfil.length <= 2000000
+            ? ficha.fotoPerfil : '';
+        const velocidade = toFiniteNumber(ficha.metros !== undefined ? ficha.metros : ficha.velocidade);
+        const iniciativaAtual = toFiniteNumber(ficha.iniciativaAtual);
+        const imgUtil = item.img && !/dado\.png$/i.test(item.img) ? item.img : (foto || item.img || '');
+        return {
+            ...item,
+            ficha: ficha.nome,
+            characterId: String(ficha._id),
+            name: item.name || ficha.personagem || ficha.nome,
+            img: imgUtil,
+            fotoPerfil: foto || imgUtil,
+            dex: item.dex ? item.dex : inteiroResumo(isPlainObject(ficha.atributos) ? ficha.atributos.n2 : 10, 10),
+            val: item.val ? item.val : (iniciativaAtual === null ? item.val : iniciativaAtual),
+            velocidade: item.velocidade !== null && item.velocidade !== undefined ? item.velocidade : velocidade,
+            metros: item.metros !== null && item.metros !== undefined ? item.metros : velocidade,
+            iniciativaBonus: item.iniciativaBonus || inteiroResumo(ficha.iniciativaBonus),
+            iniciativaAtual: item.iniciativaAtual !== null && item.iniciativaAtual !== undefined
+                ? item.iniciativaAtual : iniciativaAtual
+        };
+    });
+}
+
 io.on('connection', async (socket) => {
     if (socket.data.account?.isMaster) socket.join('masters');
+    // Limite de ritmo por socket e evento, janela de 1 segundo. Tetos
+    // folgados para o uso normal (encontro grande manda dezenas de
+    // add_to_tracker de uma vez), apertados para inundacao.
+    const limitesSocket = {
+        dados_rolados: 60,
+        update_tracker: 60,
+        tracker_next_turn: 30,
+        remove_from_tracker: 120,
+        add_to_tracker: 240,
+        'character:subscribe': 60,
+        'character:unsubscribe': 60,
+        'character:condition_toggle': 120,
+        'portrait:subscribe': 60,
+        'iniciativa:entrar': 30,
+        'tracker:join': 30,
+        'iniciativa:subscribe': 30
+    };
+    socket.data.rateBuckets = {};
+    socket.use((packet, next) => {
+        const evento = packet && packet[0];
+        const limite = limitesSocket[evento] || 120;
+        const agora = Date.now();
+        const bucket = (socket.data.rateBuckets[evento] || [])
+            .filter(t => agora - t < 1000);
+        if (bucket.length >= limite) {
+            const ack = packet[packet.length - 1];
+            if (typeof ack === 'function') {
+                ack({ ok: false, error: 'rate_limited', code: 'rate_limited' });
+            }
+            return;
+        }
+        bucket.push(agora);
+        socket.data.rateBuckets[evento] = bucket;
+        next();
+    });
     await ensureTrackerLoaded();
     socket.emit('sync_tracker_update', trackerState.list);
     socket.emit('sync_tracker_state', trackerState);
+    if (socket.data.account) {
+        montarVinculoIniciativa(socket.data.account)
+            .then(vinculo => socket.emit('iniciativa:vinculo', vinculo))
+            .catch(() => {});
+    }
+    const responderVinculo = async (payload, acknowledge) => {
+        const respond = typeof acknowledge === 'function' ? acknowledge
+            : typeof payload === 'function' ? payload : () => {};
+        await ensureTrackerLoaded();
+        const vinculo = await montarVinculoIniciativa(socket.data.account);
+        socket.emit('sync_tracker_update', trackerState.list);
+        socket.emit('sync_tracker_state', trackerState);
+        socket.emit('iniciativa:vinculo', vinculo);
+        respond({ ok: true, ...vinculo });
+    };
+    socket.on('iniciativa:entrar', responderVinculo);
+    socket.on('tracker:join', responderVinculo);
+    socket.on('iniciativa:subscribe', responderVinculo);
 
     socket.on('portrait:subscribe', async (payload) => {
         const nome = payload && typeof payload.nome === 'string' ? payload.nome.trim().slice(0, 80) : '';
@@ -1306,30 +2046,44 @@ io.on('connection', async (socket) => {
         if (payload) io.emit('dados_rolados', payload);
     });
 
-    socket.on('update_tracker', async (payload) => {
-        if (!socket.data.account) return;
+    socket.on('update_tracker', async (payload, acknowledge) => {
+        const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+        if (!socket.data.account) { respond({ ok: false, error: 'unauthorized', code: 'unauthorized' }); return; }
         await ensureTrackerLoaded();
-        const result = applyTrackerUpdate(trackerState, payload, socket.data.account);
+        let payloadFinal = payload;
+        const listaBruta = Array.isArray(payload) ? payload
+            : isPlainObject(payload) && Array.isArray(payload.list) ? payload.list : null;
+        if (listaBruta) {
+            const sanitizados = listaBruta.slice(0, 100).map(sanitizeTrackerItem).filter(Boolean);
+            const enriquecidos = await enriquecerItensTracker(sanitizados, socket.data.account);
+            payloadFinal = Array.isArray(payload) ? enriquecidos : { ...payload, list: enriquecidos };
+        }
+        const result = applyTrackerUpdate(trackerState, payloadFinal, socket.data.account);
         if (!result.changed) {
             socket.emit('sync_tracker_update', trackerState.list);
             socket.emit('sync_tracker_state', trackerState);
+            respond({ ok: false, error: 'rejected', tracker: trackerState });
             return;
         }
         trackerState = result.state;
         await persistTracker();
         emitTracker();
+        respond({ ok: true, tracker: trackerState });
     });
 
-    socket.on('tracker_next_turn', async () => {
-        if (!socket.data.account) return;
+    socket.on('tracker_next_turn', async (acknowledge) => {
+        const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+        if (!socket.data.account) { respond({ ok: false, error: 'unauthorized', code: 'unauthorized' }); return; }
         await ensureTrackerLoaded();
         trackerState = advanceTrackerTurn(trackerState);
         await persistTracker();
         emitTracker();
+        respond({ ok: true, tracker: trackerState });
     });
 
-    socket.on('remove_from_tracker', async (payload) => {
-        if (!socket.data.account) return;
+    socket.on('remove_from_tracker', async (payload, acknowledge) => {
+        const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+        if (!socket.data.account) { respond({ ok: false, error: 'unauthorized', code: 'unauthorized' }); return; }
         await ensureTrackerLoaded();
         const result = removeFromTrackerState(trackerState, payload);
         if (result.changed) {
@@ -1337,17 +2091,23 @@ io.on('connection', async (socket) => {
             await persistTracker();
             emitTracker();
         }
+        respond({ ok: true, changed: result.changed, tracker: trackerState });
     });
 
-    socket.on('add_to_tracker', async (rawItem) => {
-        if (!socket.data.account) return;
+    socket.on('add_to_tracker', async (rawItem, acknowledge) => {
+        const respond = typeof acknowledge === 'function' ? acknowledge : () => {};
+        if (!socket.data.account) { respond({ ok: false, error: 'unauthorized', code: 'unauthorized' }); return; }
         await ensureTrackerLoaded();
-        const result = addToTrackerState(trackerState, rawItem);
+        const sanitizado = sanitizeTrackerItem(rawItem);
+        const [enriquecido] = sanitizado
+            ? await enriquecerItensTracker([sanitizado], socket.data.account) : [];
+        const result = addToTrackerState(trackerState, enriquecido || rawItem);
         if (result.changed) {
             trackerState = result.state;
             await persistTracker();
             emitTracker();
         }
+        respond({ ok: result.changed, tracker: trackerState });
     });
 
     socket.on('character:unsubscribe', () => {
@@ -1373,7 +2133,8 @@ io.on('connection', async (socket) => {
             if (socket.data.characterRoom) socket.leave(socket.data.characterRoom);
             socket.data.characterRoom = characterRoom(characterId);
             await socket.join(socket.data.characterRoom);
-            respond({ ok: true });
+            await ensureTrackerLoaded();
+            respond({ ok: true, characterId, tracker: trackerState });
         } catch (error) {
             console.error('Falha ao assinar atualizacoes de condicoes:', error.message);
             respond({ ok: false, error: 'server_error' });
@@ -1469,24 +2230,18 @@ function acessoCatalogoPermitido(tipo, ehMestre) {
     return !catalogoExigeMestre(tipo) || !!ehMestre;
 }
 async function requisicaoEhMestre(req) {
-    const auth = req.headers.authorization;
-    if (!auth || !auth.startsWith('Bearer ')) return false;
-    try {
-        const payload = jwt.verify(auth.substring(7), JWT_SECRET);
-        const account = await Account.findById(payload.id).select('isMaster').lean();
-        return !!account?.isMaster;
-    } catch {
-        return false;
-    }
+    const account = await contaDaRequisicao(req);
+    return !!account?.isMaster;
 }
 app.get('/api/catalog/:tipo', async (req, res) => {
     const tipo = req.params.tipo;
     if (!CATALOG_TYPES.has(tipo)) return res.status(404).json({ error: 'Catalogo nao encontrado.' });
     if (catalogoExigeMestre(tipo)) {
-        const mestre = await requisicaoEhMestre(req);
-        if (!acessoCatalogoPermitido(tipo, mestre)) {
-            const temToken = !!(req.headers.authorization || '').startsWith('Bearer ');
-            return res.status(temToken ? 403 : 401).json({ error: 'Catalogo de monstros e so para o mestre logado.' });
+        const contaCatalogo = await contaDaRequisicao(req);
+        if (!acessoCatalogoPermitido(tipo, !!contaCatalogo?.isMaster)) {
+            return contaCatalogo
+                ? responderForbidden(res, 'Catalogo de monstros e so para o mestre logado.')
+                : responderUnauthorized(res, 'Catalogo de monstros e so para o mestre logado.');
         }
         res.set('Cache-Control', 'private, no-cache');
         res.set('Vary', 'Authorization');
@@ -1573,7 +2328,7 @@ app.get('/api/layout', async (req, res) => {
 
 app.post('/api/save-layout', authenticateToken, async (req, res) => {
     try {
-        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         if (!isPlainObject(req.body) || !Array.isArray(req.body.folders) || !Array.isArray(req.body.uncategorized)) {
             return res.status(400).json({ error: 'Invalid layout' });
         }
@@ -1592,7 +2347,7 @@ app.post('/api/save-layout', authenticateToken, async (req, res) => {
 
 app.get('/api/lista-personagens', authenticateToken, async (req, res) => {
     try {
-        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         const fichas = await Ficha.find({}, 'nome');
         res.json(fichas.map(f => f.nome));
     } catch (error) { res.status(500).json({ error: 'Erro ao buscar lista' }); }
@@ -1613,6 +2368,12 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
         const accountUsername = typeof req.body.accountUsername === 'string'
             ? req.body.accountUsername.trim() : req.body.accountUsername;
         if (!nome) return res.status(400).json({ error: 'Nome é obrigatório' });
+        try {
+            validarNomeFicha(nome);
+        } catch (error) {
+            if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
+            throw error;
+        }
         if (accountUsername !== undefined && accountUsername !== null && typeof accountUsername !== 'string') {
             return res.status(400).json({ error: 'accountUsername deve ser texto.' });
         }
@@ -1621,13 +2382,16 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
         }
         // If creating for an account, ensure requestor owns that account or is master
         if (accountUsername && accountUsername.toLowerCase() !== req.account.username.toLowerCase() && !req.account.isMaster) {
-            return res.status(403).json({ error: 'Forbidden' });
+            return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         }
         const existe = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (existe) return res.status(400).json({ error: "Já existe!" });
         const dadosBrutos = { ...req.body };
-        ['_id', '__v', '_rev', '_baseRev', '_changedFields', 'senha', 'senhaHash', 'passwordHash', 'accountUsername', 'isMaster', 'createdAt', 'updatedAt', 'collapsedSections']
+        ['_id', '__v', '_rev', '_baseRev', '_changedFields', 'senha', 'senhaHash', 'passwordHash', 'accountUsername', 'isMaster', 'createdAt', 'updatedAt', 'collapsedSections', 'planarAllyMap', 'planarAllyMaps']
             .forEach(campo => delete dadosBrutos[campo]);
+        Object.keys(dadosBrutos).forEach(campo => {
+            if (/^vtt/i.test(campo)) delete dadosBrutos[campo];
+        });
         let dados;
         try {
             dados = syncExhaustion(validateFichaData(dadosBrutos), null);
@@ -1656,58 +2420,115 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
 // --- AUTH: registration, login, profile ---
 async function authenticateToken(req, res, next) {
     const auth = req.headers.authorization;
-    if (!auth || !auth.startsWith('Bearer ')) return res.status(401).json({ error: 'Unauthorized' });
-    const token = auth.substring(7);
-    let payload;
+    if (!auth || !auth.startsWith('Bearer ')) return responderUnauthorized(res);
     try {
-        payload = jwt.verify(token, JWT_SECRET);
-    } catch (error) {
-        return res.status(401).json({ error: 'Invalid token' });
-    }
-
-    try {
-        const account = await Account.findById(payload.id).select('username isMaster').lean();
-        if (!account) return res.status(401).json({ error: 'Invalid token' });
-        req.account = { ...payload, username: account.username, isMaster: !!account.isMaster };
+        const resolvido = await resolverContaDoToken(auth.substring(7));
+        if (resolvido.erro === 'pending') {
+            return responderErro(res, 403,
+                'Conta aguardando aprovacao do mestre.', 'pending');
+        }
+        if (!resolvido.account) return responderUnauthorized(res, 'Invalid token');
+        req.account = resolvido.account;
         next();
     } catch (error) {
         console.error('Failed to validate account session:', error.message);
         return res.status(500).json({ error: 'Error' });
     }
 }
+function exigirMestre(req, res) {
+    if (req.account && req.account.isMaster) return true;
+    responderForbidden(res);
+    return false;
+}
 
-// Registro publico fechado: conta nova quem cria e o mestre, pelo painel.
-// A unica excecao e a primeira conta do banco, que nasce mestre.
-app.post('/api/accounts/register', authRateLimit, async (req, res) => {
+// Registro: a primeira conta do banco nasce mestre ativa e ja entra
+// (token na resposta, como antes). Com contas existentes, o cadastro
+// cria conta pendente, sem token, e o mestre aprova no painel. Email
+// ao mestre e aviso extra, nunca condicao para o cadastro valer.
+async function registrarContaPublica(req, res) {
     try {
-        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
-        const password = typeof req.body.password === 'string' ? req.body.password : '';
-        if (!username || password.length < 6) return res.status(400).json({ error: 'Missing' });
-        const isFirstAccount = (await Account.countDocuments()) === 0;
-        if (!isFirstAccount) {
-            return res.status(403).json({ error: 'Registro desativado. Peca uma conta ao mestre.' });
+        const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+        const password = typeof req.body?.password === 'string' ? req.body.password : '';
+        const emailBruto = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+        if (!username || password.length < 6) {
+            return res.status(400).json({ error: 'Informe usuario e senha com pelo menos 6 caracteres.' });
+        }
+        if (username.length > 60 || /[<>\u0000-\u001f\u007f]/.test(username)) {
+            return res.status(400).json({ error: 'Nome de usuario invalido.' });
+        }
+        if (emailBruto && !enderecoEmailSimples(emailBruto)) {
+            return res.status(400).json({ error: 'Email invalido.' });
         }
         const exists = await Account.findOne({ username: { $regex: exactRegex(username) } });
-        if (exists) return res.status(400).json({ error: 'Username exists' });
+        if (exists) {
+            return res.status(409).json({
+                error: exists.status === 'pending'
+                    ? 'Ja existe um cadastro pendente com esse usuario. Aguarde a aprovacao do mestre.'
+                    : 'Ja existe uma conta com esse usuario.',
+                code: 'username_taken'
+            });
+        }
+        const isFirstAccount = (await Account.countDocuments()) === 0;
         const hash = await bcrypt.hash(password, 10);
-        const acc = new Account({ username, passwordHash: hash, isMaster: true });
+        const acc = new Account({
+            username,
+            passwordHash: hash,
+            isMaster: isFirstAccount,
+            status: isFirstAccount ? 'active' : 'pending',
+            email: emailBruto,
+            tokenVersion: 0
+        });
         await acc.save();
-        const token = jwt.sign({ id: acc._id, username: acc.username, isMaster: acc.isMaster }, JWT_SECRET, { expiresIn: '7d' });
-        res.json({ token });
-    } catch (e) { res.status(500).json({ error: 'Error' }); }
-});
+        await auditLog(null, { ip: req.ip, username },
+            isFirstAccount ? 'register_first_master' : 'register_pending', username, {});
+        if (isFirstAccount) {
+            return res.json({
+                ok: true,
+                status: 'active',
+                username: acc.username,
+                isMaster: true,
+                token: assinarTokenConta(acc)
+            });
+        }
+        void enviarEmailContaPendente({ username: acc.username, email: acc.email });
+        return res.status(201).json({
+            ok: true,
+            status: 'pending',
+            message: 'Cadastro recebido. Aguarde a aprovacao do mestre para entrar.'
+        });
+    } catch (e) {
+        if (e && e.code === 11000) {
+            return res.status(409).json({ error: 'Ja existe uma conta com esse usuario.', code: 'username_taken' });
+        }
+        return res.status(500).json({ error: 'Error' });
+    }
+}
+app.post('/api/register', authRateLimit, registrarContaPublica);
+app.post('/api/accounts/register', authRateLimit, registrarContaPublica);
 
 app.post('/api/accounts/admin/register', authenticateToken, async (req, res) => {
     try {
-        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
         const password = typeof req.body.password === 'string' ? req.body.password : '';
+        const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
         const isMaster = req.body.isMaster;
         if (!username || !password) return res.status(400).json({ error: 'Missing' });
+        if (email && !enderecoEmailSimples(email)) return res.status(400).json({ error: 'Email invalido.' });
         const exists = await Account.findOne({ username: { $regex: exactRegex(username) } });
-        if (exists) return res.status(400).json({ error: 'Username exists' });
+        if (exists) {
+            return res.status(409).json({
+                error: exists.status === 'pending'
+                    ? 'Ja existe um cadastro pendente com esse usuario. Aprove ou recuse no painel.'
+                    : 'Ja existe uma conta com esse usuario.',
+                code: 'username_taken'
+            });
+        }
         const hash = await bcrypt.hash(password, 10);
-        const account = new Account({ username, passwordHash: hash, isMaster: !!isMaster });
+        const account = new Account({
+            username, passwordHash: hash, isMaster: !!isMaster,
+            status: 'active', email, tokenVersion: 0
+        });
         await account.save();
         res.json({ ok: true });
     } catch (error) {
@@ -1715,17 +2536,117 @@ app.post('/api/accounts/admin/register', authenticateToken, async (req, res) => 
     }
 });
 
-app.post('/api/accounts/login', authRateLimit, async (req, res) => {
+async function loginConta(req, res) {
     try {
-        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
-        const password = typeof req.body.password === 'string' ? req.body.password : '';
+        const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+        const password = typeof req.body?.password === 'string' ? req.body.password : '';
         if (!username || !password) return res.status(400).json({ error: 'Missing' });
         const acc = await Account.findOne({ username: { $regex: exactRegex(username) } });
         // Compara mesmo sem conta, para o tempo de resposta nao revelar usuario.
         const ok = await bcrypt.compare(password, acc ? acc.passwordHash : '$2a$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinv');
-        if (!acc || !ok) return res.status(401).json({ error: 'Invalid' });
-        const token = jwt.sign({ id: acc._id, username: acc.username, isMaster: acc.isMaster }, JWT_SECRET, { expiresIn: '7d' });
-        res.json({ token });
+        if (!acc || !ok) {
+            return res.status(401).json({ error: 'Invalid', code: 'unauthorized' });
+        }
+        if (!contaEstaAtiva(acc)) {
+            return responderErro(res, 403,
+                'Conta aguardando aprovacao do mestre.', 'pending');
+        }
+        res.json({ ok: true, status: 'active', username: acc.username, isMaster: !!acc.isMaster, token: assinarTokenConta(acc) });
+    } catch (e) { res.status(500).json({ error: 'Error' }); }
+}
+app.post('/api/login', authRateLimit, loginConta);
+app.post('/api/accounts/login', authRateLimit, loginConta);
+
+// Contas pendentes: so o mestre lista, aprova (ativa) ou recusa (apaga).
+app.get('/api/mestre/contas-pendentes', authenticateToken, async (req, res) => {
+    if (!exigirMestre(req, res)) return;
+    try {
+        const pendentes = await Account.find({ status: 'pending' })
+            .select('username email createdAt').sort({ createdAt: 1 }).lean();
+        res.json(pendentes.map(conta => ({
+            username: conta.username,
+            email: conta.email || '',
+            createdAt: conta.createdAt ? new Date(conta.createdAt).toISOString() : null,
+            status: 'pending'
+        })));
+    } catch (e) { res.status(500).json({ error: 'Error' }); }
+});
+async function decidirContaPendente(req, res, aprovar) {
+    if (!exigirMestre(req, res)) return;
+    try {
+        const username = typeof req.params.username === 'string' ? req.params.username.trim() : '';
+        if (!username) return res.status(400).json({ error: 'Missing username' });
+        const conta = await Account.findOne({
+            username: { $regex: exactRegex(username) }, status: 'pending'
+        });
+        if (!conta) return res.status(404).json({ error: 'Conta pendente nao encontrada.' });
+        if (aprovar) {
+            conta.status = 'active';
+            conta.isMaster = false;
+            await conta.save();
+            await auditLog(req.account, { ip: req.ip }, 'approve_pending_account', conta.username, {});
+            return res.json({ ok: true, status: 'active', username: conta.username });
+        }
+        await Account.findByIdAndDelete(conta._id);
+        await auditLog(req.account, { ip: req.ip }, 'reject_pending_account', conta.username, {});
+        return res.json({ ok: true, status: 'rejected', username: conta.username });
+    } catch (e) { return res.status(500).json({ error: 'Error' }); }
+}
+app.post('/api/mestre/contas-pendentes/:username/aprovar', authenticateToken,
+    (req, res) => decidirContaPendente(req, res, true));
+app.post('/api/mestre/contas-pendentes/:username/recusar', authenticateToken,
+    (req, res) => decidirContaPendente(req, res, false));
+
+// Encontro do mestre sincronizado entre aparelhos: so mestre le e grava.
+app.get('/api/mestre/encontro', authenticateToken, async (req, res) => {
+    if (!exigirMestre(req, res)) return;
+    try {
+        const encontro = await EncontroMestre.findOne({ id: 'master_encounter' }).lean();
+        res.json({
+            items: encontro && Array.isArray(encontro.items) ? encontro.items : [],
+            updatedAt: encontro && encontro.updatedAt
+                ? new Date(encontro.updatedAt).toISOString() : null
+        });
+    } catch (e) { res.status(500).json({ error: 'Error' }); }
+});
+app.put('/api/mestre/encontro', authenticateToken, async (req, res) => {
+    if (!exigirMestre(req, res)) return;
+    try {
+        const items = validarItensEncontro(req.body);
+        const encontro = await EncontroMestre.findOneAndUpdate(
+            { id: 'master_encounter' },
+            { $set: { items } },
+            { upsert: true, new: true }
+        ).lean();
+        res.json({
+            ok: true,
+            items: encontro.items,
+            updatedAt: encontro.updatedAt ? new Date(encontro.updatedAt).toISOString() : null
+        });
+    } catch (e) {
+        if (e instanceof ValidationError) return res.status(400).json({ error: e.message });
+        return res.status(500).json({ error: 'Error' });
+    }
+});
+
+// Troca da propria senha: encerra as outras sessoes (tv sobe) e devolve
+// token novo para a sessao atual continuar.
+app.post('/api/accounts/change-password', authenticateToken, authRateLimit, async (req, res) => {
+    try {
+        const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+        const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+        if (!currentPassword || newPassword.length < 6) {
+            return res.status(400).json({ error: 'Informe a senha atual e a nova senha com pelo menos 6 caracteres.' });
+        }
+        const conta = await Account.findById(req.account.id);
+        if (!conta) return responderUnauthorized(res, 'Invalid token');
+        const ok = await bcrypt.compare(currentPassword, conta.passwordHash);
+        if (!ok) return responderUnauthorized(res, 'Senha atual incorreta.');
+        conta.passwordHash = await bcrypt.hash(newPassword, 10);
+        conta.tokenVersion = tokenVersionDaConta(conta) + 1;
+        await conta.save();
+        await auditLog(req.account, { ip: req.ip }, 'change_own_password', conta.username, {});
+        res.json({ ok: true, token: assinarTokenConta(conta) });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
 
@@ -1743,6 +2664,8 @@ app.get('/api/accounts/me', authenticateToken, async (req, res) => {
         }
 
         delete acc.passwordHash;
+        delete acc.tokenVersion;
+        acc.status = contaEstaAtiva(acc) ? 'active' : 'pending';
         acc.characterProfiles = chars.map(({ nome, fotoPerfil }) => ({ nome, fotoPerfil: fotoPerfil || '' }));
         res.json(acc);
     } catch (e) { res.status(500).json({ error: 'Error' }); }
@@ -1765,8 +2688,8 @@ app.put('/api/accounts/preferences', authenticateToken, async (req, res) => {
 // --- Admin account management (minimal) ---
 app.get('/api/accounts/list', authenticateToken, async (req, res) => {
     try {
-        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
-        const accounts = await Account.find({}, '-passwordHash').lean();
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
+        const accounts = await Account.find({ status: { $ne: 'pending' } }, '-passwordHash -tokenVersion').lean();
         const fichas = await Ficha.find({ accountUsername: { $exists: true, $ne: '' } }, 'nome accountUsername').lean();
         const linkedByAccount = new Map();
         fichas.forEach(ficha => {
@@ -1776,19 +2699,34 @@ app.get('/api/accounts/list', authenticateToken, async (req, res) => {
         });
         res.json(accounts.map(account => ({
             ...account,
+            status: 'active',
             characters: linkedByAccount.get(account.username.toLowerCase()) || []
         })));
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
 
+async function ehUltimoMestreAtivo(conta) {
+    if (!conta || !conta.isMaster || !contaEstaAtiva(conta)) return false;
+    const total = await Account.countDocuments({ isMaster: true, status: { $ne: 'pending' } });
+    return total <= 1;
+}
+
 app.post('/api/accounts/admin/update', authenticateToken, async (req, res) => {
     try {
-        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
         const isMaster = req.body.isMaster;
         if (!username) return res.status(400).json({ error: 'Missing' });
-        const updated = await Account.findOneAndUpdate({ username: { $regex: exactRegex(username) } }, { $set: { isMaster: !!isMaster } });
-        if (!updated) return res.status(404).json({ error: 'Account not found' });
+        const alvo = await Account.findOne({ username: { $regex: exactRegex(username) } });
+        if (!alvo) return res.status(404).json({ error: 'Account not found' });
+        if (!isMaster && await ehUltimoMestreAtivo(alvo)) {
+            return res.status(409).json({
+                error: 'Nao e possivel rebaixar o unico mestre. Promova outra conta a mestre antes.',
+                code: 'last_master'
+            });
+        }
+        alvo.isMaster = !!isMaster;
+        await alvo.save();
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
@@ -1796,7 +2734,7 @@ app.post('/api/accounts/admin/update', authenticateToken, async (req, res) => {
 // Edit account credentials (username and/or password) - master only
 app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
     try {
-        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
         const newUsername = typeof req.body.newUsername === 'string' ? req.body.newUsername.trim() : req.body.newUsername;
         const newPassword = req.body.newPassword;
@@ -1807,6 +2745,12 @@ app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
         if (newPassword !== undefined && newPassword !== null && typeof newPassword !== 'string') {
             return res.status(400).json({ error: 'newPassword deve ser texto.' });
         }
+        if (newUsername && (newUsername.length > 60 || /[<>\u0000-\u001f\u007f]/.test(newUsername))) {
+            return res.status(400).json({ error: 'newUsername invalido.' });
+        }
+        if (newPassword && newPassword.length < 6) {
+            return res.status(400).json({ error: 'newPassword deve ter pelo menos 6 caracteres.' });
+        }
         const acc = await Account.findOne({ username: { $regex: exactRegex(username) } });
         if (!acc) return res.status(404).json({ error: 'Account not found' });
         // If changing username, ensure uniqueness
@@ -1815,12 +2759,31 @@ app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
             if (exists) return res.status(400).json({ error: 'Username already exists' });
         }
         const prevUsername = acc.username;
+        const renomeando = !!(newUsername && newUsername.toLowerCase() !== prevUsername.toLowerCase());
+        let fichasRenomeadas = [];
+        if (renomeando) {
+            // Conta renomeada: vinculo do VTT aponta para o usuario antigo,
+            // entao revoga e limpa antes de trocar o nome.
+            fichasRenomeadas = await Ficha.find(
+                { accountUsername: { $regex: exactRegex(prevUsername) } }).lean();
+            for (const ficha of fichasRenomeadas) {
+                await revogarVinculosVTT(ficha);
+            }
+        }
         if (newPassword) {
             const hash = await bcrypt.hash(newPassword, 10);
             acc.passwordHash = hash;
+            // Troca de senha encerra as sessoes antigas da conta.
+            acc.tokenVersion = tokenVersionDaConta(acc) + 1;
         }
         if (newUsername) acc.username = newUsername;
         await acc.save();
+        if (renomeando && fichasRenomeadas.length) {
+            await Ficha.updateMany(
+                { _id: { $in: fichasRenomeadas.map(ficha => ficha._id) } },
+                { $unset: unsetVinculoVTT(fichasRenomeadas) }
+            );
+        }
         // If username changed, update all fichas.accountUsername and account.characters sets
         if (newUsername && newUsername.toLowerCase() !== prevUsername.toLowerCase()) {
             await Ficha.updateMany({ accountUsername: { $regex: exactRegex(prevUsername) } }, { $set: { accountUsername: newUsername } });
@@ -1831,25 +2794,54 @@ app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
             await Account.findOneAndUpdate({ username: newUsername }, { $set: { characters: chars.map(c => c.nome) } });
         }
         await auditLog(req.account, { ip: req.ip }, 'edit_account', acc.username, { previous: prevUsername });
-        res.json({ ok: true });
+        const ehPropriaConta = String(acc._id) === String(req.account.id);
+        res.json({
+            ok: true,
+            // Se o mestre trocou a propria senha, a sessao atual continua
+            // com token novo; as outras caem pela versao antiga.
+            ...(ehPropriaConta && newPassword ? { token: assinarTokenConta(acc) } : {})
+        });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
 
 app.post('/api/accounts/admin/delete', authenticateToken, async (req, res) => {
     try {
-        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
         if (!username) return res.status(400).json({ error: 'Missing' });
-        await Account.findOneAndDelete({ username: { $regex: exactRegex(username) } });
-        // Optionally, you may also orphan linked fichas or remove accountUsername
-        await Ficha.updateMany({ accountUsername: { $regex: exactRegex(username) } }, { $unset: { accountUsername: 1 } });
-        res.json({ ok: true });
+        const alvo = await Account.findOne({ username: { $regex: exactRegex(username) } });
+        if (!alvo) return res.status(404).json({ error: 'Account not found' });
+        if (await ehUltimoMestreAtivo(alvo)) {
+            return res.status(409).json({
+                error: 'Nao e possivel apagar o unico mestre. Promova outra conta a mestre antes.',
+                code: 'last_master'
+            });
+        }
+        const fichasDaConta = await Ficha.find(
+            { accountUsername: { $regex: exactRegex(alvo.username) } }).lean();
+        let revogacao = { vinculos: 0, revogados: 0, falhas: 0 };
+        for (const ficha of fichasDaConta) {
+            const parcial = await revogarVinculosVTT(ficha);
+            revogacao = {
+                vinculos: revogacao.vinculos + parcial.vinculos,
+                revogados: revogacao.revogados + parcial.revogados,
+                falhas: revogacao.falhas + parcial.falhas
+            };
+        }
+        await Account.findByIdAndDelete(alvo._id);
+        // Fichas ficam orfas e sem vinculo com o VTT.
+        await Ficha.updateMany(
+            { accountUsername: { $regex: exactRegex(alvo.username) } },
+            { $unset: { accountUsername: 1, ...unsetVinculoVTT(fichasDaConta) } }
+        );
+        await auditLog(req.account, { ip: req.ip }, 'delete_account', alvo.username, { revogacaoVTT: revogacao });
+        res.json({ ok: true, revogacaoVTT: revogacao });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
 });
 
 app.post('/api/load-ficha-mestre', authenticateToken, async (req, res) => {
     try {
-        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
         if (!nome) return res.status(400).json({ error: 'Missing name' });
         const ficha = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
@@ -1928,6 +2920,13 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'accountUsername deve ser texto.' });
         }
         delete fichaDataBruta.accountUsername;
+        // Vinculo com o VTT e do servidor: cliente nao cria nem ressuscita
+        // vinculo revogado mandando o campo de volta no salvamento.
+        delete fichaDataBruta.planarAllyMap;
+        delete fichaDataBruta.planarAllyMaps;
+        Object.keys(fichaDataBruta).forEach(campo => {
+            if (/^vtt/i.test(campo)) delete fichaDataBruta[campo];
+        });
         ['inventory', 'spells', 'abilities'].forEach(collection => {
             if (Array.isArray(fichaDataBruta[collection])) {
                 fichaDataBruta[collection] = fichaDataBruta[collection].map(item => {
@@ -1956,12 +2955,12 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
             if (existing && existing.accountUsername
                 && existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase()
                 && !req.account.isMaster) {
-                return res.status(403).json({ error: 'Forbidden' });
+                return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
             }
             let accountUsername;
             if (existing && !existing.accountUsername && !req.account.isMaster) {
                 if (!requestedAccount || requestedAccount.toLowerCase() !== req.account.username.toLowerCase()) {
-                    return res.status(403).json({ error: 'Forbidden' });
+                    return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
                 }
                 accountUsername = req.account.username;
             } else if (existing && req.account.isMaster && requestedAccount !== undefined) {
@@ -1972,8 +2971,38 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
                 accountUsername = req.account.isMaster && requestedAccount
                     ? requestedAccount : req.account.username;
             }
+            if (!existing) {
+                try {
+                    validarNomeFicha(nome);
+                } catch (error) {
+                    if (error instanceof ValidationError) {
+                        return res.status(400).json({ error: error.message });
+                    }
+                    throw error;
+                }
+            }
             mergeResult = mergeFichaData(existing, fichaData, baseRev, changedFields);
             const toSave = { ...mergeResult.data, nome: existing ? existing.nome : nome, accountUsername };
+            delete toSave.planarAllyMap;
+            delete toSave.planarAllyMaps;
+            Object.keys(toSave).forEach(campo => {
+                if (/^vtt/i.test(campo)) delete toSave[campo];
+            });
+            if (existing) {
+                if (existing.planarAllyMap !== undefined) toSave.planarAllyMap = existing.planarAllyMap;
+                if (existing.planarAllyMaps !== undefined) toSave.planarAllyMaps = existing.planarAllyMaps;
+                Object.keys(existing).forEach(campo => {
+                    if (/^vtt/i.test(campo)) toSave[campo] = existing[campo];
+                });
+                const donoAntigo = String(existing.accountUsername || '').toLowerCase();
+                const donoNovo = String(accountUsername || '').toLowerCase();
+                if (donoAntigo !== donoNovo && vinculosVTTDaFicha(existing).length) {
+                    // Ficha trocou de dono: acesso do dono antigo no grid cai.
+                    await revogarVinculosVTT(existing);
+                    Object.keys(unsetVinculoVTT(existing)).forEach(campo => delete toSave[campo]);
+                    toSave._limparVinculoVTT = true;
+                }
+            }
             if (existing) {
                 const dbHpRev = Number.isInteger(existing.hpRev) ? existing.hpRev : 0;
                 // Sem hpRev e aba velha: se o token ja mexeu no HP
@@ -1989,6 +3018,8 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
             } else {
                 toSave.hpRev = 0;
             }
+            const limparVinculoVTT = toSave._limparVinculoVTT === true;
+            delete toSave._limparVinculoVTT;
             delete toSave._id;
             delete toSave.__v;
             delete toSave.createdAt;
@@ -2008,14 +3039,18 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
                     : { _rev: currentRev };
                 savedFicha = await Ficha.findOneAndUpdate(
                     { _id: existingDoc._id, ...revFilter },
-                    { $set: toSave },
+                    limparVinculoVTT
+                        ? { $set: toSave, $unset: unsetVinculoVTT(existing) }
+                        : { $set: toSave },
                     { new: true, lean: true, runValidators: true }
                 );
                 // findOneAndUpdate com $set nao apaga campo removido na mescla.
                 if (savedFicha && Array.isArray(changedFields)) {
                     const removals = changedFields.filter(field =>
                         !Object.prototype.hasOwnProperty.call(fichaData, field)
-                        && !['nome', 'accountUsername', 'conditions', 'description'].includes(field));
+                        && !['nome', 'accountUsername', 'conditions', 'description',
+                            'planarAllyMap', 'planarAllyMaps'].includes(field)
+                        && !/^vtt/i.test(field));
                     if (removals.length) {
                         const unset = Object.fromEntries(removals.map(field => [field, 1]));
                         savedFicha = await Ficha.findByIdAndUpdate(
@@ -2048,7 +3083,7 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
 
 app.post('/api/sync-condition', async (req, res) => {
     if (!SSO_SECRET || req.headers.authorization !== `Bearer ${SSO_SECRET}`) {
-        return res.status(401).json({ error: 'Unauthorized' });
+        return res.status(401).json({ error: 'Unauthorized', code: 'unauthorized' });
     }
 
     const { characterId, condition, active, tokenId, exhaustionLevel } = req.body || {};
@@ -2109,7 +3144,7 @@ app.post('/api/sync-condition', async (req, res) => {
 
 app.post('/api/sync-notes', async (req, res) => {
     if (!SSO_SECRET || req.headers.authorization !== `Bearer ${SSO_SECRET}`) {
-        return res.status(401).json({ error: 'Unauthorized' });
+        return res.status(401).json({ error: 'Unauthorized', code: 'unauthorized' });
     }
 
     const { characterId, topics } = req.body || {};
@@ -2175,7 +3210,7 @@ app.post('/api/sync-notes', async (req, res) => {
 // vidaTempAtual e hpRev (incrementado), sem tocar no resto da ficha.
 app.post('/api/sync-hp', async (req, res) => {
     if (!SSO_SECRET || req.headers.authorization !== `Bearer ${SSO_SECRET}`) {
-        return res.status(401).json({ error: 'Unauthorized' });
+        return res.status(401).json({ error: 'Unauthorized', code: 'unauthorized' });
     }
 
     const { characterId, vidaAtual, vidaTempAtual } = req.body || {};
@@ -2256,7 +3291,7 @@ app.get('/api/mapa-sso', authenticateToken, (req, res) => {
 });
 
 app.get('/api/mapas', authenticateToken, async (req, res) => {
-    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
     if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
 
     try {
@@ -2322,7 +3357,7 @@ app.get('/api/mapas', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/mapas/criar', authenticateToken, async (req, res) => {
-    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
     if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
 
     const roomName = req.body && req.body.room_name;
@@ -2357,7 +3392,7 @@ app.post('/api/mapas/criar', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
-    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
     if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
 
     // O usuario no VTT e sempre a conta do site (SSO entra com ela).
@@ -2402,7 +3437,7 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
                 create_token: createToken === true,
                 token_uuid: tokenEscolhido || undefined,
                 character_id: String(ficha._id),
-                ficha: payloadFichaVtt(ficha)
+                ficha: montarPayloadSyncFicha(ficha)
             }),
             signal: AbortSignal.timeout(10000)
         });
@@ -2472,7 +3507,7 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
 // qualquer etapa falhar, o vinculo salvo nao muda e da para tentar de
 // novo pelo painel, sem o jogador perder o acesso no meio do caminho.
 app.post('/api/mapas/reassociar', authenticateToken, async (req, res) => {
-    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
     if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
 
     const {
@@ -2559,7 +3594,7 @@ app.post('/api/mapas/reassociar', authenticateToken, async (req, res) => {
                 // carimbo da ficha, nunca pelo nome.
                 token_uuid: typeof link.token_uuid === 'string' && link.token_uuid ? link.token_uuid : undefined,
                 character_id: String(ficha._id),
-                ficha: payloadFichaVtt(ficha)
+                ficha: montarPayloadSyncFicha(ficha)
             }),
             signal: AbortSignal.timeout(10000)
         });
@@ -2672,7 +3707,7 @@ app.post('/api/mapas/reassociar', authenticateToken, async (req, res) => {
 });
 
 app.post('/api/mapas/revogar', authenticateToken, async (req, res) => {
-    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+    if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
     if (!SSO_SECRET) return res.status(503).json({ error: 'Integração PlanarAlly não configurada.' });
 
     const {
@@ -2802,8 +3837,9 @@ app.post('/api/deletar-ficha', authenticateToken, async (req, res) => {
         const existing = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (!existing) return res.status(404).json({ error: 'Not found' });
         if (!req.account.isMaster && (!existing.accountUsername || existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase())) {
-            return res.status(403).json({ error: 'Forbidden' });
+            return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         }
+        const revogacao = await revogarVinculosVTT(existing);
         await Ficha.findOneAndDelete({ nome: { $regex: exactRegex(nome) } });
         await removeFromLayout(existing.nome, null);
         if (existing.accountUsername) {
@@ -2812,8 +3848,8 @@ app.post('/api/deletar-ficha', authenticateToken, async (req, res) => {
                 { $pull: { characters: existing.nome } }
             );
         }
-        await auditLog(req.account, { ip: req.ip }, 'delete_ficha', nome, {});
-        res.json({ ok: true });
+        await auditLog(req.account, { ip: req.ip }, 'delete_ficha', nome, { revogacaoVTT: revogacao });
+        res.json({ ok: true, revogacaoVTT: revogacao });
     } catch (error) { res.status(500).json({ error: "Erro ao deletar" }); }
 });
 
@@ -2830,17 +3866,27 @@ app.post('/api/editar-credenciais', authenticateToken, async (req, res) => {
         if (!existing) return res.status(404).json({ error: 'Not found' });
         // Only owner or master can change credentials
         if (!req.account.isMaster && (!existing.accountUsername || existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase())) {
-            return res.status(403).json({ error: 'Forbidden' });
+            return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         }
         if (!novoNome || typeof novoNome !== 'string') return res.status(400).json({ error: 'Missing name' });
+        try {
+            validarNomeFicha(novoNome);
+        } catch (error) {
+            if (error instanceof ValidationError) return res.status(400).json({ error: error.message });
+            throw error;
+        }
         if (nomeAntigo.toLowerCase() !== novoNome.toLowerCase()) {
             const existe = await Ficha.findOne({ nome: { $regex: exactRegex(novoNome) } });
             if (existe) return res.status(400).json({ error: "Nome já existe!" });
         }
+        const renomeandoFicha = nomeAntigo.toLowerCase() !== novoNome.toLowerCase();
+        const revogacao = renomeandoFicha
+            ? await revogarVinculosVTT(existing) : { vinculos: 0, revogados: 0, falhas: 0 };
         const update = { $set: { nome: novoNome } };
+        if (renomeandoFicha) update.$unset = { ...unsetVinculoVTT(existing) };
         if (typeof novaSenha === 'string' && novaSenha.length > 0) {
             update.$set.senhaHash = await bcrypt.hash(novaSenha, 10);
-            update.$unset = { senha: 1 };
+            update.$unset = { ...(update.$unset || {}), senha: 1 };
         }
         await Ficha.findOneAndUpdate({ nome: { $regex: exactRegex(nomeAntigo) } }, update);
         if (existing.nome !== novoNome) {
@@ -2856,31 +3902,34 @@ app.post('/api/editar-credenciais', authenticateToken, async (req, res) => {
                 );
             }
         }
-        await auditLog(req.account, { ip: req.ip }, 'edit_credentials', novoNome, { previous: nomeAntigo });
-        res.json({ ok: true });
+        await auditLog(req.account, { ip: req.ip }, 'edit_credentials', novoNome,
+            { previous: nomeAntigo, revogacaoVTT: revogacao });
+        res.json({ ok: true, revogacaoVTT: revogacao });
     } catch (error) { res.status(500).json({ error: "Erro ao editar." }); }
 });
 
 // Remove character from account linkage (master only)
 app.post('/api/ficha/unlink-account', authenticateToken, async (req, res) => {
     try {
-        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden' });
+        if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
         const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
         const accountUsername = typeof req.body.accountUsername === 'string' ? req.body.accountUsername.trim() : '';
         if (!nome || !accountUsername) return res.status(400).json({ error: 'Missing name or account' });
         
+        const ficha = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
+        if (!ficha) return res.status(404).json({ error: 'Not found' });
+        const revogacao = await revogarVinculosVTT(ficha);
         await Ficha.findOneAndUpdate(
-            { nome: { $regex: exactRegex(nome) } },
-            { $unset: { accountUsername: 1 } }
+            { _id: ficha._id },
+            { $unset: { accountUsername: 1, ...unsetVinculoVTT(ficha) } }
         );
-        
         await Account.findOneAndUpdate(
             { username: { $regex: exactRegex(accountUsername) } },
-            { $pull: { characters: nome } }
+            { $pull: { characters: ficha.nome } }
         );
-        
-        await auditLog(req.account, { ip: req.ip }, 'unlink_character', nome, { account: accountUsername });
-        res.json({ ok: true });
+        await auditLog(req.account, { ip: req.ip }, 'unlink_character', ficha.nome,
+            { account: accountUsername, revogacaoVTT: revogacao });
+        res.json({ ok: true, revogacaoVTT: revogacao });
     } catch (error) { res.status(500).json({ error: "Erro ao desvincular." }); }
 });
 
@@ -2913,6 +3962,12 @@ function validatePins(pins, existingPins) {
         if (pin.subPins !== undefined && (!Array.isArray(pin.subPins)
             || pin.subPins.some(sub => !isPlainObject(sub)))) {
             throw new ValidationError(`Pin ${pin.nome || pin.id}: subPins deve ser lista de objetos.`);
+        }
+        // Pins sao todos publicos. Campo visibility de front antigo
+        // e aceito e ignorado, sem gravar e sem erro.
+        delete pin.visibility;
+        if (Array.isArray(pin.subPins)) {
+            pin.subPins.forEach(sub => { delete sub.visibility; });
         }
         const isVideo = pin.subMapMediaType === 'video'
             || (typeof pin.subMapUrl === 'string' && pin.subMapUrl.startsWith('data:video/'));
@@ -2974,14 +4029,27 @@ async function replacePins(pins, pinModel) {
 app.get('/api/mapa-pins', async (req, res) => {
     try {
         const pins = await Pin.find({}).lean();
-        res.json(pins);
+        // Todos os pins sao publicos, como antes: sem login e sem
+        // filtro. Pin antigo com visibility no banco aparece para
+        // todos, com o campo removido na leitura.
+        res.json(pins.map(pin => {
+            const { visibility, ...limpo } = pin;
+            if (Array.isArray(limpo.subPins)) {
+                limpo.subPins = limpo.subPins.map(sub => {
+                    if (!isPlainObject(sub)) return sub;
+                    const { visibility: _subVisibility, ...subLimpo } = sub;
+                    return subLimpo;
+                });
+            }
+            return limpo;
+        }));
     } catch (error) { res.status(500).json({ error: 'Erro ao buscar pins' }); }
 });
 
 app.post('/api/mapa-pins', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) {
-            return res.status(403).json({ error: 'So o mestre substitui os pins do mapa.' });
+            return res.status(403).json({ error: 'So o mestre substitui os pins do mapa.', code: 'forbidden' });
         }
         const existingPins = await Pin.find({}).lean();
         if (Array.isArray(req.body)) {
@@ -2991,7 +4059,7 @@ app.post('/api/mapa-pins', authenticateToken, async (req, res) => {
             const [pin] = validatePins([req.body], existingPins);
             await Pin.findOneAndUpdate(
                 { id: Number(pin.id) },
-                { $set: { ...pin, id: Number(pin.id) } },
+                { $set: { ...pin, id: Number(pin.id) }, $unset: { visibility: '' } },
                 { upsert: true, new: true }
             );
         } else {
@@ -3010,7 +4078,7 @@ app.post('/api/mapa-pins', authenticateToken, async (req, res) => {
 app.delete('/api/mapa-pins/:id', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) {
-            return res.status(403).json({ error: 'So o mestre apaga pins do mapa.' });
+            return res.status(403).json({ error: 'So o mestre apaga pins do mapa.', code: 'forbidden' });
         }
         const id = Number(req.params.id);
         if (!Number.isFinite(id)) return res.status(400).json({ error: 'Id de pin invalido.' });
@@ -3055,6 +4123,12 @@ module.exports = {
     acessoCatalogoPermitido,
     validatePins,
     replacePins,
+    validarNomeFicha,
+    validarItensEncontro,
+    montarResumoFichaMestre,
+    montarPayloadSyncFicha,
+    vinculosVTTDaFicha,
+    unsetVinculoVTT,
     ValidationError,
     CONDITION_IDS
 };
