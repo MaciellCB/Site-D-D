@@ -289,35 +289,89 @@ function Ensure-Dependencies {
     return $true
 }
 
-function Test-HttpResponding {
+function Test-HttpOnce {
     param([string]$Url)
 
     try {
         $response = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 2 -ErrorAction Stop
-        return ($null -ne $response)
+        return [pscustomobject]@{ Ok = ($null -ne $response); Error = $null }
     } catch {
         # Qualquer resposta HTTP, mesmo 404, prova que o servico subiu.
-        if ($_.Exception.Response) { return $true }
-        return $false
+        if ($_.Exception.Response) {
+            return [pscustomobject]@{ Ok = $true; Error = $null }
+        }
+        return [pscustomobject]@{ Ok = $false; Error = $_.Exception.Message }
     }
 }
 
-function Wait-Http {
+function Test-HttpResponding {
+    param([string[]]$Urls)
+
+    foreach ($url in $Urls) {
+        if ((Test-HttpOnce -Url $url).Ok) { return $true }
+    }
+    return $false
+}
+
+# Espera varios servicos ao mesmo tempo, com teto de verdade pelo relogio
+# e progresso a cada 15 segundos. As portas do Compose estao presas em
+# 127.0.0.1, entao o teste usa 127.0.0.1 primeiro: localhost pode cair em
+# IPv6 no Windows e nao responder mesmo com o conteiner rodando.
+function Wait-Services {
     param(
-        [string]$Url,
-        [string]$Label,
-        [int]$Seconds = 60
+        [object[]]$Services,
+        [int]$Seconds = 90
     )
 
-    for ($i = 0; $i -lt $Seconds; $i++) {
-        if (Test-HttpResponding -Url $Url) {
-            Write-Ready "$Label respondeu em $Url."
-            return $true
+    $pending = @{}
+    $lastError = @{}
+    foreach ($service in $Services) {
+        $pending[$service.Name] = $service
+    }
+
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $nextProgress = 15
+    while ($pending.Count -gt 0 -and $watch.Elapsed.TotalSeconds -lt $Seconds) {
+        foreach ($name in @($pending.Keys)) {
+            if ($watch.Elapsed.TotalSeconds -ge $Seconds) { break }
+            $service = $pending[$name]
+            foreach ($url in $service.Urls) {
+                $test = Test-HttpOnce -Url $url
+                if ($test.Ok) {
+                    Write-Ready "$($service.Label) respondeu em $url."
+                    $pending.Remove($name)
+                    break
+                }
+                $lastError[$name] = $test.Error
+            }
+        }
+        if ($pending.Count -eq 0) { break }
+
+        $elapsed = [int]$watch.Elapsed.TotalSeconds
+        if ($elapsed -ge $nextProgress) {
+            $waiting = (@($pending.Values) | ForEach-Object { $_.Label }) -join ", "
+            Write-Host "Aguardando responder: $waiting... $elapsed segundos de ate $Seconds."
+            $nextProgress += 15
         }
         Start-Sleep -Seconds 1
     }
-    Write-WarningLocal "$Label nao respondeu em $Url depois de $Seconds segundos."
-    return $false
+    $watch.Stop()
+
+    $result = @{}
+    foreach ($service in $Services) {
+        $ready = -not $pending.ContainsKey($service.Name)
+        $result[$service.Name] = $ready
+        if (-not $ready) {
+            Write-WarningLocal "$($service.Label) nao respondeu depois de $Seconds segundos."
+            if ($service.Hint) {
+                Write-Host $service.Hint
+            }
+            if ($lastError[$service.Name]) {
+                Write-Host "Erro tecnico: $($lastError[$service.Name])"
+            }
+        }
+    }
+    return $result
 }
 
 function Join-PathIfBase {
@@ -344,6 +398,106 @@ function Find-DockerDesktop {
     return $null
 }
 
+function Invoke-DockerCapture {
+    param(
+        [string]$DockerPath,
+        [string[]]$Arguments
+    )
+    # No PowerShell do Windows, erro de programa externo com
+    # ErrorActionPreference Stop vira excecao e pula a espera do Docker.
+    # Aqui a chamada roda em Continue e quem decide e o codigo de saida.
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $lines = @()
+    $code = 1
+    try {
+        $lines = @(& $DockerPath @Arguments 2>&1 | ForEach-Object { "$_" })
+        $code = $LASTEXITCODE
+        if ($null -eq $code) { $code = 0 }
+    } catch {
+        $lines = @($_.Exception.Message)
+        $code = 1
+    } finally {
+        $ErrorActionPreference = $previous
+    }
+    return [pscustomobject]@{
+        ExitCode = $code
+        Lines = @($lines)
+        Text = ($lines -join "`n")
+    }
+}
+
+function Test-DockerEngine {
+    param([string]$DockerPath)
+    $result = Invoke-DockerCapture -DockerPath $DockerPath -Arguments @("info", "--format", "{{.ServerVersion}}")
+    $version = ($result.Lines | Where-Object { $_ -and $_.Trim() } | Select-Object -First 1)
+    $ok = ($result.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($version))
+    $technical = ($result.Lines | Where-Object { $_ -match "failed to connect|dockerDesktopLinuxEngine|error during connect" } | Select-Object -First 1)
+    if (-not $technical) {
+        $technical = ($result.Lines | Where-Object { $_ -and $_.Trim() } | Select-Object -Last 1)
+    }
+    return [pscustomobject]@{ Ok = $ok; Technical = $technical }
+}
+
+function Ensure-DockerContext {
+    param([string]$DockerPath)
+    $show = Invoke-DockerCapture -DockerPath $DockerPath -Arguments @("context", "show")
+    $current = ($show.Lines | Where-Object { $_ -and $_.Trim() } | Select-Object -First 1)
+    if ($current) { $current = $current.Trim() }
+    if (-not $current -or $current -eq "desktop-linux" -or $current -eq "default") {
+        return
+    }
+    $list = Invoke-DockerCapture -DockerPath $DockerPath -Arguments @("context", "ls", "--format", "{{.Name}}")
+    $names = @($list.Lines | ForEach-Object { $_.Trim() })
+    if ($names -contains "desktop-linux") {
+        Write-Host "Contexto do Docker estava em $current. Trocando para desktop-linux, que e o motor Linux da mesa..."
+        $use = Invoke-DockerCapture -DockerPath $DockerPath -Arguments @("context", "use", "desktop-linux")
+        if ($use.ExitCode -eq 0) {
+            Write-Ready "contexto do Docker em desktop-linux."
+        } else {
+            Write-WarningLocal "nao consegui trocar o contexto do Docker. Se der erro, abra o Docker Desktop e confira se esta em conteineres Linux."
+        }
+    } else {
+        Write-WarningLocal "contexto atual do Docker: $current. Se der erro, abra o Docker Desktop e confira se esta em conteineres Linux, nao Windows."
+    }
+}
+
+function Wait-DockerEngine {
+    param(
+        [string]$DockerPath,
+        [int]$Seconds = 300
+    )
+    $elapsed = 0
+    $last = $null
+    while ($elapsed -lt $Seconds) {
+        Start-Sleep -Seconds 5
+        $elapsed += 5
+        $test = Test-DockerEngine -DockerPath $DockerPath
+        if ($test.Ok) { return $test }
+        $last = $test
+        if (($elapsed % 15) -eq 0 -and $elapsed -lt $Seconds) {
+            Write-Host "Aguardando o motor do Docker ficar pronto... $elapsed segundos de ate 5 minutos."
+        }
+    }
+    return $last
+}
+
+function Get-DockerHelpText {
+    param([AllowEmptyString()][string]$Technical)
+    $lines = @(
+        "O motor Linux do Docker nao respondeu.",
+        "Confira, nesta ordem:",
+        "1. Abra o Docker Desktop e espere o icone dele parar de animar, com o motor rodando.",
+        "2. Confira se o Docker Desktop esta em conteineres Linux, nao Windows.",
+        "3. Se quiser conferir o WSL 2, abra um terminal e rode: wsl --status",
+        "Depois rode o iniciar-local.bat de novo. Abrir o Docker Desktop antes, e esperar ele ficar pronto, costuma resolver."
+    )
+    if (-not [string]::IsNullOrWhiteSpace($Technical)) {
+        $lines += "Erro tecnico: $Technical"
+    }
+    return ($lines -join "`n")
+}
+
 function Ensure-Docker {
     $dockerBinDirs = @(
         (Join-PathIfBase $env:ProgramFiles "Docker\Docker\resources\bin"),
@@ -365,11 +519,13 @@ function Ensure-Docker {
     if (-not $docker) {
         throw "Docker nao foi encontrado. Instale o Docker Desktop em https://www.docker.com/products/docker-desktop/ e rode o iniciar-local.bat de novo."
     }
+    $dockerPath = $docker.Source
 
-    & $docker.Source info *> $null
-    if ($LASTEXITCODE -eq 0) {
+    Ensure-DockerContext -DockerPath $dockerPath
+    $test = Test-DockerEngine -DockerPath $dockerPath
+    if ($test.Ok) {
         Write-Ready "Docker ja estava rodando."
-        return $docker.Source
+        return $dockerPath
     }
 
     $desktop = Find-DockerDesktop
@@ -377,17 +533,71 @@ function Ensure-Docker {
         throw "O Docker Desktop nao esta instalado ou nao pode ser iniciado. Instale em https://www.docker.com/products/docker-desktop/ e tente de novo."
     }
 
-    Write-Host "Iniciando o Docker Desktop automaticamente..."
+    Write-Host "O motor do Docker ainda nao respondeu. Iniciando o Docker Desktop automaticamente..."
     Start-Process -FilePath $desktop | Out-Null
-    for ($i = 0; $i -lt 60; $i++) {
-        Start-Sleep -Seconds 5
-        & $docker.Source info *> $null
-        if ($LASTEXITCODE -eq 0) {
-            Write-Ready "Docker Desktop iniciou."
-            return $docker.Source
-        }
+    $test = Wait-DockerEngine -DockerPath $dockerPath -Seconds 300
+    if ($test -and $test.Ok) {
+        Write-Ready "Docker Desktop iniciou e o motor respondeu."
+        return $dockerPath
     }
-    throw "O Docker Engine nao iniciou em ate 5 minutos. Verifique o Docker Desktop e tente de novo."
+    $technical = $null
+    if ($test) { $technical = $test.Technical }
+    throw (Get-DockerHelpText -Technical $technical)
+}
+
+function Invoke-ComposeUp {
+    param([string]$DockerPath)
+    for ($attempt = 1; $attempt -le 2; $attempt++) {
+        if ($attempt -eq 1) {
+            Write-Host "Iniciando MongoDB, backend e Mapa Grid..."
+        } else {
+            Write-Host "Tentando iniciar os servicos de novo..."
+        }
+        $previous = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $lines = @()
+        $code = 1
+        try {
+            & $DockerPath compose up -d --build 2>&1 | ForEach-Object {
+                $line = "$_"
+                Write-Host $line
+                $lines += $line
+            }
+            $code = $LASTEXITCODE
+            if ($null -eq $code) { $code = 0 }
+        } catch {
+            $lines += $_.Exception.Message
+            $code = 1
+        } finally {
+            $ErrorActionPreference = $previous
+        }
+        if ($code -eq 0) { return }
+
+        $pipeError = ($lines | Where-Object { $_ -match "dockerDesktopLinuxEngine|failed to connect to the docker API" } | Select-Object -First 1)
+        if ($pipeError -and $attempt -eq 1) {
+            Write-WarningLocal "o motor do Docker caiu ou ainda estava subindo. Esperando ele responder para tentar uma vez de novo..."
+            $desktop = Find-DockerDesktop
+            if ($desktop) {
+                Start-Process -FilePath $desktop | Out-Null
+            }
+            $test = Wait-DockerEngine -DockerPath $DockerPath -Seconds 300
+            if ($test -and $test.Ok) {
+                Write-Ready "motor do Docker respondeu de novo."
+                continue
+            }
+            $technical = $pipeError
+            if ($test -and $test.Technical) { $technical = $test.Technical }
+            throw (Get-DockerHelpText -Technical $technical)
+        }
+
+        $technical = $pipeError
+        if (-not $technical) {
+            $technical = ($lines | Where-Object { $_ -and $_.Trim() } | Select-Object -Last 1)
+        }
+        $message = "Nao consegui iniciar MongoDB, backend e Mapa Grid pelo Docker Compose."
+        if ($technical) { $message += "`nErro tecnico: $technical" }
+        throw $message
+    }
 }
 
 function Test-BridgeAlreadyRunning {
@@ -430,7 +640,10 @@ try {
     }
     Ensure-EnvSecret -Path $RootEnv -Key "JWT_SECRET" -Description "segredo JWT da raiz" | Out-Null
     Ensure-EnvSecret -Path $RootEnv -Key "SSO_SECRET" -Description "segredo SSO da raiz" | Out-Null
-    Ensure-EnvValue -Path $RootEnv -Key "PLANARALLY_URL" -DefaultValue "http://localhost:8000" -Description "endereco local do Mapa Grid" | Out-Null
+    if ((Get-EnvValue -Path $RootEnv -Key "PLANARALLY_URL") -eq "http://localhost:8000") {
+        Set-EnvValue -Path $RootEnv -Key "PLANARALLY_URL" -Value "http://127.0.0.1:8000"
+    }
+    Ensure-EnvValue -Path $RootEnv -Key "PLANARALLY_URL" -DefaultValue "http://127.0.0.1:8000" -Description "endereco local do Mapa Grid" | Out-Null
 
     # 2. Node, sem travar o resto se faltar ou estiver velho para a ponte.
     Write-Step "Node.js"
@@ -478,7 +691,10 @@ try {
         Write-Ready "modo de canal fixo da ponte mantido como ja estava."
     }
 
-    Ensure-EnvValue -Path $BridgeEnv -Key "VTT_BASE_URL" -DefaultValue "http://localhost:8000" -Description "endereco local do VTT" | Out-Null
+    if ((Get-EnvValue -Path $BridgeEnv -Key "VTT_BASE_URL") -eq "http://localhost:8000") {
+        Set-EnvValue -Path $BridgeEnv -Key "VTT_BASE_URL" -Value "http://127.0.0.1:8000"
+    }
+    Ensure-EnvValue -Path $BridgeEnv -Key "VTT_BASE_URL" -DefaultValue "http://127.0.0.1:8000" -Description "endereco local do VTT" | Out-Null
     Ensure-EnvValue -Path $BridgeEnv -Key "VTT_ROOM" -DefaultValue "MestreLocal/Pamonhas" -Description "sala padrao do VTT, editavel no .env da ponte" | Out-Null
 
     $bridgeToken = Get-EnvValue -Path $BridgeEnv -Key "DISCORD_BOT_TOKEN"
@@ -539,30 +755,23 @@ try {
     # 5. Docker, backend e Mapa Grid.
     Write-Step "Servicos"
     $dockerPath = Ensure-Docker
-    Write-Host "Iniciando MongoDB, backend e Mapa Grid..."
-    & $dockerPath compose up -d --build
-    if ($LASTEXITCODE -ne 0) {
-        throw "docker compose up terminou com erro $LASTEXITCODE. Confira as mensagens acima."
-    }
+    Invoke-ComposeUp -DockerPath $dockerPath
 
-    $backendReady = Wait-Http -Url "http://localhost:3000" -Label "backend" -Seconds 90
-    $vttReady = Wait-Http -Url "http://localhost:8000" -Label "Mapa Grid" -Seconds 90
-
-    # 6. Frontend local, sem abrir janela duplicada se ja estiver no ar.
-    $frontendReady = Test-HttpResponding -Url "http://localhost:5500"
-    if ($frontendReady) {
-        Write-Ready "frontend ja estava respondendo em http://localhost:5500."
+    # 6. Frontend e ponte sobem ja, sem esperar backend e Mapa Grid.
+    $frontendStarted = $false
+    if (Test-HttpResponding -Urls @("http://127.0.0.1:5500/", "http://localhost:5500/")) {
+        Write-Ready "frontend ja estava respondendo."
+        $frontendStarted = $true
     } elseif ($nodeInfo.Available -and $frontendDepsReady) {
         Write-Host "Iniciando frontend local..."
         Start-Process -FilePath "cmd.exe" `
             -ArgumentList @("/k", "title Site D-D Frontend && npm run dev:frontend") `
             -WorkingDirectory $Root | Out-Null
-        $frontendReady = Wait-Http -Url "http://localhost:5500" -Label "frontend" -Seconds 30
+        $frontendStarted = $true
     } else {
         Write-WarningLocal "frontend local nao iniciou porque o Node.js ou as dependencias dele nao estao prontos."
     }
 
-    # 7. Ponte do Discord em janela propria, sem derrubar o resto.
     $bridgeStarted = $false
     if (-not $nodeInfo.BridgeReady) {
         Write-WarningLocal "ponte do Discord nao iniciou por causa da versao do Node.js."
@@ -570,8 +779,6 @@ try {
         Write-WarningLocal "ponte do Discord nao iniciou porque o token do bot ainda nao foi informado."
     } elseif (-not $bridgeDepsReady) {
         Write-WarningLocal "ponte do Discord nao iniciou porque as dependencias dela nao ficaram prontas."
-    } elseif (-not $vttReady) {
-        Write-WarningLocal "ponte do Discord nao iniciou porque o Mapa Grid nao respondeu."
     } elseif (Test-BridgeAlreadyRunning) {
         Write-Ready "ponte do Discord ja estava rodando."
         $bridgeStarted = $true
@@ -581,30 +788,66 @@ try {
             -ArgumentList @("/k", "title Site D-D Ponte Discord && npm start") `
             -WorkingDirectory $BridgeDir | Out-Null
         $bridgeStarted = $true
-        Write-Ready "ponte do Discord iniciada. O log dela fica na janela Site D-D Ponte Discord."
+        Write-Ready "ponte do Discord iniciada. Se o Mapa Grid demorar, ela tenta de novo sozinha e o log fica na janela Site D-D Ponte Discord."
     }
 
-    # 8. Abrir as telas.
-    Write-Step "Abrindo as telas"
-    if ($frontendReady) {
-        Start-Process "http://localhost:5500" | Out-Null
-        Write-Ready "site aberto em http://localhost:5500."
+    # 7. Esperar todo mundo junto, com teto e progresso. Mesmo se algo
+    # nao responder, as telas abrem e o aviso diz onde conferir.
+    $services = @(
+        [pscustomobject]@{
+            Name = "backend"; Label = "backend"
+            Urls = @("http://127.0.0.1:3000/api/health", "http://localhost:3000/api/health")
+            Hint = "Confira o conteiner backend no Docker Desktop: clique nele para ver o log e mande print se ele estiver parado ou reiniciando."
+        },
+        [pscustomobject]@{
+            Name = "vtt"; Label = "Mapa Grid"
+            Urls = @("http://127.0.0.1:8000/api/version", "http://localhost:8000/api/version")
+            Hint = "Confira o conteiner planarally no Docker Desktop: clique nele para ver o log e mande print se ele estiver parado ou reiniciando."
+        }
+    )
+    if ($frontendStarted) {
+        $services += [pscustomobject]@{
+            Name = "frontend"; Label = "site"
+            Urls = @("http://127.0.0.1:5500/", "http://localhost:5500/")
+            Hint = "Confira a janela Site D-D Frontend e mande print do erro que aparecer nela."
+        }
     }
+    $ready = Wait-Services -Services $services -Seconds 90
+    $backendReady = [bool]$ready["backend"]
+    $vttReady = [bool]$ready["vtt"]
+    $frontendReady = $frontendStarted -and [bool]$ready["frontend"]
+
+    # 8. Abrir as telas mesmo se algum servico ainda nao respondeu.
+    Write-Step "Abrindo as telas"
+    Start-Process "http://127.0.0.1:5500" | Out-Null
+    if ($frontendReady) {
+        Write-Ready "site aberto em http://127.0.0.1:5500."
+    } else {
+        Write-WarningLocal "site aberto em http://127.0.0.1:5500 mesmo sem responder ainda. Se a pagina nao carregar, confira os avisos acima."
+    }
+    Start-Process "http://127.0.0.1:8000" | Out-Null
     if ($vttReady) {
-        Start-Process "http://localhost:8000" | Out-Null
-        Write-Ready "Mapa Grid aberto em http://localhost:8000."
+        Write-Ready "Mapa Grid aberto em http://127.0.0.1:8000."
+    } else {
+        Write-WarningLocal "Mapa Grid aberto em http://127.0.0.1:8000 mesmo sem responder ainda. Se a pagina nao carregar, confira o conteiner planarally no Docker Desktop."
     }
 
     Write-Host ""
     Write-Host "Resumo"
-    Write-Host "Site:       http://localhost:5500"
-    Write-Host "Backend:    http://localhost:3000"
-    Write-Host "Mapa Grid:  http://localhost:8000"
-    Write-Host "MongoDB:    localhost:27017"
+    Write-Host "Site:       http://127.0.0.1:5500"
+    Write-Host "Backend:    http://127.0.0.1:3000"
+    Write-Host "Mapa Grid:  http://127.0.0.1:8000"
+    Write-Host "MongoDB:    127.0.0.1:27017"
     if ($bridgeStarted) {
         Write-Host "Discord:    ponte rodando na janela Site D-D Ponte Discord"
     } else {
         Write-Host "Discord:    ponte desligada nesta execucao, confira os avisos acima"
+    }
+    if (-not $backendReady -or -not $vttReady) {
+        Write-Host ""
+        Write-Host "Algum servico nao respondeu a tempo. Abra o Docker Desktop,"
+        Write-Host "clique no conteiner que nao respondeu, backend ou planarally,"
+        Write-Host "veja o log dele e mande print se ele estiver parado ou reiniciando."
     }
     Write-Host ""
     Write-Host "Para encerrar: feche as janelas do frontend e da ponte com Ctrl+C"

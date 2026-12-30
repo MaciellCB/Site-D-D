@@ -21,19 +21,31 @@ dependências do frontend e da ponte só se elas ainda não estiverem instaladas
 ou se `package.json`/`package-lock.json` tiver mudado. Nas próximas vezes, ele
 confere o que já está pronto, inicia o Docker Desktop se necessário, sobe os
 containers, inicia o frontend e a ponte do Discord em janelas próprias e abre
-o site em **http://localhost:5500** e o Mapa Grid em **http://localhost:8000**.
+o site em **http://127.0.0.1:5500** e o Mapa Grid em **http://127.0.0.1:8000**.
+Use 127.0.0.1 em vez de localhost: as portas dos contêineres estão presas
+em 127.0.0.1 e localhost pode cair em IPv6 no Windows e não responder.
 O mesmo `SSO_SECRET` é compartilhado pelo backend e pelo PlanarAlly, e o
 segredo da ponte fica igual no `.env` da raiz e em `vtt/discord-bridge/.env`.
 Se o Node.js estiver ausente ou abaixo de 22.12, ele avisa onde instalar ou
-atualizar e sobe o restante sem a ponte. Alternativamente, rode:
+atualizar e sobe o restante sem a ponte. Se o motor do Docker demorar, o
+script espera por até 5 minutos mostrando o progresso e tenta o Compose uma
+vez de novo se o motor cair no meio. Se mesmo assim não subir, abra o Docker
+Desktop antes de rodar o `iniciar-local.bat`, espere o ícone dele parar de
+animar com o motor rodando, confira se ele está em contêineres Linux e não
+Windows e, se quiser, rode `wsl --status` num terminal para conferir o WSL 2.
+Se algum serviço não responder, o script espera no máximo 90 segundos
+mostrando o progresso, abre as telas mesmo assim e diz qual contêiner
+conferir: abra o Docker Desktop, clique em `backend` ou `planarally`,
+veja o log dele e mande print se ele estiver parado ou reiniciando.
+Alternativamente, rode:
 
 ```powershell
 docker compose up -d --build
 npm run dev:frontend
 ```
 
-O backend fica em **http://localhost:3000**, o PlanarAlly em
-**http://localhost:8000** e o MongoDB em `localhost:27017`. Para acompanhar os
+O backend fica em **http://127.0.0.1:3000**, o PlanarAlly em
+**http://127.0.0.1:8000** e o MongoDB em `127.0.0.1:27017`. Para acompanhar os
 containers, use `docker compose logs -f`; para pará-los, pressione `Ctrl+C` na
 janela do frontend e rode `docker compose down`. Os dados do MongoDB e do
 PlanarAlly permanecem nos volumes/diretórios locais.
