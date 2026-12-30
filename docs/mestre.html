@@ -584,6 +584,228 @@
             input, select, textarea { max-width: 100%; }
         }
     </style>
+    <style>
+        /* --- MONSTROS E FICHAS (tela do mestre) --- */
+        .mf-wrap { padding: 22px 40px 44px; box-sizing: border-box; max-width: 1500px; margin: 0 auto; }
+        .mf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+        .mf-head h1 { margin: 0; color: #fff; font-size: 22px; }
+        .mf-head p { margin: 5px 0 0; color: #999; font-size: 13px; line-height: 1.5; }
+        .mf-head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .mf-btn {
+            min-height: 44px; padding: 10px 16px; border-radius: 6px; cursor: pointer;
+            font: inherit; font-size: 13px; font-weight: 700; border: 1px solid #444;
+            background: #242424; color: #eee;
+        }
+        .mf-btn:hover { border-color: #9c27b0; color: #fff; }
+        .mf-btn:disabled { opacity: .55; cursor: wait; }
+        .mf-btn-primary { background: #702184; border-color: #8e2ca4; color: #fff; }
+        .mf-btn-primary:hover { background: #8a2ba0; }
+        .mf-btn-danger { background: #351919; border-color: #7a3434; color: #ffcaca; }
+        .mf-btn-danger:hover { background: #4a2020; border-color: #d34b4b; }
+        .mf-subtabs {
+            display: flex; gap: 6px; flex-wrap: wrap; margin: 20px 0 0;
+            border-bottom: 1px solid #333; padding-bottom: 10px;
+        }
+        .mf-subtab {
+            min-height: 44px; padding: 10px 16px; border-radius: 6px; cursor: pointer;
+            font: inherit; font-size: 14px; font-weight: 700; color: #bbb;
+            background: transparent; border: 1px solid transparent;
+        }
+        .mf-subtab:hover { color: #fff; }
+        .mf-subtab.active { color: #fff; border-color: #562060; background: #29152e; box-shadow: inset 0 -2px #c34bd6; }
+        .mf-count {
+            display: inline-block; min-width: 22px; padding: 1px 7px; margin-left: 7px;
+            border-radius: 12px; background: #351643; color: #e0aaff; font-size: 12px; text-align: center;
+        }
+        .mf-panel { padding-top: 18px; }
+        .mf-panel[hidden] { display: none; }
+        .mf-filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 8px; }
+        .mf-campo { display: flex; flex-direction: column; gap: 5px; flex: 1 1 160px; min-width: 0; }
+        .mf-campo-busca { flex: 2 1 240px; }
+        .mf-campo label { color: #aaa; font-size: 12px; font-weight: 700; }
+        .mf-campo input, .mf-campo select {
+            width: 100%; min-width: 0; box-sizing: border-box; min-height: 44px;
+            padding: 10px 12px; background: #090909; border: 1px solid #393939;
+            border-radius: 5px; color: #eee; font: inherit; font-size: 14px;
+        }
+        .mf-campo input:focus, .mf-campo select:focus { outline: 2px solid #e0aaff; outline-offset: 1px; border-color: #9c27b0; }
+        .mf-nd-par { display: flex; gap: 10px; flex: 1 1 240px; min-width: 0; }
+        .mf-nd-par .mf-campo { flex: 1 1 0; }
+        .mf-resultado { color: #999; font-size: 13px; margin: 10px 0 14px; }
+        .mf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; }
+        .mf-card {
+            min-width: 0; background: #141414; border: 1px solid #303030; border-radius: 9px;
+            padding: 16px; display: flex; flex-direction: column; gap: 10px;
+        }
+        .mf-card-monstro { cursor: pointer; }
+        .mf-card-monstro:hover { border-color: #562060; }
+        .mf-card-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .mf-card-nome {
+            margin: 0; color: #e0aaff; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere;
+            background: none; border: none; padding: 0; font: inherit; font-weight: 700;
+            text-align: left; cursor: pointer; min-height: 44px; display: flex; align-items: center;
+        }
+        .mf-badge-nd {
+            flex: 0 0 auto; padding: 5px 10px; border-radius: 12px; background: #351643;
+            color: #e0aaff; font-size: 12px; font-weight: 700; white-space: nowrap; margin-top: 8px;
+        }
+        .mf-meta { color: #aaa; font-size: 13px; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+        .mf-fonte { color: #777; font-size: 12px; margin: 0; overflow-wrap: anywhere; }
+        .mf-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+        .mf-stat {
+            background: #1d1d1d; border: 1px solid #2c2c2c; border-radius: 6px;
+            padding: 7px 10px; font-size: 13px; color: #ddd; overflow-wrap: anywhere;
+        }
+        .mf-stat strong { color: #e0aaff; }
+        .mf-card-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-top: auto; padding-top: 4px; }
+        .mf-qtd { display: flex; flex-direction: column; gap: 4px; }
+        .mf-qtd label { color: #aaa; font-size: 11px; font-weight: 700; }
+        .mf-qtd input {
+            width: 72px; min-height: 44px; box-sizing: border-box; padding: 9px 10px;
+            background: #090909; border: 1px solid #393939; border-radius: 5px; color: #eee;
+            font: inherit; font-size: 14px;
+        }
+        .mf-card-acoes .mf-btn { flex: 1 1 auto; }
+        .mf-estado {
+            grid-column: 1 / -1; padding: 34px 22px; color: #aaa; background: #141414;
+            border: 1px dashed #383838; border-radius: 8px; text-align: center; line-height: 1.6;
+        }
+        .mf-estado p { margin: 0 0 14px; }
+        .mf-estado .mf-btn { min-width: 160px; }
+
+        /* Detalhe do monstro */
+        .mf-dialog {
+            border: 2px solid #9c27b0; border-radius: 12px; background: #161616; color: #eee;
+            padding: 0; width: min(880px, calc(100vw - 32px)); max-width: calc(100vw - 32px);
+            max-height: calc(100dvh - 32px); box-shadow: 0 0 28px rgba(156, 39, 176, .35);
+        }
+        .mf-dialog::backdrop { background: rgba(0, 0, 0, .85); backdrop-filter: blur(3px); }
+        .mf-dialog-inner { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
+        .mf-dialog-head {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+            padding: 22px 26px 14px; border-bottom: 1px solid #303030;
+        }
+        .mf-dialog-head h2 { margin: 0; color: #e0aaff; font-size: 24px; line-height: 1.25; overflow-wrap: anywhere; }
+        .mf-dialog-fechar {
+            flex: 0 0 auto; width: 44px; height: 44px; border-radius: 6px; cursor: pointer;
+            background: #242424; border: 1px solid #444; color: #eee; font-size: 18px; line-height: 1;
+        }
+        .mf-dialog-fechar:hover { border-color: #9c27b0; color: #fff; }
+        .mf-dialog-body { overflow-y: auto; padding: 18px 26px 8px; line-height: 1.65; font-size: 15px; }
+        .mf-dialog-body h3 {
+            color: #e0aaff; font-size: 16px; margin: 24px 0 10px; padding-bottom: 6px;
+            border-bottom: 1px solid #3a1c44; text-transform: uppercase; letter-spacing: .5px;
+        }
+        .mf-dialog-body h3:first-child { margin-top: 4px; }
+        .mf-atributos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+        .mf-atributo { background: #1d1d1d; border: 1px solid #2c2c2c; border-radius: 7px; padding: 10px 6px; text-align: center; }
+        .mf-atributo .mf-atr-nome { display: block; color: #e0aaff; font-weight: 700; font-size: 12px; letter-spacing: 1px; }
+        .mf-atributo .mf-atr-valor { display: block; color: #fff; font-size: 17px; font-weight: 700; margin-top: 3px; overflow-wrap: anywhere; }
+        .mf-linhas { margin: 0; display: grid; gap: 7px; }
+        .mf-linha { display: grid; grid-template-columns: 190px 1fr; gap: 12px; }
+        .mf-linha dt { color: #e0aaff; font-weight: 700; }
+        .mf-linha dd { margin: 0; color: #e6e6e6; overflow-wrap: anywhere; }
+        .mf-bloco { margin: 0 0 14px; }
+        .mf-bloco strong { color: #fff; }
+        .mf-bloco p { margin: 3px 0 0; color: #d8d8d8; overflow-wrap: anywhere; }
+        .mf-dialog-acoes {
+            display: flex; gap: 10px; flex-wrap: wrap; align-items: end;
+            padding: 16px 26px 22px; border-top: 1px solid #303030;
+        }
+        .mf-dialog-acoes .mf-btn { flex: 1 1 170px; }
+
+        /* Encontro */
+        .mf-encontro-resumo { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+        .mf-resumo-caixa {
+            flex: 1 1 170px; background: #141414; border: 1px solid #303030; border-radius: 9px; padding: 14px 16px;
+        }
+        .mf-resumo-caixa .mf-resumo-rotulo { color: #999; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+        .mf-resumo-caixa .mf-resumo-valor { color: #fff; font-size: 22px; font-weight: 700; margin-top: 4px; overflow-wrap: anywhere; }
+        .mf-nd-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+        .mf-chip {
+            display: inline-block; padding: 4px 10px; border-radius: 12px; background: #252525;
+            border: 1px solid #393939; color: #d8d8d8; font-size: 12px; overflow-wrap: anywhere;
+        }
+        .mf-chip-alerta { background: #3a2f16; border-color: #8a6d1f; color: #ffd27d; font-weight: 700; }
+        .mf-chip-perigo { background: #3d1616; border-color: #8a2b2b; color: #ffb3b3; font-weight: 700; }
+        .mf-chip-ok { background: #1d3821; border-color: #2f6b3a; color: #c7f0c7; }
+        .mf-chip-vazio { color: #888; }
+        .mf-encontro-lista { display: grid; gap: 10px; margin-bottom: 18px; }
+        .mf-encontro-item {
+            display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+            background: #141414; border: 1px solid #303030; border-radius: 9px; padding: 12px 16px;
+        }
+        .mf-encontro-info { flex: 1 1 220px; min-width: 0; }
+        .mf-encontro-nome { color: #e0aaff; font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+        .mf-encontro-acoes { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+        .mf-encontro-botoes { display: flex; gap: 10px; flex-wrap: wrap; }
+        .mf-encontro-botoes .mf-btn { flex: 1 1 220px; }
+
+        /* Fichas */
+        .mf-ficha-topo { display: flex; gap: 14px; align-items: flex-start; }
+        .mf-ficha-foto {
+            width: 64px; height: 64px; flex: 0 0 auto; border-radius: 10px; object-fit: cover;
+            border: 2px solid #562060; background: #000;
+        }
+        .mf-ficha-iniciais {
+            width: 64px; height: 64px; flex: 0 0 auto; border-radius: 10px; background: #29152e;
+            border: 2px solid #562060; color: #e0aaff; font-size: 24px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .mf-ficha-identidade { flex: 1; min-width: 0; }
+        .mf-ficha-nome { margin: 0; color: #fff; font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+        .mf-ficha-sub { margin: 3px 0 0; color: #aaa; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+        .mf-vida { display: grid; gap: 6px; }
+        .mf-vida-texto { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #ccc; }
+        .mf-vida-texto strong { color: #fff; }
+        .mf-vida-barra {
+            position: relative; height: 16px; border-radius: 8px; background: #2a2a2a;
+            border: 1px solid #3a3a3a; overflow: hidden;
+        }
+        .mf-vida-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #43a047; border-radius: 8px 0 0 8px; }
+        .mf-vida-fill.mf-vida-media { background: #e0a526; }
+        .mf-vida-fill.mf-vida-baixa { background: #d32f2f; }
+        .mf-vida-fill.mf-vida-zero { background: #555; }
+        .mf-vida-temp { position: absolute; top: 0; bottom: 0; background: rgba(100, 181, 246, .75); }
+        .mf-vida-necro {
+            position: absolute; right: 0; top: 0; bottom: 0;
+            background: repeating-linear-gradient(45deg, #4a148c 0 6px, #311b4d 6px 12px);
+        }
+        .mf-grupo-rotulo { color: #999; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin: 0 0 6px; }
+        .mf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .mf-magias { border-top: 1px solid #2a2a2a; padding-top: 10px; }
+        .mf-magias summary {
+            cursor: pointer; color: #e0aaff; font-weight: 700; font-size: 14px;
+            min-height: 44px; display: flex; align-items: center;
+        }
+        .mf-magias ul { margin: 4px 0 6px; padding-left: 20px; color: #ddd; font-size: 14px; line-height: 1.7; }
+        .mf-atualizado { color: #777; font-size: 12px; margin: 0; }
+
+        @media (max-width: 768px) {
+            .mf-wrap { padding: 18px 16px 36px; }
+            .mf-head-actions { width: 100%; }
+            .mf-head-actions .mf-btn { flex: 1 1 140px; }
+            .mf-subtab { flex: 1 1 0; padding: 10px 6px; font-size: 13px; }
+            .mf-filtros { flex-direction: column; align-items: stretch; }
+            .mf-campo, .mf-campo-busca, .mf-nd-par { flex: none; width: 100%; }
+            .mf-grid { grid-template-columns: 1fr; }
+            .mf-card-acoes .mf-btn { flex: 1 1 120px; }
+            .mf-dialog {
+                width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh;
+                border: none; border-radius: 0; margin: 0;
+            }
+            .mf-dialog-inner { max-height: 100dvh; height: 100dvh; }
+            .mf-dialog-head { padding: 18px 16px 12px; }
+            .mf-dialog-head h2 { font-size: 21px; }
+            .mf-dialog-body { padding: 16px 16px 8px; }
+            .mf-dialog-acoes { padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+            .mf-atributos { grid-template-columns: repeat(3, 1fr); }
+            .mf-linha { grid-template-columns: 1fr; gap: 2px; }
+            .mf-encontro-item { align-items: stretch; }
+            .mf-encontro-acoes { width: 100%; }
+            .mf-encontro-acoes .mf-btn { flex: 1; }
+        }
+    </style>
 </head>
 
 <body>
@@ -594,6 +816,7 @@
             <div class="admin-nav-tabs" role="tablist" aria-label="Painéis do mestre">
                 <button class="admin-nav-tab active" role="tab" aria-selected="true" aria-controls="painel-fichas" onclick="setPainelMestre('fichas')">Painel de Fichas</button>
                 <button class="admin-nav-tab" role="tab" aria-selected="false" aria-controls="painel-mapas" onclick="setPainelMestre('mapas')">Painel de Mapas</button>
+                <button class="admin-nav-tab" role="tab" aria-selected="false" aria-controls="painel-monstros-fichas" onclick="setPainelMestre('monstros-fichas')">Monstros e Fichas</button>
                 <button class="admin-nav-tab" role="tab" aria-selected="false" aria-controls="painel-contas" onclick="openAdminAccounts()">Painel de Contas</button>
             </div>
             <button class="btn-modal btn-confirmar btn-iniciativa-geral" onclick="abrirModalIniciativaGeral()">Iniciativa geral</button>
@@ -635,6 +858,128 @@
                 <div class="map-empty">Abra este painel para carregar os grids disponíveis.</div>
             </div>
             <div id="mapas-lista" class="map-list" style="padding-top:0;"></div>
+        </section>
+
+        <section id="painel-monstros-fichas" class="dashboard-panel" role="tabpanel">
+            <div class="mf-wrap">
+                <div class="mf-head">
+                    <div>
+                        <h1>Monstros e Fichas</h1>
+                        <p>Consulte monstros, monte o encontro, mande para a iniciativa e acompanhe as fichas da sessão.</p>
+                    </div>
+                    <div class="mf-head-actions">
+                        <button type="button" class="mf-btn" id="mf-btn-vtt">Abrir VTT</button>
+                        <button type="button" class="mf-btn mf-btn-primary" id="mf-btn-atualizar">Atualizar</button>
+                    </div>
+                </div>
+
+                <div class="mf-subtabs" role="tablist" aria-label="Monstros, fichas e encontro">
+                    <button type="button" class="mf-subtab active" role="tab" aria-selected="true" aria-controls="mf-panel-monstros" data-mf-sub="monstros">Monstros<span class="mf-count" id="mf-count-monstros">0</span></button>
+                    <button type="button" class="mf-subtab" role="tab" aria-selected="false" aria-controls="mf-panel-fichas" data-mf-sub="fichas">Fichas<span class="mf-count" id="mf-count-fichas">0</span></button>
+                    <button type="button" class="mf-subtab" role="tab" aria-selected="false" aria-controls="mf-panel-encontro" data-mf-sub="encontro">Encontro<span class="mf-count" id="mf-count-encontro">0</span></button>
+                </div>
+
+                <div id="mf-panel-monstros" class="mf-panel" role="tabpanel">
+                    <div class="mf-filtros">
+                        <div class="mf-campo mf-campo-busca">
+                            <label for="mf-busca-monstro">Buscar monstro pelo nome</label>
+                            <input type="search" id="mf-busca-monstro" placeholder="Ex.: dragao, goblin, aberracao" autocomplete="off">
+                        </div>
+                        <div class="mf-campo">
+                            <label for="mf-filtro-tipo">Tipo</label>
+                            <select id="mf-filtro-tipo"><option value="">Todos os tipos</option></select>
+                        </div>
+                        <div class="mf-campo">
+                            <label for="mf-filtro-tamanho">Tamanho</label>
+                            <select id="mf-filtro-tamanho"><option value="">Todos os tamanhos</option></select>
+                        </div>
+                        <div class="mf-campo">
+                            <label for="mf-filtro-fonte">Fonte</label>
+                            <select id="mf-filtro-fonte"><option value="">Todas as fontes</option></select>
+                        </div>
+                        <div class="mf-nd-par">
+                            <div class="mf-campo">
+                                <label for="mf-nd-min">ND mínimo</label>
+                                <select id="mf-nd-min"><option value="">Sem mínimo</option></select>
+                            </div>
+                            <div class="mf-campo">
+                                <label for="mf-nd-max">ND máximo</label>
+                                <select id="mf-nd-max"><option value="">Sem máximo</option></select>
+                            </div>
+                        </div>
+                        <div class="mf-campo">
+                            <label for="mf-ordenar-monstro">Organizar por</label>
+                            <select id="mf-ordenar-monstro">
+                                <option value="nome">Nome</option>
+                                <option value="nd">ND</option>
+                                <option value="ca">CA</option>
+                                <option value="vida">Vida</option>
+                            </select>
+                        </div>
+                        <div class="mf-campo">
+                            <label for="mf-direcao-monstro">Ordem</label>
+                            <select id="mf-direcao-monstro">
+                                <option value="asc">Crescente</option>
+                                <option value="desc">Decrescente</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="mf-resultado" id="mf-resultado-monstros" aria-live="polite"></p>
+                    <div class="mf-grid" id="mf-lista-monstros"></div>
+                </div>
+
+                <div id="mf-panel-fichas" class="mf-panel" role="tabpanel" hidden>
+                    <div class="mf-filtros">
+                        <div class="mf-campo mf-campo-busca">
+                            <label for="mf-busca-ficha">Buscar ficha</label>
+                            <input type="search" id="mf-busca-ficha" placeholder="Nome, personagem, jogador ou classe" autocomplete="off">
+                        </div>
+                        <div class="mf-campo">
+                            <label for="mf-ordenar-ficha">Organizar por</label>
+                            <select id="mf-ordenar-ficha">
+                                <option value="nome">Nome</option>
+                                <option value="classe">Classe</option>
+                                <option value="nivel">Nível</option>
+                                <option value="vida">Vida</option>
+                            </select>
+                        </div>
+                        <div class="mf-campo">
+                            <label for="mf-direcao-ficha">Ordem</label>
+                            <select id="mf-direcao-ficha">
+                                <option value="asc">Crescente</option>
+                                <option value="desc">Decrescente</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p class="mf-resultado" id="mf-resultado-fichas" aria-live="polite"></p>
+                    <div class="mf-grid" id="mf-lista-fichas"></div>
+                </div>
+
+                <div id="mf-panel-encontro" class="mf-panel" role="tabpanel" hidden>
+                    <div id="mf-encontro-conteudo"></div>
+                </div>
+            </div>
+
+            <dialog id="mf-dialog-monstro" class="mf-dialog" aria-labelledby="mf-dialog-titulo">
+                <div class="mf-dialog-inner">
+                    <div class="mf-dialog-head">
+                        <div>
+                            <h2 id="mf-dialog-titulo"></h2>
+                            <p class="mf-meta" id="mf-dialog-meta"></p>
+                        </div>
+                        <button type="button" class="mf-dialog-fechar" id="mf-dialog-fechar" aria-label="Fechar detalhe do monstro">×</button>
+                    </div>
+                    <div class="mf-dialog-body" id="mf-dialog-corpo"></div>
+                    <div class="mf-dialog-acoes">
+                        <div class="mf-qtd">
+                            <label for="mf-dialog-qtd">Quantidade</label>
+                            <input type="number" id="mf-dialog-qtd" min="1" max="99" step="1" value="1" inputmode="numeric">
+                        </div>
+                        <button type="button" class="mf-btn mf-btn-primary" id="mf-dialog-iniciativa">Mandar para a iniciativa</button>
+                        <button type="button" class="mf-btn" id="mf-dialog-encontro">Adicionar ao encontro</button>
+                    </div>
+                </div>
+            </dialog>
         </section>
 
         <section id="painel-contas" class="dashboard-panel" role="tabpanel">
@@ -779,6 +1124,7 @@
             </div>
             <input type="text" id="manual-init-name" class="modal-input" placeholder="Nome (Ex: Goblin 1)" autocomplete="off" aria-label="Nome da criatura">
             <input type="number" id="manual-init-val" class="modal-input" placeholder="Valor de Iniciativa" autocomplete="off" aria-label="Valor de iniciativa">
+            <input type="number" id="manual-init-dex" class="modal-input" placeholder="Destreza (desempate)" autocomplete="off" aria-label="Destreza para desempate">
             <div class="modal-buttons">
                 <button class="btn-modal btn-cancelar" onclick="fecharModalInit()">Cancelar</button>
                 <button class="btn-modal btn-confirmar" onclick="confirmarAddInit()">Adicionar</button>
@@ -806,8 +1152,8 @@
         // Bibliotecas pesadas so quando forem usadas, com SRI.
         const CDN_SRI = {
             sortable: { url: 'https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js', integrity: 'sha512-Eezs+g9Lq4TCCq0wae01s9PuNWzHYoCMkE97e2qdkYthpI0pzC3UGB03lgEHn2XM85hDOUF6qgqqszs+iXU4UA==' },
-            cropperJs: { url: 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js', integrity: 'sha256-sgdl3/SlyDKgel6G0vRtQpumACSyyKCnRtf1716q0zw=' },
-            cropperCss: { url: 'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css', integrity: 'sha256-9/YbbMQhlxZhj4KVUC6t82+WEvSkqPrfzp0WW9WNusQ=' }
+            cropperJs: { url: 'https://cdn.jsdelivr.net/npm/cropperjs@1.7.0/dist/cropper.min.js', integrity: 'sha256-sNU/ha/hepjQ8GXG2mcic7V23cw+EYehpXRG2v7E+AU=' },
+            cropperCss: { url: 'https://cdn.jsdelivr.net/npm/cropperjs@1.7.0/dist/cropper.min.css', integrity: 'sha256-HoXkzqN29NgVd/m9wFnCdl6QVWY+wIfncGSrtJMKx10=' }
         };
         const cdnPromises = {};
         function carregarScriptCdn(chave) {
@@ -895,6 +1241,7 @@
             document.getElementById('modal-add-init').style.display = 'none';
             document.getElementById('manual-init-name').value = '';
             document.getElementById('manual-init-val').value = '';
+            document.getElementById('manual-init-dex').value = '';
             document.getElementById('manual-init-preview').src = 'img/imagem-no-site/dado.png';
             currentInitImage = 'img/imagem-no-site/dado.png';
         }
@@ -1086,14 +1433,16 @@
         async function confirmarAddInit() {
             const nome = document.getElementById('manual-init-name').value.trim();
             const val = parseInt(document.getElementById('manual-init-val').value) || 0;
+            const dex = parseInt(document.getElementById('manual-init-dex').value, 10) || 0;
             
             if (nome) {
                 if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
 
                 window.socket.emit('add_to_tracker', {
-                    id: Date.now(),
+                    id: `mob:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
                     name: nome,
                     val: val,
+                    dex: dex,
                     img: currentInitImage
                 });
                 fecharModalInit();
@@ -1122,6 +1471,7 @@
                 button.setAttribute('aria-selected', String(active));
             });
             if (painel === 'mapas') carregarMapasPlanarAlly();
+            if (painel === 'monstros-fichas') abrirTelaMonstrosFichas();
         }
 
         function mapaTemEdicaoAberta() {
@@ -1995,7 +2345,7 @@
             btnClear.style.cssText = "width: 30px; background: #3a1a1a; border: 1px solid #b71c1c; color: #ff9999; padding: 4px; font-size: 10px; cursor: pointer; border-radius: 4px;";
             btnClear.onclick = () => {
                 if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
-                window.socket.emit('update_tracker', []);
+                window.socket.emit('update_tracker', { list: [], turnId: null, round: 1, confirmClear: true });
             };
 
             const btnNextTurn = document.createElement('button');
@@ -2027,13 +2377,21 @@
 
         function abrirModalIniciativaGeral() {
             const lista = document.getElementById('lista-grupos-iniciativa');
-            lista.innerHTML = obterGruposParaIniciativa().map(grupo => `
-                <label style="display:flex; align-items:center; gap:8px; padding:9px; color:#eee; cursor:pointer; border-bottom:1px solid #222;">
-                    <input type="checkbox" value="${grupo.id}">
-                    <span>${grupo.name}</span>
-                    <small style="color:#888; margin-left:auto;">${grupo.items.length} ficha(s)</small>
-                </label>
-            `).join('');
+            lista.innerHTML = '';
+            obterGruposParaIniciativa().forEach(grupo => {
+                const label = document.createElement('label');
+                label.style.cssText = 'display:flex; align-items:center; gap:8px; padding:9px; color:#eee; cursor:pointer; border-bottom:1px solid #222;';
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.value = String(grupo.id);
+                const nome = document.createElement('span');
+                nome.textContent = grupo.name;
+                const total = document.createElement('small');
+                total.style.cssText = 'color:#888; margin-left:auto;';
+                total.textContent = `${grupo.items.length} ficha(s)`;
+                label.append(input, nome, total);
+                lista.appendChild(label);
+            });
             document.getElementById('modal-iniciativa-geral').style.display = 'flex';
         }
 
@@ -2063,11 +2421,15 @@
             const imgId = `img-${nome.replace(/\s+/g, '-')}`;
 
             card.innerHTML = `
-                <img id="${imgId}" src="img/imagem-no-site/personagem.png" alt="" class="card-img img-loading">
-                <button type="button" class="card-name" aria-label="Abrir ficha de ${nome}"></button>
-                <button class="btn-action btn-edit" title="Editar" aria-label="Editar ${nome}">✎</button>
-                <button class="btn-action btn-delete" title="Apagar" aria-label="Apagar ${nome}">✕</button>
+                <img src="img/imagem-no-site/personagem.png" alt="" class="card-img img-loading">
+                <button type="button" class="card-name"></button>
+                <button class="btn-action btn-edit" title="Editar">✎</button>
+                <button class="btn-action btn-delete" title="Apagar">✕</button>
             `;
+            card.querySelector('.card-img').id = imgId;
+            card.querySelector('.card-name').setAttribute('aria-label', `Abrir ficha de ${nome}`);
+            card.querySelector('.btn-edit').setAttribute('aria-label', `Editar ${nome}`);
+            card.querySelector('.btn-delete').setAttribute('aria-label', `Apagar ${nome}`);
             card.querySelector('.card-name').textContent = nome;
             card.querySelector('.btn-edit').onclick = (e) => abrirModalEditar(e, nome);
             card.querySelector('.btn-delete').onclick = (e) => abrirModalDeletar(e, nome);
@@ -2615,6 +2977,936 @@
             }
 
             async function loadAccountsRefresh() { try { await openAdminAccounts(); } catch(e){} }
+
+            // =================================================================
+            // TELA DO MESTRE: MONSTROS, FICHAS E ENCONTRO
+            // =================================================================
+            const MF_ENCONTRO_KEY = 'mestre-encontro-v1';
+            const mfEstado = {
+                sub: 'monstros',
+                monstros: null,
+                fichas: null,
+                carregandoMonstros: false,
+                carregandoFichas: false,
+                erroMonstros: '',
+                erroFichas: '',
+                fichasDesatualizadas: false,
+                encontro: mfCarregarEncontro(),
+                quantidades: {},
+                detalheId: null,
+                focoAnterior: null,
+                magiasAbertas: new Set(),
+                debounceFichas: null
+            };
+
+            function mfEscaparHtml(valor) {
+                return String(valor === null || valor === undefined ? '' : valor)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function mfNormalizar(texto) {
+                return String(texto === null || texto === undefined ? '' : texto)
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLowerCase()
+                    .trim();
+            }
+
+            function mfTexto(valor) {
+                if (valor === null || valor === undefined) return '';
+                if (Array.isArray(valor)) return valor.filter(item => item !== null && item !== undefined && String(item).trim() !== '').join(', ');
+                return String(valor).trim();
+            }
+
+            function mfTipoBase(tipo) {
+                return mfTexto(tipo).split('(')[0].trim();
+            }
+
+            function mfParseNd(cr) {
+                const texto = mfTexto(cr);
+                if (!texto || texto === '-') return null;
+                const fracao = texto.match(/^(\d+)\s*\/\s*(\d+)/);
+                if (fracao) {
+                    const denominador = Number(fracao[2]);
+                    return denominador ? Number(fracao[1]) / denominador : null;
+                }
+                const inteiro = texto.match(/^(\d+(?:[.,]\d+)?)/);
+                return inteiro ? Number(inteiro[1].replace(',', '.')) : null;
+            }
+
+            function mfParseXp(cr) {
+                const achado = mfTexto(cr).match(/([\d.]+)\s*XP/i);
+                if (!achado) return null;
+                const valor = Number(achado[1].replace(/\./g, ''));
+                return Number.isFinite(valor) ? valor : null;
+            }
+
+            function mfNdRotulo(cr) {
+                const texto = mfTexto(cr);
+                const nd = mfParseNd(texto);
+                if (nd === null) return 'ND não informado';
+                const rotulo = texto.split('(')[0].trim();
+                const xp = mfParseXp(texto);
+                return 'ND ' + rotulo + (xp === null ? '' : ' · ' + xp.toLocaleString('pt-BR') + ' XP');
+            }
+
+            function mfNumeroInicial(valor) {
+                const achado = mfTexto(valor).match(/^-?\d+/);
+                return achado ? Number(achado[0]) : null;
+            }
+
+            function mfAtributo(monstro, sigla) {
+                const bruto = monstro && monstro.abilities ? monstro.abilities[sigla] : null;
+                if (bruto === null || bruto === undefined || mfTexto(bruto) === '' || mfTexto(bruto) === '-') return null;
+                if (typeof bruto === 'number') {
+                    return { valor: bruto, modificador: Math.floor((bruto - 10) / 2), rotulo: String(bruto) };
+                }
+                const texto = mfTexto(bruto);
+                const valor = mfNumeroInicial(texto);
+                const modAchado = texto.match(/\(([+-]?\d+)\)/);
+                const modificador = modAchado ? Number(modAchado[1]) : (valor === null ? 0 : Math.floor((valor - 10) / 2));
+                return { valor, modificador, rotulo: texto };
+            }
+
+            function mfCompararTexto(a, b) {
+                return mfNormalizar(a).localeCompare(mfNormalizar(b), 'pt-BR');
+            }
+
+            function mfFiltrarMonstros(lista, filtros) {
+                const busca = mfNormalizar(filtros.busca);
+                return (Array.isArray(lista) ? lista : []).filter(monstro => {
+                    if (busca && !mfNormalizar(monstro.name).includes(busca)) return false;
+                    if (filtros.tipo && mfTipoBase(monstro.type) !== filtros.tipo) return false;
+                    if (filtros.tamanho && mfTexto(monstro.size) !== filtros.tamanho) return false;
+                    if (filtros.fonte && mfTexto(monstro.source) !== filtros.fonte) return false;
+                    const nd = mfParseNd(monstro.cr);
+                    if (filtros.ndMin !== null && filtros.ndMin !== undefined && filtros.ndMin !== '' && (nd === null || nd < Number(filtros.ndMin))) return false;
+                    if (filtros.ndMax !== null && filtros.ndMax !== undefined && filtros.ndMax !== '' && (nd === null || nd > Number(filtros.ndMax))) return false;
+                    return true;
+                });
+            }
+
+            function mfOrdenarMonstros(lista, criterio, direcao) {
+                const sinal = direcao === 'desc' ? -1 : 1;
+                const valorDe = (monstro) => {
+                    if (criterio === 'nd') return mfParseNd(monstro.cr);
+                    if (criterio === 'ca') return mfNumeroInicial(monstro.ac);
+                    if (criterio === 'vida') return mfNumeroInicial(monstro.hp);
+                    return null;
+                };
+                return [...lista].sort((a, b) => {
+                    if (criterio !== 'nome') {
+                        const va = valorDe(a);
+                        const vb = valorDe(b);
+                        if (va === null && vb !== null) return 1;
+                        if (vb === null && va !== null) return -1;
+                        if (va !== null && vb !== null && va !== vb) return (va - vb) * sinal;
+                    }
+                    return mfCompararTexto(a.name, b.name) * (criterio === 'nome' ? sinal : 1);
+                });
+            }
+
+            function mfClassesTexto(ficha) {
+                const classes = Array.isArray(ficha.classes) ? ficha.classes : [];
+                return classes.map(classe => {
+                    let texto = mfTexto(classe.nome);
+                    if (classe.nivel !== null && classe.nivel !== undefined && mfTexto(classe.nivel) !== '') texto += ' ' + mfTexto(classe.nivel);
+                    if (mfTexto(classe.subclasse)) texto += ' (' + mfTexto(classe.subclasse) + ')';
+                    return texto;
+                }).filter(Boolean).join(' · ');
+            }
+
+            function mfFiltrarFichas(lista, buscaBruta) {
+                const busca = mfNormalizar(buscaBruta);
+                if (!busca) return [...(Array.isArray(lista) ? lista : [])];
+                return (Array.isArray(lista) ? lista : []).filter(ficha => {
+                    const classes = (Array.isArray(ficha.classes) ? ficha.classes : [])
+                        .map(classe => [classe.nome, classe.subclasse].join(' ')).join(' ');
+                    const alvo = [ficha.nome, ficha.personagem, ficha.jogador, ficha.accountUsername, classes].join(' ');
+                    return mfNormalizar(alvo).includes(busca);
+                });
+            }
+
+            function mfPercentualVida(ficha) {
+                const maxima = Number(ficha.vidaMaxima);
+                const atual = Number(ficha.vidaAtual);
+                if (!Number.isFinite(maxima) || maxima <= 0 || !Number.isFinite(atual)) return null;
+                return Math.max(0, Math.min(100, (atual / maxima) * 100));
+            }
+
+            function mfOrdenarFichas(lista, criterio, direcao) {
+                const sinal = direcao === 'desc' ? -1 : 1;
+                const nomeDe = ficha => mfTexto(ficha.personagem) || mfTexto(ficha.nome);
+                return [...lista].sort((a, b) => {
+                    let comparacao = 0;
+                    if (criterio === 'classe') {
+                        const classeA = a.classes && a.classes[0] ? a.classes[0].nome : '';
+                        const classeB = b.classes && b.classes[0] ? b.classes[0].nome : '';
+                        comparacao = mfCompararTexto(classeA, classeB);
+                    } else if (criterio === 'nivel') {
+                        comparacao = (Number(a.nivelTotal) || 0) - (Number(b.nivelTotal) || 0);
+                    } else if (criterio === 'vida') {
+                        const pa = mfPercentualVida(a);
+                        const pb = mfPercentualVida(b);
+                        if (pa === null && pb !== null) return 1;
+                        if (pb === null && pa !== null) return -1;
+                        comparacao = (pa || 0) - (pb || 0);
+                        if (!comparacao) comparacao = (Number(a.vidaAtual) || 0) - (Number(b.vidaAtual) || 0);
+                    } else {
+                        comparacao = mfCompararTexto(nomeDe(a), nomeDe(b));
+                    }
+                    if (comparacao) return comparacao * sinal;
+                    return mfCompararTexto(nomeDe(a), nomeDe(b));
+                });
+            }
+
+            function mfCarregarEncontro() {
+                try {
+                    const bruto = JSON.parse(localStorage.getItem(MF_ENCONTRO_KEY) || '[]');
+                    if (!Array.isArray(bruto)) return [];
+                    return bruto
+                        .filter(item => item && mfTexto(item.id) && mfTexto(item.name))
+                        .map(item => ({
+                            id: mfTexto(item.id),
+                            name: mfTexto(item.name),
+                            cr: mfTexto(item.cr),
+                            quantidade: mfQuantidadeValida(item.quantidade)
+                        }));
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function mfQuantidadeValida(valor) {
+                const numero = Math.floor(Number(valor));
+                if (!Number.isFinite(numero) || numero < 1) return 1;
+                return Math.min(99, numero);
+            }
+
+            function mfSalvarEncontro() {
+                try {
+                    localStorage.setItem(MF_ENCONTRO_KEY, JSON.stringify(mfEstado.encontro));
+                } catch (e) {
+                    // Sem armazenamento disponível o encontro segue só nesta sessão.
+                }
+            }
+
+            function mfAdicionarAoEncontro(encontro, monstro, quantidade) {
+                const qtd = mfQuantidadeValida(quantidade);
+                const copia = encontro.map(item => ({ ...item }));
+                const existente = copia.find(item => item.id === mfTexto(monstro.id));
+                if (existente) {
+                    existente.quantidade = mfQuantidadeValida(existente.quantidade + qtd);
+                    existente.name = mfTexto(monstro.name);
+                    existente.cr = mfTexto(monstro.cr);
+                } else {
+                    copia.push({ id: mfTexto(monstro.id), name: mfTexto(monstro.name), cr: mfTexto(monstro.cr), quantidade: qtd });
+                }
+                return copia;
+            }
+
+            function mfResumoEncontro(encontro) {
+                let totalCriaturas = 0;
+                let xpTotal = 0;
+                let semXp = 0;
+                const porNd = new Map();
+                for (const item of encontro) {
+                    const qtd = mfQuantidadeValida(item.quantidade);
+                    totalCriaturas += qtd;
+                    const xp = mfParseXp(item.cr);
+                    if (xp === null) semXp += qtd;
+                    else xpTotal += xp * qtd;
+                    const rotulo = mfParseNd(item.cr) === null ? 'ND não informado' : 'ND ' + mfTexto(item.cr).split('(')[0].trim();
+                    porNd.set(rotulo, (porNd.get(rotulo) || 0) + qtd);
+                }
+                const nds = [...porNd.entries()]
+                    .sort((a, b) => {
+                        const na = mfParseNd(a[0].replace('ND ', ''));
+                        const nb = mfParseNd(b[0].replace('ND ', ''));
+                        if (na === null) return 1;
+                        if (nb === null) return -1;
+                        return na - nb;
+                    })
+                    .map(([rotulo, qtd]) => ({ rotulo, quantidade: qtd }));
+                return { totalCriaturas, xpTotal, semXp, nds };
+            }
+
+            // itens: [{ nome, quantidade, modificadorDes, destreza }]
+            function mfMontarEnvioIniciativa(itens, rolarD20) {
+                const rolar = typeof rolarD20 === 'function' ? rolarD20 : () => 1 + Math.floor(Math.random() * 20);
+                const envio = [];
+                let sequencia = 0;
+                for (const item of itens) {
+                    const qtd = mfQuantidadeValida(item.quantidade);
+                    for (let i = 1; i <= qtd; i++) {
+                        sequencia += 1;
+                        envio.push({
+                            id: 'mob:' + Date.now().toString(36) + '-' + sequencia + '-' + Math.random().toString(36).slice(2, 8),
+                            name: qtd > 1 ? item.nome + ' ' + i : item.nome,
+                            val: rolar() + (Number(item.modificadorDes) || 0),
+                            dex: Number.isFinite(Number(item.destreza)) ? Number(item.destreza) : 10,
+                            img: 'img/imagem-no-site/dado.png'
+                        });
+                    }
+                }
+                return envio;
+            }
+
+            function mfItemIniciativaDeMonstro(monstro, quantidade) {
+                const des = mfAtributo(monstro, 'DES');
+                return {
+                    nome: mfTexto(monstro.name),
+                    quantidade,
+                    modificadorDes: des ? des.modificador : 0,
+                    destreza: des && des.valor !== null ? des.valor : 10
+                };
+            }
+
+            function mfEnviarParaIniciativa(itens) {
+                const envio = mfMontarEnvioIniciativa(itens);
+                if (!envio.length) return 0;
+                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
+                envio.forEach(entrada => window.socket.emit('add_to_tracker', entrada));
+                mostrarAviso(envio.length === 1
+                    ? '1 criatura enviada para a iniciativa.'
+                    : envio.length + ' criaturas enviadas para a iniciativa.');
+                return envio.length;
+            }
+
+            function mfMonstroPorId(id) {
+                return (mfEstado.monstros || []).find(monstro => mfTexto(monstro.id) === id) || null;
+            }
+
+            function mfAtualizarContadores() {
+                const resumo = mfResumoEncontro(mfEstado.encontro);
+                document.getElementById('mf-count-monstros').textContent = mfEstado.monstros ? String(mfEstado.monstros.length) : '0';
+                document.getElementById('mf-count-fichas').textContent = mfEstado.fichas ? String(mfEstado.fichas.length) : '0';
+                document.getElementById('mf-count-encontro').textContent = String(resumo.totalCriaturas);
+            }
+
+            function mfEstadoHtml(mensagem, acao) {
+                return '<div class="mf-estado"><p>' + mfEscaparHtml(mensagem) + '</p>'
+                    + (acao ? '<button type="button" class="mf-btn mf-btn-primary" data-mf-acao="' + mfEscaparHtml(acao) + '">Tentar de novo</button>' : '')
+                    + '</div>';
+            }
+
+            function mfOpcoesSelect(select, valores, rotuloTodos, valorAtual) {
+                select.innerHTML = '<option value="">' + mfEscaparHtml(rotuloTodos) + '</option>'
+                    + valores.map(valor => '<option value="' + mfEscaparHtml(valor) + '">' + mfEscaparHtml(valor) + '</option>').join('');
+                if (valores.includes(valorAtual)) select.value = valorAtual;
+            }
+
+            function mfPreencherFiltrosMonstros() {
+                const lista = mfEstado.monstros || [];
+                const unicos = (extrair) => [...new Set(lista.map(extrair).filter(Boolean))]
+                    .sort((a, b) => mfCompararTexto(a, b));
+                mfOpcoesSelect(document.getElementById('mf-filtro-tipo'),
+                    unicos(monstro => mfTipoBase(monstro.type)), 'Todos os tipos',
+                    document.getElementById('mf-filtro-tipo').value);
+                mfOpcoesSelect(document.getElementById('mf-filtro-tamanho'),
+                    unicos(monstro => mfTexto(monstro.size) === '-' ? '' : mfTexto(monstro.size)), 'Todos os tamanhos',
+                    document.getElementById('mf-filtro-tamanho').value);
+                mfOpcoesSelect(document.getElementById('mf-filtro-fonte'),
+                    unicos(monstro => mfTexto(monstro.source)), 'Todas as fontes',
+                    document.getElementById('mf-filtro-fonte').value);
+                const nds = [...new Map(lista
+                    .map(monstro => [mfParseNd(monstro.cr), mfTexto(monstro.cr).split('(')[0].trim()])
+                    .filter(([nd]) => nd !== null)).entries()]
+                    .sort((a, b) => a[0] - b[0]);
+                for (const [id, rotulo] of [['mf-nd-min', 'Sem mínimo'], ['mf-nd-max', 'Sem máximo']]) {
+                    const select = document.getElementById(id);
+                    const atual = select.value;
+                    select.innerHTML = '<option value="">' + rotulo + '</option>'
+                        + nds.map(([nd, texto]) => '<option value="' + nd + '">ND ' + mfEscaparHtml(texto) + '</option>').join('');
+                    if ([...select.options].some(opcao => opcao.value === atual)) select.value = atual;
+                }
+            }
+
+            function mfFiltrosMonstrosAtuais() {
+                return {
+                    busca: document.getElementById('mf-busca-monstro').value,
+                    tipo: document.getElementById('mf-filtro-tipo').value,
+                    tamanho: document.getElementById('mf-filtro-tamanho').value,
+                    fonte: document.getElementById('mf-filtro-fonte').value,
+                    ndMin: document.getElementById('mf-nd-min').value,
+                    ndMax: document.getElementById('mf-nd-max').value
+                };
+            }
+
+            function mfStatHtml(rotulo, valor) {
+                const texto = mfTexto(valor);
+                if (!texto || texto === '-') return '';
+                return '<span class="mf-stat"><strong>' + mfEscaparHtml(rotulo) + '</strong> ' + mfEscaparHtml(texto) + '</span>';
+            }
+
+            function mfRenderizarMonstros() {
+                const listaEl = document.getElementById('mf-lista-monstros');
+                const resultadoEl = document.getElementById('mf-resultado-monstros');
+                if (mfEstado.carregandoMonstros && !mfEstado.monstros) {
+                    resultadoEl.textContent = '';
+                    listaEl.innerHTML = mfEstadoHtml('Carregando monstros...');
+                    return;
+                }
+                if (mfEstado.erroMonstros && !mfEstado.monstros) {
+                    resultadoEl.textContent = '';
+                    listaEl.innerHTML = mfEstadoHtml(mfEstado.erroMonstros, 'recarregar-monstros');
+                    return;
+                }
+                const filtrados = mfOrdenarMonstros(
+                    mfFiltrarMonstros(mfEstado.monstros || [], mfFiltrosMonstrosAtuais()),
+                    document.getElementById('mf-ordenar-monstro').value,
+                    document.getElementById('mf-direcao-monstro').value
+                );
+                const total = (mfEstado.monstros || []).length;
+                resultadoEl.textContent = filtrados.length === total
+                    ? total + (total === 1 ? ' monstro no catálogo.' : ' monstros no catálogo.')
+                    : filtrados.length + ' de ' + total + ' monstros com esses filtros.';
+                if (!filtrados.length) {
+                    listaEl.innerHTML = mfEstadoHtml(total
+                        ? 'Nenhum monstro bate com a busca e os filtros. Ajuste ou limpe os filtros para ver o catálogo.'
+                        : 'Nenhum monstro no catálogo ainda.');
+                    return;
+                }
+                listaEl.innerHTML = filtrados.map(monstro => {
+                    const id = mfTexto(monstro.id);
+                    const meta = [mfTexto(monstro.type), mfTexto(monstro.size) === '-' ? '' : mfTexto(monstro.size), mfTexto(monstro.alignment)]
+                        .filter(Boolean).join(' · ');
+                    const qtd = mfQuantidadeValida(mfEstado.quantidades[id] || 1);
+                    return '<article class="mf-card mf-card-monstro" data-mf-monstro="' + mfEscaparHtml(id) + '">'
+                        + '<div class="mf-card-topo">'
+                        + '<button type="button" class="mf-card-nome" data-mf-acao="detalhe" data-mf-id="' + mfEscaparHtml(id) + '">' + mfEscaparHtml(monstro.name) + '</button>'
+                        + '<span class="mf-badge-nd">' + mfEscaparHtml(mfNdRotulo(monstro.cr)) + '</span>'
+                        + '</div>'
+                        + (meta ? '<p class="mf-meta">' + mfEscaparHtml(meta) + '</p>' : '')
+                        + '<div class="mf-stats">'
+                        + mfStatHtml('CA', monstro.ac)
+                        + mfStatHtml('Vida', monstro.hp)
+                        + mfStatHtml('Velocidade', monstro.speed)
+                        + '</div>'
+                        + (mfTexto(monstro.source) ? '<p class="mf-fonte">Fonte: ' + mfEscaparHtml(monstro.source) + '</p>' : '')
+                        + '<div class="mf-card-acoes">'
+                        + '<div class="mf-qtd"><label for="mf-qtd-' + mfEscaparHtml(id) + '">Qtd.</label>'
+                        + '<input type="number" id="mf-qtd-' + mfEscaparHtml(id) + '" min="1" max="99" step="1" inputmode="numeric" value="' + qtd + '" data-mf-qtd="' + mfEscaparHtml(id) + '" aria-label="Quantidade de ' + mfEscaparHtml(monstro.name) + '"></div>'
+                        + '<button type="button" class="mf-btn mf-btn-primary" data-mf-acao="iniciativa" data-mf-id="' + mfEscaparHtml(id) + '">Iniciativa</button>'
+                        + '<button type="button" class="mf-btn" data-mf-acao="encontro" data-mf-id="' + mfEscaparHtml(id) + '">Encontro</button>'
+                        + '<button type="button" class="mf-btn" data-mf-acao="detalhe" data-mf-id="' + mfEscaparHtml(id) + '">Detalhes</button>'
+                        + '</div></article>';
+                }).join('');
+            }
+
+            async function mfCarregarMonstros(forcar) {
+                if (mfEstado.carregandoMonstros) return;
+                if (mfEstado.monstros && !forcar) return;
+                mfEstado.carregandoMonstros = true;
+                mfEstado.erroMonstros = '';
+                mfRenderizarMonstros();
+                try {
+                    const resposta = await fetchComAuth(API_URL + '/catalog/monsters', { cache: 'no-store' });
+                    if (!resposta.ok) throw new Error('catalog/monsters ' + resposta.status);
+                    const dados = await resposta.json();
+                    const lista = Array.isArray(dados) ? dados : dados.estatisticas_completas;
+                    if (!Array.isArray(lista)) throw new Error('catalog/monsters sem estatisticas_completas');
+                    mfEstado.monstros = lista;
+                    mfPreencherFiltrosMonstros();
+                } catch (erro) {
+                    if (erro && erro.message === 'AUTH_EXPIRED') return;
+                    console.error(erro);
+                    mfEstado.erroMonstros = 'Não foi possível carregar os monstros. Verifique a conexão e tente de novo.';
+                    if (mfEstado.monstros) mostrarAviso(mfEstado.erroMonstros);
+                } finally {
+                    mfEstado.carregandoMonstros = false;
+                    mfAtualizarContadores();
+                    mfRenderizarMonstros();
+                }
+            }
+
+            function mfSecaoBlocos(titulo, blocos) {
+                const validos = (Array.isArray(blocos) ? blocos : []).filter(bloco => bloco && (mfTexto(bloco.name) || mfTexto(bloco.desc)));
+                if (!validos.length) return '';
+                return '<h3>' + mfEscaparHtml(titulo) + '</h3>' + validos.map(bloco =>
+                    '<div class="mf-bloco">'
+                    + (mfTexto(bloco.name) ? '<strong>' + mfEscaparHtml(bloco.name) + '.</strong>' : '')
+                    + (mfTexto(bloco.desc) ? '<p>' + mfEscaparHtml(bloco.desc) + '</p>' : '')
+                    + '</div>'
+                ).join('');
+            }
+
+            function mfAbrirDetalheMonstro(id, origem) {
+                const monstro = mfMonstroPorId(id);
+                if (!monstro) return;
+                mfEstado.detalheId = id;
+                mfEstado.focoAnterior = origem || document.activeElement;
+                const dialog = document.getElementById('mf-dialog-monstro');
+                document.getElementById('mf-dialog-titulo').textContent = mfTexto(monstro.name);
+                const meta = [mfTexto(monstro.type), mfTexto(monstro.size) === '-' ? '' : mfTexto(monstro.size), mfTexto(monstro.alignment), mfNdRotulo(monstro.cr)]
+                    .filter(Boolean).join(' · ');
+                document.getElementById('mf-dialog-meta').textContent = meta;
+                document.getElementById('mf-dialog-qtd').value = mfQuantidadeValida(mfEstado.quantidades[id] || 1);
+
+                const siglas = ['FOR', 'DES', 'CON', 'INT', 'SAB', 'CAR'];
+                const atributos = siglas
+                    .map(sigla => ({ sigla, atributo: mfAtributo(monstro, sigla) }))
+                    .filter(item => item.atributo);
+                let corpo = '';
+                if (atributos.length) {
+                    corpo += '<h3>Atributos</h3><div class="mf-atributos">'
+                        + atributos.map(item => '<div class="mf-atributo"><span class="mf-atr-nome">' + item.sigla + '</span>'
+                            + '<span class="mf-atr-valor">' + mfEscaparHtml(item.atributo.rotulo) + '</span></div>').join('')
+                        + '</div>';
+                }
+                const linhas = [
+                    ['Classe de armadura', monstro.ac],
+                    ['Pontos de vida', monstro.hp],
+                    ['Velocidade', monstro.speed],
+                    ['Sentidos', monstro.senses],
+                    ['Idiomas', monstro.languages],
+                    ['Perícias', monstro.skills],
+                    ['Salvaguardas', monstro.savingThrows],
+                    ['Resistências a dano', monstro.damageResistances],
+                    ['Imunidades a dano', monstro.damageImmunities],
+                    ['Vulnerabilidades a dano', monstro.damageVulnerabilities],
+                    ['Imunidade a condição', monstro.conditionImmunities],
+                    ['Bônus de proficiência', monstro.proficiencyBonus],
+                    ['Fonte', monstro.source]
+                ].filter(([, valor]) => mfTexto(valor) && mfTexto(valor) !== '-');
+                if (linhas.length) {
+                    corpo += '<h3>Detalhes</h3><dl class="mf-linhas">'
+                        + linhas.map(([rotulo, valor]) => '<div class="mf-linha"><dt>' + mfEscaparHtml(rotulo) + '</dt><dd>' + mfEscaparHtml(mfTexto(valor)) + '</dd></div>').join('')
+                        + '</dl>';
+                }
+                corpo += mfSecaoBlocos('Características', monstro.traits);
+                corpo += mfSecaoBlocos('Ações', monstro.actions);
+                corpo += mfSecaoBlocos('Ações bônus', monstro.bonusActions);
+                corpo += mfSecaoBlocos('Reações', monstro.reactions);
+                if (!corpo) corpo = '<p class="mf-meta">Este monstro ainda não tem estatísticas detalhadas no catálogo.</p>';
+                const corpoEl = document.getElementById('mf-dialog-corpo');
+                corpoEl.innerHTML = corpo;
+                corpoEl.scrollTop = 0;
+                if (!dialog.open) dialog.showModal();
+                document.getElementById('mf-dialog-fechar').focus();
+            }
+
+            function mfRenderizarEncontro() {
+                const conteudo = document.getElementById('mf-encontro-conteudo');
+                mfAtualizarContadores();
+                if (!mfEstado.encontro.length) {
+                    conteudo.innerHTML = '<div class="mf-estado"><p>O encontro está vazio. Na aba Monstros, escolha a quantidade e toque em Encontro para montar a lista. Ela fica salva neste navegador.</p></div>';
+                    return;
+                }
+                const resumo = mfResumoEncontro(mfEstado.encontro);
+                const ndsHtml = resumo.nds.map(nd =>
+                    '<span class="mf-chip">' + mfEscaparHtml(nd.rotulo) + (nd.quantidade > 1 ? ' × ' + nd.quantidade : '') + '</span>'
+                ).join('');
+                const itensHtml = mfEstado.encontro.map(item => {
+                    const xp = mfParseXp(item.cr);
+                    const subtotal = xp === null ? 'XP não informado' : (xp * item.quantidade).toLocaleString('pt-BR') + ' XP no total';
+                    return '<div class="mf-encontro-item">'
+                        + '<div class="mf-encontro-info"><div class="mf-encontro-nome">' + mfEscaparHtml(item.name) + '</div>'
+                        + '<p class="mf-meta">' + mfEscaparHtml(mfNdRotulo(item.cr)) + ' · ' + mfEscaparHtml(subtotal) + '</p></div>'
+                        + '<div class="mf-encontro-acoes">'
+                        + '<div class="mf-qtd"><label for="mf-enc-qtd-' + mfEscaparHtml(item.id) + '">Qtd.</label>'
+                        + '<input type="number" id="mf-enc-qtd-' + mfEscaparHtml(item.id) + '" min="1" max="99" step="1" inputmode="numeric" value="' + item.quantidade + '" data-mf-encontro-qtd="' + mfEscaparHtml(item.id) + '" aria-label="Quantidade de ' + mfEscaparHtml(item.name) + ' no encontro"></div>'
+                        + '<button type="button" class="mf-btn mf-btn-danger" data-mf-acao="encontro-remover" data-mf-id="' + mfEscaparHtml(item.id) + '">Remover</button>'
+                        + '</div></div>';
+                }).join('');
+                conteudo.innerHTML =
+                    '<div class="mf-encontro-resumo">'
+                    + '<div class="mf-resumo-caixa"><div class="mf-resumo-rotulo">Criaturas</div><div class="mf-resumo-valor">' + resumo.totalCriaturas + '</div></div>'
+                    + '<div class="mf-resumo-caixa"><div class="mf-resumo-rotulo">XP total</div><div class="mf-resumo-valor">' + resumo.xpTotal.toLocaleString('pt-BR') + ' XP</div>'
+                    + (resumo.semXp ? '<p class="mf-meta">' + resumo.semXp + (resumo.semXp === 1 ? ' criatura sem XP informado fica fora da soma.' : ' criaturas sem XP informado ficam fora da soma.') + '</p>' : '')
+                    + '</div>'
+                    + '<div class="mf-resumo-caixa"><div class="mf-resumo-rotulo">NDs no encontro</div><div class="mf-nd-lista">' + ndsHtml + '</div></div>'
+                    + '</div>'
+                    + '<div class="mf-encontro-lista">' + itensHtml + '</div>'
+                    + '<div class="mf-encontro-botoes">'
+                    + '<button type="button" class="mf-btn mf-btn-primary" data-mf-acao="encontro-iniciativa">Mandar todos para a iniciativa</button>'
+                    + '<button type="button" class="mf-btn mf-btn-danger" data-mf-acao="encontro-limpar">Limpar encontro</button>'
+                    + '</div>';
+            }
+
+            function mfUrlFotoSegura(valor) {
+                const texto = mfTexto(valor);
+                if (!texto) return '';
+                if (/^data:image\//i.test(texto)) return texto;
+                if (/^https?:\/\//i.test(texto)) return texto;
+                if (/^[a-z][a-z0-9+.-]*:/i.test(texto)) return '';
+                return texto;
+            }
+
+            function mfSinal(valor) {
+                const numero = Number(valor);
+                if (!Number.isFinite(numero)) return mfTexto(valor);
+                return (numero >= 0 ? '+' : '') + numero;
+            }
+
+            function mfVelocidadeTexto(valor) {
+                if (valor === null || valor === undefined || mfTexto(valor) === '') return '';
+                return typeof valor === 'number' ? valor + ' m' : mfTexto(valor);
+            }
+
+            function mfCondicoesLista(ficha) {
+                if (Array.isArray(ficha.condicoes)) return ficha.condicoes.map(mfTexto).filter(Boolean);
+                const texto = mfTexto(ficha.condicoes);
+                return texto ? texto.split(/[,;]/).map(parte => parte.trim()).filter(Boolean) : [];
+            }
+
+            function mfDeathSavesTexto(ficha) {
+                const ds = ficha.deathSaves;
+                if (!ds || typeof ds !== 'object') return '';
+                const sucessos = Number(ds.sucessos ?? ds.successes ?? ds.success ?? 0) || 0;
+                const falhas = Number(ds.falhas ?? ds.failures ?? ds.failure ?? 0) || 0;
+                if (!sucessos && !falhas) return '';
+                return sucessos + (sucessos === 1 ? ' sucesso' : ' sucessos') + ', ' + falhas + (falhas === 1 ? ' falha' : ' falhas');
+            }
+
+            function mfFichaCardHtml(ficha) {
+                const nome = mfTexto(ficha.nome);
+                const personagem = mfTexto(ficha.personagem);
+                const titulo = personagem || nome;
+                const foto = mfUrlFotoSegura(ficha.fotoPerfil);
+                const iniciais = mfNormalizar(titulo).split(/\s+/).filter(Boolean).slice(0, 2)
+                    .map(parte => parte[0].toUpperCase()).join('') || '?';
+                const raca = [mfTexto(ficha.raca), mfTexto(ficha.subRaca)].filter(Boolean).join(' · ');
+                const classes = mfClassesTexto(ficha);
+                const subPartes = [];
+                if (personagem && nome && personagem !== nome) subPartes.push('Ficha: ' + nome);
+                if (mfTexto(ficha.jogador)) subPartes.push('Jogador: ' + mfTexto(ficha.jogador));
+                else if (mfTexto(ficha.accountUsername)) subPartes.push('Conta: ' + mfTexto(ficha.accountUsername));
+                if (raca) subPartes.push(raca);
+                if (classes) subPartes.push(classes);
+
+                const maxima = Number(ficha.vidaMaxima);
+                const atual = Number(ficha.vidaAtual);
+                const temp = Number(ficha.vidaTemp) || 0;
+                const necro = Number(ficha.danoNecro) || 0;
+                const percentual = mfPercentualVida(ficha);
+                let vidaHtml = '';
+                if (percentual !== null) {
+                    const classeBarra = atual <= 0 ? 'mf-vida-zero' : percentual <= 25 ? 'mf-vida-baixa' : percentual <= 50 ? 'mf-vida-media' : '';
+                    const tempPct = Math.max(0, Math.min(100 - percentual, (temp / maxima) * 100));
+                    const necroPct = Math.max(0, Math.min(100, (necro / maxima) * 100));
+                    const extras = [];
+                    if (temp > 0) extras.push('Temp. +' + temp);
+                    if (necro > 0) extras.push('Necrótico -' + necro);
+                    vidaHtml = '<div class="mf-vida"><div class="mf-vida-texto"><span><strong>' + atual + ' / ' + maxima + ' PV</strong></span>'
+                        + (extras.length ? '<span>' + mfEscaparHtml(extras.join(' · ')) + '</span>' : '')
+                        + '</div><div class="mf-vida-barra" role="img" aria-label="Vida ' + atual + ' de ' + maxima + (extras.length ? ', ' + mfEscaparHtml(extras.join(', ')) : '') + '">'
+                        + '<div class="mf-vida-fill ' + classeBarra + '" style="width:' + percentual.toFixed(1) + '%"></div>'
+                        + (tempPct > 0 ? '<div class="mf-vida-temp" style="left:' + percentual.toFixed(1) + '%;width:' + tempPct.toFixed(1) + '%"></div>' : '')
+                        + (necroPct > 0 ? '<div class="mf-vida-necro" style="width:' + necroPct.toFixed(1) + '%"></div>' : '')
+                        + '</div></div>';
+                }
+
+                const condicoes = mfCondicoesLista(ficha);
+                const exaustao = Number(ficha.exaustao) || 0;
+                const alertas = condicoes.map(condicao => '<span class="mf-chip mf-chip-perigo">' + mfEscaparHtml(condicao) + '</span>');
+                if (exaustao > 0) alertas.push('<span class="mf-chip mf-chip-perigo">Exaustão ' + exaustao + '</span>');
+                if (ficha.inspiracao) alertas.push('<span class="mf-chip mf-chip-ok">Inspiração</span>');
+                const deathSaves = mfDeathSavesTexto(ficha);
+                if (deathSaves) alertas.push('<span class="mf-chip mf-chip-alerta">Morte: ' + mfEscaparHtml(deathSaves) + '</span>');
+
+                const espacos = (Array.isArray(ficha.espacos) ? ficha.espacos : [])
+                    .filter(espaco => espaco && Number(espaco.total) > 0)
+                    .sort((a, b) => (Number(a.circulo) || 0) - (Number(b.circulo) || 0));
+                const recursos = (Array.isArray(ficha.recursos) ? ficha.recursos : [])
+                    .filter(recurso => recurso && mfTexto(recurso.nome));
+                const magias = (Array.isArray(ficha.magiasPreparadas) ? ficha.magiasPreparadas : [])
+                    .filter(magia => magia && mfTexto(magia.nome))
+                    .sort((a, b) => ((Number(a.circulo) || 0) - (Number(b.circulo) || 0)) || mfCompararTexto(a.nome, b.nome));
+
+                let atualizado = '';
+                if (ficha.atualizadoEm) {
+                    const data = new Date(ficha.atualizadoEm);
+                    if (!Number.isNaN(data.getTime())) {
+                        atualizado = 'Atualizada em ' + data.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+                    }
+                }
+
+                return '<article class="mf-card">'
+                    + '<div class="mf-ficha-topo">'
+                    + (foto
+                        ? '<img class="mf-ficha-foto" src="' + mfEscaparHtml(foto) + '" alt="Foto de ' + mfEscaparHtml(titulo) + '" loading="lazy" onerror="this.remove()">'
+                        : '<div class="mf-ficha-iniciais" aria-hidden="true">' + mfEscaparHtml(iniciais) + '</div>')
+                    + '<div class="mf-ficha-identidade"><h2 class="mf-ficha-nome">' + mfEscaparHtml(titulo) + '</h2>'
+                    + (subPartes.length ? '<p class="mf-ficha-sub">' + mfEscaparHtml(subPartes.join(' · ')) + '</p>' : '')
+                    + '</div>'
+                    + (Number(ficha.nivelTotal) > 0 ? '<span class="mf-badge-nd">Nível ' + Number(ficha.nivelTotal) + '</span>' : '')
+                    + '</div>'
+                    + vidaHtml
+                    + '<div class="mf-stats">'
+                    + mfStatHtml('CA', ficha.ca)
+                    + (ficha.iniciativa !== null && ficha.iniciativa !== undefined && mfTexto(ficha.iniciativa) !== ''
+                        ? '<span class="mf-stat"><strong>Iniciativa</strong> ' + mfEscaparHtml(mfSinal(ficha.iniciativa)) + '</span>' : '')
+                    + mfStatHtml('Velocidade', mfVelocidadeTexto(ficha.velocidade))
+                    + '</div>'
+                    + (alertas.length ? '<div><p class="mf-grupo-rotulo">Condições e estado</p><div class="mf-chips">' + alertas.join('') + '</div></div>' : '')
+                    + (espacos.length
+                        ? '<div><p class="mf-grupo-rotulo">Espaços de magia</p><div class="mf-chips">'
+                            + espacos.map(espaco => '<span class="mf-chip' + (Number(espaco.restantes) <= 0 ? ' mf-chip-vazio' : '') + '">'
+                                + mfEscaparHtml(espaco.circulo) + 'º círculo: ' + mfEscaparHtml(espaco.restantes) + '/' + mfEscaparHtml(espaco.total) + '</span>').join('')
+                            + '</div></div>'
+                        : '')
+                    + (recursos.length
+                        ? '<div><p class="mf-grupo-rotulo">Recursos</p><div class="mf-chips">'
+                            + recursos.map(recurso => '<span class="mf-chip' + (Number(recurso.restantes) <= 0 ? ' mf-chip-vazio' : '') + '">'
+                                + mfEscaparHtml(recurso.nome) + ': ' + mfEscaparHtml(recurso.restantes) + '/' + mfEscaparHtml(recurso.maximo) + '</span>').join('')
+                            + '</div></div>'
+                        : '')
+                    + (magias.length
+                        ? '<details class="mf-magias" data-mf-magias="' + mfEscaparHtml(nome) + '"' + (mfEstado.magiasAbertas.has(nome) ? ' open' : '') + '>'
+                            + '<summary>Magias preparadas (' + magias.length + ')</summary><ul>'
+                            + magias.map(magia => '<li>' + mfEscaparHtml(magia.nome)
+                                + ' <span class="mf-fonte">(' + (Number(magia.circulo) === 0 ? 'truque' : mfEscaparHtml(magia.circulo) + 'º círculo')
+                                + (mfTexto(magia.classe) ? ' · ' + mfEscaparHtml(magia.classe) : '') + ')</span></li>').join('')
+                            + '</ul></details>'
+                        : '')
+                    + (atualizado ? '<p class="mf-atualizado">' + mfEscaparHtml(atualizado) + '</p>' : '')
+                    + '<div class="mf-card-acoes"><button type="button" class="mf-btn mf-btn-primary" data-mf-acao="abrir-ficha" data-mf-id="' + mfEscaparHtml(nome) + '">Abrir ficha completa</button></div>'
+                    + '</article>';
+            }
+
+            function mfRenderizarFichas() {
+                const listaEl = document.getElementById('mf-lista-fichas');
+                const resultadoEl = document.getElementById('mf-resultado-fichas');
+                if (mfEstado.carregandoFichas && !mfEstado.fichas) {
+                    resultadoEl.textContent = '';
+                    listaEl.innerHTML = mfEstadoHtml('Carregando fichas...');
+                    return;
+                }
+                if (mfEstado.erroFichas && !mfEstado.fichas) {
+                    resultadoEl.textContent = '';
+                    listaEl.innerHTML = mfEstadoHtml(mfEstado.erroFichas, 'recarregar-fichas');
+                    return;
+                }
+                const filtradas = mfOrdenarFichas(
+                    mfFiltrarFichas(mfEstado.fichas || [], document.getElementById('mf-busca-ficha').value),
+                    document.getElementById('mf-ordenar-ficha').value,
+                    document.getElementById('mf-direcao-ficha').value
+                );
+                const total = (mfEstado.fichas || []).length;
+                resultadoEl.textContent = filtradas.length === total
+                    ? total + (total === 1 ? ' ficha na sessão.' : ' fichas na sessão.')
+                    : filtradas.length + ' de ' + total + ' fichas com essa busca.';
+                listaEl.innerHTML = filtradas.length
+                    ? filtradas.map(mfFichaCardHtml).join('')
+                    : mfEstadoHtml(total
+                        ? 'Nenhuma ficha bate com essa busca. Tente outro nome, personagem, jogador ou classe.'
+                        : 'Nenhuma ficha encontrada para acompanhar.');
+            }
+
+            async function mfCarregarFichas(forcar) {
+                if (mfEstado.carregandoFichas) {
+                    mfEstado.fichasDesatualizadas = true;
+                    return;
+                }
+                if (mfEstado.fichas && !forcar && !mfEstado.fichasDesatualizadas) return;
+                mfEstado.carregandoFichas = true;
+                mfEstado.erroFichas = '';
+                let authExpirada = false;
+                mfRenderizarFichas();
+                try {
+                    const resposta = await fetchComAuth(API_URL + '/mestre/resumo-fichas', { cache: 'no-store' });
+                    if (!resposta.ok) throw new Error('mestre/resumo-fichas ' + resposta.status);
+                    const dados = await resposta.json();
+                    if (!dados || !Array.isArray(dados.fichas)) throw new Error('mestre/resumo-fichas sem fichas');
+                    mfEstado.fichas = dados.fichas;
+                    mfEstado.fichasDesatualizadas = false;
+                } catch (erro) {
+                    if (erro && erro.message === 'AUTH_EXPIRED') { authExpirada = true; return; }
+                    console.error(erro);
+                    mfEstado.erroFichas = 'Não foi possível carregar as fichas. Verifique a conexão e tente de novo.';
+                    if (mfEstado.fichas) mostrarAviso(mfEstado.erroFichas);
+                } finally {
+                    mfEstado.carregandoFichas = false;
+                    mfAtualizarContadores();
+                    mfRenderizarFichas();
+                    if (!authExpirada && mfEstado.fichasDesatualizadas && document.getElementById('painel-monstros-fichas').classList.contains('active')) {
+                        mfCarregarFichas(true);
+                    }
+                }
+            }
+
+            function mfSetSubAba(sub) {
+                mfEstado.sub = sub;
+                document.querySelectorAll('[data-mf-sub]').forEach(botao => {
+                    const ativa = botao.dataset.mfSub === sub;
+                    botao.classList.toggle('active', ativa);
+                    botao.setAttribute('aria-selected', String(ativa));
+                });
+                for (const nome of ['monstros', 'fichas', 'encontro']) {
+                    document.getElementById('mf-panel-' + nome).hidden = nome !== sub;
+                }
+                if (sub === 'encontro') mfRenderizarEncontro();
+            }
+
+            function abrirTelaMonstrosFichas() {
+                mfAtualizarContadores();
+                mfRenderizarEncontro();
+                mfCarregarMonstros(false);
+                mfCarregarFichas(false);
+            }
+
+            function mfQuantidadeDoCartao(id) {
+                const input = document.querySelector('[data-mf-qtd="' + CSS.escape(id) + '"]');
+                const qtd = mfQuantidadeValida(input ? input.value : mfEstado.quantidades[id] || 1);
+                mfEstado.quantidades[id] = qtd;
+                return qtd;
+            }
+
+            function mfAdicionarMonstroAoEncontro(monstro, quantidade) {
+                mfEstado.encontro = mfAdicionarAoEncontro(mfEstado.encontro, monstro, quantidade);
+                mfSalvarEncontro();
+                mfRenderizarEncontro();
+                mostrarAviso(quantidade === 1
+                    ? mfTexto(monstro.name) + ' entrou no encontro.'
+                    : quantidade + ' × ' + mfTexto(monstro.name) + ' entraram no encontro.');
+            }
+
+            // Ligação dos controles da tela nova.
+            document.querySelectorAll('[data-mf-sub]').forEach(botao => {
+                botao.addEventListener('click', () => mfSetSubAba(botao.dataset.mfSub));
+            });
+            document.getElementById('mf-btn-vtt').addEventListener('click', () => setPainelMestre('mapas'));
+            document.getElementById('mf-btn-atualizar').addEventListener('click', async (evento) => {
+                const botao = evento.currentTarget;
+                botao.disabled = true;
+                botao.textContent = 'Atualizando...';
+                try {
+                    await Promise.all([mfCarregarMonstros(true), mfCarregarFichas(true)]);
+                } finally {
+                    botao.disabled = false;
+                    botao.textContent = 'Atualizar';
+                }
+            });
+            for (const id of ['mf-busca-monstro', 'mf-filtro-tipo', 'mf-filtro-tamanho', 'mf-filtro-fonte',
+                'mf-nd-min', 'mf-nd-max', 'mf-ordenar-monstro', 'mf-direcao-monstro']) {
+                document.getElementById(id).addEventListener('input', mfRenderizarMonstros);
+                document.getElementById(id).addEventListener('change', mfRenderizarMonstros);
+            }
+            for (const id of ['mf-busca-ficha', 'mf-ordenar-ficha', 'mf-direcao-ficha']) {
+                document.getElementById(id).addEventListener('input', mfRenderizarFichas);
+                document.getElementById(id).addEventListener('change', mfRenderizarFichas);
+            }
+
+            document.getElementById('painel-monstros-fichas').addEventListener('click', (evento) => {
+                const botao = evento.target.closest('[data-mf-acao]');
+                if (!botao) {
+                    const cartao = evento.target.closest('[data-mf-monstro]');
+                    if (cartao && !evento.target.closest('button, input, select, a, details, summary, label')) {
+                        mfAbrirDetalheMonstro(cartao.dataset.mfMonstro, cartao.querySelector('.mf-card-nome'));
+                    }
+                    return;
+                }
+                const acao = botao.dataset.mfAcao;
+                const id = botao.dataset.mfId || '';
+                if (acao === 'recarregar-monstros') mfCarregarMonstros(true);
+                else if (acao === 'recarregar-fichas') mfCarregarFichas(true);
+                else if (acao === 'detalhe') mfAbrirDetalheMonstro(id, botao);
+                else if (acao === 'iniciativa') {
+                    const monstro = mfMonstroPorId(id);
+                    if (monstro) mfEnviarParaIniciativa([mfItemIniciativaDeMonstro(monstro, mfQuantidadeDoCartao(id))]);
+                } else if (acao === 'encontro') {
+                    const monstro = mfMonstroPorId(id);
+                    if (monstro) mfAdicionarMonstroAoEncontro(monstro, mfQuantidadeDoCartao(id));
+                } else if (acao === 'abrir-ficha') {
+                    abrirFichaDoJogador(id);
+                } else if (acao === 'encontro-remover') {
+                    mfEstado.encontro = mfEstado.encontro.filter(item => item.id !== id);
+                    mfSalvarEncontro();
+                    mfRenderizarEncontro();
+                } else if (acao === 'encontro-limpar') {
+                    if (window.confirm('Limpar o encontro inteiro? As criaturas escolhidas saem da lista.')) {
+                        mfEstado.encontro = [];
+                        mfSalvarEncontro();
+                        mfRenderizarEncontro();
+                        mostrarAviso('Encontro limpo.');
+                    }
+                } else if (acao === 'encontro-iniciativa') {
+                    const itens = mfEstado.encontro.map(item => {
+                        const monstro = mfMonstroPorId(item.id);
+                        return monstro
+                            ? mfItemIniciativaDeMonstro(monstro, item.quantidade)
+                            : { nome: item.name, quantidade: item.quantidade, modificadorDes: 0, destreza: 10 };
+                    });
+                    mfEnviarParaIniciativa(itens);
+                }
+            });
+
+            document.getElementById('painel-monstros-fichas').addEventListener('input', (evento) => {
+                const qtdMonstro = evento.target.closest('[data-mf-qtd]');
+                if (qtdMonstro) {
+                    mfEstado.quantidades[qtdMonstro.dataset.mfQtd] = mfQuantidadeValida(qtdMonstro.value);
+                    return;
+                }
+                const qtdEncontro = evento.target.closest('[data-mf-encontro-qtd]');
+                if (qtdEncontro) {
+                    const item = mfEstado.encontro.find(entrada => entrada.id === qtdEncontro.dataset.mfEncontroQtd);
+                    if (item) {
+                        item.quantidade = mfQuantidadeValida(qtdEncontro.value);
+                        mfSalvarEncontro();
+                        mfAtualizarContadores();
+                    }
+                }
+            });
+            document.getElementById('painel-monstros-fichas').addEventListener('change', (evento) => {
+                if (evento.target.closest('[data-mf-encontro-qtd]')) mfRenderizarEncontro();
+            });
+            document.getElementById('mf-lista-fichas').addEventListener('toggle', (evento) => {
+                const detalhes = evento.target.closest ? evento.target : null;
+                if (detalhes && detalhes.dataset && detalhes.dataset.mfMagias !== undefined) {
+                    if (detalhes.open) mfEstado.magiasAbertas.add(detalhes.dataset.mfMagias);
+                    else mfEstado.magiasAbertas.delete(detalhes.dataset.mfMagias);
+                }
+            }, true);
+
+            const mfDialog = document.getElementById('mf-dialog-monstro');
+            document.getElementById('mf-dialog-fechar').addEventListener('click', () => mfDialog.close());
+            mfDialog.addEventListener('click', (evento) => {
+                if (evento.target !== mfDialog) return;
+                const caixa = mfDialog.getBoundingClientRect();
+                const dentro = evento.clientX >= caixa.left && evento.clientX <= caixa.right
+                    && evento.clientY >= caixa.top && evento.clientY <= caixa.bottom;
+                if (!dentro) mfDialog.close();
+            });
+            mfDialog.addEventListener('close', () => {
+                if (mfEstado.focoAnterior && document.contains(mfEstado.focoAnterior)) mfEstado.focoAnterior.focus();
+                mfEstado.focoAnterior = null;
+                mfEstado.detalheId = null;
+            });
+            document.getElementById('mf-dialog-iniciativa').addEventListener('click', () => {
+                const monstro = mfMonstroPorId(mfEstado.detalheId);
+                if (!monstro) return;
+                const qtd = mfQuantidadeValida(document.getElementById('mf-dialog-qtd').value);
+                mfEstado.quantidades[mfEstado.detalheId] = qtd;
+                mfEnviarParaIniciativa([mfItemIniciativaDeMonstro(monstro, qtd)]);
+            });
+            document.getElementById('mf-dialog-encontro').addEventListener('click', () => {
+                const monstro = mfMonstroPorId(mfEstado.detalheId);
+                if (!monstro) return;
+                const qtd = mfQuantidadeValida(document.getElementById('mf-dialog-qtd').value);
+                mfEstado.quantidades[mfEstado.detalheId] = qtd;
+                mfAdicionarMonstroAoEncontro(monstro, qtd);
+            });
+
+            // Ficha mudou no servidor: atualiza o resumo só com a aba aberta.
+            if (window.socket) {
+                window.socket.on('ficha_atualizada', () => {
+                    const painel = document.getElementById('painel-monstros-fichas');
+                    if (!painel.classList.contains('active')) {
+                        mfEstado.fichasDesatualizadas = true;
+                        return;
+                    }
+                    clearTimeout(mfEstado.debounceFichas);
+                    mfEstado.debounceFichas = setTimeout(() => mfCarregarFichas(true), 800);
+                });
+            }
+
+            mfAtualizarContadores();
+            mfRenderizarEncontro();
     </script>
 </body>
 

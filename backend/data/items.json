@@ -2004,7 +2004,12 @@
     "damageType": "Ígneo",
     "description": "<p>Uma esfera de ferro fundido com um pavio curto. Arremesso (18m). Todos a 1,5m do impacto devem fazer resistência de Destreza (CD 12) ou sofrem o dano.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 6 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 0,5 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 50 po</li></ul>",
     "image": "img/img-itens/Armas/Munição/Bomba.png",
-    "proficiency": "Armas Simples"
+    "proficiency": "Armas Simples",
+    "alcance": "18m",
+    "caracteristicas": [
+      "Arremesso (18m)",
+      "Especial"
+    ]
   },
   {
     "id": "i_chifre_polvora",
@@ -2017,7 +2022,11 @@
     "damageType": "Ígneo",
     "description": "<p>Recipiente impermeável contendo pólvora negra de qualidade. Se incendiado, explode em raio de 1,5m. CD 12 Destreza para metade.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 3 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 0,5 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 po</li></ul>",
     "image": "img/img-itens/Armas/Munição/Chifre de Pólvora.png",
-    "proficiency": "Armas Simples"
+    "proficiency": "Armas Simples",
+    "alcance": "",
+    "caracteristicas": [
+      "Especial"
+    ]
   },
   {
     "id": "i_muniçao_zarabatana",
@@ -2066,7 +2075,12 @@
     "damageType": "Contundente",
     "description": "<p>Bastão de explosivo estável usado em mineração. Explode em raio de 1,5m (CD 12). Pode ser amarrada em feixes (+1d6 e +1,5m raio por banana extra, máx 10d6).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 5 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 0,5 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 40 po</li></ul>",
     "image": "img/img-itens/Armas/Munição/Dinamite.png",
-    "proficiency": "Armas Simples"
+    "proficiency": "Armas Simples",
+    "alcance": "18m",
+    "caracteristicas": [
+      "Arremesso (18m)",
+      "Especial"
+    ]
   },
   {
     "id": "i_municao_flechas",
@@ -2122,9 +2136,14 @@
     "tipoArma": "A Distancia",
     "description": "<p>Cilindro metálico que libera uma nuvem densa e instantânea em um raio de 6m, obscurecendo a visão.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 1 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 0,5 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 25 po</li></ul>",
     "image": "img/img-itens/Armas/Munição/Granada de Fumaça.png",
-    "damage": "0",
+    "damage": "",
     "proficiency": "Armas Simples",
-    "damageType": "-"
+    "damageType": "-",
+    "alcance": "",
+    "caracteristicas": [
+      "Especial"
+    ],
+    "semDanoProprio": true
   },
   {
     "id": "i_pedras_funda",
@@ -2164,7 +2183,11 @@
     "damage": "5d6",
     "damageType": "Energético",
     "description": "<p>Esfera tecnológica que detona em um flash azul, derretendo metal e carne em um raio de 4,5m.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 2 pl</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 1 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 12 pl</li></ul>",
-    "image": "img/img-itens/Armas/Fora de Época/Bomba de Plasma.png"
+    "image": "img/img-itens/Armas/Fora de Época/Bomba de Plasma.png",
+    "alcance": "",
+    "caracteristicas": [
+      "Especial"
+    ]
   },
   {
     "id": "i_cartucho_futurista",
@@ -2227,7 +2250,11 @@
     "damage": "-",
     "tipoArma": "A Distancia",
     "description": "<p>Dispositivo proibido que libera um campo de entropia pura. Reduz matéria a pó cinzento em segundos.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 5 pl</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 3 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 25 pl</li></ul>",
-    "image": "img/img-itens/Armas/Fora de Época/Granada de Desintegração.png"
+    "image": "img/img-itens/Armas/Fora de Época/Granada de Desintegração.png",
+    "alcance": "",
+    "caracteristicas": [
+      "Especial"
+    ]
   },
   {
     "id": "i_granada_pulso",
@@ -2240,7 +2267,11 @@
     "damage": "6d6",
     "damageType": "Energético",
     "description": "<p>Emite uma onda de choque eletromagnética. Devastadora contra construtos e tecnologias, paralisando-os momentaneamente.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço:</strong> 2 pl</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Peso:</strong> 0,5 kg</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 8 pl</li></ul>",
-    "image": "img/img-itens/Armas/Fora de Época/Granada de Pulso.png"
+    "image": "img/img-itens/Armas/Fora de Época/Granada de Pulso.png",
+    "alcance": "",
+    "caracteristicas": [
+      "Especial"
+    ]
   },
   {
     "id": "i_lancador_granada",
@@ -5935,7 +5966,13 @@
     "description": "<p>Concede vantagem na iniciativa e impede que você e aliados a 9m sejam surpreendidos enquanto acordados.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 15 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma de Alerta.png",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "armaBase": "",
+    "armaBaseTipo": "qualquer arma",
+    "requerArmaBase": true,
+    "attackBonus": "",
+    "damageBonus": "",
+    "criticalBonus": ""
   },
   {
     "id": "i_azagaia_do_relampago",
@@ -6012,12 +6049,19 @@
     "subcategory": "Armas Mágicas",
     "type": "Arma",
     "rarity": "Raro",
-    "attunement": "Sim",
+    "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
-    "description": "<p>Em um acerto crítico (20 natural), causa 7 de dano adicional do tipo da arma.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 12.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 74 pl</li></ul>",
+    "description": "<p>Em um acerto crítico (20 natural), causa 7 de dano adicional do tipo da arma.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 12.000 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 74 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma Viciosa.png",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "armaBase": "",
+    "armaBaseTipo": "qualquer arma",
+    "requerArmaBase": true,
+    "attackBonus": "",
+    "damageBonus": "",
+    "criticalBonus": "+7",
+    "criticalBonusSomente20": true
   },
   {
     "id": "i_espada_do_furto_de_vidas",
@@ -6201,7 +6245,15 @@
     "damage": "1d8",
     "proficiency": "Armas Marciais",
     "tipoArma": "A Distancia",
-    "damageType": "Perfurante"
+    "damageType": "Perfurante",
+    "alcance": "45m/180m",
+    "empunhadura": "Duas Mãos",
+    "caracteristicas": [
+      "Munição",
+      "Pesada",
+      "Duas Mãos"
+    ],
+    "armaBase": "Arco Longo"
   },
   {
     "id": "i_arremessador_anao",
@@ -6790,7 +6842,8 @@
     "description": "<p>Concede +1 de bônus na Classe de Armadura e em todos os testes de resistência.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Preço Sugerido:</strong> 7.500 po</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 97 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Anéis/Anel de Proteção.png",
     "defenseBonus": "+1",
-    "tipoItem": "Acessório"
+    "tipoItem": "Acessório",
+    "saveBonus": "+1"
   },
   {
     "id": "i_anel_de_queda_suave",
@@ -7740,7 +7793,8 @@
     "description": "<p>Concede +1 na Classe de Armadura e +1 em todos os testes de resistência.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 18 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Manto da Proteção.png",
     "defenseBonus": "+1",
-    "tipoItem": "Acessório"
+    "tipoItem": "Acessório",
+    "saveBonus": "+1"
   },
   {
     "id": "i_manto_elfico",
@@ -8042,7 +8096,8 @@
     "description": "<p>Concede +2 na CA enquanto não estiver vestindo armadura nem usando escudo.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 1 pd</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Braceletes de Defesa.png",
     "defenseBonus": "+2",
-    "tipoItem": "Acessório"
+    "tipoItem": "Acessório",
+    "defenseBonusCondicao": "sem armadura e sem escudo"
   },
   {
     "id": "i_buraco_portatil",
@@ -9061,15 +9116,20 @@
     "name": "Flecha Inquebrável",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
-    "type": "Arma",
+    "type": "Geral",
     "rarity": "Comum",
     "attunement": "Não",
     "source": "Guia de Xanathar (XGE)",
     "description": "<p>Munição mágica que nunca se quebra nem se danifica por meios normais.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 20 po</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Flecha Inquebrável.png",
-    "proficiency": "Armas Marciais",
-    "tipoArma": "A Distancia",
-    "damageType": "Perfurante"
+    "tipoItem": "Munição",
+    "armaBase": "Arco",
+    "armaBaseTipo": "flecha para arco",
+    "requerArmaBase": false,
+    "semDanoProprio": true,
+    "caracteristicas": [
+      "Munição"
+    ]
   },
   {
     "id": "i_grimorio_duradouro",
@@ -9124,15 +9184,20 @@
     "name": "Munição Colossal",
     "category": "Itens Mágicos",
     "subcategory": "Armas Mágicas",
-    "type": "Arma",
+    "type": "Geral",
     "rarity": "Comum",
     "attunement": "Não",
     "source": "Guia de Xanathar (XGE)",
-    "description": "<p>Munição que aumenta de tamanho em voo, causando impacto sonoro intimidador (sem dano extra).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 50 po</li></ul>",
+    "description": "<p>Munição que aumenta de tamanho em voo, com impacto sonoro intimidador. Criatura atingida faz teste de resistência de Força CD 10 ou cai prostrada. Sem dano extra além do da arma que a dispara.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Comum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia de Xanathar (XGE)</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 2 pl e 50 po</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Munição Colossal.png",
-    "proficiency": "Armas Marciais",
-    "tipoArma": "A Distancia",
-    "damageType": "Perfurante"
+    "tipoItem": "Munição",
+    "armaBase": "",
+    "armaBaseTipo": "qualquer munição",
+    "requerArmaBase": false,
+    "semDanoProprio": true,
+    "caracteristicas": [
+      "Munição"
+    ]
   },
   {
     "id": "i_olho_de_ersatz",
@@ -9571,7 +9636,11 @@
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
     "attackBonus": "+1",
-    "damageBonus": "+1"
+    "damageBonus": "+1",
+    "armaBase": "",
+    "armaBaseTipo": "qualquer arma",
+    "requerArmaBase": true,
+    "criticalBonus": ""
   },
   {
     "id": "i_needle_of_mending",
@@ -9615,7 +9684,13 @@
     "description": "<p>Criaturas atingidas por esta arma não podem recuperar pontos de vida até o início do seu próximo turno.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Explorer's Guide to Wildemount</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 66 pl</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma da Morte Certa.png",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "armaBase": "",
+    "armaBaseTipo": "qualquer arma",
+    "requerArmaBase": true,
+    "attackBonus": "",
+    "damageBonus": "",
+    "criticalBonus": ""
   },
   {
     "id": "i_acheron_blade",
@@ -9754,7 +9829,12 @@
     "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina de Braço.png",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Cortante"
+    "armaBase": "",
+    "armaBaseTipo": "qualquer arma corpo a corpo de uma mão",
+    "requerArmaBase": true,
+    "attackBonus": "",
+    "damageBonus": "",
+    "criticalBonus": ""
   },
   {
     "id": "i_cleansing_stone",
@@ -9950,7 +10030,12 @@
     "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Lâmina do Massacre.png",
     "proficiency": "Armas Marciais",
     "tipoArma": "Corpo a Corpo",
-    "damageType": "Cortante"
+    "armaBase": "",
+    "armaBaseTipo": "espada: espada grande, espada longa, rapieira, cimitarra, espada curta ou cimitarra de lâmina dupla",
+    "requerArmaBase": true,
+    "attackBonus": "",
+    "damageBonus": "",
+    "criticalBonus": ""
   },
   {
     "id": "i_lucent_destroyer",
@@ -9966,9 +10051,15 @@
     "damage": "1d12",
     "proficiency": "Armas de Fogo",
     "tipoArma": "A Distancia",
-    "damageType": "Perfurante",
+    "damageType": "Radiante",
     "attackBonus": "+1",
-    "damageBonus": "+1"
+    "damageBonus": "+1",
+    "alcance": "12m/36m",
+    "empunhadura": "Duas Mãos",
+    "caracteristicas": [
+      "Duas Mãos"
+    ],
+    "armaBase": "Mosquete de Pederneira"
   },
   {
     "id": "i_mistral_mantle",
@@ -10025,16 +10116,22 @@
     "subcategory": "Armas Mágicas",
     "type": "Arma",
     "rarity": "Muito Raro",
-    "attunement": "Sim",
+    "attunement": "Não",
     "source": "Bigby Presents: Glory of the Giants",
-    "description": "<p>Pistola mágica +1 gravada com a runa da tempestade.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd</li></ul>",
+    "description": "<p>Pistola +1 com a runa da tempestade: sem munição, sem recarga e dano trovejante em vez de perfurante.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Bigby Presents: Glory of the Giants</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 5 pd</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Bacamarte de Trovão.png",
     "damage": "1d10",
     "proficiency": "Armas de Fogo",
     "tipoArma": "A Distancia",
-    "damageType": "Perfurante",
+    "damageType": "Trovejante",
     "attackBonus": "+1",
-    "damageBonus": "+1"
+    "damageBonus": "+1",
+    "alcance": "9m/27m",
+    "empunhadura": "Uma Mão",
+    "caracteristicas": [
+      "Leve"
+    ],
+    "armaBase": "Pistola de Pederneira"
   },
   {
     "id": "i_harp_of_gilded_plenty",
@@ -10064,7 +10161,15 @@
     "tipoArma": "A Distancia",
     "damageType": "Perfurante",
     "attackBonus": "+3",
-    "damageBonus": "+3"
+    "damageBonus": "+3",
+    "alcance": "45m/180m",
+    "empunhadura": "Duas Mãos",
+    "caracteristicas": [
+      "Munição",
+      "Pesada",
+      "Duas Mãos"
+    ],
+    "armaBase": "Arco Longo"
   },
   {
     "id": "i_orb_of_skoraeus",
@@ -10174,7 +10279,15 @@
     "description": "<p>Arma dracônica que escala de Adormecida (Incomum) até Ascendente (Lendário: +3, +3d6 elemental e cone de sopro).</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum a Lendário</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Sim</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Fizban's Treasury of Dragons</li><li style='margin-bottom:4px;'><strong>Custo:</strong> 18 pl (Incomum) / 85 pl (Rara) / 4 pd e 50 pl (Muito Rara) / 25 pd (Lendária)</li></ul>",
     "image": "img/img-itens/Itens Mágicos/Armas Mágicas/Arma da Fúria Dracônica.png",
     "proficiency": "Armas Marciais",
-    "tipoArma": "Corpo a Corpo"
+    "tipoArma": "Corpo a Corpo",
+    "armaBase": "",
+    "armaBaseTipo": "qualquer arma",
+    "requerArmaBase": true,
+    "attackBonus": "",
+    "damageBonus": "",
+    "criticalBonus": "",
+    "estadoItem": "Adormecida",
+    "tipoDanoElemental": ""
   },
   {
     "id": "i_scaled_ornament_ornamento_escamado",

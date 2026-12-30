@@ -58,30 +58,35 @@ document.addEventListener("DOMContentLoaded", () => {
         const prof = getProficienciaDoState();
 
         Object.entries(state.pericias).forEach(([nome, dados]) => {
-            const chaveAttr = atributoParaChave[dados.atributo] || "n2"; 
+            const chaveAttr = atributoParaChave[dados.atributo] || "n2";
             const mod = getModificadorDoState(chaveAttr);
-            
+            const ehSalvaguarda = /^salvaguarda\b/i.test(nome);
+            // Anel e Manto da Protecao somam em toda salvaguarda.
+            const bonusItens = ehSalvaguarda && typeof window.bonusSalvaguardaItens === 'function'
+                ? window.bonusSalvaguardaItens() : 0;
+
             // CÁLCULO DO BÔNUS TOTAL
-            const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : 0) + (parseInt(dados.outros) || 0);
+            const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : 0) + (parseInt(dados.outros) || 0) + bonusItens;
+            const nomeSeguro = typeof escapeHtml === 'function' ? escapeHtml(nome) : nome;
 
             const li = document.createElement("li");
             li.className = "pericia-item";
             
             // Adicionei a classe 'col-icon' na imagem para o CSS global bloquear o menu nativo do celular
             li.innerHTML = `
-                <button type="button" class="col-icon pericia-roll-btn" style="cursor:pointer; transition: transform 0.2s; background:none; border:none; padding:0;" title="Toque: Rolar | Segurar: Vantagem" aria-label="Rolar ${nome}"><img src="img/imagem-no-site/dado.png" alt="" style="width:100%; height:100%; display:block;"></button>
-                <div class="col-nome" title="${nome}">${nome}</div>
+                <button type="button" class="col-icon pericia-roll-btn" style="cursor:pointer; transition: transform 0.2s; background:none; border:none; padding:0;" title="Toque: Rolar | Segurar: Vantagem" aria-label="Rolar ${nomeSeguro}"><img src="img/imagem-no-site/dado.png" alt="" style="width:100%; height:100%; display:block;"></button>
+                <div class="col-nome" title="${nomeSeguro}">${nomeSeguro}</div>
                 <div class="col-dados">
-                    <select class="atributo-select" aria-label="Atributo de ${nome}">
+                    <select class="atributo-select" aria-label="Atributo de ${nomeSeguro}">
                         ${atributosOpcoes.map(attr => `<option value="${attr}" ${dados.atributo === attr ? 'selected' : ''}>${attr}</option>`).join('')}
                     </select>
                 </div>
                 <div class="col-bonus"><span class="bonus-span">(${bonusTotal >= 0 ? '+' : ''}${bonusTotal})</span></div>
                 <div class="col-treino">
-                    <input type="checkbox" class="treino" aria-label="Proficiência em ${nome}" title="${dados.especializacao ? 'Proficiente com especialização (bônus dobrado)' : 'Proficiência'}" ${dados.treinado ? 'checked' : ''}>
+                    <input type="checkbox" class="treino" aria-label="Proficiência em ${nomeSeguro}" title="${dados.especializacao ? 'Proficiente com especialização (bônus dobrado)' : 'Proficiência'}" ${dados.treinado ? 'checked' : ''}>
                 </div>
                 <div class="col-outros">
-                    <input type="number" class="outros" aria-label="Outros bônus de ${nome}" value="${dados.outros || 0}">
+                    <input type="number" class="outros" aria-label="Outros bônus de ${nomeSeguro}" value="${dados.outros || 0}">
                 </div>
             `;
 
@@ -99,8 +104,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (typeof rollDiceExpression === 'function' && typeof showCombatResults === 'function') {
                     // Usamos rollDiceExpression simples ou rollDiceWithAdvantage(..., 0, 0)
                     // Como é clique rápido, vamos simular uma rolagem normal via advantage function pra manter padrão visual
-                    const resultado = (typeof rollDiceWithAdvantage === 'function') 
-                        ? rollDiceWithAdvantage(expressao, 0, 0) 
+                    // Salvaguarda e teste de resistencia: exaustao so
+                    // atrapalha do nivel 3, nao do 1 como habilidade.
+                    const desvantagem = typeof window.desvantagemPorExaustao === 'function'
+                        ? window.desvantagemPorExaustao(ehSalvaguarda ? 'resistencia' : 'habilidade') : 0;
+                    const resultado = (typeof rollDiceWithAdvantage === 'function')
+                        ? rollDiceWithAdvantage(expressao, 0, desvantagem)
                         : rollDiceExpression(expressao); // Fallback
 
                     showCombatResults(`Perícia: ${nome}`, resultado, null); 
@@ -158,7 +167,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const chaveAttr = atributoParaChave[dados.atributo] || "n2";
         const mod = getModificadorDoState(chaveAttr);
         const prof = getProficienciaDoState();
-        const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : 0) + (parseInt(dados.outros) || 0);
+        const bonusItens = /^salvaguarda\b/i.test(nome) && typeof window.bonusSalvaguardaItens === 'function'
+            ? window.bonusSalvaguardaItens() : 0;
+        const bonusTotal = mod + (dados.treinado ? prof * (dados.especializacao ? 2 : 1) : 0) + (parseInt(dados.outros) || 0) + bonusItens;
         li.querySelector('.bonus-span').textContent = `(${bonusTotal >= 0 ? '+' : ''}${bonusTotal})`;
     }
 
@@ -391,7 +402,10 @@ document.addEventListener("DOMContentLoaded", () => {
         // Eventos de Input (Estresse)
         const inEstresse = document.getElementById('input-estresse');
         inEstresse.addEventListener('input', () => {
-            state.sanidade.estresse = parseInt(inEstresse.value) || 0;
+            const sab = parseInt(state.atributos?.n3 ?? 10, 10) || 10;
+            const nivelTotal = Object.values(state.niveisClasses || {}).reduce((a, b) => a + (parseInt(b, 10) || 0), 0) || 1;
+            const maxEstresse = (sab * 5) + ((Math.floor((nivelTotal - 1) / 4) + 2) * 10);
+            state.sanidade.estresse = Math.max(0, Math.min(maxEstresse, parseInt(inEstresse.value, 10) || 0));
             atualizarSanidadeInterface();
         });
         inEstresse.addEventListener('blur', () => saveStateToServer());
@@ -415,7 +429,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (val.toLowerCase() === "sincronizado") {
                 state.sanidade.vazio = 144;
             } else {
-                state.sanidade.vazio = parseInt(val) || 0;
+                state.sanidade.vazio = Math.max(0, Math.min(144, parseInt(val, 10) || 0));
             }
             // Fallback visual se a função auxiliar não estiver disponível no escopo
             if (typeof atualizarVisualVazio === 'function') atualizarVisualVazio(state.sanidade.vazio);
@@ -494,6 +508,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const profVal = getProficiencia();
 
         const maxEstresse = (sabScore * 5) + (profVal * 10);
+        state.sanidade.estresse = Math.max(0, Math.min(maxEstresse, parseInt(state.sanidade.estresse, 10) || 0));
+        state.sanidade.vazio = Math.max(0, Math.min(144, parseInt(state.sanidade.vazio, 10) || 0));
         const atualEstresse = state.sanidade.estresse;
 
         // Atualiza Input e Footer

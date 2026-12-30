@@ -129,8 +129,8 @@ function validateFichaData(data) {
         const niveis = { ...out.niveisClasses };
         Object.entries(niveis).forEach(([key, value]) => {
             const parsed = toFiniteNumber(value);
-            if (parsed === null || parsed < 0 || parsed > 20) {
-                throw new ValidationError(`Nivel de ${key} invalido: deve ser numero entre 0 e 20.`);
+            if (parsed === null || parsed < 0 || parsed > 100) {
+                throw new ValidationError(`Nivel de ${key} invalido: deve ser numero entre 0 e 100.`);
             }
             niveis[key] = parsed;
         });
@@ -173,6 +173,19 @@ function validateFichaData(data) {
         if (!isPlainObject(out.pericias)) throw new ValidationError('Campo pericias deve ser um objeto.');
         const pericias = { ...out.pericias };
         Object.entries(pericias).forEach(([key, value]) => {
+            // Formato atual e objeto {atributo, treinado, outros};
+            // numero puro e o formato antigo e continua aceito.
+            if (isPlainObject(value)) {
+                const outros = value.outros === undefined ? 0 : toFiniteNumber(value.outros);
+                if (outros === null || Math.abs(outros) > 100
+                    || (value.atributo !== undefined && typeof value.atributo !== 'string')
+                    || (value.treinado !== undefined && typeof value.treinado !== 'boolean')
+                    || (value.especializacao !== undefined && typeof value.especializacao !== 'boolean')) {
+                    throw new ValidationError(`Pericia ${key} invalida.`);
+                }
+                pericias[key] = { ...value, outros };
+                return;
+            }
             const parsed = toFiniteNumber(value);
             if (parsed === null || parsed < 0 || parsed > 4) {
                 throw new ValidationError(`Pericia ${key} invalida: deve ser numero entre 0 e 4.`);
@@ -180,6 +193,51 @@ function validateFichaData(data) {
             pericias[key] = parsed;
         });
         out.pericias = pericias;
+    }
+    // Limites de edicao: tetos generosos de sanidade, para texto ou lista
+    // gigante nao travar a ficha nem o banco. Nao sao regras de jogo.
+    ['nome', 'personagem', 'jogador', 'raca', 'antecedente', 'accountUsername'].forEach(field => {
+        if (typeof out[field] === 'string' && out[field].length > 120) {
+            throw new ValidationError(`Campo ${field} longo demais (maximo 120 caracteres).`);
+        }
+    });
+    [['inventory', 1000], ['spells', 1000], ['abilities', 1000],
+     ['inventarioRapido', 100], ['idiomasList', 100], ['ordemClasses', 50],
+     ['historicoRolls', 100]].forEach(([field, maximo]) => {
+        if (Array.isArray(out[field]) && out[field].length > maximo) {
+            throw new ValidationError(`Campo ${field} com itens demais (maximo ${maximo}).`);
+        }
+    });
+    if (isPlainObject(out.description)) {
+        Object.entries(out.description).forEach(([key, value]) => {
+            if (typeof value === 'string' && value.length > 20000) {
+                throw new ValidationError(`Descricao ${key} longa demais (maximo 20000 caracteres).`);
+            }
+        });
+        const topicos = out.description.anotacoesTopicos;
+        if (topicos !== undefined && (!Array.isArray(topicos) || topicos.length > 50
+            || topicos.some(topico => !isPlainObject(topico)
+                || typeof topico.title !== 'string' || topico.title.length > 80
+                || typeof topico.text !== 'string' || topico.text.length > 20000))) {
+            throw new ValidationError('Topicos de anotacao invalidos ou longos demais.');
+        }
+    }
+    ['xp', 'marco', 'metros', 'inspiracao', 'acOutros'].forEach(field => {
+        if (out[field] === undefined || out[field] === null) return;
+        const parsed = toFiniteNumber(out[field]);
+        if (parsed === null || Math.abs(parsed) > 1000000000) {
+            throw new ValidationError(`Campo ${field} deve ser numero dentro da faixa esperada.`);
+        }
+        out[field] = parsed;
+    });
+    if (out.money !== undefined && out.money !== null) {
+        if (!isPlainObject(out.money)) throw new ValidationError('Campo money deve ser um objeto.');
+        Object.entries(out.money).forEach(([key, value]) => {
+            const parsed = toFiniteNumber(value);
+            if (parsed === null || Math.abs(parsed) > 1000000000) {
+                throw new ValidationError(`Moeda ${key} invalida.`);
+            }
+        });
     }
     return out;
 }
@@ -196,7 +254,12 @@ function syncExhaustion(data, changedFields) {
         if (level > 0) conditions.add('exhaustion'); else conditions.delete('exhaustion');
     } else if (conditionsChanged) {
         if (conditions.has('exhaustion')) {
+            // Ligar a condicao no token nao reduz um nivel ja gravado.
             if (!levelKnown || Number(out.exhaustionLevel) === 0) out.exhaustionLevel = 1;
+        } else if (levelKnown && Number(out.exhaustionLevel) > 0) {
+            // Desligar a condicao no token nao zera o nivel da ficha:
+            // o nivel e a fonte da verdade e a condicao volta a acompanhar.
+            conditions.add('exhaustion');
         } else {
             out.exhaustionLevel = 0;
         }
@@ -302,6 +365,309 @@ function publicFichaSummary(ficha) {
         inspiracao: obj.inspiracao
     };
 }
+
+// --- RESUMO FICHAS MESTRE INICIO ---
+// Resumo enxuto para a tela do mestre: monta campo a campo e nunca
+// espalha a ficha inteira, entao senha, inventario, descricao e
+// anotacoes ficam fora por construcao.
+const CAMPOS_RESUMO_FICHAS_MESTRE = 'nome personagem jogador accountUsername fotoPerfil '
+    + 'raca subRaca niveisClasses subclasses ordemClasses vidaAtual vidaTotalCalculada '
+    + 'vidaTempAtual danoNecroAtual classeArmadura atributos iniciativaBonus metros '
+    + 'velocidade conditions exhaustionLevel inspiracao inspiration deathSaves '
+    + 'spellSlots customResources classResources spells updatedAt';
+const NOMES_CLASSES_RESUMO = Object.freeze({
+    'artifice': 'Artífice',
+    'barbaro': 'Bárbaro',
+    'bardo': 'Bardo',
+    'blood hunter': 'Blood Hunter',
+    'bruxo': 'Bruxo',
+    'clerigo': 'Clérigo',
+    'druida': 'Druida',
+    'feiticeiro': 'Feiticeiro',
+    'guerreiro': 'Guerreiro',
+    'ladino': 'Ladino',
+    'mago': 'Mago',
+    'monge': 'Monge',
+    'paladino': 'Paladino',
+    'patrulheiro': 'Patrulheiro'
+});
+function textoResumo(valor, maximo = 120) {
+    return typeof valor === 'string' ? valor.trim().slice(0, maximo) : '';
+}
+function numeroResumo(valor, padrao = 0) {
+    const numero = toFiniteNumber(valor);
+    return numero === null ? padrao : numero;
+}
+function inteiroResumo(valor, padrao = 0) {
+    return Math.trunc(numeroResumo(valor, padrao));
+}
+function verdadeResumo(valor) {
+    return valor === true || valor === 1 || valor === 'true';
+}
+function chaveClasseResumo(id) {
+    return String(id || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function classesResumo(ficha) {
+    const niveis = isPlainObject(ficha.niveisClasses) ? ficha.niveisClasses : {};
+    const subclasses = isPlainObject(ficha.subclasses) ? ficha.subclasses : {};
+    const ids = [];
+    const vistos = new Set();
+    const adicionarId = (id) => {
+        if (typeof id !== 'string' || !id.trim() || vistos.has(id)) return;
+        if (!Object.prototype.hasOwnProperty.call(niveis, id)) return;
+        vistos.add(id);
+        ids.push(id);
+    };
+    if (Array.isArray(ficha.ordemClasses)) ficha.ordemClasses.forEach(adicionarId);
+    Object.keys(niveis).forEach(adicionarId);
+    return ids.map(id => {
+        const nivel = inteiroResumo(niveis[id]);
+        let subclasseBruta = subclasses[id];
+        if (subclasseBruta === undefined) {
+            const chave = chaveClasseResumo(id);
+            const chaveSub = Object.keys(subclasses)
+                .find(candidata => chaveClasseResumo(candidata) === chave);
+            if (chaveSub) subclasseBruta = subclasses[chaveSub];
+        }
+        const subclasse = isPlainObject(subclasseBruta)
+            ? textoResumo(subclasseBruta.nome || subclasseBruta.name)
+            : textoResumo(subclasseBruta);
+        const idLimpo = textoResumo(id, 80);
+        return {
+            id: idLimpo,
+            nome: NOMES_CLASSES_RESUMO[chaveClasseResumo(id)] || idLimpo,
+            nivel,
+            subclasse
+        };
+    }).filter(classe => classe.id && classe.nivel > 0);
+}
+function condicoesResumo(valor) {
+    const nomes = [];
+    const vistos = new Set();
+    const adicionar = (nome) => {
+        const limpo = textoResumo(nome, 80);
+        if (!limpo || vistos.has(limpo.toLowerCase())) return;
+        vistos.add(limpo.toLowerCase());
+        nomes.push(limpo);
+    };
+    if (Array.isArray(valor)) {
+        valor.forEach(item => {
+            if (typeof item === 'string') { adicionar(item); return; }
+            if (!isPlainObject(item) || item.active === false || item.ativo === false) return;
+            adicionar(item.name || item.nome || item.id || item.key
+                || item.condicao || item.condition);
+        });
+    } else if (isPlainObject(valor)) {
+        if (typeof valor.name === 'string' || typeof valor.nome === 'string'
+            || typeof valor.id === 'string') {
+            if (valor.active !== false && valor.ativo !== false) {
+                adicionar(valor.name || valor.nome || valor.id);
+            }
+        } else {
+            Object.entries(valor).forEach(([nome, ativo]) => {
+                if (!ativo) return;
+                if (isPlainObject(ativo) && (ativo.active === false || ativo.ativo === false)) return;
+                adicionar(nome);
+            });
+        }
+    } else if (typeof valor === 'string') {
+        adicionar(valor);
+    }
+    return nomes.slice(0, 50);
+}
+function deathSavesResumo(valor) {
+    const base = isPlainObject(valor) ? valor : {};
+    const ler = (campo, alternativo) => {
+        const bruto = base[campo] !== undefined ? base[campo] : base[alternativo];
+        if (Array.isArray(bruto)) {
+            const lista = bruto.slice(0, 3).map(item => verdadeResumo(item));
+            while (lista.length < 3) lista.push(false);
+            return lista;
+        }
+        const quantidade = Math.min(3, Math.max(0, inteiroResumo(bruto)));
+        return [0, 1, 2].map(indice => indice < quantidade);
+    };
+    return { successes: ler('successes', 'sucessos'), failures: ler('failures', 'falhas') };
+}
+// Restantes de um espaco ou recurso: status gravado manda (false e
+// disponivel, vaga sem status tambem); sem status, total menos used.
+function restantesSlotResumo(slot, total) {
+    if (isPlainObject(slot) && Array.isArray(slot.status) && slot.status.length > 0) {
+        const disponiveis = slot.status.slice(0, total).filter(item => !item).length;
+        const semStatus = Math.max(0, total - slot.status.length);
+        return Math.min(total, disponiveis + semStatus);
+    }
+    const usados = isPlainObject(slot)
+        ? inteiroResumo(slot.used !== undefined ? slot.used : slot.gasto)
+        : 0;
+    return Math.min(total, Math.max(0, total - usados));
+}
+function espacosResumo(spellSlots) {
+    if (!isPlainObject(spellSlots)) return [];
+    const espacos = [];
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 'pact'].forEach(circulo => {
+        const bruto = spellSlots[String(circulo)];
+        if (bruto === undefined || bruto === null) return;
+        const slot = Array.isArray(bruto) ? { status: bruto }
+            : isPlainObject(bruto) ? bruto
+            : toFiniteNumber(bruto) !== null ? { max: bruto } : null;
+        if (!slot) return;
+        // Circulo comum grava o total no tamanho de status (max fica 0);
+        // pacto grava max. Max positivo manda, senao vale o status.
+        const maxGravado = inteiroResumo(
+            slot.max !== undefined ? slot.max
+                : slot.total !== undefined ? slot.total
+                : slot.maximo !== undefined ? slot.maximo : slot.qtd);
+        const tamanhoStatus = Array.isArray(slot.status) ? slot.status.length : 0;
+        const total = Math.min(999, Math.max(0, maxGravado > 0 ? maxGravado : tamanhoStatus));
+        if (total <= 0) return;
+        espacos.push({ circulo, total, restantes: restantesSlotResumo(slot, total) });
+    });
+    return espacos;
+}
+function recursosResumo(ficha) {
+    const recursos = [];
+    const spellSlots = isPlainObject(ficha.spellSlots) ? ficha.spellSlots : {};
+    const adicionar = (nome, restantes, maximo) => {
+        const nomeLimpo = textoResumo(nome);
+        const maximoLimpo = Math.min(99999, inteiroResumo(maximo));
+        if (!nomeLimpo || maximoLimpo <= 0 || recursos.length >= 50) return;
+        recursos.push({
+            nome: nomeLimpo,
+            restantes: Math.min(maximoLimpo, Math.max(0, inteiroResumo(restantes))),
+            maximo: maximoLimpo
+        });
+    };
+    if (Array.isArray(ficha.customResources)) {
+        ficha.customResources.forEach((recurso, indice) => {
+            if (!isPlainObject(recurso)) return;
+            const maximo = recurso.max !== undefined ? recurso.max
+                : recurso.maximo !== undefined ? recurso.maximo : recurso.total;
+            const maximoNumero = inteiroResumo(maximo);
+            if (maximoNumero <= 0) return;
+            let restantes;
+            const direto = recurso.restantes !== undefined ? recurso.restantes
+                : recurso.current !== undefined ? recurso.current : recurso.atual;
+            if (toFiniteNumber(direto) !== null) {
+                restantes = inteiroResumo(direto);
+            } else {
+                const slotBruto = spellSlots[`custom_${indice}`];
+                const slot = Array.isArray(slotBruto) ? { status: slotBruto }
+                    : isPlainObject(slotBruto) ? slotBruto : null;
+                restantes = slot
+                    ? restantesSlotResumo(slot, maximoNumero)
+                    : maximoNumero - inteiroResumo(
+                        recurso.used !== undefined ? recurso.used : recurso.gasto);
+            }
+            adicionar(recurso.name || recurso.nome, restantes, maximoNumero);
+        });
+    }
+    // classResources da ficha atual guarda so o gasto (used), sem nome
+    // nem maximo: so entra quando der para ler os dois com seguranca.
+    const entradasClasse = Array.isArray(ficha.classResources)
+        ? ficha.classResources.map(recurso => [null, recurso])
+        : isPlainObject(ficha.classResources) ? Object.entries(ficha.classResources) : [];
+    entradasClasse.forEach(([chave, recurso]) => {
+        if (!isPlainObject(recurso)) return;
+        const maximo = recurso.max !== undefined ? recurso.max
+            : recurso.maximo !== undefined ? recurso.maximo : recurso.total;
+        const maximoNumero = inteiroResumo(maximo);
+        if (maximoNumero <= 0) return;
+        const direto = recurso.restantes !== undefined ? recurso.restantes
+            : recurso.current !== undefined ? recurso.current : recurso.atual;
+        const restantes = toFiniteNumber(direto) !== null
+            ? inteiroResumo(direto)
+            : maximoNumero - inteiroResumo(
+                recurso.used !== undefined ? recurso.used : recurso.gasto);
+        adicionar(recurso.nome || recurso.name || chave, restantes, maximoNumero);
+    });
+    return recursos.slice(0, 50);
+}
+function magiasPreparadasResumo(spells) {
+    if (!Array.isArray(spells)) return [];
+    return spells
+        .filter(magia => isPlainObject(magia)
+            && (verdadeResumo(magia.active) || verdadeResumo(magia.alwaysPrepared)))
+        .map(magia => ({
+            nome: textoResumo(magia.name || magia.nome),
+            circulo: Math.min(9, Math.max(0, inteiroResumo(
+                magia.levelNumber !== undefined ? magia.levelNumber
+                    : magia.level !== undefined ? magia.level
+                    : magia.circulo !== undefined ? magia.circulo : magia.nivel))),
+            classe: textoResumo(magia.spellClass || magia.classe || magia.class, 80)
+        }))
+        .filter(magia => magia.nome)
+        .slice(0, 200);
+}
+function montarResumoFichaMestre(fichaBruta) {
+    const ficha = fichaBruta && typeof fichaBruta.toObject === 'function'
+        ? fichaBruta.toObject()
+        : isPlainObject(fichaBruta) ? fichaBruta : {};
+    const classes = classesResumo(ficha);
+    const condicoes = condicoesResumo(ficha.conditions);
+    const atributos = isPlainObject(ficha.atributos) ? ficha.atributos : {};
+    const destreza = numeroResumo(atributos.n2, 10);
+    const iniciativa = Math.floor((destreza - 10) / 2) + inteiroResumo(ficha.iniciativaBonus);
+    const exaustaoBruta = toFiniteNumber(ficha.exhaustionLevel);
+    const exaustao = exaustaoBruta === null
+        ? (condicoes.includes('exhaustion') ? 1 : 0)
+        : Math.min(6, Math.max(0, Math.trunc(exaustaoBruta)));
+    const inspiracaoBruta = ficha.inspiracao !== undefined ? ficha.inspiracao : ficha.inspiration;
+    const inspiracao = typeof inspiracaoBruta === 'boolean' ? inspiracaoBruta
+        : toFiniteNumber(inspiracaoBruta) !== null ? numeroResumo(inspiracaoBruta) : false;
+    const metros = toFiniteNumber(ficha.metros);
+    const velocidadeBruta = metros === null ? toFiniteNumber(ficha.velocidade) : metros;
+    let atualizadoEm = null;
+    if (ficha.updatedAt instanceof Date || typeof ficha.updatedAt === 'string'
+        || typeof ficha.updatedAt === 'number') {
+        const data = new Date(ficha.updatedAt);
+        if (!Number.isNaN(data.getTime())) atualizadoEm = data.toISOString();
+    }
+    return {
+        nome: textoResumo(ficha.nome),
+        personagem: textoResumo(ficha.personagem),
+        jogador: textoResumo(ficha.jogador),
+        accountUsername: textoResumo(ficha.accountUsername),
+        fotoPerfil: typeof ficha.fotoPerfil === 'string' && ficha.fotoPerfil.length <= 300000
+            ? ficha.fotoPerfil : '',
+        raca: textoResumo(ficha.raca),
+        subRaca: textoResumo(ficha.subRaca),
+        classes,
+        nivelTotal: classes.reduce((total, classe) => total + classe.nivel, 0),
+        vidaAtual: numeroResumo(ficha.vidaAtual),
+        vidaMaxima: numeroResumo(ficha.vidaTotalCalculada),
+        vidaTemp: numeroResumo(ficha.vidaTempAtual),
+        danoNecro: numeroResumo(ficha.danoNecroAtual),
+        ca: numeroResumo(ficha.classeArmadura),
+        iniciativa,
+        velocidade: Math.max(0, velocidadeBruta === null ? 0 : velocidadeBruta),
+        condicoes,
+        exaustao,
+        inspiracao,
+        deathSaves: deathSavesResumo(ficha.deathSaves),
+        espacos: espacosResumo(ficha.spellSlots),
+        recursos: recursosResumo(ficha),
+        magiasPreparadas: magiasPreparadasResumo(ficha.spells),
+        atualizadoEm
+    };
+}
+async function responderResumoFichasMestre(req, res, buscarFichas) {
+    if (!req.account || !req.account.isMaster) {
+        return res.status(403).json({ error: 'Forbidden' });
+    }
+    try {
+        const fichas = await buscarFichas();
+        const resumos = (Array.isArray(fichas) ? fichas : [])
+            .map(montarResumoFichaMestre)
+            .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+        return res.json({ fichas: resumos });
+    } catch (error) {
+        console.error('Erro ao buscar resumo das fichas:', error.message);
+        return res.status(500).json({ error: 'Erro ao buscar resumo das fichas.' });
+    }
+}
+// --- RESUMO FICHAS MESTRE FIM ---
 
 function portraitRoom(nome) {
     return `portrait:${String(nome || '').toLowerCase()}`;
@@ -514,6 +880,7 @@ async function syncFichaToPlanarAlly(ficha) {
                 vidaTotalCalculada: ficha.vidaTotalCalculada,
                 vidaTempAtual: ficha.vidaTempAtual,
                 conditions: Array.isArray(ficha.conditions) ? ficha.conditions : [],
+                exhaustionLevel: Math.min(6, Math.max(0, Math.trunc(Number(ficha.exhaustionLevel) || 0))),
                 classeArmadura: ficha.classeArmadura,
                 inventarioRapido: derivarInventarioRapido(ficha),
                 anotacoes: ficha.description?.anotacoes || '',
@@ -569,7 +936,7 @@ async function syncFichaToPlanarAlly(ficha) {
 // novas tentativas com espera crescente e registro de falha no log e na auditoria.
 const planarAllySyncQueue = new Map();
 function schedulePlanarAllySync(ficha, reqAccount, ip) {
-    if (!SSO_SECRET || !ficha || !ficha._id) return;
+    if (!SSO_SECRET || !ficha || !ficha._id) return false;
     const key = String(ficha._id);
     const snapshot = typeof ficha.toObject === 'function' ? ficha.toObject() : { ...ficha };
     const previous = planarAllySyncQueue.get(key) || Promise.resolve();
@@ -587,6 +954,7 @@ function schedulePlanarAllySync(ficha, reqAccount, ip) {
     run.finally(() => {
         if (planarAllySyncQueue.get(key) === run) planarAllySyncQueue.delete(key);
     });
+    return true;
 }
 
 const LayoutSchema = new mongoose.Schema({
@@ -611,22 +979,42 @@ const TrackerSchema = new mongoose.Schema({
     id: { type: String, default: 'initiative', unique: true },
     list: { type: [mongoose.Schema.Types.Mixed], default: [] },
     turnIndex: { type: Number, default: 0 },
+    turnId: { type: String, default: null },
     round: { type: Number, default: 1 }
 }, { timestamps: true });
 const TrackerState = mongoose.model('TrackerState', TrackerSchema);
 
-let trackerState = { list: [], turnIndex: 0, round: 1 };
+let trackerState = { list: [], turnIndex: -1, turnId: null, round: 1 };
 let trackerLoaded = false;
 let trackerLoadPromise = null;
+// Ordem da iniciativa: valor, empate por Destreza (dex) e, persistindo o
+// empate, quem entrou primeiro (seq). A vez e da pessoa (turnId estavel),
+// nao da posicao: entrar, sair ou rerolar no meio do combate nao pula
+// nem repete a vez de quem esta agindo.
+function compareTrackerItems(a, b) {
+    if (b.val !== a.val) return b.val - a.val;
+    if ((b.dex || 0) !== (a.dex || 0)) return (b.dex || 0) - (a.dex || 0);
+    return (a.seq || 0) - (b.seq || 0);
+}
 function normalizeTrackerState(raw) {
+    const seen = new Set();
     const list = (Array.isArray(raw?.list) ? raw.list : [])
         .slice(0, 100).map(sanitizeTrackerItem).filter(Boolean)
-        .sort((a, b) => b.val - a.val);
-    let turnIndex = Number.isFinite(Number(raw?.turnIndex)) ? Math.trunc(Number(raw.turnIndex)) : 0;
-    if (!list.length) turnIndex = 0;
-    else turnIndex = Math.min(Math.max(turnIndex, 0), list.length - 1);
+        .filter(item => {
+            if (seen.has(item.id)) return false;
+            seen.add(item.id);
+            return true;
+        })
+        .sort(compareTrackerItems);
+    let turnId = raw?.turnId !== undefined && raw?.turnId !== null ? String(raw.turnId) : null;
+    if (!list.some(item => item.id === turnId)) {
+        // Estado antigo so tinha turnIndex: a vez era quem estava na posicao.
+        const legacyIndex = Number.isFinite(Number(raw?.turnIndex)) ? Math.trunc(Number(raw.turnIndex)) : -1;
+        turnId = list[legacyIndex]?.id || list[0]?.id || null;
+    }
+    const turnIndex = list.findIndex(item => item.id === turnId);
     const round = Number.isFinite(Number(raw?.round)) && Number(raw.round) >= 1 ? Math.trunc(Number(raw.round)) : 1;
-    return { list, turnIndex, round };
+    return { list, turnIndex, turnId, round: list.length ? round : 1 };
 }
 async function ensureTrackerLoaded() {
     if (trackerLoaded) return trackerState;
@@ -658,7 +1046,7 @@ async function persistTracker() {
         if (mongoose.connection.readyState !== 1) return false;
         await TrackerState.findOneAndUpdate(
             { id: 'initiative' },
-            { $set: { list: trackerState.list, turnIndex: trackerState.turnIndex, round: trackerState.round } },
+            { $set: { list: trackerState.list, turnIndex: trackerState.turnIndex, turnId: trackerState.turnId, round: trackerState.round } },
             { upsert: true }
         );
         return true;
@@ -676,10 +1064,28 @@ function emitTracker() {
 function trackerNameKey(name) {
     return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
-// Aplica payload antigo (lista) ou novo (objeto). Limpar ou substituir tudo
-// exige mestre ou confirmacao explicita no protocolo. Jogador comum sem
-// confirmacao so adiciona e atualiza, nunca apaga os outros em cascata,
-// e lista vazia de reconexao nao apaga a iniciativa salva.
+// Quem age depois de quem saiu: o proximo na ordem antiga que continua na
+// lista; se era o ultimo, volta para o primeiro e a rodada avanca.
+function successorAfterRemoval(current, remainingIds) {
+    const list = current.list || [];
+    const start = list.findIndex(item => item.id === current.turnId);
+    if (start < 0) return { turnId: null, round: current.round || 1 };
+    for (let step = 1; step <= list.length; step++) {
+        const candidate = list[(start + step) % list.length];
+        if (remainingIds.has(candidate.id)) {
+            return {
+                turnId: candidate.id,
+                round: (current.round || 1) + (start + step >= list.length ? 1 : 0)
+            };
+        }
+    }
+    return { turnId: null, round: 1 };
+}
+// Aplica payload antigo (lista) ou novo (objeto). Todo mundo logado pode
+// mexer no tracker: limpar ou substituir tudo so exige confirmacao
+// explicita no protocolo (ou ser mestre), para lista vazia de reconexao
+// nao apagar a iniciativa salva. Sem confirmacao, o payload so adiciona
+// e atualiza por id estavel, sem apagar os outros nem trocar a vez.
 function applyTrackerUpdate(current, payload, account) {
     const isObjectPayload = isPlainObject(payload);
     const rawList = Array.isArray(payload) ? payload : (isObjectPayload ? payload.list : null);
@@ -691,30 +1097,91 @@ function applyTrackerUpdate(current, payload, account) {
         return { state: current, changed: false, rejected: true };
     }
     if (isMaster || confirmed) {
-        const next = normalizeTrackerState({
-            list: incoming,
-            turnIndex: isObjectPayload && payload.turnIndex !== undefined ? payload.turnIndex : (incoming.length ? current.turnIndex : 0),
-            round: isObjectPayload && payload.round !== undefined ? payload.round : (incoming.length ? current.round : 1)
-        });
+        const remainingIds = new Set(incoming.map(item => item.id));
+        let turnId = isObjectPayload && payload.turnId !== undefined && payload.turnId !== null
+            ? String(payload.turnId) : null;
+        let round = isObjectPayload && payload.round !== undefined ? payload.round : current.round;
+        if (!remainingIds.has(turnId)) {
+            if (remainingIds.has(current.turnId)) {
+                turnId = current.turnId;
+            } else if (current.turnId && incoming.length) {
+                const successor = successorAfterRemoval(current, remainingIds);
+                turnId = successor.turnId;
+                if (!(isObjectPayload && payload.round !== undefined)) round = successor.round;
+            } else {
+                turnId = null;
+            }
+        }
+        const next = normalizeTrackerState({ list: incoming, turnId, round: incoming.length ? round : 1 });
         return { state: next, changed: true };
     }
-    const byKey = new Map(current.list.map(item => [trackerNameKey(item.name), item]));
-    incoming.forEach(item => byKey.set(trackerNameKey(item.name), item));
+    const byId = new Map(current.list.map(item => [item.id, item]));
+    incoming.forEach(item => {
+        const existing = byId.get(item.id)
+            || (item.ficha ? [...byId.values()].find(entry => entry.ficha && trackerNameKey(entry.ficha) === trackerNameKey(item.ficha)) : null);
+        if (existing) {
+            byId.set(existing.id, { ...existing, ...item, id: existing.id, seq: existing.seq });
+        } else {
+            byId.set(item.id, item);
+        }
+    });
     const next = normalizeTrackerState({
-        list: [...byKey.values()],
-        turnIndex: isObjectPayload && payload.turnIndex !== undefined ? payload.turnIndex : current.turnIndex,
-        round: isObjectPayload && payload.round !== undefined ? payload.round : current.round
+        list: [...byId.values()],
+        turnId: current.turnId,
+        round: current.round
     });
     return { state: next, changed: true };
 }
 function advanceTrackerTurn(current) {
     const state = normalizeTrackerState(current);
-    if (!state.list.length) return { ...state, turnIndex: 0, round: state.round || 1 };
+    if (!state.list.length) return { ...state, turnIndex: -1, turnId: null, round: 1 };
     const nextIndex = state.turnIndex + 1;
     if (nextIndex >= state.list.length) {
-        return { list: state.list, turnIndex: 0, round: state.round + 1 };
+        return { ...state, turnIndex: 0, turnId: state.list[0].id, round: state.round + 1 };
     }
-    return { list: state.list, turnIndex: nextIndex, round: state.round };
+    return { ...state, turnIndex: nextIndex, turnId: state.list[nextIndex].id };
+}
+// Remove por id (preferido) ou nome, passando a vez para o proximo se
+// quem saiu era quem estava agindo.
+function removeFromTrackerState(current, payload) {
+    const state = normalizeTrackerState(current);
+    const id = payload && typeof payload === 'object' ? payload.id : payload;
+    const name = payload && typeof payload === 'object' ? payload.name : null;
+    const list = state.list.filter(item =>
+        !(id !== undefined && id !== null && String(item.id) === String(id))
+        && !(name && trackerNameKey(item.name) === trackerNameKey(name)));
+    if (list.length === state.list.length) return { state, changed: false };
+    const remainingIds = new Set(list.map(item => item.id));
+    let turnId = state.turnId;
+    let round = state.round;
+    if (!remainingIds.has(turnId)) {
+        const successor = successorAfterRemoval(state, remainingIds);
+        turnId = successor.turnId;
+        round = successor.round;
+    }
+    return { state: normalizeTrackerState({ list, turnId, round }), changed: true };
+}
+// Adiciona ou atualiza (rerolar) mantendo id e seq de quem ja estava.
+function addToTrackerState(current, rawItem) {
+    const state = normalizeTrackerState(current);
+    const item = sanitizeTrackerItem(rawItem);
+    if (!item) return { state, changed: false };
+    const existing = state.list.find(entry => entry.id === item.id)
+        || (item.ficha ? state.list.find(entry => entry.ficha && trackerNameKey(entry.ficha) === trackerNameKey(item.ficha)) : null);
+    let list;
+    if (existing) {
+        list = state.list.map(entry => entry.id === existing.id
+            ? { ...entry, ...item, id: existing.id, seq: entry.seq }
+            : entry);
+    } else {
+        if (state.list.length >= 100) return { state, changed: false };
+        const seq = state.list.reduce((max, entry) => Math.max(max, entry.seq || 0), 0) + 1;
+        list = [...state.list, { ...item, seq: item.seq || seq }];
+    }
+    return {
+        state: normalizeTrackerState({ list, turnId: state.turnId, round: state.round }),
+        changed: true
+    };
 }
 
 // Socket anonimo so escuta (overlays de iniciativa e portrait).
@@ -740,11 +1207,22 @@ function sanitizeTrackerItem(item) {
     if (!item || typeof item !== 'object') return null;
     const name = typeof item.name === 'string' ? item.name.trim().slice(0, 80) : '';
     if (!name) return null;
-    const img = typeof item.img === 'string' && item.img.length <= 2_000_000 ? item.img : '';
+    const img = typeof item.img === 'string' && item.img.length <= 2_000_000
+        && (/^data:image\//i.test(item.img) || /^(?:\.?\/)?img\//i.test(item.img)) ? item.img : '';
+    const ficha = typeof item.ficha === 'string' ? item.ficha.trim().slice(0, 80) : '';
+    // Id estavel: ficha manda o dela; item antigo sem id deriva do nome,
+    // para normalizar de novo nao trocar a identidade da pessoa.
+    let id = typeof item.id === 'number' || typeof item.id === 'string' ? String(item.id).trim().slice(0, 120) : '';
+    if (!id) id = ficha ? `ficha:${trackerNameKey(ficha)}` : `nome:${trackerNameKey(name)}`;
+    const dex = Number.isFinite(Number(item.dex)) ? Math.max(-10, Math.min(30, Math.trunc(Number(item.dex)))) : 0;
+    const seq = Number.isFinite(Number(item.seq)) && Number(item.seq) > 0 ? Math.trunc(Number(item.seq)) : 0;
     return {
-        id: typeof item.id === 'number' || typeof item.id === 'string' ? item.id : Date.now(),
+        id,
         name,
         val: Number.isFinite(Number(item.val)) ? Number(item.val) : 0,
+        dex,
+        seq,
+        ...(ficha ? { ficha } : {}),
         img
     };
 }
@@ -819,16 +1297,9 @@ io.on('connection', async (socket) => {
     socket.on('remove_from_tracker', async (payload) => {
         if (!socket.data.account) return;
         await ensureTrackerLoaded();
-        const id = payload && (typeof payload === 'object' ? payload.id : payload);
-        const name = payload && typeof payload === 'object' ? payload.name : null;
-        const before = trackerState.list.length;
-        trackerState = normalizeTrackerState({
-            ...trackerState,
-            list: trackerState.list.filter(item =>
-                !(id !== undefined && id !== null && String(item.id) === String(id))
-                && !(name && trackerNameKey(item.name) === trackerNameKey(name)))
-        });
-        if (trackerState.list.length !== before) {
+        const result = removeFromTrackerState(trackerState, payload);
+        if (result.changed) {
+            trackerState = result.state;
             await persistTracker();
             emitTracker();
         }
@@ -836,17 +1307,13 @@ io.on('connection', async (socket) => {
 
     socket.on('add_to_tracker', async (rawItem) => {
         if (!socket.data.account) return;
-        const item = sanitizeTrackerItem(rawItem);
-        if (!item) return;
         await ensureTrackerLoaded();
-        const key = trackerNameKey(item.name);
-        const list = [...trackerState.list];
-        const idx = list.findIndex(x => trackerNameKey(x?.name) === key);
-        if (idx >= 0) { list[idx] = item; }
-        else if (list.length < 100) { list.push(item); }
-        trackerState = normalizeTrackerState({ ...trackerState, list });
-        await persistTracker();
-        emitTracker();
+        const result = addToTrackerState(trackerState, rawItem);
+        if (result.changed) {
+            trackerState = result.state;
+            await persistTracker();
+            emitTracker();
+        }
     });
 
     socket.on('character:unsubscribe', () => {
@@ -884,10 +1351,13 @@ io.on('connection', async (socket) => {
         const characterId = payload && String(payload.characterId || '');
         const condition = payload && payload.condition;
         const active = payload && payload.active;
+        const exhaustionLevel = payload && payload.exhaustionLevel;
         if (
             !mongoose.Types.ObjectId.isValid(characterId) ||
             !CONDITION_IDS.includes(condition) ||
             typeof active !== 'boolean' ||
+            (exhaustionLevel !== undefined
+                && (!Number.isInteger(exhaustionLevel) || exhaustionLevel < 0 || exhaustionLevel > 6)) ||
             !socket.data.account
         ) {
             respond({ ok: false, error: 'invalid_request' });
@@ -904,20 +1374,28 @@ io.on('connection', async (socket) => {
             const conditions = new Set(Array.isArray(ficha.conditions) ? ficha.conditions : []);
             if (active) conditions.add(condition);
             else conditions.delete(condition);
-            const synced = syncExhaustion(
-                { conditions: [...conditions], exhaustionLevel: ficha.exhaustionLevel },
-                ['conditions']
-            );
+            // Nivel explicito (ficha) manda; sem nivel, ligar nao reduz e
+            // desligar nao zera o nivel gravado.
+            const synced = condition === 'exhaustion' && exhaustionLevel !== undefined
+                ? syncExhaustion({ conditions: [...conditions], exhaustionLevel }, ['exhaustionLevel'])
+                : syncExhaustion(
+                    { conditions: [...conditions], exhaustionLevel: ficha.exhaustionLevel },
+                    ['conditions']
+                );
             ficha.conditions = synced.conditions;
             ficha.exhaustionLevel = synced.exhaustionLevel;
             ficha._rev = (Number.isFinite(Number(ficha._rev)) ? Number(ficha._rev) : 0) + 1;
             await ficha.save();
 
-            const update = { characterId, condition, active, _rev: ficha._rev, exhaustionLevel: ficha.exhaustionLevel };
+            const update = { characterId, condition, active: ficha.conditions.includes(condition), _rev: ficha._rev, exhaustionLevel: ficha.exhaustionLevel };
             io.to(characterRoom(characterId)).emit('character:condition_toggle', update);
             io.to('masters').emit('character:condition_toggle', update);
-            schedulePlanarAllySync(ficha, socket.data.account, socket.handshake.address);
-            respond({ ok: true, _rev: ficha._rev, exhaustionLevel: ficha.exhaustionLevel });
+            const planarAllySyncScheduled = schedulePlanarAllySync(ficha, socket.data.account, socket.handshake.address);
+            respond({
+                ok: true, _rev: ficha._rev, exhaustionLevel: ficha.exhaustionLevel,
+                planarAllySyncScheduled,
+                planarAllySyncFailed: false
+            });
         } catch (error) {
             console.error('Falha ao atualizar condicao da ficha:', error.message);
             respond({ ok: false, error: 'server_error' });
@@ -944,9 +1422,41 @@ const CATALOG_TYPES = new Set([
 // Cache do catalogo: le e processa o JSON uma vez e so relê se o arquivo
 // mudar no disco, conferindo a data de modificacao a cada pedido.
 const catalogCache = new Map();
-app.get('/api/catalog/:tipo', (req, res) => {
+/* Itens Magicos sao catalogo do mestre: sem token de conta mestre, a
+   categoria sai da resposta. Focos Magicos ficam para todos. Token
+   invalido ou conta comum recebe a versao de player, sem erro, porque
+   o restante do catalogo e publico para a ficha funcionar. */
+// Monstros sao material do mestre, sem tela para player: o catalogo
+// exige conta mestre logada. Uso interno nenhum depende dele aberto.
+function catalogoExigeMestre(tipo) {
+    return tipo === 'monsters' || tipo === 'monsters_db';
+}
+function acessoCatalogoPermitido(tipo, ehMestre) {
+    return !catalogoExigeMestre(tipo) || !!ehMestre;
+}
+async function requisicaoEhMestre(req) {
+    const auth = req.headers.authorization;
+    if (!auth || !auth.startsWith('Bearer ')) return false;
+    try {
+        const payload = jwt.verify(auth.substring(7), JWT_SECRET);
+        const account = await Account.findById(payload.id).select('isMaster').lean();
+        return !!account?.isMaster;
+    } catch {
+        return false;
+    }
+}
+app.get('/api/catalog/:tipo', async (req, res) => {
     const tipo = req.params.tipo;
     if (!CATALOG_TYPES.has(tipo)) return res.status(404).json({ error: 'Catalogo nao encontrado.' });
+    if (catalogoExigeMestre(tipo)) {
+        const mestre = await requisicaoEhMestre(req);
+        if (!acessoCatalogoPermitido(tipo, mestre)) {
+            const temToken = !!(req.headers.authorization || '').startsWith('Bearer ');
+            return res.status(temToken ? 403 : 401).json({ error: 'Catalogo de monstros e so para o mestre logado.' });
+        }
+        res.set('Cache-Control', 'private, no-cache');
+        res.set('Vary', 'Authorization');
+    }
     const possiblePaths = [ path.join(__dirname, 'data', `${tipo}.json`), path.join(__dirname, 'data', `${tipo}_db.json`) ];
     let foundFile = false;
     let lastError = null;
@@ -958,7 +1468,7 @@ app.get('/api/catalog/:tipo', (req, res) => {
         if (!cached || cached.path !== filePath || cached.mtimeMs !== stat.mtimeMs) {
             try {
                 const fileData = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-                catalogCache.set(tipo, { path: filePath, mtimeMs: stat.mtimeMs, body: JSON.stringify(fileData) });
+                catalogCache.set(tipo, { path: filePath, mtimeMs: stat.mtimeMs, data: fileData, body: JSON.stringify(fileData) });
             } catch (e) {
                 lastError = e;
                 console.error(`Erro arquivo ${filePath}:`, e.message);
@@ -973,8 +1483,20 @@ app.get('/api/catalog/:tipo', (req, res) => {
             }
         }
         const entry = catalogCache.get(tipo);
+        if (tipo === 'items' && Array.isArray(entry.data)) {
+            const mestre = await requisicaoEhMestre(req);
+            const visiveis = mestre
+                ? entry.data
+                : entry.data.filter(item => item.category !== 'Itens Mágicos');
+            const etag = `"items-${entry.mtimeMs}-${mestre ? 'mestre' : 'player'}"`;
+            res.set('Cache-Control', 'private, no-cache');
+            res.set('Vary', 'Authorization');
+            res.set('ETag', etag);
+            if (req.headers['if-none-match'] === etag) return res.status(304).end();
+            return res.type('application/json').send(JSON.stringify(visiveis));
+        }
         const etag = `"${tipo}-${entry.mtimeMs}"`;
-        res.set('Cache-Control', 'public, max-age=300');
+        if (!catalogoExigeMestre(tipo)) res.set('Cache-Control', 'public, max-age=300');
         res.set('ETag', etag);
         if (req.headers['if-none-match'] === etag) return res.status(304).end();
         return res.type('application/json').send(entry.body);
@@ -1040,6 +1562,13 @@ app.get('/api/lista-personagens', authenticateToken, async (req, res) => {
         const fichas = await Ficha.find({}, 'nome');
         res.json(fichas.map(f => f.nome));
     } catch (error) { res.status(500).json({ error: 'Erro ao buscar lista' }); }
+});
+
+// Tela do mestre: resumo de todas as fichas, so para conta mestre.
+// A projecao busca so os campos do resumo, sem senha nem inventario.
+app.get('/api/mestre/resumo-fichas', authenticateToken, (req, res) => {
+    return responderResumoFichasMestre(req, res,
+        () => Ficha.find({}, CAMPOS_RESUMO_FICHAS_MESTRE).lean());
 });
 
 app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
@@ -1386,6 +1915,7 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
 
         let savedFicha = null;
         let mergeResult = null;
+        let hpIgnorado = false;
         for (let attempt = 0; attempt < 3 && !savedFicha; attempt++) {
             const existingDoc = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } }).lean();
             const existing = existingDoc ? sanitizeFicha(existingDoc) : null;
@@ -1412,7 +1942,12 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
             const toSave = { ...mergeResult.data, nome: existing ? existing.nome : nome, accountUsername };
             if (existing) {
                 const dbHpRev = Number.isInteger(existing.hpRev) ? existing.hpRev : 0;
-                if (clientHpRev !== undefined && clientHpRev !== dbHpRev) {
+                // Sem hpRev e aba velha: se o token ja mexeu no HP
+                // (dbHpRev > 0), o valor velho nao sobrescreve o do grid.
+                const hpVelho = clientHpRev === undefined ? dbHpRev > 0 : clientHpRev !== dbHpRev;
+                if (hpVelho) {
+                    hpIgnorado = Number(toSave.vidaAtual) !== Number(existing.vidaAtual)
+                        || Number(toSave.vidaTempAtual) !== Number(existing.vidaTempAtual);
                     toSave.vidaAtual = existing.vidaAtual;
                     toSave.vidaTempAtual = existing.vidaTempAtual;
                 }
@@ -1464,7 +1999,13 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
         await auditLog(req.account, { ip: req.ip }, 'save_ficha', nome, {
             size: JSON.stringify(req.body).length, rev: mergeResult.rev, merged: mergeResult.merged
         });
-        res.json({ ok: true, rev: mergeResult.rev, merged: mergeResult.merged });
+        res.json({
+            ok: true, rev: mergeResult.rev, merged: mergeResult.merged,
+            hpIgnorado,
+            vidaAtual: savedFicha.vidaAtual,
+            vidaTempAtual: savedFicha.vidaTempAtual,
+            hpRev: savedFicha.hpRev
+        });
     } catch (error) {
         console.error('Erro ao salvar ficha:', error.message);
         res.status(500).json({ error: 'Erro ao salvar' });
@@ -1476,13 +2017,15 @@ app.post('/api/sync-condition', async (req, res) => {
         return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const { characterId, condition, active, tokenId } = req.body || {};
+    const { characterId, condition, active, tokenId, exhaustionLevel } = req.body || {};
     if (
         !mongoose.Types.ObjectId.isValid(characterId) ||
         typeof condition !== 'string' ||
         !CONDITION_IDS.includes(condition) ||
         typeof active !== 'boolean' ||
-        (tokenId !== undefined && (typeof tokenId !== 'string' || tokenId.length > 128))
+        (tokenId !== undefined && (typeof tokenId !== 'string' || tokenId.length > 128)) ||
+        (exhaustionLevel !== undefined
+            && (!Number.isInteger(exhaustionLevel) || exhaustionLevel < 0 || exhaustionLevel > 6))
     ) {
         return res.status(400).json({ error: 'Invalid condition update' });
     }
@@ -1494,10 +2037,14 @@ app.post('/api/sync-condition', async (req, res) => {
         const conditions = new Set(Array.isArray(ficha.conditions) ? ficha.conditions : []);
         if (active) conditions.add(condition);
         else conditions.delete(condition);
-        const synced = syncExhaustion(
-            { conditions: [...conditions], exhaustionLevel: ficha.exhaustionLevel },
-            ['conditions']
-        );
+        // Token sem nivel: ligar nao reduz, desligar nao zera. Com nivel
+        // explicito, o nivel manda.
+        const synced = condition === 'exhaustion' && exhaustionLevel !== undefined
+            ? syncExhaustion({ conditions: [...conditions], exhaustionLevel }, ['exhaustionLevel'])
+            : syncExhaustion(
+                { conditions: [...conditions], exhaustionLevel: ficha.exhaustionLevel },
+                ['conditions']
+            );
         ficha.conditions = synced.conditions;
         ficha.exhaustionLevel = synced.exhaustionLevel;
         ficha._rev = (Number.isFinite(Number(ficha._rev)) ? Number(ficha._rev) : 0) + 1;
@@ -1506,7 +2053,7 @@ app.post('/api/sync-condition', async (req, res) => {
         const update = {
             characterId: String(ficha._id),
             condition,
-            active,
+            active: ficha.conditions.includes(condition),
             _rev: ficha._rev,
             exhaustionLevel: ficha.exhaustionLevel,
             ...(tokenId !== undefined ? { tokenId } : {})
@@ -2401,6 +2948,11 @@ module.exports = {
     applyTrackerUpdate,
     advanceTrackerTurn,
     normalizeTrackerState,
+    sanitizeTrackerItem,
+    removeFromTrackerState,
+    addToTrackerState,
+    catalogoExigeMestre,
+    acessoCatalogoPermitido,
     validatePins,
     replacePins,
     ValidationError,

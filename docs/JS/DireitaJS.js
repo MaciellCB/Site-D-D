@@ -81,10 +81,16 @@ function getHemomancyDie() {
   return '1d4';
 }
 
+/* Hemomancia so aparece onde a maldicao causa esse dano: Marcados soma
+   o dado de Hemomancia e Sem Olhos subtrai o dado do ataque. As outras
+   nao ganham dano inventado; Corrosao e Exorcista so causam dano ao
+   Ampliar, e isso fica no texto da maldicao. */
 function getBloodCurseDamage(curse) {
   const name = normalizeBloodCurseName(curse?.name);
   if (name.includes('agonia inchada')) return { damage: '1d8', damageType: 'Necrótico' };
-  return { damage: getHemomancyDie(), damageType: name.includes('marcados') ? 'Necrótico' : 'Hemomancia' };
+  if (name.includes('marcados')) return { damage: getHemomancyDie(), damageType: 'Hemomancia' };
+  if (name.includes('sem olhos')) return { damage: `-${getHemomancyDie()}`, damageType: 'no ataque' };
+  return { damage: '', damageType: '' };
 }
 
 function getBloodCurseSpellViews() {
@@ -103,9 +109,9 @@ function getBloodCurseSpellViews() {
         school: 'Maldição de Sangue',
         spellClass: 'Blood Hunter',
         levelNumber: 0,
-        damage: ability.damage || damage.damage,
-        damageType: ability.damageType || damage.damageType,
-        attrs: { execucao: 'Ação Bônus ou Reação', alcance: '9 metros' },
+        damage: damage.damage,
+        damageType: damage.damageType,
+        attrs: { execucao: curse?.action || 'Ação Bônus ou Reação', alcance: curse?.range || '9 metros' },
         description: ability.description || curse?.desc || ''
       };
     });
@@ -124,7 +130,7 @@ function getSpellCatalogEntries() {
       levelNumber: 0,
       damage: damage.damage,
       damageType: damage.damageType,
-      attrs: { execucao: 'Ação Bônus ou Reação', alcance: '9 metros' },
+      attrs: { execucao: curse.action || 'Ação Bônus ou Reação', alcance: curse.range || '9 metros' },
       isBloodCurse: true
     };
   });
@@ -163,12 +169,13 @@ function addBloodCurseAbility(curse) {
 
 function consumeBloodCurseUse() {
   initSpellSlotsState();
-  const resource = calcularRecursosTotais(state.niveisClasses, state.abilities, state.atributos);
+  const resource = calcularRecursosTotais(state.niveisClasses, state.abilities, state.atributos, state.subclasses);
   const max = resource.blood_curse || 0;
   const status = state.spellSlots.blood_curse.status;
 
   while (status.length < max) status.push(false);
-  const availableIndex = status.slice(0, max).findIndex(spent => !spent);
+  if (status.length > max) state.spellSlots.blood_curse.status = status.slice(0, max);
+  const availableIndex = state.spellSlots.blood_curse.status.findIndex(spent => !spent);
   if (availableIndex < 0) {
     const message = 'Nenhum uso de Maldição disponível.';
     if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(message);
@@ -176,7 +183,7 @@ function consumeBloodCurseUse() {
     return false;
   }
 
-  status[availableIndex] = true;
+  state.spellSlots.blood_curse.status[availableIndex] = true;
   const pip = document.querySelector(`.slot-pip[data-key="blood_curse"][data-idx="${availableIndex}"]`);
   if (pip) {
     pip.classList.remove('available');
@@ -186,23 +193,213 @@ function consumeBloodCurseUse() {
   return true;
 }
 
+/* Usar maldicao consome um uso. Ampliar cobra vida: dano necrotico
+   igual a uma rolagem do dado de Hemomancia, sem reducao, descontado
+   da vida atual e avisado. O dano da maldicao em si e rolado a parte
+   pelo botao de dado quando ela causa dano. */
+function usarMaldicaoSangue(curseView, ampliar) {
+  if (!consumeBloodCurseUse()) return false;
+  let texto = `${curseView?.name || 'Maldição'} usada.`;
+  if (ampliar) {
+    const faces = parseInt(getHemomancyDie().match(/d(\d+)/)?.[1], 10) || 4;
+    const custo = Math.floor(Math.random() * faces) + 1;
+    const anterior = Math.max(0, parseInt(state.vidaAtual, 10) || 0);
+    state.vidaAtual = Math.max(0, anterior - custo);
+    texto += ` Ampliar cobrou ${custo} de vida (${getHemomancyDie()} necrótico, sem redução). Vida atual: ${state.vidaAtual}.`;
+    if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
+    if (state.vidaAtual <= 0 && anterior > 0 && typeof window.encerrarConcentracao === 'function') {
+      window.encerrarConcentracao('caiu a 0 pontos de vida');
+    } else if (typeof window.avisarDanoConcentracao === 'function') {
+      window.avisarDanoConcentracao(custo);
+    }
+    saveStateToServer();
+  }
+  if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(texto);
+  return true;
+}
+window.usarMaldicaoSangue = usarMaldicaoSangue;
+
+
+/* =============================================================
+   ITENS: BONUS SEPARADOS, SINTONIZACAO E ALCANCE
+   Acerto (attackBonus), dano (damageBonus) e critico
+   (criticalBonus) sao campos diferentes. Item que pede
+   sintonizacao so aplica bonus magico com sintonizado=true,
+   no maximo 3 por personagem. Ficha antiga sem o campo
+   sintonizado e com item equipado conta como sintonizada na
+   migracao, para nao perder bonus de uma hora para outra.
+============================================================= */
+const LIMITE_SINTONIZADOS = 3;
+const SUBCLASSE_ALIASES = {
+  'Juramento de Vingança': 'Juramento da Vingança',
+  'Juramento de Redenção': 'Juramento da Redenção'
+};
+
+function itemRequerSintonizacao(item) {
+  return /^sim\b/i.test(String(item?.attunement || '').trim());
+}
+function itemEfeitoAtivo(item) {
+  if (!itemRequerSintonizacao(item)) return true;
+  if (item.sintonizado === true) return true;
+  // Ficha antiga ainda nao migrada: equipado valia como efeito ligado.
+  return item.sintonizado === undefined && item.equip === true;
+}
+function bonusNumericoItem(valor) {
+  const numero = parseInt(String(valor ?? '').trim(), 10);
+  return Number.isNaN(numero) ? 0 : numero;
+}
+function bonusDanoItem(item) {
+  if (!itemEfeitoAtivo(item)) return 0;
+  // Legado: attackBonus valia para acerto e dano ao mesmo tempo.
+  const bruto = item.damageBonus !== undefined && item.damageBonus !== null && item.damageBonus !== ''
+    ? item.damageBonus
+    : (item.type === 'Arma' ? item.attackBonus : '');
+  return bonusNumericoItem(bruto);
+}
+function bonusAcertoItem(item) {
+  if (!itemEfeitoAtivo(item)) return 0;
+  return bonusNumericoItem(item.attackBonus ?? item.acertoBonus);
+}
+// Bônus em todas as salvaguardas (Anel e Manto da Proteção): só com o
+// item equipado e o efeito ativo, igual ao bônus de CA.
+function bonusSalvaguardaItens(inventario = state.inventory) {
+  return (inventario || []).reduce((total, item) => {
+    if (!item?.equip || !item.saveBonus || !itemEfeitoAtivo(item)) return total;
+    return total + bonusNumericoItem(item.saveBonus);
+  }, 0);
+}
+window.bonusSalvaguardaItens = bonusSalvaguardaItens;
+function contarSintonizados(inventario) {
+  return (inventario || []).filter(item =>
+    itemRequerSintonizacao(item) && item.sintonizado === true).length;
+}
+function itemEhDistancia(item) {
+  const tipo = String(item?.tipoArma || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return tipo.includes('distancia');
+}
+function alcanceExibicaoItem(item) {
+  const alcance = String(item?.alcance || '').trim();
+  if (alcance) return alcance;
+  if (item?.type !== 'Arma') return '';
+  if (itemEhDistancia(item)) return 'Alcance não definido';
+  const carac = (item.caracteristicas || []).join(' ');
+  return /alcance/i.test(carac) ? '3m' : '1,5m';
+}
+function bonusCriticoExpressao(item, dadoNatural, foiCritico) {
+  if (!itemEfeitoAtivo(item) || !foiCritico) return '';
+  const bruto = String(item.criticalBonus || '').trim();
+  if (!bruto) return '';
+  if (item.criticalBonusSomente20 && dadoNatural !== 20) return '';
+  return bruto.replace(/^\+/, '');
+}
+function aplicarBonusCriticoItem(damageRes, item, dadoNatural, foiCritico) {
+  const expressao = bonusCriticoExpressao(item, dadoNatural, foiCritico);
+  if (!expressao) return damageRes;
+  const rolado = rollDiceExpression(expressao);
+  if (!damageRes) {
+    return {
+      total: rolado.total, text: String(rolado.total),
+      detail: `${rolado.total}(${expressao} bônus de crítico)`,
+      components: [{ total: rolado.total, formula: expressao, type: 'Crítico' }],
+      isCrit: false, label: 'DANO'
+    };
+  }
+  damageRes.total = (damageRes.total || 0) + rolado.total;
+  damageRes.text = String(damageRes.total);
+  damageRes.detail = `${damageRes.detail || ''} + ${rolado.total}(${expressao} bônus de crítico)`;
+  if (Array.isArray(damageRes.components)) {
+    damageRes.components.push({ total: rolado.total, formula: expressao, type: 'Crítico' });
+  }
+  return damageRes;
+}
+
+/* Migracao leve da ficha: completa campo que falta a partir do
+   catalogo pelo nome, separa bonus de dano do de acerto, marca
+   sintonizado legado e corrige alcance inventado de arma a
+   distancia. Nao sobrescreve escolha gravada na ficha. */
+function normalizarItensFicha(target) {
+  if (!target || !Array.isArray(target.inventory)) return false;
+  let mudou = false;
+  const porNome = new Map((itemCatalog || []).map(item => [item.name, item]));
+  target.inventory.forEach(item => {
+    if (!item || typeof item !== 'object') return;
+    const catalogo = porNome.get(item.name);
+    if (catalogo) {
+      ['category', 'subcategory', 'rarity', 'source', 'defenseBonus', 'saveBonus',
+        'defenseBonusCondicao', 'criticalBonus', 'criticalBonusSomente20',
+        'armaBaseTipo', 'requerArmaBase', 'semDanoProprio', 'estadoItem'].forEach(campo => {
+        if (item[campo] === undefined && catalogo[campo] !== undefined) {
+          item[campo] = catalogo[campo]; mudou = true;
+        }
+      });
+      if (item.attunement === undefined && catalogo.attunement !== undefined) {
+        item.attunement = catalogo.attunement; mudou = true;
+      }
+      if (item.damageBonus === undefined && catalogo.damageBonus !== undefined) {
+        item.damageBonus = catalogo.damageBonus; mudou = true;
+      }
+      if (item.attackBonus === undefined && catalogo.attackBonus !== undefined) {
+        item.attackBonus = catalogo.attackBonus; mudou = true;
+      }
+    }
+    if (item.type === 'Arma' && item.damageBonus === undefined && item.attackBonus) {
+      item.damageBonus = item.attackBonus; mudou = true;
+    }
+    if (itemRequerSintonizacao(item) && item.sintonizado === undefined) {
+      item.sintonizado = item.equip === true; mudou = true;
+    }
+    if (item.type === 'Arma' && itemEhDistancia(item)) {
+      const alcance = String(item.alcance || '').trim().replace('.', ',');
+      if (!alcance || alcance === '1,5m') {
+        const real = catalogo && String(catalogo.alcance || '').trim();
+        item.alcance = real || ''; mudou = true;
+      }
+    }
+    if (item.type === 'Arma' && item.requerArmaBase && !item.armaBase
+        && String(item.damage || '').trim() === '1d4') {
+      // 1d4 era o padrao silencioso do catalogo para arma generica.
+      item.damage = ''; mudou = true;
+    }
+  });
+  if (target.subclasses && typeof target.subclasses === 'object') {
+    Object.entries(target.subclasses).forEach(([classe, sub]) => {
+      if (SUBCLASSE_ALIASES[sub]) { target.subclasses[classe] = SUBCLASSE_ALIASES[sub]; mudou = true; }
+    });
+  }
+  (target.abilities || []).forEach(hab => {
+    if (hab && SUBCLASSE_ALIASES[hab.subclass]) { hab.subclass = SUBCLASSE_ALIASES[hab.subclass]; mudou = true; }
+  });
+  return mudou;
+}
+window.itemRequerSintonizacao = itemRequerSintonizacao;
+window.itemEfeitoAtivo = itemEfeitoAtivo;
+window.bonusDanoItem = bonusDanoItem;
+window.bonusAcertoItem = bonusAcertoItem;
+window.contarSintonizados = contarSintonizados;
+window.alcanceExibicaoItem = alcanceExibicaoItem;
+window.normalizarItensFicha = normalizarItensFicha;
+window.LIMITE_SINTONIZADOS = LIMITE_SINTONIZADOS;
+
 // --- CATALOGOS COMPARTILHADOS: uma promessa por catalogo, sem baixar em duplicidade ---
 const catalogPromises = {};
 window.carregarCatalogoCompartilhado = function (nome) {
-  if (!catalogPromises[nome]) {
-    catalogPromises[nome] = (async () => {
-      const response = await fetch(`${API_URL}/catalog/${nome}`);
+  const token = localStorage.getItem('authToken') || '';
+  const chave = nome === 'items' ? `items:${token}` : nome;
+  if (!catalogPromises[chave]) {
+    catalogPromises[chave] = (async () => {
+      const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
+      const response = await fetch(`${API_URL}/catalog/${nome}`, { headers });
       if (!response.ok) throw new Error(`Catalogo ${nome}: HTTP ${response.status}`);
       const dados = await response.json();
       return nome === 'items' && Array.isArray(dados)
         ? dados.filter(item => item.disabled !== true)
         : dados;
     })().catch(error => {
-      delete catalogPromises[nome];
+      delete catalogPromises[chave];
       throw error;
     });
   }
-  return catalogPromises[nome];
+  return catalogPromises[chave];
 };
 
 async function carregarCatalogosDireita() {
@@ -215,6 +412,7 @@ async function carregarCatalogosDireita() {
     spellCatalog = spells;
     abilityCatalog = abilities;
     itemCatalog = items;
+    if (typeof state !== 'undefined' && state.inventory?.length) normalizarItensFicha(state);
   } catch (e) {
     console.error("Erro ao carregar catálogos da Direita:", e);
     alert("Erro: Não foi possível carregar Itens/Magias/Habilidades. Verifique se o servidor está rodando.");
@@ -227,6 +425,487 @@ function getTotalCharacterLevel() {
   const total = Object.values(state.niveisClasses).reduce((acc, val) => acc + (parseInt(val) || 0), 0);
   return Math.max(1, total); // Garante no mínimo nível 1
 }
+
+/* =============================================================
+   MAGIAS: ORIGEM, CONTAGEM, RITUAL, CD POR CLASSE E CONCENTRACAO
+   Origem gravada na magia: classe, raca, antecedente, habilidade ou
+   fora-da-classe. Checks gravados: contaPreparadas e contaConhecidas.
+   Magia concedida que diz nao contar fica com os checks desligados e
+   nao entra em limite nenhum. Aviso de limite nunca trava a ficha.
+============================================================= */
+const CLASSES_MAGIA_INFO = {
+  mago: { nome: 'Mago', atributo: 'int', tipo: 'preparadas', ritual: 'grimorio' },
+  clerigo: { nome: 'Clérigo', atributo: 'sab', tipo: 'preparadas', ritual: 'preparada' },
+  druida: { nome: 'Druida', atributo: 'sab', tipo: 'preparadas', ritual: 'preparada' },
+  paladino: { nome: 'Paladino', atributo: 'car', tipo: 'preparadas', ritual: '' },
+  artifice: { nome: 'Artífice', atributo: 'int', tipo: 'preparadas', ritual: 'preparada' },
+  bardo: { nome: 'Bardo', atributo: 'car', tipo: 'conhecidas', ritual: 'conhecida' },
+  feiticeiro: { nome: 'Feiticeiro', atributo: 'car', tipo: 'conhecidas', ritual: '' },
+  bruxo: { nome: 'Bruxo', atributo: 'car', tipo: 'conhecidas', ritual: '' },
+  patrulheiro: { nome: 'Patrulheiro', atributo: 'sab', tipo: 'conhecidas', ritual: '' },
+  'blood hunter': { nome: 'Blood Hunter', atributo: 'int', tipo: 'conhecidas', ritual: '' },
+  guerreiro: { nome: 'Guerreiro', atributo: 'int', tipo: 'conhecidas', ritual: '' },
+  ladino: { nome: 'Ladino', atributo: 'int', tipo: 'conhecidas', ritual: '' }
+};
+const ORIGENS_MAGIA = {
+  classe: 'Classe',
+  raca: 'Raça',
+  antecedente: 'Antecedente',
+  habilidade: 'Habilidade',
+  'fora-da-classe': 'Fora da classe'
+};
+
+function normalizarChaveMagia(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+/* Classe jogavel de um texto do catalogo. Subclasse ou origem de cenario
+   nao vira classe: Dunamancia, Cronurgia e Graviturgia sao do Mago;
+   Dread Necromancer e Necromante sao origem, nao classe jogavel. */
+function chaveClasseMagia(nome) {
+  const bruto = normalizarChaveMagia(nome);
+  if (!bruto) return '';
+  if (bruto === 'cacador de sangue') return 'blood hunter';
+  if (bruto.includes('dread necromancer') || bruto === 'necromante') return '';
+  const base = bruto.replace(/\(.*\)/, '').trim();
+  if (CLASSES_MAGIA_INFO[base]) return base;
+  if (bruto.includes('cavaleiro arcano')) return 'guerreiro';
+  if (bruto.includes('trapaceiro arcano')) return 'ladino';
+  return '';
+}
+
+function classesMagiaDoCatalogo(spell) {
+  return String(spell?.spellClass || '')
+    .split(',')
+    .map(parte => chaveClasseMagia(parte))
+    .filter((chave, indice, lista) => chave && lista.indexOf(chave) === indice);
+}
+
+/* Classes do personagem que podem receber a magia. Cavaleiro e
+   Trapaceiro Arcano usam a lista do Mago; Alma Profana, a do Bruxo. */
+function classesMagiaDoPersonagem() {
+  const niveis = state?.niveisClasses || {};
+  const chaves = Object.entries(niveis)
+    .filter(([, nivel]) => (parseInt(nivel, 10) || 0) > 0)
+    .map(([chave]) => normalizarChaveMagia(chave));
+  const resultado = new Set(chaves.filter(chave => CLASSES_MAGIA_INFO[chave]));
+  const subclasses = state?.subclasses || {};
+  const textosSubclasse = Object.values(subclasses).map(normalizarChaveMagia).join(' ');
+  const textosHabilidade = (state?.abilities || [])
+    .map(h => `${normalizarChaveMagia(h.class)} ${normalizarChaveMagia(h.subclass)}`)
+    .join(' ');
+  if ((resultado.has('guerreiro') && (textosSubclasse.includes('cavaleiro arcano') || textosHabilidade.includes('cavaleiro arcano'))) ||
+      (resultado.has('ladino') && (textosSubclasse.includes('trapaceiro arcano') || textosHabilidade.includes('trapaceiro arcano')))) {
+    resultado.add('mago');
+  }
+  if (resultado.has('blood hunter') &&
+      (textosSubclasse.includes('alma profana') || textosHabilidade.includes('alma profana'))) {
+    resultado.add('bruxo');
+  }
+  return resultado;
+}
+
+function tipoConjuracaoDaMagia(spell) {
+  const chave = chaveClasseMagia(spell?.spellClass);
+  return CLASSES_MAGIA_INFO[chave]?.tipo || '';
+}
+
+function origemDaMagia(spell) {
+  if (spell?.origem && ORIGENS_MAGIA[spell.origem]) return spell.origem;
+  return 'classe';
+}
+
+/* Leitura de concessao: habilidade, raca ou antecedente gravados na
+   ficha que citam a magia dizendo que ela nao conta ou esta sempre
+   preparada. Vale para o check nascer desligado ao adicionar. */
+function concessaoSemContagem(nomeMagia) {
+  const alvo = normalizarChaveMagia(nomeMagia);
+  if (!alvo) return null;
+  const textos = [];
+  (state?.abilities || []).forEach(h => {
+    textos.push({
+      origem: normalizarChaveMagia(h.category).includes('raca') ? 'raca'
+        : normalizarChaveMagia(h.category).includes('antecedente') ? 'antecedente'
+        : 'habilidade',
+      texto: normalizarChaveMagia(`${h.title || ''} ${String(h.description || '').replace(/<[^>]*>/g, ' ')}`)
+    });
+  });
+  const achado = textos.find(item =>
+    item.texto.includes(alvo) &&
+    /(nao conta|nao contam|sempre preparad|sem contar)/.test(item.texto));
+  return achado ? achado.origem : null;
+}
+
+/* Defaults de contagem ao adicionar ou criar a magia. */
+function defaultsContagemMagia(spell, origem) {
+  const tipo = tipoConjuracaoDaMagia(spell);
+  const concedida = origem !== 'classe';
+  return {
+    contaPreparadas: !concedida && tipo === 'preparadas',
+    contaConhecidas: !concedida && tipo !== 'preparadas'
+  };
+}
+
+function magiaContaPreparadas(spell) {
+  if (!spell || (parseInt(spell.levelNumber, 10) || 0) <= 0) return false;
+  if (spell.alwaysPrepared) return false;
+  if (typeof spell.contaPreparadas === 'boolean') return spell.contaPreparadas;
+  if (origemDaMagia(spell) !== 'classe') return false;
+  return tipoConjuracaoDaMagia(spell) === 'preparadas';
+}
+
+function magiaContaConhecidas(spell) {
+  if (!spell) return false;
+  if (typeof spell.contaConhecidas === 'boolean') return spell.contaConhecidas;
+  if (spell.alwaysPrepared) return false;
+  if (origemDaMagia(spell) !== 'classe') return false;
+  return tipoConjuracaoDaMagia(spell) !== 'preparadas';
+}
+
+/* Contagem sem duplicata: a mesma magia duas vezes conta uma so. */
+function contarMagiasUnicas(spells, filtro) {
+  const vistas = new Set();
+  (spells || []).forEach(spell => {
+    if (!filtro(spell)) return;
+    const chave = `${normalizarChaveMagia(spell.name)}|${chaveClasseMagia(spell.spellClass)}|${parseInt(spell.levelNumber, 10) || 0}`;
+    vistas.add(chave);
+  });
+  return vistas.size;
+}
+
+function contarPreparadasContaveis(spells = state?.spells || []) {
+  return contarMagiasUnicas(spells, spell => spell.active && magiaContaPreparadas(spell));
+}
+
+function recursosMagiaAtuais() {
+  try {
+    return calcularRecursosTotais(state?.niveisClasses || {}, state?.abilities || [],
+      state?.atributos || {}, state?.subclasses || {});
+  } catch (e) {
+    return { slots: [0, 0, 0, 0, 0, 0, 0, 0, 0], pacts: { bruxo: { qtd: 0, nivel: 0 }, almaProfana: { qtd: 0, nivel: 0 } }, infoConjuracao: [] };
+  }
+}
+
+function limitePreparadasAtual() {
+  return recursosMagiaAtuais().infoConjuracao
+    .filter(info => info.tipo === 'preparadas')
+    .reduce((acc, info) => acc + (parseInt(info.preparadas, 10) || 0), 0);
+}
+
+/* Aviso unico de limites: preparadas, conhecidas e truques por classe.
+   Nunca trava; so avisa para ajustar quando puder. */
+function avisarLimitesMagias() {
+  if (typeof exibirAvisoTemporario !== 'function') return;
+  const avisos = [];
+  const limitePrep = limitePreparadasAtual();
+  const preparadas = contarPreparadasContaveis();
+  if (limitePrep > 0 && preparadas > limitePrep) {
+    avisos.push(`Preparadas acima do limite: ${preparadas} de ${limitePrep}`);
+  }
+  recursosMagiaAtuais().infoConjuracao.forEach(info => {
+    if (!info.chave) return;
+    const daClasse = spell => chaveClasseMagia(spell.spellClass) === info.chave &&
+      origemDaMagia(spell) === 'classe' && magiaContaConhecidas(spell);
+    if (info.tipo === 'conhecidas' && (parseInt(info.conhecidas, 10) || 0) >= 0) {
+      const conhecidas = contarMagiasUnicas(state?.spells || [],
+        spell => (parseInt(spell.levelNumber, 10) || 0) > 0 && daClasse(spell));
+      const limite = parseInt(info.conhecidas, 10) || 0;
+      if (conhecidas > limite) avisos.push(`${info.classe}: conhecidas ${conhecidas} de ${limite}`);
+    }
+    if (info.truques !== undefined) {
+      const truques = contarMagiasUnicas(state?.spells || [],
+        spell => (parseInt(spell.levelNumber, 10) || 0) === 0 && daClasse(spell));
+      const limiteTruques = parseInt(info.truques, 10) || 0;
+      if (truques > limiteTruques) avisos.push(`${info.classe}: truques ${truques} de ${limiteTruques}`);
+    }
+  });
+  const infoBH = recursosMagiaAtuais().infoConjuracao.find(info => info.maldicoes !== undefined);
+  if (infoBH) {
+    const conhecidas = (state?.abilities || []).filter(isBloodCurseAbility).length;
+    if (conhecidas > infoBH.maldicoes) {
+      avisos.push(`Blood Hunter: maldições conhecidas ${conhecidas} de ${infoBH.maldicoes}`);
+    }
+  }
+  if (avisos.length) {
+    exibirAvisoTemporario(`${avisos.join('<br>')}.<br>Nada foi travado, ajuste quando puder.`);
+  }
+}
+window.avisarLimitesMagias = avisarLimitesMagias;
+window.avisarLimitePreparadas = avisarLimitesMagias;
+
+/* Ritual pela regra padrao: Mago usa o grimorio sem preparar; Clerigo,
+   Druida e Artifice precisam da magia preparada; Bardo, conhecida.
+   Paladino, Patrulheiro, Feiticeiro, Bruxo e terco nao tem ritual de
+   classe. Magia concedida por raca, antecedente ou habilidade pode ser
+   ritual se a concessao disser; aqui o check da magia manda. */
+function regraRitualDaMagia(spell) {
+  if (!spell?.ritual) return '';
+  if (spell.ritualConcedido) return 'concedido';
+  if (origemDaMagia(spell) !== 'classe') return 'concedido';
+  const chave = chaveClasseMagia(spell.spellClass);
+  return CLASSES_MAGIA_INFO[chave]?.ritual || '';
+}
+
+function podeConjurarComoRitual(spell) {
+  const regra = regraRitualDaMagia(spell);
+  if (!regra) return false;
+  if (regra === 'preparada') return !!(spell.active || spell.alwaysPrepared);
+  return true;
+}
+
+/* Disponibilidade sem olhar espaco: conhecida nao precisa do check de
+   preparada; preparada precisa estar ativa, salvo sempre preparada ou
+   concedida fora da contagem. Truque conhecido esta sempre disponivel. */
+function magiaDisponivelParaConjurar(spell) {
+  if (!spell) return false;
+  if ((parseInt(spell.levelNumber, 10) || 0) <= 0) return true;
+  if (spell.active || spell.alwaysPrepared) return true;
+  if (origemDaMagia(spell) !== 'classe') return true;
+  if (tipoConjuracaoDaMagia(spell) === 'conhecidas') return true;
+  return false;
+}
+
+/* Atributo, CD e ataque pela classe gravada na magia, nao pela
+   configuracao global. A configuracao global so entra no extra e
+   quando a magia nao tem classe reconhecida. */
+function atributoConjuracaoDaMagia(spell) {
+  if (spell?.atributoConjuracao) return spell.atributoConjuracao;
+  const chave = chaveClasseMagia(spell?.spellClass);
+  if (CLASSES_MAGIA_INFO[chave]) return CLASSES_MAGIA_INFO[chave].atributo;
+  return state?.spellDCConfig?.selectedAttr || '';
+}
+
+function proficienciaAtualMagia() {
+  const profEl = document.getElementById('proficienciaValor');
+  const doDom = profEl ? parseInt(String(profEl.textContent).replace('+', ''), 10) : NaN;
+  if (!Number.isNaN(doDom) && doDom > 0) return doDom;
+  const total = Object.values(state?.niveisClasses || {})
+    .reduce((acc, nivel) => acc + (parseInt(nivel, 10) || 0), 0);
+  return Math.floor((Math.max(1, total) - 1) / 4) + 2;
+}
+
+function modificadorAtributoMagia(attrKey) {
+  const mapaEstado = { con: 'n1', dex: 'n2', sab: 'n3', car: 'n4', int: 'n5', for: 'n6' };
+  const bruto = state?.atributos?.[mapaEstado[attrKey]];
+  if (bruto !== undefined && bruto !== null && bruto !== '') {
+    const valor = parseInt(bruto, 10);
+    if (!Number.isNaN(valor)) return Math.floor((valor - 10) / 2);
+  }
+  return typeof getAttributeMod === 'function' ? getAttributeMod(attrKey) : 0;
+}
+
+function valoresConjuracaoDaMagia(spell) {
+  const attrKey = atributoConjuracaoDaMagia(spell);
+  if (!attrKey || attrKey === 'none') return null;
+  const prof = proficienciaAtualMagia();
+  const mod = modificadorAtributoMagia(attrKey);
+  const extra = parseInt(state?.spellDCConfig?.extraMod, 10) || 0;
+  return { attrKey, prof, mod, extra, ataque: prof + mod + extra, cd: 8 + prof + mod + extra };
+}
+
+/* Como a magia resolve: ataque magico, resistencia, cura ou automatica.
+   Cura e buff nao ganham ataque magico indevido e critico nao dobra cura. */
+const MAGIAS_ATAQUE_ARMA = ['lamina estrondosa', 'lamina da chama esverdeada', 'golpe de zefiro', 'lamina das sombras', 'bordao mistico'];
+const MAGIAS_CURA_COM_MOD = ['curar ferimentos', 'palavra curativa', 'oracao curativa', 'palavra curativa em massa', 'curar ferimentos em massa'];
+function tipoResolucaoMagia(spell) {
+  if (spell?.resolucao) return spell.resolucao;
+  const nome = normalizarChaveMagia(spell?.name);
+  if (MAGIAS_ATAQUE_ARMA.includes(nome)) return 'arma';
+  const resistencia = String(spell?.attrs?.resistencia || '').trim();
+  if (resistencia && resistencia !== '-') return 'resistencia';
+  const descricao = normalizarChaveMagia(String(spell?.description || '').replace(/<[^>]*>/g, ' '));
+  if (nome === 'pedra magica' ||
+      /ataque magico|ataque (a distancia|corpo a corpo|corpo-a-corpo) com magia|faca um ataque/.test(descricao)) {
+    return 'ataque';
+  }
+  if (MAGIAS_CURA_COM_MOD.includes(nome) ||
+      /recupera(m)? pontos de vida|pontos de vida temporarios|cura igual/.test(descricao)) {
+    return 'cura';
+  }
+  return 'automatica';
+}
+
+function formulaMagiaValida(formula) {
+  const texto = String(formula || '').trim();
+  return !!texto && texto !== '-' && texto !== '0';
+}
+
+/* Formula exibida e rolada no circulo escolhido, com escala de truque
+   por nivel do personagem e casos especiais. */
+function tierTruque() {
+  const nivel = getTotalCharacterLevel();
+  if (nivel >= 17) return 4;
+  if (nivel >= 11) return 3;
+  if (nivel >= 5) return 2;
+  return 1;
+}
+
+function formulaExibicaoMagia(spell, circuloEscolhido) {
+  const base = parseInt(spell?.levelNumber, 10) || 0;
+  const circulo = Math.max(base, parseInt(circuloEscolhido, 10) || base);
+  const nome = normalizarChaveMagia(spell?.name);
+  const tier = tierTruque();
+
+  if (nome === 'lamina estrondosa') {
+    return tier > 1 ? `Arma + ${tier - 1}d8` : 'Arma';
+  }
+  if (nome === 'lamina da chama esverdeada') {
+    return tier > 1 ? `Arma + ${tier - 1}d8` : 'Arma';
+  }
+  if (nome === 'pedagio dos mortos') {
+    return `${tier}d8 ou ${tier}d12`;
+  }
+  if (nome === 'pedra magica') {
+    const mod = valoresConjuracaoDaMagia(spell)?.mod || 0;
+    return `1d6${mod >= 0 ? '+' : ''}${mod}`;
+  }
+  if (nome === 'rajada mistica') {
+    return `${spell.damage || '1d10'} (${tier}x)`;
+  }
+  if (base === 0) {
+    const scaling = String(spell?.scaling || '');
+    const match = scaling.match(/^(\d*)d(\d+)/i);
+    if (match && tier > 1 && formulaMagiaValida(spell.damage)) {
+      const qtd = (match[1] === '' ? 1 : parseInt(match[1], 10)) * tier;
+      return `${qtd}d${match[2]}`;
+    }
+    return spell?.damage || '';
+  }
+  let formula = spell?.damage || '';
+  if (circulo > base && spell?.scaling && spell.scaling !== '-') {
+    formula = calculateNewDamage(formula, spell.scaling, base, circulo);
+  }
+  if (tipoResolucaoMagia(spell) === 'cura' && MAGIAS_CURA_COM_MOD.includes(nome) &&
+      formulaMagiaValida(formula) && !/[+-]\s*\d+\s*$/.test(String(formula).trim())) {
+    const mod = valoresConjuracaoDaMagia(spell)?.mod || 0;
+    if (mod !== 0) formula = `${formula}${mod > 0 ? '+' : ''}${mod}`;
+  }
+  return formula;
+}
+
+/* Texto do upcast que nao e dado: alvos, projeteis, duracao e alcance
+   conforme os dados da magia, no circulo escolhido manualmente. */
+function textoUpcastMagia(spell, circuloEscolhido) {
+  const base = parseInt(spell?.levelNumber, 10) || 0;
+  const circulo = Math.max(base, parseInt(circuloEscolhido, 10) || base);
+  if (base <= 0 || circulo <= base) return '';
+  const nome = normalizarChaveMagia(spell?.name);
+  const acima = circulo - base;
+  const scaling = String(spell?.scaling || '');
+
+  if (nome.includes('misseis magicos de jim')) return `${3 + acima} dardos, um ataque por dardo`;
+  if (nome === 'misseis magicos') return `${3 + acima} projéteis`;
+  if (nome === 'raio ardente') return `${3 + acima} raios, um ataque por raio`;
+  if (nome === 'corrente de relampagos') return `1 alvo + ${3 + acima} secundários`;
+  if (nome === 'pequenos meteoros de melf') return `${6 + 2 * acima} meteoros`;
+  if (nome === 'ossos da terra') return `${acima * 2} pilares a mais`;
+  if (nome === 'coroa de estrelas') return `${7 + 2 * acima} estrelas`;
+  if (nome === 'mortalha espiritual') return `dano ${1 + Math.floor(acima / 2)}d8`;
+  if (nome.includes('murchar e florescer')) return `+${acima}d6 de dano e +${acima} Dado de Vida de cura`;
+  if (nome.includes('distorcao de vortice')) return `alcance ${9 + 9 * acima}m`;
+  if (scaling.includes('alvo por circulo') || scaling.includes('alvo por círculo')) {
+    return `${1 + acima} alvos`;
+  }
+  if (scaling.includes('pv temp')) return `+${5 * acima} PV temporários a mais`;
+  if (scaling.toLowerCase().includes('estatisticas') || scaling.toLowerCase().includes('estatísticas')) {
+    return `estatísticas do ${circulo}º círculo`;
+  }
+
+  const duracoes = {
+    'bruxaria': [[5, '24 horas'], [3, '8 horas']],
+    "marca do cacador": [[5, '24 horas'], [3, '8 horas']],
+    'rogar maldicao': [[9, 'permanente'], [7, '24 horas'], [5, '8 horas'], [4, '10 minutos']],
+    'dominar besta': [[7, '8 horas'], [6, '1 hora'], [5, '10 minutos']],
+    'dominar pessoa': [[8, '8 horas'], [7, '1 hora'], [6, '10 minutos']],
+    'ancora planar': [[9, '1 ano e 1 dia'], [8, '180 dias'], [7, '30 dias'], [6, '10 dias']],
+    'missao (geas)': [[9, 'permanente'], [7, '1 ano']],
+    'sugestao em massa': [[9, '1 ano e 1 dia'], [8, '30 dias'], [7, '10 dias']],
+    'dominar monstro': [[9, '8 horas']],
+    'imagem maior': [[6, 'permanente, sem concentração']]
+  };
+  if (duracoes[nome]) {
+    const faixa = duracoes[nome].find(([minimo]) => circulo >= minimo);
+    if (faixa) return `duração ${faixa[1]}`;
+  }
+  if (nome === 'mensageiro animal') return `duração +${48 * acima} horas`;
+  if (nome === 'circulo magico') return `duração +${acima} hora${acima > 1 ? 's' : ''}`;
+
+  const descricao = String(spell?.description || '').replace(/<[^>]*>/g, ' ');
+  const trecho = descricao.match(/(?:em n[ií]veis superiores|n[ií]veis superiores)\s*:?\s*([^.]*\.)/i);
+  if (trecho) {
+    const texto = trecho[1].trim();
+    if (/criatura adicional|alvo adicional/i.test(texto)) {
+      const alvoBase = parseInt(String(spell?.attrs?.alvo || '').match(/\d+/)?.[0], 10);
+      return Number.isNaN(alvoBase) ? `+${acima} alvo${acima > 1 ? 's' : ''}` : `${alvoBase + acima} alvos`;
+    }
+    if (scaling === '-' || !/^\d+d\d+/.test(scaling)) return texto;
+  }
+  return '';
+}
+
+function alvoExibicaoMagia(spell, circuloEscolhido) {
+  const texto = textoUpcastMagia(spell, circuloEscolhido);
+  if (/alvos?$|secundários$/.test(texto)) return texto;
+  return spell?.attrs?.alvo || '';
+}
+
+function duracaoExibicaoMagia(spell, circuloEscolhido) {
+  const texto = textoUpcastMagia(spell, circuloEscolhido);
+  if (texto.startsWith('duração ')) return texto.replace(/^duração /, '');
+  return spell?.attrs?.duracao || '';
+}
+
+/* Concentracao: uma magia por vez, com nome gravado. Trocar avisa qual
+   estava ativa; dano avisa para rolar Constituicao, sem rolar sozinha;
+   incapacitado e descanso longo encerram. */
+function concentracaoAtual() {
+  return state?.concentracaoMagia?.name || '';
+}
+
+function sincronizarCondicaoConcentracao(ativa) {
+  const conditions = new Set(Array.isArray(state.conditions) ? state.conditions : []);
+  if (ativa) conditions.add('concentrating'); else conditions.delete('concentrating');
+  state.conditions = [...conditions];
+  if (typeof renderizarCondicoesFicha === 'function') renderizarCondicoesFicha();
+  if (state._id && window.socket?.connected) {
+    window.socket.emit('character:condition_toggle', {
+      characterId: String(state._id),
+      condition: 'concentrating',
+      active: ativa
+    });
+  }
+}
+
+function encerrarConcentracao(motivo = '') {
+  const anterior = concentracaoAtual();
+  const tinhaCondicao = Array.isArray(state.conditions) && state.conditions.includes('concentrating');
+  if (!anterior && !tinhaCondicao) return false;
+  state.concentracaoMagia = null;
+  sincronizarCondicaoConcentracao(false);
+  if (motivo && typeof exibirAvisoTemporario === 'function') {
+    exibirAvisoTemporario(`Concentração${anterior ? ` em ${anterior}` : ''} encerrada: ${motivo}.`);
+  }
+  return true;
+}
+window.encerrarConcentracao = encerrarConcentracao;
+
+function avisarDanoConcentracao(dano) {
+  const valor = Math.max(0, parseInt(dano, 10) || 0);
+  const ativa = concentracaoAtual();
+  const concentrando = ativa || (Array.isArray(state?.conditions) && state.conditions.includes('concentrating'));
+  if (!valor || !concentrando) return;
+  const cd = Math.max(10, Math.floor(valor / 2));
+  if (typeof exibirAvisoTemporario === 'function') {
+    exibirAvisoTemporario(
+      `Você sofreu ${valor} de dano concentrando${ativa ? ` em ${ativa}` : ''}. ` +
+      `Role uma salvaguarda de Constituição CD ${cd} para manter a concentração. Nada foi rolado automaticamente.`);
+  }
+}
+window.avisarDanoConcentracao = avisarDanoConcentracao;
 
 // --- NO TOPO DO ARQUIVO DireitaJS.js ---
 window.isUserInteracting = false;
@@ -270,7 +949,11 @@ function saveLocalUiState() {
     listFilters: getLocalUiState().listFilters || {},
     minimizedPreparedSpells: !!state.minimizedPreparedSpells,
     minimizedPreparedAbilities: !!state.minimizedPreparedAbilities,
-    organization: getLocalUiState().organization || {}
+    organization: getLocalUiState().organization || {},
+    // Favoritos antigos do navegador ficam guardados ate o servidor
+    // confirmar a migracao; apagar antes perdia o favorito se o
+    // salvamento falhasse.
+    ...(getLocalUiState().favorites ? { favorites: getLocalUiState().favorites } : {})
   };
   localStorage.setItem(`${LOCAL_UI_PREFIX}${state.nome}`, JSON.stringify(uiState));
 }
@@ -595,7 +1278,7 @@ function getAbilityScoreIncreaseConfig(ability) {
   const text = normalizeAbilityMechanicText(`${ability.title || ''} ${getAbilityMechanicText(ability)}`);
   if (!text.includes('aumento no valor de atributo') ||
       !/aumentar um valor de atributo.*em 2.*dois valores.*em 1/.test(text)) return null;
-  return { max: 20 };
+  return { max: 99 };
 }
 
 function getAbilityAttributeChoiceConfig(ability) {
@@ -622,7 +1305,7 @@ function getAbilityAttributeChoiceConfig(ability) {
     count: 1,
     mechanic: 'attribute-increase',
     amount: 1,
-    max: 20,
+    max: 99,
     grantsSavingThrow: isResilientChoice
   };
 }
@@ -1225,7 +1908,15 @@ function openOrganizationOverlay(listKey) {
       if (item.damageTypes?.length) detailEntries.push(['Tipo', item.damageTypes.map(normalizarTipoDano).join(', ')]);
       else if (item.damageType) detailEntries.push(['Tipo', normalizarTipoDano(item.damageType)]);
       if (item.empunhadura) detailEntries.push(['Empunhadura', item.empunhadura]);
-      if (item.alcance) detailEntries.push(['Alcance', item.alcance]);
+      if (item.type === 'Arma') detailEntries.push(['Alcance', alcanceExibicaoItem(item)]);
+      if (item.attackBonus || item.acertoBonus) detailEntries.push(['Bônus de acerto', item.acertoBonus || item.attackBonus]);
+      if (item.damageBonus) detailEntries.push(['Bônus de dano', item.damageBonus]);
+      if (item.criticalBonus) detailEntries.push(['Bônus de crítico', `${item.criticalBonus}${item.criticalBonusSomente20 ? ' (20 natural)' : ''}`]);
+      if (item.defenseBonus) detailEntries.push(['Bônus de CA', `${item.defenseBonus}${item.defenseBonusCondicao ? ` (${item.defenseBonusCondicao})` : ''}`]);
+      if (item.armaBase) detailEntries.push(['Arma base', item.armaBase]);
+      if (itemRequerSintonizacao(item)) {
+        detailEntries.push(['Sintonização', `${item.attunement}, ${item.sintonizado ? 'sintonizado' : 'não sintonizado'}`]);
+      }
     }
     const statsHtml = detailEntries.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`).join('');
     const visualImage = isSpell ? getSpellImage(item) : getItemImage(item);
@@ -1352,7 +2043,7 @@ function openOrganizationOverlay(listKey) {
         event.preventDefault();
         event.stopPropagation();
         item.favorite = !isFavorite(item, 'inventory');
-        saveLocalUiState();
+        saveStateToServer();
         items = sortOrganizedList(items, listKey);
         renderItems();
         if (selectedItemId === String(item.id)) renderDetails(item);
@@ -1507,7 +2198,10 @@ window.aplicarEstadoVisualLocal = function (target = state) {
     const favorites = uiState.favorites?.[favoriteKey] || {};
     (target[collection] || []).forEach(item => {
       item.expanded = expanded[String(item.id)] === true;
-      if (!item.favorite && favorites[String(item.id)] === true) {
+      // So migra quem nunca teve o campo. favorite=false gravado e
+      // desfavoritado de proposito (talvez em outro aparelho) e o
+      // favorito velho deste navegador nao ressuscita.
+      if (item.favorite === undefined && favorites[String(item.id)] === true) {
         item.favorite = true;
         favoritosMigrados++;
       }
@@ -1532,12 +2226,14 @@ function rememberExpanded(collection, id, value) {
 ============================================================= */
 let lastSavedRev = null;
 let lastSavedSnapshot = null;
+let favoritosMigracaoPendente = false;
 let saveFailed = false;
 let saveInFlight = false;
 
 function limparFichaParaSnapshot(ficha) {
   const copia = JSON.parse(JSON.stringify(ficha || {}));
   delete copia.collapsedSections;
+  delete copia.hpRev;
   delete copia._rev;
   delete copia._baseRev;
   delete copia._changedFields;
@@ -1551,6 +2247,9 @@ function limparFichaParaSnapshot(ficha) {
 
 function montarFichaParaSalvar() {
   const ficha = limparFichaParaSnapshot(state);
+  // hpRev vai no corpo como relogio do HP do grid, fora do snapshot:
+  // aba sem ele e aba velha e nao sobrescreve o HP do token.
+  if (Number.isInteger(state.hpRev)) ficha.hpRev = state.hpRev;
   const classeArmadura = Number(calculateArmorClass());
   if (Number.isFinite(classeArmadura)) ficha.classeArmadura = classeArmadura;
   if (typeof sincronizarExaustaoNaFicha === 'function') {
@@ -1560,13 +2259,15 @@ function montarFichaParaSalvar() {
   }
   // Nivel do pacto gravado junto do gasto, para o consumo nao depender de recalculo.
   try {
-    const recursos = calcularRecursosTotais(state.niveisClasses || {}, state.abilities || [], state.atributos || {});
-    if (recursos.pact.qtd > 0) {
-      if (!ficha.spellSlots) ficha.spellSlots = {};
-      if (!ficha.spellSlots.pact) ficha.spellSlots.pact = { status: [] };
-      ficha.spellSlots.pact.level = recursos.pact.nivel;
-      ficha.spellSlots.pact.max = recursos.pact.qtd;
-    }
+    const recursos = calcularRecursosTotais(state.niveisClasses || {}, state.abilities || [], state.atributos || {}, state.subclasses || {});
+    if (!ficha.spellSlots) ficha.spellSlots = {};
+    [['pact', recursos.pacts.bruxo], ['pact_alma', recursos.pacts.almaProfana]].forEach(([chave, pacto]) => {
+      if (pacto.qtd > 0) {
+        if (!ficha.spellSlots[chave]) ficha.spellSlots[chave] = { status: [] };
+        ficha.spellSlots[chave].level = pacto.nivel;
+        ficha.spellSlots[chave].max = pacto.qtd;
+      }
+    });
   } catch (e) { /* sem recursos calculados, mantem o que ja estava gravado */ }
   return ficha;
 }
@@ -1642,8 +2343,10 @@ function normalizarPericiasFicha(target = state) {
   const resultado = {};
   const converter = (valor, atributoPadrao) => {
     if (valor && typeof valor === 'object') {
+      const atributoBruto = String(valor.atributo || '').trim().toUpperCase();
       return {
-        atributo: valor.atributo || atributoPadrao,
+        atributo: /^N[1-6]$/.test(atributoBruto) ? atributoPadrao
+          : (atributoBruto === 'DES' ? 'DEX' : (valor.atributo || atributoPadrao)),
         treinado: !!valor.treinado,
         ...(valor.especializacao ? { especializacao: true } : {}),
         outros: parseInt(valor.outros, 10) || 0
@@ -1663,7 +2366,9 @@ function normalizarPericiasFicha(target = state) {
   // Mantem entradas extras (ex.: salvaguardas) que nao sao alias nem canonicas.
   Object.entries(origem).forEach(([nome, valor]) => {
     if (resultado[nome] || PERICIA_ALIASES[nome]) return;
-    resultado[nome] = valor && typeof valor === 'object' ? valor : converter(valor, 'DEX');
+    resultado[nome] = valor && typeof valor === 'object'
+      ? { ...valor, atributo: String(valor.atributo || '').trim().toUpperCase() === 'DES' ? 'DEX' : valor.atributo }
+      : converter(valor, 'DEX');
   });
   target.pericias = resultado;
   return JSON.stringify(resultado) !== antes;
@@ -1677,17 +2382,19 @@ window.aoCarregarFicha = function (dados, opcoes = {}) {
   saveFailed = false;
   if (opcoes.somenteSnapshot) {
     normalizarPericiasFicha(state);
+    normalizarItensFicha(state);
     atualizarSeloSalvamento('saved');
     return;
   }
   const periciasMudaram = normalizarPericiasFicha(state);
+  const itensMudaram = normalizarItensFicha(state);
   if (typeof sincronizarExaustaoNaFicha === 'function') sincronizarExaustaoNaFicha();
   const favoritosMigrados = typeof window.aplicarEstadoVisualLocal === 'function'
     ? (window.aplicarEstadoVisualLocal(state) || 0)
     : 0;
-  if (favoritosMigrados > 0) saveLocalUiState();
+  if (favoritosMigrados > 0) favoritosMigracaoPendente = true;
   atualizarSeloSalvamento('saved');
-  if (periciasMudaram || favoritosMigrados > 0) saveStateToServer();
+  if (periciasMudaram || itensMudaram || favoritosMigrados > 0) saveStateToServer();
 };
 
 async function buscarEstadoAtualServidor() {
@@ -1719,6 +2426,7 @@ function aplicarEstadoServidorSemApagarPendente(fichaServidor, rev) {
   if (rev !== undefined && rev !== null) lastSavedRev = rev;
   else if (fichaServidor._rev !== undefined) lastSavedRev = fichaServidor._rev;
   normalizarPericiasFicha(state);
+  normalizarItensFicha(state);
   if (typeof window.aplicarEstadoVisualLocal === 'function') window.aplicarEstadoVisualLocal(state);
 }
 
@@ -1788,6 +2496,26 @@ async function saveStateToServer() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const resultado = await response.json().catch(() => ({}));
         saveFailed = false;
+        if (favoritosMigracaoPendente) {
+          // Servidor confirmou: agora sim o favorito local pode sair.
+          favoritosMigracaoPendente = false;
+          const uiState = getLocalUiState();
+          delete uiState.favorites;
+          if (state.nome) localStorage.setItem(`${LOCAL_UI_PREFIX}${state.nome}`, JSON.stringify(uiState));
+        }
+        if (resultado.hpIgnorado) {
+          // Aba velha: o HP do token venceu e o valor digitado aqui nao
+          // entrou. Avisa e mostra o valor que vale, em vez de sumir.
+          if (Number.isFinite(Number(resultado.vidaAtual))) state.vidaAtual = Number(resultado.vidaAtual);
+          if (Number.isFinite(Number(resultado.vidaTempAtual))) state.vidaTempAtual = Number(resultado.vidaTempAtual);
+          if (Number.isInteger(resultado.hpRev)) state.hpRev = resultado.hpRev;
+          if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
+          if (typeof exibirAvisoTemporario === 'function') {
+            exibirAvisoTemporario('O HP mudou no grid e esta aba estava desatualizada: vale o HP do grid, o valor digitado aqui não foi aplicado.');
+          }
+        } else if (Number.isInteger(resultado.hpRev)) {
+          state.hpRev = resultado.hpRev;
+        }
         if (resultado.merged) {
           const atual = await buscarEstadoAtualServidor();
           if (atual) aplicarEstadoServidorSemApagarPendente(atual, resultado.rev);
@@ -1920,8 +2648,13 @@ const DOM_SELECTORS = {
   'for': '.hexagrama .n6'  // Força
 };
 
-function calculateSpellDC() {
-  // 1. Verifica qual atributo está selecionado no State
+function calculateSpellDC(spell = null) {
+  // Com magia, a CD sai da classe gravada nela. Sem magia, vale a
+  // configuracao global da aba.
+  if (spell) {
+    const valores = valoresConjuracaoDaMagia(spell);
+    return valores ? valores.cd : 'Selecione';
+  }
   const attrKey = state.spellDCConfig.selectedAttr;
 
   // Se não tiver atributo selecionado, retorna o texto "Selecione"
@@ -2004,7 +2737,7 @@ const CLASSES_WITH_SUBCLASSES = {
   'Ladino': ['Ladrão', 'Assassino', 'Trapaceiro Arcano', 'Inquisitivo', 'Mestre do Crime', 'Espadachim', 'Batedor', 'Revivido', 'Fantasma', 'Lâmina da Alma'],
   'Mago': ['Abjuração', 'Conjuração', 'Adivinhação', 'Encantamento', 'Evocação', 'Ilusão', 'Cronurgia', 'Necromancia', 'Criador de Runas', 'Tecnomancia', 'Teurgia', 'Transmutação', 'Graviturgia', 'Mago de Guerra', 'Cantor da Lâmina', 'Ordem dos Escribas'],
   'Monge': ['Caminho da Mão Aberta', 'Caminho das Sombras', , 'Caminho da Tranquilidade', 'Caminho dos Quatro Elementos', 'Longa Morte', 'Kensei', 'Mestre Bêbado', 'Alma Solar', 'Misericórdia', 'Forma Astral', 'Dragão Ascendente'],
-  'Paladino': ['Juramento dos Anciões', 'Juramento da Conquista', 'Juramento da Coroa', 'Juramento de Devoção', 'Juramento de Glória', 'Juramento de Redenção', 'Juramento de Vingança', 'Juramento dos Observadores', 'Quebrador de Juramento', 'Juramento da Traição', 'Juramento de Heroísmo',],
+  'Paladino': ['Juramento dos Anciões', 'Juramento da Conquista', 'Juramento da Coroa', 'Juramento de Devoção', 'Juramento de Glória', 'Juramento da Redenção', 'Juramento da Vingança', 'Juramento dos Observadores', 'Quebrador de Juramento', 'Juramento da Traição', 'Juramento de Heroísmo',],
   'Patrulheiro': ['Conclave da Fera', 'Conclave do Caçador', 'Espreitador das Profundezas', 'Conclave do Guardião Primordial', 'Conclave do Horizonte', 'Conclave do Matador', 'Conclave Feérico', 'Conclave do Enxame', 'Guardião do Draco'],
 
   'Talentos': []
@@ -2062,13 +2795,15 @@ function getItemDamageDetails(item) {
   const terms = [];
   if (baseDamage) terms.push({ value: baseDamage, source: 'Base' });
 
-  (item.moreDmgList || []).forEach(extra => {
-    if (extra.dano) terms.push({ value: extra.dano, source: 'Extra' });
-  });
+  if (itemEfeitoAtivo(item)) {
+    (item.moreDmgList || []).forEach(extra => {
+      if (extra.dano) terms.push({ value: extra.dano, source: 'Extra' });
+    });
+  }
 
-  const bonusMagico = parseInt(item.attackBonus, 10) || 0;
-  if (item.type === 'Arma' && bonusMagico !== 0) {
-    terms.push({ value: bonusMagico, source: 'Bônus' });
+  const bonusDano = bonusDanoItem(item);
+  if (item.type === 'Arma' && bonusDano !== 0) {
+    terms.push({ value: bonusDano, source: 'Bônus de dano' });
   }
 
   let damageAttribute = item.damageAttribute;
@@ -2243,7 +2978,7 @@ function formatInventoryItem(item) {
     const statItems = [
       createSimpleStat('Critico', item.crit),
       createSimpleStat('Mult', item.multiplicador),
-      createSimpleStat('Alcance', item.alcance)
+      createSimpleStat('Alcance', alcanceExibicaoItem(item))
     ].filter(Boolean);
     const statRow = statItems.map((stat, index) =>
       `${index > 0 ? '<span class="stat-bullet" aria-hidden="true">•</span>' : ''}${stat}`
@@ -2283,11 +3018,17 @@ function formatInventoryItem(item) {
   if (item.attackAttribute && item.attackAttribute !== 'Nenhum') attributeGroup += createSimpleStat('Attr Acerto', item.attackAttribute.substring(0, 3));
   if (item.damageAttribute && item.damageAttribute !== 'Nenhum') attributeGroup += createSimpleStat('Attr Dano', item.damageAttribute.substring(0, 3));
 
-  let bonusGroup = createSimpleStat('Acerto Bônus', item.acertoBonus || item.attackBonus);
+  let bonusGroup = createSimpleStat('Bônus de acerto', item.acertoBonus || item.attackBonus);
+  bonusGroup += createSimpleStat('Bônus de dano', item.damageBonus);
+  bonusGroup += createSimpleStat('Bônus de crítico', item.criticalBonus
+    ? `${item.criticalBonus}${item.criticalBonusSomente20 ? ' (20 natural)' : ''}` : '');
+  bonusGroup += createSimpleStat('Arma base', item.armaBase || (item.requerArmaBase ? `escolher: ${item.armaBaseTipo || 'arma'}` : ''));
   bonusGroup += createSimpleStat('Sintonização', item.attunement);
   // Grupo Defensivo
   let defenseGroup = '';
-  defenseGroup += createSimpleStat('Defesa Bônus', item.defenseBonus);
+  defenseGroup += createSimpleStat('Bônus de CA', item.defenseBonus
+    ? `${item.defenseBonus}${item.defenseBonusCondicao ? ` (${item.defenseBonusCondicao})` : ''}` : '');
+  defenseGroup += createSimpleStat('Bônus de resistência', item.saveBonus);
   defenseGroup += createSimpleStat('Tipo Defesa', item.defenseType);
 
   // 3. GRUPO PERÍCIAS
@@ -2306,6 +3047,27 @@ function formatInventoryItem(item) {
     if (skillGroup) bonusHTML += `<div class="attr-row">${skillGroup}</div>`;
     bonusHTML += `</div><hr class="card-divider">`;
   }
+
+  const avisosItem = [];
+  if (item.type === 'Arma' && !item.damage && !item.semDanoProprio) {
+    avisosItem.push(item.requerArmaBase && !item.armaBase
+      ? 'Sem arma base escolhida: edite o item e escolha a arma base para herdar dado, tipo e alcance.'
+      : 'Sem dado de dano definido: edite o item e preencha o dano ou marque sem dano próprio.');
+  }
+  if (item.type === 'Arma' && itemEhDistancia(item) && !String(item.alcance || '').trim()) {
+    avisosItem.push('Alcance não definido para arma a distância: edite o item e preencha o alcance.');
+  }
+  if (itemRequerSintonizacao(item) && !itemEfeitoAtivo(item)) {
+    avisosItem.push('Não sintonizado: o efeito mágico e os bônus deste item estão inativos.');
+  }
+  const sintonizacaoHtml = itemRequerSintonizacao(item) ? `
+    <label class="item-sintonizado-check" style="display:flex;gap:6px;align-items:center;margin:6px 0;">
+      <input type="checkbox" class="item-sintonizado-checkbox" data-id="${item.id}" ${item.sintonizado ? 'checked' : ''} />
+      <span>Sintonizado (${contarSintonizados(state.inventory)}/${LIMITE_SINTONIZADOS})</span>
+    </label>` : '';
+  const avisosHtml = avisosItem.length
+    ? `<div class="item-avisos" role="alert" style="color:#ffb74d;font-size:12px;margin:6px 0;">${avisosItem.map(aviso => `<div>${escapeHtml(aviso)}</div>`).join('')}</div>`
+    : '';
 
   const descHtml = item.description ? `<div class="item-description item-description-text">${formatRichDescription(item.description)}</div>` : '';
 
@@ -2338,6 +3100,8 @@ function formatInventoryItem(item) {
           <div class="item-card-art">${renderItemImage(item, 'item-card-art-image')}</div>
         </div>
         ${bonusHTML}
+        ${sintonizacaoHtml}
+        ${avisosHtml}
         ${descHtml}
         <div class="item-actions-footer item-card-footer">
           <a href="#" class="remover-item" data-id="${item.id}">Remover</a>
@@ -2445,12 +3209,73 @@ function setInventoryItemEquipped(item, isEquipped) {
   }
 
   item.equip = isEquipped;
+  if (isEquipped && itemRequerSintonizacao(item) && !itemEfeitoAtivo(item)
+      && typeof exibirAvisoTemporario === 'function') {
+    exibirAvisoTemporario(`${item.name || 'Item'} equipado sem sintonização: bônus e efeito mágico inativos até sintonizar (limite ${LIMITE_SINTONIZADOS}).`);
+  }
   saveStateToServer();
   if (state.activeTab === 'Inventário') renderInventory();
   if (state.activeTab === 'Combate') renderCombat();
   if (typeof atualizarAC === 'function') atualizarAC();
   if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
 }
+
+
+/* Rolagem unica de item: acerto com bonus de acerto, dano com bonus
+   de dano, dados dobrados no critico (fixos nao dobram) e bonus de
+   critico somado depois, sem dobrar. Sem dado de dano, avisa em vez
+   de inventar 1d4. */
+function rolarItemInventario(item, vantagem = 0, desvantagem = 0) {
+  if (!item) return;
+  const margemCritico = parseInt(String(item.crit || '20').match(/\d+/)?.[0], 10) || 20;
+  const temAtributoDefinido = item.attackAttribute && item.attackAttribute !== 'Nenhum';
+  let attackRes = null;
+  let dadoNatural = null;
+  if (item.type === 'Arma' || temAtributoDefinido) {
+    const { modAttr, profBonus, itemBonus, attrUsed } = getItemAttackValues(item);
+    const totalBonus = modAttr + profBonus + itemBonus;
+    attackRes = rollDiceWithAdvantage(`1d20 + ${totalBonus}`, vantagem,
+      desvantagem + desvantagemPorExaustao('ataque'));
+    dadoNatural = attackRes.total - totalBonus;
+    attackRes.dado = dadoNatural;
+    attackRes.isCrit = dadoNatural >= margemCritico;
+    attackRes.isFumble = dadoNatural === 1;
+    const partes = [attackRes.detail];
+    if (modAttr !== 0) partes.push(`${modAttr} (${(attrUsed || 'Força').substring(0, 3)})`);
+    if (profBonus !== 0) partes.push(`${profBonus} (Prof)`);
+    if (itemBonus !== 0) partes.push(`${itemBonus} (Bônus de acerto)`);
+    attackRes.detail = partes.join(' + ');
+  }
+
+  let damageRes = null;
+  const expressaoDano = getItemDamageDetails(item).expression;
+  const semDano = !expressaoDano || expressaoDano === '-' || expressaoDano === '0';
+  if (!semDano) {
+    let expressao = expressaoDano;
+    let multiplicador = 1;
+    if (attackRes?.isCrit) {
+      const partesMult = String(item.multiplicador || '2').split('+');
+      multiplicador = parseInt(partesMult[0], 10) || 2;
+      expressao = multiplyDiceExpression(expressaoDano, multiplicador);
+      const extraMult = partesMult.length > 1 ? (parseInt(partesMult[1], 10) || 0) : 0;
+      if (extraMult) expressao += `+${extraMult}`;
+    }
+    damageRes = rollDiceExpression(expressao);
+    damageRes.isCrit = false;
+    damageRes.label = 'DANO';
+    damageRes.detail = formatItemDamageRollDetail(damageRes, item, multiplicador);
+    damageRes = aplicarBonusCriticoItem(damageRes, item, dadoNatural, !!attackRes?.isCrit);
+  } else if (attackRes?.isCrit) {
+    damageRes = aplicarBonusCriticoItem(null, item, dadoNatural, true);
+  }
+
+  if (!damageRes && item.type === 'Arma' && !item.semDanoProprio) {
+    const msg = `${item.name || 'Arma'} sem dado de dano definido. Edite o item e preencha o dano${item.requerArmaBase ? ' escolhendo a arma base' : ''}.`;
+    if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg); else alert(msg);
+  }
+  if (attackRes || damageRes) showCombatResults(item.name, attackRes, damageRes);
+}
+window.rolarItemInventario = rolarItemInventario;
 
 /* =============================================================
    CORREÇÃO 1: "2 Mãos" Blindado (Funciona em múltiplos itens)
@@ -2502,56 +3327,47 @@ function bindInventoryCardEvents() {
       };
     }
 
-    // B. EVENTO HÍBRIDO (ITEM)
+    // B. EVENTO HIBRIDO (ITEM): clique rola pela funcao unica e
+    // clique direito/segurar abre vantagem/desvantagem nela.
     const diceImg = card.querySelector('.dice-img');
     if (diceImg) {
-
-      // Helper interno para calcular a expressão de dano COM os atributos e bônus
-      const getExprDanoAtualizada = (itemData) => {
-        return getItemDamageDetails(itemData).expression;
-      };
-
-      // Clique esquerdo (Normal)
       diceImg.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const item = state.inventory.find(i => String(i.id) === String(rawId));
-        if (!item) return;
-
-        const { modAttr, profBonus, itemBonus } = getItemAttackValues(item);
-        const totalBonus = modAttr + profBonus + itemBonus;
-        const exprAtk = `1d20 + ${totalBonus}`;
-        const exprDanoReal = getExprDanoAtualizada(item);
-        const usaAtaque = (item.type === 'Arma' || (item.attackAttribute && item.attackAttribute !== 'Nenhum'));
-
-        const atkRes = usaAtaque ? rollDiceWithAdvantage(exprAtk, 0, 0) : null;
-        if (atkRes) {
-          const attackParts = [atkRes.detail];
-          if (modAttr !== 0) attackParts.push(`${modAttr} (${(attrUsed || 'Força').substring(0, 3)})`);
-          if (profBonus !== 0) attackParts.push(`${profBonus} (Prof)`);
-          if (itemBonus !== 0) attackParts.push(`${itemBonus} (Item)`);
-          atkRes.detail = attackParts.join(' + ');
-        }
-        const dmgRes = rollDiceExpression(exprDanoReal);
-        dmgRes.detail = formatItemDamageRollDetail(dmgRes, item);
-
-        showCombatResults(item.name, atkRes, dmgRes);
+        if (item) rolarItemInventario(item);
       });
-
-      // Clique Direito / Segurar (Menu de Vantagem)
       if (typeof window.addLongPressListener === 'function') {
         window.addLongPressListener(diceImg, (e) => {
           const item = state.inventory.find(i => String(i.id) === String(rawId));
           if (!item) return;
-
-          const { modAttr, profBonus, itemBonus } = getItemAttackValues(item);
-          const totalBonus = modAttr + profBonus + itemBonus;
-          const exprAtk = `1d20 + ${totalBonus}`;
-          const exprDanoReal = getExprDanoAtualizada(item);
-          const usaAtaque = (item.type === 'Arma' || (item.attackAttribute && item.attackAttribute !== 'Nenhum'));
-
-          window.abrirMenuRolagem(e, item.name, usaAtaque ? exprAtk : null, exprDanoReal);
+          window.abrirMenuRolagem(e, item.name, '1d20', null,
+            (adv, dis) => rolarItemInventario(item, adv, dis));
         });
       }
     }
+  });
+
+  document.querySelectorAll('.item-sintonizado-checkbox').forEach(ch => {
+    ch.addEventListener('click', ev => ev.stopPropagation());
+    ch.onchange = (ev) => {
+      const item = findItemById(ev.target.getAttribute('data-id'));
+      if (!item) return;
+      if (ev.target.checked && contarSintonizados(state.inventory) >= LIMITE_SINTONIZADOS
+          && item.sintonizado !== true) {
+        ev.target.checked = false;
+        const msg = `Limite de ${LIMITE_SINTONIZADOS} itens sintonizados atingido. Dessintonize outro item antes.`;
+        if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg); else alert(msg);
+        return;
+      }
+      item.sintonizado = ev.target.checked;
+      saveStateToServer();
+      if (state.activeTab === 'Inventário') renderInventory();
+      if (state.activeTab === 'Combate') renderCombat();
+      if (typeof atualizarAC === 'function') atualizarAC();
+      if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
+      window.dispatchEvent(new CustomEvent('sheet-updated'));
+    };
   });
 
   // --- 2. CHECKBOX EQUIPAR ---
@@ -2695,7 +3511,7 @@ function renderCombat() {
   );
   const magiasProntas = sortOrganizedList(
     (state.spells || []).filter(spell =>
-      spell.active &&
+      magiaDisponivelParaConjurar(spell) &&
       `${spell.name} ${spell.description || ''}`.toLowerCase().includes(termo) &&
       matchesQuickListFilters(spell, 'combat')
     ),
@@ -2728,7 +3544,7 @@ function renderCombat() {
     listaHTML += renderAbilitySection('Habilidades ativas', habilidadesProntas, 'quick-active-abilities', termo.length > 0, false);
   }
   if (magiasProntas.length) {
-    listaHTML += `<div class="quick-ready-spells"><div class="quick-ready-title">Magias preparadas</div>${renderSpellLevelGroups(magiasProntas, 'prepared')}</div>`;
+    listaHTML += `<div class="quick-ready-spells"><div class="quick-ready-title">Magias prontas para conjurar</div>${renderSpellLevelGroups(magiasProntas, 'prepared')}</div>`;
   }
 
   const html = `
@@ -2798,7 +3614,13 @@ function openItemModal(existingItem = null) {
   if (existingOverlay) existingOverlay.remove();
 
   let currentTab = 'Item';
-  const isEditMode = !!existingItem;
+  // Modelo do catalogo (Personalizar ou arma generica) nao esta no
+  // inventario: salva como item novo, nao como edicao perdida.
+  const itemNoInventario = existingItem
+    ? state.inventory.find(item => String(item.id) === String(existingItem.id))
+    : null;
+  const isEditMode = !!itemNoInventario;
+  const ehModeloCatalogo = !!existingItem && !itemNoInventario;
 
   if (existingItem) {
     if (existingItem.type === 'Arma') currentTab = 'Arma';
@@ -2815,9 +3637,15 @@ function openItemModal(existingItem = null) {
   // --- CORREÇÃO: Padrão agora é 'Nenhum' para itens gerais ---
   let defaultAttackAttr = pre.attackAttribute || 'Nenhum';
   let defaultDamageAttr = pre.damageAttribute || 'Nenhum';
-  const defaultAttackBonus = pre.attackBonus !== undefined && pre.attackBonus !== null && pre.attackBonus !== ''
-    ? parseInt(pre.attackBonus, 10) || 0
-    : '';
+  const bonusEditor = valor => valor !== undefined && valor !== null && valor !== ''
+    ? (parseInt(valor, 10) || 0) : '';
+  const defaultAttackBonus = bonusEditor(pre.attackBonus);
+  const defaultDamageBonus = bonusEditor(pre.damageBonus);
+  const defaultCriticalBonus = pre.criticalBonus || '';
+  const requerSintonizacaoPre = itemRequerSintonizacao(pre);
+  const armasBaseCatalogo = itensCatalogoVisiveis()
+    .filter(item => item.category === 'Armas' && item.type === 'Arma' && item.damage)
+    .map(item => item.name);
 
   // Colocamos 'Nenhum' no início da lista
   const ATTR_OPTIONS = ['Nenhum', 'Força', 'Destreza', 'Constituição', 'Inteligência', 'Sabedoria', 'Carisma'];
@@ -2826,6 +3654,8 @@ function openItemModal(existingItem = null) {
   let headerContentHTML = '';
   if (isEditMode) {
     headerContentHTML = `<h2 class="modal-title">Editar ${currentTab}</h2>`;
+  } else if (ehModeloCatalogo) {
+    headerContentHTML = `<h2 class="modal-title">Adicionar ${currentTab} do catálogo</h2>`;
   } else {
     headerContentHTML = `
         <div class="modal-tabs-header">
@@ -2847,7 +3677,7 @@ function openItemModal(existingItem = null) {
       </div>
       <div id="modal-content-body" class="modal-body" style="display:block; padding-top:12px;"></div>
       <div class="modal-actions" style="display:flex;gap:8px;justify-content:flex-end;padding:12px;">
-        <button class="btn-add btn-save-item">${existingItem ? 'Salvar' : 'Adicionar'}</button>
+        <button class="btn-add btn-save-item">${isEditMode ? 'Salvar' : 'Adicionar'}</button>
         <button class="btn-add btn-cancel">Cancelar</button>
       </div>
     </div>
@@ -2963,6 +3793,17 @@ function openItemModal(existingItem = null) {
                 <div class="manual-editor-field"><label>Bônus de Acerto</label><input id="item-attack-bonus" type="number" value="${defaultAttackBonus}" placeholder="+1, +2..." /></div>
                 <div class="manual-editor-field"><label>Bônus de CA</label><input id="item-defense" type="text" value="${escapeHtml(pre.defenseBonus || '')}" placeholder="Ex: +1" /></div>
               </div>
+              <div class="manual-editor-grid four" style="margin-top:12px;">
+                <div class="manual-editor-field"><label>Bônus de Dano</label><input id="item-damage-bonus" type="number" value="${defaultDamageBonus}" placeholder="+1, +2..." /></div>
+                <div class="manual-editor-field"><label>Bônus de Crítico</label><input id="item-critical-bonus" type="text" value="${escapeHtml(defaultCriticalBonus)}" placeholder="Ex: +7 ou +1d6" /></div>
+                <div class="manual-editor-field"><label>Sintonização</label><select id="item-attune" class="dark-select"><option value="Não" ${requerSintonizacaoPre ? '' : 'selected'}>Não</option><option value="Sim" ${requerSintonizacaoPre ? 'selected' : ''}>Sim</option></select></div>
+                <div class="manual-editor-field"><label>Sintonizado</label><label style="display:flex;gap:6px;align-items:center;"><input id="item-sintonizado" type="checkbox" ${pre.sintonizado ? 'checked' : ''} /> Personagem sintonizado</label></div>
+              </div>
+              <div class="manual-editor-grid two" style="margin-top:12px;">
+                <div class="manual-editor-field"><label>Condição do Bônus de CA</label><input id="item-defense-condicao" type="text" value="${escapeHtml(pre.defenseBonusCondicao || '')}" placeholder="Ex: sem armadura e sem escudo" /></div>
+                <div class="manual-editor-field"><label>Arma Base${pre.armaBaseTipo ? ` (${escapeHtml(pre.armaBaseTipo)})` : ''}</label><input id="item-arma-base" type="text" list="armas-base-lista" value="${escapeHtml(pre.armaBase || '')}" placeholder="Ex: Arco Longo" /></div>
+              </div>
+              <datalist id="armas-base-lista">${armasBaseCatalogo.map(nome => `<option value="${escapeHtml(nome)}"></option>`).join('')}</datalist>
               <div class="manual-editor-grid three" style="margin-top:12px;">
                 <div class="manual-editor-field"><label>Tipo de Dano/Defesa</label><input id="item-dmgtype" type="text" value="${escapeHtml(normalizarTipoDano(pre.damageType))}" placeholder="Ex: 1d4 Ígneo" /></div>
                 <div class="manual-editor-field"><label>Desvantagem</label><select id="item-disadvantage" class="dark-select">${renderPericiaOptions(disadv)}</select></div>
@@ -3005,6 +3846,11 @@ function openItemModal(existingItem = null) {
                   <label>Nome da Arma <span style="color:#ff5555">*</span></label>
                   <input id="item-name" type="text" value="${escapeHtml(pre.name || '')}" placeholder="Nome da Arma (Obrigatório)" />
                 </div>
+                <div class="manual-editor-field">
+                  <label>Arma Base${pre.armaBaseTipo ? ` (${escapeHtml(pre.armaBaseTipo)})` : ''}</label>
+                  <input id="item-arma-base" type="text" list="armas-base-lista" value="${escapeHtml(pre.armaBase || '')}" placeholder="Escolha a arma base para herdar dado, tipo e alcance" />
+                  <datalist id="armas-base-lista">${armasBaseCatalogo.map(nome => `<option value="${escapeHtml(nome)}"></option>`).join('')}</datalist>
+                </div>
                 <div class="manual-editor-grid three">
                   <div class="manual-editor-field"><label>Proficiência</label>${renderPills('prof-pills', PROFICIENCIAS_ARMA, profSelected)}</div>
                   <div class="manual-editor-field"><label>Tipo</label>${renderPills('tipo-pills', TIPOS_ARMA, tipoSelected)}</div>
@@ -3031,8 +3877,14 @@ function openItemModal(existingItem = null) {
             <div class="manual-editor-grid four">
               <div class="manual-editor-field"><label>Atributo Acerto</label><select id="item-attack-attr" class="dark-select">${renderAttrOptions(defaultAttackAttr)}</select></div>
               <div class="manual-editor-field"><label>Atributo Dano</label><select id="item-damage-attr" class="dark-select">${renderAttrOptions(defaultDamageAttr)}</select></div>
-              <div class="manual-editor-field"><label>Bônus Acerto</label><input id="item-attack-bonus" type="number" value="${defaultAttackBonus}" placeholder="+0" /></div>
-              <div class="manual-editor-field"><label>Sintonização</label><select id="item-attune-weapon" class="dark-select"><option value="Não" ${pre.attunement !== 'Sim' ? 'selected' : ''}>Não</option><option value="Sim" ${pre.attunement === 'Sim' ? 'selected' : ''}>Sim</option></select></div>
+              <div class="manual-editor-field"><label>Bônus de Acerto</label><input id="item-attack-bonus" type="number" value="${defaultAttackBonus}" placeholder="+0" /></div>
+              <div class="manual-editor-field"><label>Sintonização</label><select id="item-attune-weapon" class="dark-select"><option value="Não" ${requerSintonizacaoPre ? '' : 'selected'}>Não</option><option value="Sim" ${requerSintonizacaoPre ? 'selected' : ''}>Sim</option></select></div>
+            </div>
+            <div class="manual-editor-grid four" style="margin-top:12px;">
+              <div class="manual-editor-field"><label>Bônus de Dano</label><input id="item-damage-bonus" type="number" value="${defaultDamageBonus}" placeholder="+0" /></div>
+              <div class="manual-editor-field"><label>Bônus de Crítico</label><input id="item-critical-bonus" type="text" value="${escapeHtml(defaultCriticalBonus)}" placeholder="Ex: +7 ou +1d6" /></div>
+              <div class="manual-editor-field"><label>Só em 20 Natural</label><label style="display:flex;gap:6px;align-items:center;"><input id="item-critical-somente20" type="checkbox" ${pre.criticalBonusSomente20 ? 'checked' : ''} /> Bônus de crítico</label></div>
+              <div class="manual-editor-field"><label>Sintonizado</label><label style="display:flex;gap:6px;align-items:center;"><input id="item-sintonizado" type="checkbox" ${pre.sintonizado ? 'checked' : ''} /> Personagem sintonizado</label></div>
             </div>
           </div>
 
@@ -3063,8 +3915,12 @@ function openItemModal(existingItem = null) {
             <div class="weapon-editor-crit-grid">
               <div class="weapon-editor-field"><label>Crítico</label><input id="item-crit" type="text" value="${escapeHtml(pre.crit || '20')}" /></div>
               <div class="weapon-editor-field"><label>Multiplicador</label><input id="item-mult" type="text" value="${escapeHtml(pre.multiplicador || '2')}" /></div>
-              <div class="weapon-editor-field"><label>Alcance</label><input id="item-range" type="text" value="${escapeHtml(pre.alcance || '1.5m')}" /></div>
+              <div class="weapon-editor-field"><label>Alcance</label><input id="item-range" type="text" value="${escapeHtml(pre.alcance || '')}" placeholder="Ex: 1,5m ou 45m/180m" /></div>
             </div>
+            <label style="display:flex;gap:6px;align-items:center;margin-top:10px;">
+              <input id="item-sem-dano" type="checkbox" ${pre.semDanoProprio ? 'checked' : ''} />
+              <span>Sem dano próprio (munição ou efeito sem dado de dano)</span>
+            </label>
             <div class="manual-editor-extra-header" style="margin-top:14px;">
               <label>Danos Adicionais</label>
               <button type="button" id="btn-add-dmg">+ Adicionar Dano Adicional</button>
@@ -3136,8 +3992,13 @@ function openItemModal(existingItem = null) {
               </div>
               <div class="manual-editor-field">
                 <label>Sintonização</label>
-                <select id="item-attune" class="dark-select"><option value="Não" ${pre.attunement !== 'Sim' ? 'selected' : ''}>Não</option><option value="Sim" ${pre.attunement === 'Sim' ? 'selected' : ''}>Sim</option></select>
+                <select id="item-attune" class="dark-select"><option value="Não" ${requerSintonizacaoPre ? '' : 'selected'}>Não</option><option value="Sim" ${requerSintonizacaoPre ? 'selected' : ''}>Sim</option></select>
               </div>
+            </div>
+            <div class="manual-editor-grid three" style="margin-top:12px;">
+              <div class="manual-editor-field"><label>Bônus Extra de CA</label><input id="item-defense-bonus" type="text" value="${escapeHtml(pre.defenseBonus || '')}" placeholder="Ex: +1 além da defesa base" /></div>
+              <div class="manual-editor-field"><label>Condição do Bônus de CA</label><input id="item-defense-condicao" type="text" value="${escapeHtml(pre.defenseBonusCondicao || '')}" placeholder="Ex: sem armadura e sem escudo" /></div>
+              <div class="manual-editor-field"><label>Sintonizado</label><label style="display:flex;gap:6px;align-items:center;"><input id="item-sintonizado" type="checkbox" ${pre.sintonizado ? 'checked' : ''} /> Personagem sintonizado</label></div>
             </div>
           </div>
 
@@ -3351,6 +4212,52 @@ function openItemModal(existingItem = null) {
       const dmgField = dmgWrapper.querySelector('.multi-select-field'); const dmgDisplay = dmgField.querySelector('.display'); const dmgPanel = dmgField.querySelector('.panel');
       dmgDisplay.onclick = (e) => { e.stopPropagation(); const isNowOpen = dmgPanel.style.display === 'block'; document.querySelectorAll('.panel').forEach(p => p.style.display = 'none'); dmgPanel.style.display = isNowOpen ? 'none' : 'block'; };
       dmgPanel.querySelectorAll('input').forEach(chk => { chk.onchange = () => { const vals = Array.from(dmgPanel.querySelectorAll('input:checked')).map(x => x.value); dmgDisplay.querySelector('span').textContent = vals.length ? vals.join(', ') : 'Selecione...'; }; });
+      const inputArmaBase = modal.querySelector('#item-arma-base');
+      if (inputArmaBase) {
+        inputArmaBase.addEventListener('change', () => {
+          const base = itensCatalogoVisiveis().find(item =>
+            item.category === 'Armas' && item.type === 'Arma'
+            && item.name.toLowerCase() === inputArmaBase.value.trim().toLowerCase());
+          if (!base) return;
+          inputArmaBase.value = base.name;
+          const setValor = (seletor, valor) => {
+            const campo = modal.querySelector(seletor);
+            if (campo && valor !== undefined) campo.value = valor;
+          };
+          setValor('#item-damage', base.damage || '');
+          setValor('#item-damage-1hand', base.damage || '');
+          setValor('#item-damage-2hands', base.damage2Hands || '');
+          setValor('#item-range', base.alcance || '');
+          const ativarPill = (grupo, valor) => {
+            modal.querySelectorAll(`${grupo} .pill`).forEach(pill => {
+              const igual = pill.getAttribute('data-val').toLowerCase() === String(valor || '').toLowerCase();
+              pill.classList.toggle('active', igual);
+            });
+          };
+          ativarPill('#prof-pills', base.proficiency);
+          ativarPill('#tipo-pills', base.tipoArma);
+          ativarPill('#emp-pills', base.empunhadura);
+          const caracBase = (base.caracteristicas || []).map(c => c.toLowerCase());
+          modal.querySelectorAll('#weapon-characteristics .manual-editor-chip').forEach(chip => {
+            chip.classList.toggle('active', caracBase.includes(chip.dataset.prop.toLowerCase()));
+          });
+          const tiposBase = (base.damageTypes || (base.damageType ? [base.damageType] : []))
+            .map(tipo => normalizarTipoDano(tipo));
+          modal.querySelectorAll('#dmg-panel input').forEach(chk => {
+            chk.checked = tiposBase.includes(normalizarTipoDano(chk.value));
+          });
+          const displayTipos = modal.querySelector('#dmg-field .display span');
+          if (displayTipos) displayTipos.textContent = tiposBase.length ? tiposBase.join(', ') : 'Selecione...';
+          const versatil = String(base.empunhadura || '').toLowerCase().includes('vers');
+          organizarLayoutDano(versatil);
+          const atributo = itemEhDistancia(base) ? 'Destreza'
+            : /ágil|agil|acuidade/.test(caracBase.join(' '))
+              ? (getAttributeMod('dex') > getAttributeMod('for') ? 'Destreza' : 'Força')
+              : 'Força';
+          setValor('#item-attack-attr', atributo);
+          setValor('#item-damage-attr', atributo);
+        });
+      }
       const extraDmgContainer = modal.querySelector('#extra-dmg-list'); const btnAddExtra = modal.querySelector('#btn-add-dmg');
       if (pre.moreDmgList?.length && extraDmgContainer.children.length === 0) { pre.moreDmgList.forEach(item => extraDmgContainer.appendChild(createDamageRow(item.dano, item.types))); }
       btnAddExtra.onclick = (ev) => { ev.preventDefault(); extraDmgContainer.appendChild(createDamageRow()); };
@@ -3374,81 +4281,142 @@ function openItemModal(existingItem = null) {
     const name = nameInput.value.trim();
     if (!name) { alert("O nome do item é obrigatório!"); nameInput.style.borderColor = "#ff5555"; nameInput.focus(); return; }
     const desc = document.getElementById('item-editor-content').innerHTML;
+    const valorCampo = seletor => modal.querySelector(seletor)?.value ?? '';
+    const marcado = seletor => modal.querySelector(seletor)?.checked === true;
+    const bonusFormatado = valor => {
+      const texto = String(valor ?? '').trim();
+      if (!texto) return '';
+      const numero = parseInt(texto, 10);
+      return Number.isNaN(numero) ? texto : (numero > 0 ? `+${numero}` : String(numero));
+    };
+    const sintonizacaoDoEditor = seletor => {
+      const escolha = valorCampo(seletor) || 'Não';
+      // Requisito detalhado do catalogo nao se perde no select Sim/Nao.
+      return escolha === 'Sim' && requerSintonizacaoPre && pre.attunement !== 'Sim'
+        ? pre.attunement : escolha;
+    };
 
+    // Preserva campo do catalogo/ficha que o editor nao edita:
+    // categoria, raridade, fonte, condicao, estado e afins.
     let newItem = {
-      id: existingItem ? existingItem.id : uid(),
+      ...pre,
+      id: isEditMode ? itemNoInventario.id : uid(),
+      catalogId: ehModeloCatalogo ? pre.id : (pre.catalogId || ''),
       name: name,
       description: desc,
       expanded: true,
-      favorite: existingItem ? !!existingItem.favorite : false,
-      equip: existingItem ? !!existingItem.equip : false,
+      favorite: isEditMode ? !!itemNoInventario.favorite : false,
+      equip: isEditMode ? !!itemNoInventario.equip : false,
       image: contentBody.querySelector('[data-image-editor]')?.dataset.imageCleared
         ? ''
-        : contentBody.querySelector('[data-image-editor]')?.dataset.customImage || existingItem?.image || ''
+        : contentBody.querySelector('[data-image-editor]')?.dataset.customImage || pre.image || ''
     };
+    delete newItem.disabled;
 
     if (currentTab === 'Item') {
       newItem.type = 'Geral'; newItem.isEquipable = true;
-      newItem.quantity = modal.querySelector('#item-quantity')?.value || '1';
+      newItem.quantity = valorCampo('#item-quantity') || '1';
       newItem.itemCategory = modal.querySelector('#item-category-pills .active')?.getAttribute('data-val') || 'Utensílio Geral';
-      newItem.acertoBonus = modal.querySelector('#item-attack-bonus').value;
-      newItem.damageType = normalizarTipoDano(modal.querySelector('#item-dmgtype').value);
-      newItem.defenseBonus = modal.querySelector('#item-defense').value;
-      newItem.defenseType = modal.querySelector('#item-defensetype').value;
-      const disadvantage = modal.querySelector('#item-disadvantage')?.value;
-      const advantage = modal.querySelector('#item-advantage')?.value;
+      newItem.damageType = normalizarTipoDano(valorCampo('#item-dmgtype'));
+      newItem.defenseBonus = valorCampo('#item-defense');
+      newItem.defenseBonusCondicao = valorCampo('#item-defense-condicao').trim();
+      newItem.defenseType = valorCampo('#item-defensetype');
+      const disadvantage = valorCampo('#item-disadvantage');
+      const advantage = valorCampo('#item-advantage');
       newItem.disadvantageSkill = disadvantage ? [disadvantage] : [];
       newItem.advantageSkill = advantage ? [advantage] : [];
-
-      // SALVA ATRIBUTOS (INCLUI DANO)
-      newItem.attackAttribute = modal.querySelector('#item-attack-attr').value;
-      newItem.damageAttribute = modal.querySelector('#item-damage-attr').value;
-      newItem.attackBonus = modal.querySelector('#item-attack-bonus').value;
-      newItem.price = modal.querySelector('#item-price')?.value.trim() || '';
-      newItem.weight = modal.querySelector('#item-weight')?.value.trim() || '';
+      newItem.attackAttribute = valorCampo('#item-attack-attr');
+      newItem.damageAttribute = valorCampo('#item-damage-attr');
+      newItem.attackBonus = bonusFormatado(valorCampo('#item-attack-bonus'));
+      newItem.acertoBonus = newItem.attackBonus;
+      newItem.damageBonus = bonusFormatado(valorCampo('#item-damage-bonus'));
+      newItem.criticalBonus = valorCampo('#item-critical-bonus').trim();
+      newItem.attunement = sintonizacaoDoEditor('#item-attune');
+      newItem.sintonizado = marcado('#item-sintonizado');
+      newItem.armaBase = valorCampo('#item-arma-base').trim();
+      newItem.price = valorCampo('#item-price').trim();
+      newItem.weight = valorCampo('#item-weight').trim();
     }
     else if (currentTab === 'Arma') {
       newItem.type = 'Arma'; newItem.isEquipable = true;
-      const profEl = modal.querySelector('#prof-pills .active'); newItem.proficiency = profEl ? profEl.getAttribute('data-val') : '';
-      const tipoEl = modal.querySelector('#tipo-pills .active'); newItem.tipoArma = tipoEl ? tipoEl.getAttribute('data-val') : '';
-      const empEl = modal.querySelector('#emp-pills .active'); newItem.empunhadura = empEl ? empEl.getAttribute('data-val') : '';
-      newItem.crit = modal.querySelector('#item-crit').value;
-      newItem.multiplicador = modal.querySelector('#item-mult').value;
-      newItem.alcance = modal.querySelector('#item-range').value;
-      const attuneEl = modal.querySelector('#item-attune-weapon'); newItem.attunement = attuneEl ? attuneEl.value : 'Não';
-      newItem.damage = modal.querySelector('#item-damage').value;
-      newItem.damage2Hands = modal.querySelector('#item-damage-2hands') ? modal.querySelector('#item-damage-2hands').value : '';
-      newItem.useTwoHands = existingItem ? !!existingItem.useTwoHands : false;
+      newItem.proficiency = modal.querySelector('#prof-pills .active')?.getAttribute('data-val') || '';
+      newItem.tipoArma = modal.querySelector('#tipo-pills .active')?.getAttribute('data-val') || '';
+      newItem.empunhadura = modal.querySelector('#emp-pills .active')?.getAttribute('data-val') || '';
+      newItem.armaBase = valorCampo('#item-arma-base').trim();
+      newItem.crit = valorCampo('#item-crit') || '20';
+      newItem.multiplicador = valorCampo('#item-mult') || '2';
+      newItem.alcance = valorCampo('#item-range').trim();
+      newItem.attunement = sintonizacaoDoEditor('#item-attune-weapon');
+      newItem.sintonizado = marcado('#item-sintonizado');
+      newItem.semDanoProprio = marcado('#item-sem-dano');
+      newItem.damage = valorCampo('#item-damage').trim();
+      newItem.damage2Hands = valorCampo('#item-damage-2hands').trim();
+      newItem.useTwoHands = isEditMode ? !!itemNoInventario.useTwoHands : false;
       newItem.caracteristicas = Array.from(modal.querySelectorAll('#weapon-characteristics .manual-editor-chip.active')).map(chip => chip.dataset.prop);
-      const dmgPanel = modal.querySelector('#dmg-panel'); if (dmgPanel) newItem.damageTypes = Array.from(dmgPanel.querySelectorAll('input:checked')).map(x => x.value);
-      const extraRows = modal.querySelectorAll('.extra-dmg-row'); newItem.moreDmgList = []; extraRows.forEach(row => { const d = row.querySelector('.extra-dmg-input').value; const p = row.querySelector('.panel'); const t = Array.from(p.querySelectorAll('input:checked')).map(x => x.value); if (d || t.length) newItem.moreDmgList.push({ dano: d, types: t }); });
+      const dmgPanel = modal.querySelector('#dmg-panel');
+      if (dmgPanel) newItem.damageTypes = Array.from(dmgPanel.querySelectorAll('input:checked')).map(x => x.value);
+      newItem.moreDmgList = [];
+      modal.querySelectorAll('.extra-dmg-row').forEach(row => {
+        const d = row.querySelector('.extra-dmg-input').value;
+        const t = Array.from(row.querySelectorAll('.panel input:checked')).map(x => x.value);
+        if (d || t.length) newItem.moreDmgList.push({ dano: d, types: t });
+      });
+      newItem.attackAttribute = valorCampo('#item-attack-attr');
+      newItem.damageAttribute = valorCampo('#item-damage-attr');
+      newItem.attackBonus = bonusFormatado(valorCampo('#item-attack-bonus'));
+      newItem.acertoBonus = newItem.attackBonus;
+      newItem.damageBonus = bonusFormatado(valorCampo('#item-damage-bonus'));
+      newItem.criticalBonus = valorCampo('#item-critical-bonus').trim();
+      newItem.criticalBonusSomente20 = marcado('#item-critical-somente20');
+      newItem.price = valorCampo('#item-price').trim();
+      newItem.weight = valorCampo('#item-weight').trim();
 
-      // SALVA ATRIBUTOS (INCLUI DANO)
-      newItem.attackAttribute = modal.querySelector('#item-attack-attr').value;
-      newItem.damageAttribute = modal.querySelector('#item-damage-attr').value;
-      newItem.attackBonus = modal.querySelector('#item-attack-bonus').value;
-      newItem.price = modal.querySelector('#item-price')?.value.trim() || '';
-      newItem.weight = modal.querySelector('#item-weight')?.value.trim() || '';
+      if (!newItem.damage && !newItem.semDanoProprio) {
+        alert(newItem.requerArmaBase
+          ? 'Escolha a arma base para herdar o dado de dano, ou preencha o dano manualmente. Nada foi salvo com dado inventado.'
+          : 'Preencha o dano da arma ou marque "Sem dano próprio". Nada foi salvo com dado inventado.');
+        modal.querySelector('#item-arma-base')?.focus();
+        return;
+      }
+      if (itemEhDistancia(newItem) && !newItem.alcance
+          && !confirm('Arma a distância sem alcance definido. Salvar assim mesmo, com aviso no cartão?')) {
+        modal.querySelector('#item-range')?.focus();
+        return;
+      }
     }
     else if (currentTab === 'Armadura') {
       newItem.type = 'Proteção'; newItem.isEquipable = true;
-      const profEl = modal.querySelector('#arm-prof-pills .active'); newItem.proficiency = profEl ? profEl.getAttribute('data-val') : '';
-      const tipoEl = modal.querySelector('#arm-tipo-pills .active'); newItem.tipoItem = tipoEl ? tipoEl.getAttribute('data-val') : 'Armadura';
-      newItem.minStrength = modal.querySelector('#item-minstr').value; newItem.attunement = modal.querySelector('#item-attune').value;
-      const reqAttr = modal.querySelector('#arm-req-attr')?.value || 'Nenhum';
+      newItem.proficiency = modal.querySelector('#arm-prof-pills .active')?.getAttribute('data-val') || '';
+      newItem.tipoItem = modal.querySelector('#arm-tipo-pills .active')?.getAttribute('data-val') || 'Armadura';
+      newItem.minStrength = valorCampo('#item-minstr');
+      newItem.attunement = sintonizacaoDoEditor('#item-attune');
+      newItem.sintonizado = marcado('#item-sintonizado');
+      newItem.defenseBonus = valorCampo('#item-defense-bonus').trim();
+      newItem.defenseBonusCondicao = valorCampo('#item-defense-condicao').trim();
+      const reqAttr = valorCampo('#arm-req-attr') || 'Nenhum';
       newItem.minReqAttrs = reqAttr === 'Nenhum' ? [] : [reqAttr];
-      newItem.dexMode = modal.querySelector('#arm-dex-mode')?.value || 'full';
-      const disadvantage = modal.querySelector('#arm-disadvantage')?.value;
-      const advantage = modal.querySelector('#arm-advantage')?.value;
+      newItem.dexMode = valorCampo('#arm-dex-mode') || 'full';
+      const disadvantage = valorCampo('#arm-disadvantage');
+      const advantage = valorCampo('#arm-advantage');
       newItem.disadvantageSkill = disadvantage ? [disadvantage] : [];
       newItem.advantageSkill = advantage ? [advantage] : [];
-      newItem.defense = modal.querySelector('#item-defense').value;
-      newItem.price = modal.querySelector('#arm-price')?.value.trim() || '';
-      newItem.weight = modal.querySelector('#arm-weight')?.value.trim() || '';
+      newItem.defense = valorCampo('#item-defense');
+      newItem.price = valorCampo('#arm-price').trim();
+      newItem.weight = valorCampo('#arm-weight').trim();
     }
 
-    if (existingItem) {
-      state.inventory = state.inventory.map(i => i.id === newItem.id ? newItem : i);
+    if (newItem.sintonizado && itemRequerSintonizacao(newItem)) {
+      const outros = state.inventory.filter(item =>
+        String(item.id) !== String(newItem.id)
+        && itemRequerSintonizacao(item) && item.sintonizado === true).length;
+      if (outros >= LIMITE_SINTONIZADOS) {
+        alert(`Limite de ${LIMITE_SINTONIZADOS} itens sintonizados atingido. Dessintonize outro item antes de salvar este como sintonizado.`);
+        return;
+      }
+    }
+
+    if (isEditMode) {
+      state.inventory = state.inventory.map(i => String(i.id) === String(newItem.id) ? newItem : i);
     } else {
       state.inventory.unshift(newItem);
     }
@@ -3456,11 +4424,8 @@ function openItemModal(existingItem = null) {
     closeMe();
     renderInventory();
     saveStateToServer();
-
-    // ATUALIZAÇÃO DA ESQUERDA (CA/Status)
     if (typeof atualizarAC === 'function') atualizarAC();
     if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
-
     window.dispatchEvent(new CustomEvent('sheet-updated'));
   });
 }
@@ -3771,7 +4736,8 @@ function getSkillState(skill) {
 function addAbilityAttributeBonus(ability, bonus, source) {
   if (!state.atributos) state.atributos = { n1: 10, n2: 10, n3: 10, n4: 10, n5: 10, n6: 10 };
   const currentValue = valorAtributoSeguro(bonus.attributeKey);
-  const appliedAmount = Math.max(0, Math.min(bonus.amount, bonus.max - currentValue));
+  const teto = Number(bonus.max) > 20 ? Number(bonus.max) : Infinity;
+  const appliedAmount = Math.max(0, Math.min(bonus.amount, teto - currentValue));
   if (appliedAmount > 0) state.atributos[bonus.attributeKey] = currentValue + appliedAmount;
 
   const application = {
@@ -3883,7 +4849,7 @@ function applyAbilityChoiceMechanics(ability, selectedChoices, choice) {
         label,
         attributeKey,
         amount: choice.amount || 1,
-        max: choice.max || 20
+        max: choice.max || 99
       }, 'choice');
       effect.choiceKey = choice.key;
       const application = ability.attributeBonusApplications[ability.attributeBonusApplications.length - 1];
@@ -4077,7 +5043,7 @@ function openAbilityASIChoiceModal(ability, onComplete) {
       label,
       attributeKey: TALENT_ATTRIBUTE_KEYS[label],
       amount: mode === 'split' ? 1 : 2,
-      max: 20
+      max: 99
     }));
     const applicationId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const effects = bonuses.map(bonus => addAbilityAttributeBonus(ability, bonus, 'asi'));
@@ -4484,26 +5450,7 @@ function bindAbilityEvents() {
           hab.active = ev.target.checked;
           saveStateToServer();
 
-          // --- Lógica de Exclusividade (Defesa sem Armadura) ---
-          if (hab.active) {
-            if (hab.title.includes("Bárbaro")) {
-              const m = state.abilities.find(a => a.title.includes("Monge"));
-              if (m) {
-                m.active = false;
-                const mChk = document.querySelector(`.hab-activate[data-id="${m.id}"]`);
-                if (mChk) mChk.checked = false;
-              }
-            }
-            if (hab.title.includes("Monge")) {
-              const b = state.abilities.find(a => a.title.includes("Bárbaro"));
-              if (b) {
-                b.active = false;
-                const bChk = document.querySelector(`.hab-activate[data-id="${b.id}"]`);
-                if (bChk) bChk.checked = false;
-              }
-            }
-          }
-
+          // Defesa sem Armadura de Barbaro e Monge nao somam: a CA usa a maior.
           if (typeof atualizarAC === 'function') atualizarAC();
           if (typeof atualizarTudoVisual === 'function') atualizarTudoVisual();
           if (state.activeTab === 'Mag. Preparadas') renderActiveTab();
@@ -4582,7 +5529,7 @@ function bindAbilityEvents() {
         const spanDano = card.querySelector('.spell-damage span');
         const exprDano = spanDano ? spanDano.textContent : hab.damage;
 
-        const atkRes = exprAtk ? rollDiceWithAdvantage(exprAtk, 0, 0) : null;
+        const atkRes = exprAtk ? rollDiceWithAdvantage(exprAtk, 0, desvantagemPorExaustao('ataque')) : null;
         const dmgRes = rollDiceExpression(exprDano);
         showCombatResults(hab.title, atkRes, dmgRes);
       });
@@ -4618,15 +5565,21 @@ function bindAbilityEvents() {
 /* ---------------- FORMATAR CARD DE MAGIA (COM SUPORTE A RAJADA MÍSTICA) ---------------- */
 function formatMySpellCard(s) {
   const isBloodCurse = s.isBloodCurse || isBloodCurseAbility(s);
-  const baseLevel = s.levelNumber || 0;
+  const baseLevel = parseInt(s.levelNumber, 10) || 0;
   const selectedCircle = Math.max(baseLevel, parseInt(s.selectedCircle, 10) || baseLevel);
   const levelText = isBloodCurse ? 'Maldição' : (baseLevel === 0 ? 'Truque' : `${selectedCircle}º Círculo`);
   const levelTag = `<span class="spell-tag tag-level">${escapeHtml(levelText)}</span>`;
   const concTag = s.concentration ? '<span class="spell-tag tag-conc" title="Requer concentração">C</span>' : '';
   const ritTag = s.ritual ? '<span class="spell-tag tag-ritual" title="Pode ser feita como ritual">R</span>' : '';
   const caretSymbol = '▸';
+  const origem = origemDaMagia(s);
+  const valores = isBloodCurse ? null : valoresConjuracaoDaMagia(s);
+  const resolucao = isBloodCurse ? '' : tipoResolucaoMagia(s);
+  const formula = isBloodCurse ? (s.damage || '') : formulaExibicaoMagia(s, selectedCircle);
+  const temFormula = formulaMagiaValida(formula);
+  const textoUpcast = isBloodCurse ? '' : textoUpcastMagia(s, selectedCircle);
+  const regraRitual = isBloodCurse ? '' : regraRitualDaMagia(s);
 
-  // Lógica de Upcast (Slots)
   let levelOptions = '';
   if (baseLevel > 0) {
     for (let i = baseLevel; i <= 9; i++) {
@@ -4635,72 +5588,48 @@ function formatMySpellCard(s) {
     }
   }
 
-  // =========================================================================
-  // NOVA LÓGICA DE ESCALA: TRUQUES VS RAJADA MÍSTICA
-  // =========================================================================
-  let finalDamageDisplay = s.damage;
-  const nomeLimpo = (s.name || '').toLowerCase();
-  if (baseLevel > 0 && selectedCircle > baseLevel && s.scaling) {
-    finalDamageDisplay = calculateNewDamage(s.damage || '', s.scaling, baseLevel, selectedCircle);
-  }
-
-  // Verifica se é a Rajada Mística (Eldritch Blast)
-  const isEldritchBlast = nomeLimpo.includes('rajada mística') || nomeLimpo.includes('eldritch blast');
-
-  if (s.levelNumber === 0 && s.scaling) {
-    const charLevel = getTotalCharacterLevel();
-
-    // Regra 5e: Aumenta em 5, 11 e 17
-    let multiplier = 1;
-    if (charLevel >= 5) multiplier = 2;
-    if (charLevel >= 11) multiplier = 3;
-    if (charLevel >= 17) multiplier = 4;
-
-    if (multiplier > 1) {
-      if (isEldritchBlast) {
-        // SE FOR RAJADA MÍSTICA: Não multiplica o dado (mantém 1d10), 
-        // mas mostra a quantidade de feixes no texto para o jogador saber.
-        finalDamageDisplay = `${s.damage} (${multiplier}x)`;
-      } else {
-        // SE FOR TRUQUE COMUM (Chama Sagrada, Raio de Fogo): Multiplica o dado (2d8)
-        const regex = /^(\d*)d(\d+)(.*)$/i;
-        const match = s.scaling.match(regex);
-        if (match) {
-          const baseQtd = match[1] === "" ? 1 : parseInt(match[1]);
-          const faces = match[2];
-          const resto = match[3] || "";
-          finalDamageDisplay = `${baseQtd * multiplier}d${faces}${resto}`;
-        }
-      }
-    }
-  }
-  // =========================================================================
-
-  const castControlsHTML = !isBloodCurse && baseLevel > 0 ? `
-      <div class="cast-controls upcast-bar">
-          <label class="cast-label upcast-label" for="spell-slot-${s.id}">Círculo:</label>
-          <select id="spell-slot-${s.id}" class="slot-select upcast-select spell-slot-selector" data-id="${s.id}" data-base-dmg="${s.damage || ''}" data-base-lvl="${baseLevel}" data-scaling="${s.scaling || ''}">
-              ${levelOptions}
-          </select>
-          ${s.concentration ? '<span class="spell-tag tag-conc" title="Requer concentração">Concentração</span>' : ''}
-          ${s.ritual ? `<label class="cast-label" for="spell-ritual-${s.id}"><input type="checkbox" id="spell-ritual-${s.id}" class="spell-ritual-toggle" data-id="${s.id}"> Ritual (sem espaço)</label>` : ''}
+  const castControlsHTML = isBloodCurse ? `
+      <div class="cast-controls curse-controls">
+          <label class="cast-label" for="curse-amplify-${s.id}">
+            <input type="checkbox" id="curse-amplify-${s.id}" class="curse-amplify-toggle" data-id="${s.id}">
+            Ampliar (cobra vida: dado de Hemomancia necrótico)
+          </label>
+          <button type="button" class="btn-add curse-use-button" data-id="${s.id}">Usar maldição</button>
       </div>
-  ` : '';
+  ` : `
+      <div class="cast-controls upcast-bar">
+          ${baseLevel > 0 ? `
+          <label class="cast-label upcast-label" for="spell-slot-${s.id}">Círculo:</label>
+          <select id="spell-slot-${s.id}" class="slot-select upcast-select spell-slot-selector" data-id="${s.id}" aria-label="Círculo para conjurar ${escapeHtml(s.name || 'magia')}">
+              ${levelOptions}
+          </select>` : ''}
+          ${s.concentration ? '<span class="spell-tag tag-conc" title="Requer concentração">Concentração</span>' : ''}
+          ${s.ritual && regraRitual ? `<label class="cast-label" for="spell-ritual-${s.id}"><input type="checkbox" id="spell-ritual-${s.id}" class="spell-ritual-toggle" data-id="${s.id}"> Ritual (sem espaço${regraRitual === 'grimorio' ? ', pelo grimório' : ''})</label>` : ''}
+          ${s.ritual && !regraRitual ? '<span class="cast-label" title="A classe gravada nesta magia não conjura ritual">Ritual não disponível para esta classe</span>' : ''}
+          <button type="button" class="btn-add spell-cast-button" data-id="${s.id}">Conjurar</button>
+      </div>
+      ${textoUpcast ? `<div class="spell-upcast-note" data-upcast-note>Em ${selectedCircle}º círculo: ${escapeHtml(textoUpcast)}</div>` : '<div class="spell-upcast-note" data-upcast-note style="display:none;"></div>'}
+  `;
 
-  const createSpec = (label, val, isHighlight = false) => {
+  const createSpec = (label, val, isHighlight = false, specKey = '') => {
     if (val === undefined || val === null || String(val).trim() === '') return '';
     const valClass = ['spec-val', String(val) === '-' ? 'muted' : '', isHighlight ? 'highlight' : ''].filter(Boolean).join(' ');
-    return `<div class="spec-box"><span class="spec-label">${label}</span><span class="${valClass}" title="${escapeHtml(String(val))}">${escapeHtml(String(val))}</span></div>`;
+    return `<div class="spec-box"><span class="spec-label">${label}</span><span class="${valClass}"${specKey ? ` data-spec="${specKey}"` : ''} title="${escapeHtml(String(val))}">${escapeHtml(String(val))}</span></div>`;
   };
 
+  const cdTexto = valores && resolucao === 'resistencia'
+    ? `${s.attrs?.resistencia || ''} CD ${valores.cd}`.trim()
+    : (s.attrs?.resistencia || '');
   const specsGridHTML = `
     <div class="spell-specs-grid">
       ${createSpec('Tempo', s.attrs?.execucao)}
       ${createSpec('Alcance', s.attrs?.alcance)}
-      ${createSpec('Duração', s.attrs?.duracao)}
+      ${createSpec('Duração', isBloodCurse ? s.attrs?.duracao : duracaoExibicaoMagia(s, selectedCircle), false, 'duracao')}
       ${createSpec('Área', s.attrs?.area)}
-      ${createSpec('Alvo', s.attrs?.alvo)}
-      ${createSpec('Resistência', s.attrs?.resistencia, true)}
+      ${createSpec('Alvo', isBloodCurse ? s.attrs?.alvo : alvoExibicaoMagia(s, selectedCircle), false, 'alvo')}
+      ${createSpec('Resistência', cdTexto, true)}
+      ${valores && (resolucao === 'ataque' || resolucao === 'arma') ? createSpec('Ataque', `${valores.ataque >= 0 ? '+' : ''}${valores.ataque}`, true) : ''}
+      ${!isBloodCurse ? createSpec('Origem', ORIGENS_MAGIA[origem]) : ''}
     </div>
   `;
 
@@ -4718,6 +5647,32 @@ function formatMySpellCard(s) {
     </div>
   `;
 
+  const tipo = tipoConjuracaoDaMagia(s);
+  const contaCheckHTML = isBloodCurse ? '' : `
+      <div class="spell-count-controls">
+        <label class="cast-label" for="spell-origin-${s.id}">Origem
+          <select id="spell-origin-${s.id}" class="spell-origin-select" data-id="${s.id}" aria-label="Origem de ${escapeHtml(s.name || 'magia')}">
+            ${Object.entries(ORIGENS_MAGIA).map(([valor, rotulo]) =>
+              `<option value="${valor}" ${valor === origem ? 'selected' : ''}>${rotulo}</option>`).join('')}
+          </select>
+        </label>
+        ${tipo === 'preparadas' || baseLevel > 0 ? `
+        <label class="cast-label" for="spell-count-prepared-${s.id}">
+          <input type="checkbox" id="spell-count-prepared-${s.id}" class="spell-count-toggle" data-id="${s.id}" data-field="contaPreparadas" ${magiaContaPreparadas(s) ? 'checked' : ''}>
+          Conta no limite de preparadas
+        </label>` : ''}
+        ${tipo !== 'preparadas' || baseLevel === 0 ? `
+        <label class="cast-label" for="spell-count-known-${s.id}">
+          <input type="checkbox" id="spell-count-known-${s.id}" class="spell-count-toggle" data-id="${s.id}" data-field="contaConhecidas" ${magiaContaConhecidas(s) ? 'checked' : ''}>
+          Conta no limite de conhecidas/truques
+        </label>` : ''}
+      </div>
+  `;
+
+  const subtituloClasse = s.spellClass
+    ? `${escapeHtml(s.spellClass)}${origem === 'fora-da-classe' ? ' (fora da classe)' : ''}`
+    : (s.origemCatalogo ? escapeHtml(s.origemCatalogo) : '');
+
   return `
       <div class="card spell-card ${s.expanded ? 'expanded' : ''} ${isBloodCurse ? 'blood-curse-card' : ''}" data-id="${s.id}">
         <div class="card-header card-header-compact spell-header">
@@ -4730,27 +5685,29 @@ function formatMySpellCard(s) {
               </div>
               <div class="card-sub spell-subtitle">
                 ${renderSpellSchoolIcon(s)}
-                <span class="spell-subtitle-text">${escapeHtml(s.school || 'Escola não informada')}${s.spellClass ? ` • ${escapeHtml(s.spellClass)}` : ''}</span>
+                <span class="spell-subtitle-text">${escapeHtml(s.school || 'Escola não informada')}${subtituloClasse ? ` • ${subtituloClasse}` : ''}</span>
               </div>
             </div>
           </div>
 
           <div class="card-actions spell-right">
             ${favoriteButtonHtml(s, 'spells')}
-            ${(finalDamageDisplay && finalDamageDisplay !== '-' && finalDamageDisplay !== '') ? `
+            ${temFormula ? `
             <div class="roll-inline-group">
-              <span class="dynamic-damage-text roll-dice-text">${escapeHtml(finalDamageDisplay)}</span>
-              <button type="button" class="roll-dice-btn spell-roll-button" aria-label="Rolar ${escapeHtml(finalDamageDisplay)} para ${escapeHtml(s.name || 'magia')}" title="Rolar ${escapeHtml(finalDamageDisplay)}">
+              <span class="dynamic-damage-text roll-dice-text">${escapeHtml(formula)}</span>
+              <button type="button" class="roll-dice-btn spell-roll-button" aria-label="Conjurar e rolar ${escapeHtml(formula)} para ${escapeHtml(s.name || 'magia')}" title="Conjurar e rolar ${escapeHtml(formula)}">
                 ${SPELL_D20_ICON}
               </button>
-            </div>` : ''}
+            </div>` : isBloodCurse ? `
+            <button type="button" class="btn-add curse-use-button" data-id="${s.id}" aria-label="Usar ${escapeHtml(s.name || 'maldição')}">Usar</button>` : `
+            <button type="button" class="btn-add spell-cast-button spell-cast-header" data-id="${s.id}" aria-label="Conjurar ${escapeHtml(s.name || 'magia')}">Conjurar</button>`}
             <label class="card-state" title="${s.active ? 'Remover das preparadas' : 'Preparar magia'}" aria-label="${s.active ? 'Remover das preparadas' : 'Preparar magia'}">
               <input class="spell-activate" type="checkbox" data-id="${s.id}" ${s.active ? 'checked' : ''}/>
               <span class="card-state-label" aria-hidden="true">${s.active ? '✓' : '+'}</span>
             </label>
           </div>
         </div>
-        
+
         <div class="card-body" style="${s.expanded ? '' : 'display:none;'}">
             ${specsGridHTML}
             <div class="comp-art-row">
@@ -4762,6 +5719,7 @@ function formatMySpellCard(s) {
               ${s.higherLevels ? `<div class="higher-levels-note"><strong>Em Níveis Superiores.</strong> ${formatRichDescription(s.higherLevels)}</div>` : ''}
             </div>
             ${castControlsHTML}
+            ${contaCheckHTML}
             <div class="spell-card-footer">
                 <a href="#" class="footer-action-link remover-spell" data-id="${s.id}">Remover</a>
                 <a href="#" class="footer-action-link editar-spell" data-id="${s.id}">Editar</a>
@@ -4821,9 +5779,10 @@ window.addEventListener('sheet-updated', () => {
 function initSpellSlotsState() {
   if (!state.spellSlots) state.spellSlots = {};
   if (!state.customResources) state.customResources = [];
+  if (!state.classResources || typeof state.classResources !== 'object') state.classResources = {};
 
   // Chaves padrão do sistema
-  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'pact', 'ki', 'furia', 'sorcery', 'mutagen', 'blood_curse', 'infusions'];
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'pact', 'pact_alma', 'ki', 'furia', 'sorcery', 'mutagen', 'blood_curse', 'infusions'];
 
   // Adiciona chaves para recursos customizados usando prefixo seguro "custom_"
   // Isso impede que um botão chamado "1 slot" afete a chave "1"
@@ -4837,11 +5796,112 @@ function initSpellSlotsState() {
   });
 }
 
+
+/* Recursos de classe gerados pela classe/subclasse da ficha.
+   O gasto fica em state.classResources; os customizados nao sao tocados. */
+function gerarRecursosClasse() {
+  const niveis = state.niveisClasses || {};
+  const nivelDe = chave => parseInt(niveis[chave], 10) || 0;
+  const nivelTotal = Object.values(niveis).reduce((acc, n) => acc + (parseInt(n, 10) || 0), 0);
+  const proficiencia = typeof window.calcularProficiencia === 'function'
+    ? window.calcularProficiencia(nivelTotal || 1)
+    : Math.floor(((nivelTotal || 1) - 1) / 4) + 2;
+  const mod = chave => {
+    const bruto = parseInt(state.atributos?.[chave], 10);
+    return Math.floor(((Number.isNaN(bruto) ? 10 : bruto) - 10) / 2);
+  };
+  const recursos = [];
+  const adicionar = (key, nome, max, recarga, origem) => {
+    if (max > 0 && !recursos.some(r => r.key === key)) {
+      recursos.push({ key, nome, max, recarga, origem });
+    }
+  };
+
+  if (nivelDe('bardo') >= 1) {
+    adicionar('bardo-inspiracao', 'Inspiração de Bardo', Math.max(1, mod('n4')),
+      nivelDe('bardo') >= 5 ? 'curto' : 'longo', 'Bardo');
+  }
+  if (nivelDe('clerigo') >= 2) {
+    const n = nivelDe('clerigo');
+    adicionar('clerigo-canalizar', 'Canalizar Divindade', n >= 18 ? 3 : (n >= 6 ? 2 : 1), 'curto', 'Clérigo');
+  }
+  if (nivelDe('druida') >= 2) {
+    adicionar('druida-forma-selvagem', 'Forma Selvagem',
+      nivelDe('druida') >= 20 ? 99 : 2, 'curto', 'Druida');
+  }
+  if (nivelDe('guerreiro') >= 1) {
+    adicionar('guerreiro-retomar-folego', 'Retomar o Fôlego', 1, 'curto', 'Guerreiro');
+  }
+  if (nivelDe('guerreiro') >= 2) {
+    adicionar('guerreiro-surto', 'Surto de Ação', nivelDe('guerreiro') >= 17 ? 2 : 1, 'curto', 'Guerreiro');
+  }
+  if (nivelDe('guerreiro') >= 9) {
+    const n = nivelDe('guerreiro');
+    adicionar('guerreiro-indomavel', 'Indomável', n >= 17 ? 3 : (n >= 13 ? 2 : 1), 'longo', 'Guerreiro');
+  }
+  if (nivelDe('paladino') >= 1) {
+    adicionar('paladino-sentido-divino', 'Sentido Divino', 1 + Math.max(0, mod('n4')), 'longo', 'Paladino');
+  }
+  if (nivelDe('paladino') >= 2) {
+    adicionar('paladino-cura-pelas-maos', 'Cura pelas Mãos (PV)', nivelDe('paladino') * 5, 'longo', 'Paladino');
+  }
+  if (nivelDe('paladino') >= 3) {
+    adicionar('paladino-canalizar', 'Canalizar Divindade', 1, 'curto', 'Paladino');
+  }
+  if (nivelDe('artifice') >= 7) {
+    adicionar('artifice-lampejo', 'Lampejo de Genialidade', Math.max(1, mod('n5')), 'longo', 'Artífice');
+  }
+  if (nivelDe('ladino') >= 20) {
+    adicionar('ladino-golpe-de-sorte', 'Golpe de Sorte', 1, 'curto', 'Ladino');
+  }
+
+  // Habilidades de classe/subclasse com recarga escrita na ficha.
+  const normalizar = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const jaContados = ['canalizar divindade', 'forma selvagem', 'inspiracao de bardo',
+    'retomar o folego', 'surto de acao', 'indomavel', 'sentido divino',
+    'cura pelas maos', 'lampejo de genialidade', 'golpe de sorte', 'furia',
+    'pontos de ki', 'pontos de feiticaria', 'magia de pacto', 'infusoes conhecidas',
+    'inspiracao bardica', 'fonte de inspiracao', 'cantico de descanso',
+    'magia do pacto', 'fonte de magia', 'restauracao magica',
+    'modelo de armadura', 'segundo folego', 'maldicao de sangue'];
+  (state.abilities || []).forEach(hab => {
+    let recargaTexto = normalizar(hab.recharge);
+    if (!recargaTexto.includes('descanso')) {
+      // Caracteristica vinda do modal de classe nao tem campo de recarga:
+      // le do texto quando ele diz uso unico ou usos por descanso.
+      const descricao = normalizar(String(hab.description || '').replace(/<[^>]*>/g, ' '));
+      const usoPorDescanso = /(uma vez|1 vez|usos iguais|nao pode usar[^.]*novamente|recupera[^.]*descanso|usos?[^.]*por descanso)/.test(descricao);
+      if (!descricao.includes('descanso') || !usoPorDescanso) return;
+      recargaTexto = descricao;
+    }
+    const titulo = normalizar(hab.title).replace(/^\[nivel \d+\]\s*/, '');
+    if (jaContados.some(nome => titulo.includes(nome))) return;
+    const classeChave = normalizar(hab.class);
+    if (classeChave && classeChave !== 'talentos' && nivelDe(classeChave) <= 0) return;
+    const usosProficiencia = recargaTexto.includes('bonus de proficiencia');
+    const nivelClasse = nivelDe(classeChave);
+    let usos = usosProficiencia ? proficiencia : 1;
+    if (titulo.includes('superioridade em combate')) {
+      usos = nivelClasse >= 15 ? 6 : nivelClasse >= 7 ? 5 : 4;
+    } else if (titulo.includes('tiro arcano')) usos = 2;
+    else if (titulo.includes('espirito de luta')) usos = 3;
+    else if (titulo.includes('manobra de protecao')) usos = Math.max(1, mod('n1'));
+    const key = `hab-${classeChave}-${normalizar(hab.subclass)}-${titulo}`.replace(/[^a-z0-9]+/g, '-');
+    adicionar(key, hab.title.replace(/^\[Nível \d+\]\s*/i, ''),
+      usos,
+      recargaTexto.includes('curto') ? 'curto' : 'longo',
+      [hab.class, hab.subclass].filter(Boolean).join(' · '));
+  });
+
+  return recursos;
+}
+window.gerarRecursosClasse = gerarRecursosClasse;
+
 function renderSpellSlotsHTML() {
   initSpellSlotsState();
 
   // Calcula Recursos Totais das classes (não afeta customizados)
-  const recursosTotais = calcularRecursosTotais(state.niveisClasses, state.abilities, state.atributos);
+  const recursosTotais = calcularRecursosTotais(state.niveisClasses, state.abilities, state.atributos, state.subclasses);
 
   // Estado do Accordion
   if (typeof state.isSlotsCollapsed === 'undefined') state.isSlotsCollapsed = false;
@@ -4907,11 +5967,24 @@ function renderSpellSlotsHTML() {
   // 1. Slots Normais (Chaves "1" a "9")
   for (let i = 1; i <= 9; i++) renderPips(String(i), recursosTotais.slots[i - 1], `${i}º Círculo`, '');
 
-  // 2. Pacto e Classe
-  if (recursosTotais.pact.qtd > 0) {
-    state.spellSlots.pact.level = recursosTotais.pact.nivel;
-    state.spellSlots.pact.max = recursosTotais.pact.qtd;
-    renderPips('pact', recursosTotais.pact.qtd, `Pacto (${recursosTotais.pact.nivel}º)`, 'pact');
+  // 2. Pactos separados: Bruxo e Alma Profana nao se misturam.
+  // Ficha antiga com gasto so em 'pact' e sem Bruxo: o gasto era da
+  // Alma Profana, entao ele migra para a reserva certa.
+  if (recursosTotais.pacts.bruxo.qtd === 0 && recursosTotais.pacts.almaProfana.qtd > 0 &&
+      (state.spellSlots.pact.status || []).some(Boolean) &&
+      !(state.spellSlots.pact_alma.status || []).some(Boolean)) {
+    state.spellSlots.pact_alma.status = [...state.spellSlots.pact.status];
+    state.spellSlots.pact.status = [];
+  }
+  if (recursosTotais.pacts.bruxo.qtd > 0) {
+    state.spellSlots.pact.level = recursosTotais.pacts.bruxo.nivel;
+    state.spellSlots.pact.max = recursosTotais.pacts.bruxo.qtd;
+    renderPips('pact', recursosTotais.pacts.bruxo.qtd, `Pacto do Bruxo (${recursosTotais.pacts.bruxo.nivel}º)`, 'pact');
+  }
+  if (recursosTotais.pacts.almaProfana.qtd > 0) {
+    state.spellSlots.pact_alma.level = recursosTotais.pacts.almaProfana.nivel;
+    state.spellSlots.pact_alma.max = recursosTotais.pacts.almaProfana.qtd;
+    renderPips('pact_alma', recursosTotais.pacts.almaProfana.qtd, `Pacto da Alma Profana (${recursosTotais.pacts.almaProfana.nivel}º)`, 'pact');
   }
   renderPips('ki', recursosTotais.ki, 'Ki', 'ki-pip');
   renderPips('furia', recursosTotais.furia, 'Fúria', 'rage-pip');
@@ -4928,6 +6001,26 @@ function renderSpellSlotsHTML() {
     });
   }
 
+  const recursosClasse = gerarRecursosClasse();
+  if (recursosClasse.length) {
+    hasAnySlot = true;
+    html += `<div class="class-resources" style="grid-column:1/-1; margin-top:8px;">`;
+    recursosClasse.forEach(recurso => {
+      const gasto = Math.min(recurso.max, Math.max(0, parseInt(state.classResources?.[recurso.key]?.used, 10) || 0));
+      const restantes = recurso.max >= 99 ? 'Ilimitado' : `${recurso.max - gasto} / ${recurso.max}`;
+      html += `
+        <div class="class-resource-row" style="display:flex; align-items:center; gap:8px; padding:4px 0; border-top:1px solid rgba(255,255,255,0.06);">
+          <span style="flex:1; font-size:12px; color:#ddd;">${escapeHtml(recurso.nome)}
+            <span style="color:#888;">${escapeHtml(recurso.origem || '')} · recarga em descanso ${recurso.recarga}</span>
+          </span>
+          <strong style="font-size:12px; color:#fff;">${restantes}</strong>
+          <button type="button" class="mini-btn-res class-resource-btn" data-class-resource="${escapeHtml(recurso.key)}" data-delta="1" ${gasto >= recurso.max ? 'disabled' : ''} style="padding:4px 8px; width:auto; font-size:11px;">Gastar</button>
+          <button type="button" class="mini-btn-res class-resource-btn" data-class-resource="${escapeHtml(recurso.key)}" data-delta="-1" ${gasto <= 0 ? 'disabled' : ''} aria-label="Recuperar 1 uso de ${escapeHtml(recurso.nome)}" style="padding:4px 8px; width:auto; font-size:11px;">+1</button>
+        </div>`;
+    });
+    html += `</div>`;
+  }
+
   html += `</div>`; // Fecha grid
 
   // Info Footer
@@ -4937,9 +6030,21 @@ function renderSpellSlotsHTML() {
     infosUnicas.forEach(info => {
       let texto = `<strong style="color:#9c27b0;">${info.classe}</strong>: `;
       let partes = [];
-      if (info.truques !== undefined) partes.push(`${info.truques} Truques`);
+      const daClasse = spell => info.chave && chaveClasseMagia(spell.spellClass) === info.chave &&
+        origemDaMagia(spell) === 'classe' && magiaContaConhecidas(spell);
+      if (info.truques !== undefined) {
+        const atuais = contarMagiasUnicas(state.spells || [],
+          spell => (parseInt(spell.levelNumber, 10) || 0) === 0 && daClasse(spell));
+        const acima = atuais > info.truques;
+        partes.push(`<span${acima ? ' style="color:#ffb74d;"' : ''}>${atuais} de ${info.truques} Truques</span>`);
+      }
       if (info.tipo === 'preparadas') partes.push(`${info.preparadas} Preparadas`);
-      else if (info.tipo === 'conhecidas' && info.conhecidas > 0) partes.push(`${info.conhecidas} Conhecidas`);
+      else if (info.tipo === 'conhecidas') {
+        const atuais = contarMagiasUnicas(state.spells || [],
+          spell => (parseInt(spell.levelNumber, 10) || 0) > 0 && daClasse(spell));
+        const acima = atuais > (info.conhecidas || 0);
+        partes.push(`<span${acima ? ' style="color:#ffb74d;"' : ''}>${atuais} de ${info.conhecidas || 0} Conhecidas</span>`);
+      }
       if (info.maldicoes !== undefined) partes.push(`${info.maldicoes} Maldições Conhecidas`);
       if (info.extra) partes.push(info.extra);
       texto += partes.join(' • ');
@@ -4952,7 +6057,7 @@ function renderSpellSlotsHTML() {
     .filter(info => info.tipo === 'preparadas')
     .reduce((acc, info) => acc + (parseInt(info.preparadas, 10) || 0), 0);
   if (limitePreparadas > 0) {
-    const preparadas = (state.spells || []).filter(spell => spell.active && (spell.levelNumber || 0) > 0).length;
+    const preparadas = contarPreparadasContaveis();
     if (preparadas > limitePreparadas) {
       html += `<div class="prepared-limit-warning" role="alert" style="font-size:12px; color:#ffb74d; margin-top:8px;">Preparadas acima do limite: ${preparadas} de ${limitePreparadas}. A ficha antiga não foi travada, ajuste quando puder.</div>`;
     }
@@ -4978,9 +6083,17 @@ window.aplicarDescansoRecursos = function (tipo) {
     if (slot.used) slot.used = 0;
     if (gastos > 0) linhas.push(`${rotulo} restaurado (${gastos})`);
   };
+  gerarRecursosClasse().forEach(recurso => {
+    if (tipo !== 'longo' && recurso.recarga !== 'curto') return;
+    const registro = state.classResources?.[recurso.key];
+    const gastos = parseInt(registro?.used, 10) || 0;
+    if (registro) registro.used = 0;
+    if (gastos > 0) linhas.push(`${recurso.nome} restaurado (${gastos})`);
+  });
   if (tipo === 'longo') {
     for (let i = 1; i <= 9; i++) limpar(String(i), `Espaços de ${i}º círculo`);
-    limpar('pact', 'Pacto');
+    limpar('pact', 'Pacto do Bruxo');
+    limpar('pact_alma', 'Pacto da Alma Profana');
     limpar('ki', 'Ki');
     limpar('furia', 'Fúria');
     limpar('sorcery', 'Feitiçaria');
@@ -4989,7 +6102,8 @@ window.aplicarDescansoRecursos = function (tipo) {
     limpar('blood_curse', 'Maldições');
     (state.customResources || []).forEach((res, idx) => limpar(`custom_${idx}`, res.name || 'Recurso'));
   } else {
-    limpar('pact', 'Pacto');
+    limpar('pact', 'Pacto do Bruxo');
+    limpar('pact_alma', 'Pacto da Alma Profana');
     limpar('ki', 'Ki');
     limpar('blood_curse', 'Maldições');
     (state.customResources || []).forEach((res, idx) => {
@@ -5039,6 +6153,23 @@ function bindSlotEvents() {
   };
   ligarBotaoDescanso('btnRestSlots', () => window.realizarDescansoLongo?.());
   ligarBotaoDescanso('btnShortRestSlots', () => window.realizarDescansoCurto?.());
+
+  document.querySelectorAll('.class-resource-btn').forEach(btn => {
+    btn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const recurso = gerarRecursosClasse().find(r => r.key === btn.dataset.classResource);
+      if (!recurso) return;
+      if (!state.classResources) state.classResources = {};
+      const atual = parseInt(state.classResources[recurso.key]?.used, 10) || 0;
+      const delta = parseInt(btn.dataset.delta, 10) || 0;
+      state.classResources[recurso.key] = {
+        used: Math.max(0, Math.min(recurso.max, atual + delta))
+      };
+      saveStateToServer();
+      renderActiveTab();
+    };
+  });
 
   // 4. CLIQUE NAS BOLINHAS (CORREÇÃO PRINCIPAL)
   document.querySelectorAll('.slot-pip').forEach(pip => {
@@ -5197,34 +6328,69 @@ window.changeResource = (key, delta, max) => {
 };
 
 // --- MODAL DE CONFIGURAÇÃO DE SLOTS ---
+/* Upcast numerico: dado a mais, numero fixo a mais e termos mistos.
+   Scaling textual (alvo, raio, estatisticas) nao muda o dado; quem
+   mostra esse efeito e textoUpcastMagia. */
 function calculateNewDamage(baseDamage, scalingDamage, baseLevel, targetLevel) {
-  if (!scalingDamage || targetLevel <= baseLevel) return baseDamage;
+  const base = String(baseDamage || '').trim();
+  const scaling = String(scalingDamage || '').trim();
+  if (!scaling || scaling === '-' || targetLevel <= baseLevel || baseLevel === 0) return base;
+  const acima = targetLevel - baseLevel;
 
-  if (baseLevel === 0) return baseDamage;
-
-  const regex = /^(\d+)d(\d+)(.*)$/i;
-
-  const baseMatch = baseDamage.match(regex);
-  const scaleMatch = scalingDamage.match(regex);
-
-  // Se não conseguir ler os dados (ex: dano é texto puro), retorna o original
-  if (!baseMatch || !scaleMatch) return baseDamage;
-
-  const baseQtd = parseInt(baseMatch[1]); // Ex: 5
-  const dieType = baseMatch[2];           // Ex: 8 (d8)
-  const extraStr = baseMatch[3] || "";    // Ex: +3 (se houver)
-
-  const scaleQtd = parseInt(scaleMatch[1]); // Ex: 2 (de 2d8)
-  // Nota: Assumimos que o tipo do dado de scaling é igual ao base geralmente, 
-  // ou apenas somamos a quantidade se os dados forem iguais.
-
-  // Diferença de níveis
-  const levelsAdded = targetLevel - baseLevel;
-
-  // Novo total de dados
-  const newQtd = baseQtd + (scaleQtd * levelsAdded);
-
-  return `${newQtd}d${dieType}${extraStr}`;
+  // Invocacoes: a formula traz a palavra circulo.
+  if (/c[ií]rculo/i.test(base)) {
+    return base.replace(/c[ií]rculo/gi, String(targetLevel));
+  }
+  // Mortalha Espiritual: +1d8 a cada 2 circulos acima do 3o.
+  if (/a cada 2 c[ií]rculos/i.test(scaling)) {
+    const dado = scaling.match(/(\d*)d(\d+)/i);
+    if (dado) {
+      const qtdBase = parseInt(base.match(/(\d*)d\d+/i)?.[1], 10) || 1;
+      return `${qtdBase + Math.floor(acima / 2)}d${dado[2]}`;
+    }
+    return base;
+  }
+  // Numero fixo por circulo (Armadura de Agathys, Ajuda, Cura Completa,
+  // Vitalidade Falsa soma no fixo da formula).
+  if (/^\d+$/.test(scaling)) {
+    const extra = parseInt(scaling, 10) * acima;
+    if (/^\d+$/.test(base)) return String(parseInt(base, 10) + extra);
+    const fixo = base.match(/^(.*?)([+-]\d+)\s*$/);
+    if (fixo && /d\d+/i.test(fixo[1])) {
+      return `${fixo[1].trim()}${parseInt(fixo[2], 10) + extra >= 0 ? '+' : ''}${parseInt(fixo[2], 10) + extra}`;
+    }
+    if (/d\d+/i.test(base)) return `${base}+${extra}`;
+    return base;
+  }
+  // Dado por circulo, somando e juntando termos do mesmo dado.
+  const dadoScaling = scaling.match(/^(\d*)d(\d+)([+-]\d+)?$/i);
+  if (dadoScaling && base && base !== '-') {
+    const termos = new Map();
+    let fixoTotal = 0;
+    let leuAlgo = false;
+    const somarTermo = (sinal, qtd, faces) => {
+      termos.set(faces, (termos.get(faces) || 0) + sinal * qtd);
+      leuAlgo = true;
+    };
+    const resto = base.replace(/([+-]?)\s*(\d*)d(\d+)/gi, (_, sinal, qtd, faces) => {
+      somarTermo(sinal === '-' ? -1 : 1, qtd === '' ? 1 : parseInt(qtd, 10), faces);
+      return ' ';
+    });
+    resto.split('+').forEach(parte => {
+      const numero = parseInt(parte.trim(), 10);
+      if (!Number.isNaN(numero)) { fixoTotal += numero; leuAlgo = true; }
+    });
+    if (!leuAlgo) return base;
+    somarTermo(1, (dadoScaling[1] === '' ? 1 : parseInt(dadoScaling[1], 10)) * acima, dadoScaling[2]);
+    if (dadoScaling[3]) fixoTotal += parseInt(dadoScaling[3], 10) * acima;
+    const partes = [...termos.entries()]
+      .filter(([, qtd]) => qtd !== 0)
+      .sort((a, b) => parseInt(b[0], 10) - parseInt(a[0], 10))
+      .map(([faces, qtd]) => `${qtd}d${faces}`);
+    if (fixoTotal !== 0) partes.push(fixoTotal > 0 ? `+${fixoTotal}` : String(fixoTotal));
+    return partes.join('+').replace(/\+\+/g, '+').replace(/\+-/g, '-');
+  }
+  return base;
 }
 /* ---------------- EVENTOS DAS MAGIAS (LIMPO) ---------------- */
 
@@ -5248,7 +6414,7 @@ function aplicarFiltrosMagias() {
 
     let show = true;
 
-    if (state.spellFilters.scope === 'prepared' && !s.active) show = false;
+    if (state.spellFilters.scope === 'prepared' && !magiaDisponivelParaConjurar(s)) show = false;
 
     // Busca também nos detalhes mais consultados da magia.
     const searchableText = normalize([
@@ -5263,7 +6429,8 @@ function aplicarFiltrosMagias() {
 
     // 3. Filtro de Classe
     if (show && classes.length > 0) {
-      const spellClasses = (s.spellClass || '').split(',').map(c => c.trim());
+      const spellClasses = classesMagiaDoCatalogo(s)
+        .map(chave => CLASSES_MAGIA_INFO[chave].nome);
       const temClasse = classes.some(c => spellClasses.includes(c));
       if (!temClasse) show = false;
     }
@@ -5294,7 +6461,7 @@ function renderSpells() {
   if (!Array.isArray(state.spellFilters.schools)) state.spellFilters.schools = [];
   if (!state.spellFilters.scope) state.spellFilters.scope = 'all';
   const magiasVisiveis = (state.spellFilters.scope === 'prepared'
-    ? spells.filter(spell => spell.active)
+    ? spells.filter(spell => magiaDisponivelParaConjurar(spell))
     : spells).filter(spell => matchesQuickListFilters(spell, 'spells'));
 
   if (typeof window.isMagiasFiltroExpanded === 'undefined') {
@@ -5303,11 +6470,8 @@ function renderSpells() {
 
   const escolasUnicas = [...new Set(spells.map(s => s.school).filter(Boolean))].sort();
 
-  let classesSet = new Set();
-  spells.forEach(s => {
-    if (s.spellClass) s.spellClass.split(',').forEach(c => classesSet.add(c.trim()));
-  });
-  const classesUnicas = [...classesSet].filter(Boolean).sort();
+  const classesUnicas = [...new Set(spells.flatMap(s =>
+    classesMagiaDoCatalogo(s).map(chave => CLASSES_MAGIA_INFO[chave].nome)))].sort();
   const scopeButtons = [
     `<button type="button" class="${state.spellFilters.scope === 'all' ? 'active' : ''}" data-spell-scope="all" aria-pressed="${state.spellFilters.scope === 'all'}">Todas <span>${spells.length}</span></button>`,
     `<button type="button" class="${state.spellFilters.scope === 'prepared' ? 'active' : ''}" data-spell-scope="prepared" aria-pressed="${state.spellFilters.scope === 'prepared'}">Preparadas <span>${spells.filter(spell => spell.active).length}</span></button>`
@@ -5388,26 +6552,6 @@ function renderSpells() {
 }
 
 /* --- SUBSTITUA A FUNÇÃO bindSpellEvents INTEIRA POR ESTA --- */
-function limitePreparadasAtual() {
-  try {
-    const recursos = calcularRecursosTotais(state.niveisClasses || {}, state.abilities || [], state.atributos || {});
-    return recursos.infoConjuracao
-      .filter(info => info.tipo === 'preparadas')
-      .reduce((acc, info) => acc + (parseInt(info.preparadas, 10) || 0), 0);
-  } catch (e) {
-    return 0;
-  }
-}
-
-function avisarLimitePreparadas() {
-  const limite = limitePreparadasAtual();
-  if (limite <= 0) return;
-  const preparadas = (state.spells || []).filter(spell => spell.active && (spell.levelNumber || 0) > 0).length;
-  if (preparadas > limite && typeof exibirAvisoTemporario === 'function') {
-    exibirAvisoTemporario(`Preparadas acima do limite: ${preparadas} de ${limite}. Nada foi travado, ajuste quando puder.`);
-  }
-}
-window.avisarLimitePreparadas = avisarLimitePreparadas;
 
 function bindSpellEvents() {
   // 1. Botões do topo
@@ -5455,36 +6599,39 @@ function bindSpellEvents() {
     };
   });
 
-  // 3. Upcast Visual
+  // 3. Upcast manual: circulo escolhido muda formula, alvo, duracao e nota
   document.querySelectorAll('.spell-slot-selector').forEach(sel => {
     sel.onclick = (ev) => ev.stopPropagation();
     sel.onchange = (ev) => {
       ev.stopPropagation();
-      const targetLvl = parseInt(ev.target.value);
-      const scaling = ev.target.dataset.scaling;
-      const baseDmg = ev.target.dataset.baseDmg;
-      const baseLvl = parseInt(ev.target.dataset.baseLvl);
-
+      const targetLvl = parseInt(ev.target.value, 10);
       const card = ev.target.closest('.spell-card');
-      const damageTextEl = card.querySelector('.dynamic-damage-text');
-
-      if (damageTextEl && scaling && baseDmg && typeof calculateNewDamage === 'function') {
-        const newDmg = calculateNewDamage(baseDmg, scaling, baseLvl, targetLvl);
-        damageTextEl.textContent = newDmg;
-        damageTextEl.style.color = '#e040fb';
-      }
       const spell = (state.spells || []).find(entry => String(entry.id) === String(ev.target.dataset.id));
-      if (spell) {
-        spell.selectedCircle = targetLvl;
-        saveStateToServer();
+      if (!spell) return;
+      spell.selectedCircle = targetLvl;
+      saveStateToServer();
+      const formula = formulaExibicaoMagia(spell, targetLvl);
+      const damageTextEl = card.querySelector('.dynamic-damage-text');
+      if (damageTextEl && formulaMagiaValida(formula)) {
+        damageTextEl.textContent = formula;
+        damageTextEl.style.color = targetLvl > (parseInt(spell.levelNumber, 10) || 0) ? '#e040fb' : '';
       }
       const levelTag = card.querySelector('.tag-level');
       if (levelTag) levelTag.textContent = `${targetLvl}º Círculo`;
+      const alvoEl = card.querySelector('[data-spec="alvo"]');
+      if (alvoEl) alvoEl.textContent = alvoExibicaoMagia(spell, targetLvl);
+      const duracaoEl = card.querySelector('[data-spec="duracao"]');
+      if (duracaoEl) duracaoEl.textContent = duracaoExibicaoMagia(spell, targetLvl);
+      const notaEl = card.querySelector('[data-upcast-note]');
+      if (notaEl) {
+        const texto = textoUpcastMagia(spell, targetLvl);
+        notaEl.textContent = texto ? `Em ${targetLvl}º círculo: ${texto}` : '';
+        notaEl.style.display = texto ? '' : 'none';
+      }
       const rollButton = card.querySelector('.spell-roll-button');
       if (rollButton) {
-        const damage = damageTextEl ? damageTextEl.textContent : '';
-        rollButton.setAttribute('aria-label', `Rolar ${damage} para ${spell?.name || 'magia'}`);
-        rollButton.title = `Rolar ${damage}`;
+        rollButton.setAttribute('aria-label', `Conjurar e rolar ${formula} para ${spell.name || 'magia'}`);
+        rollButton.title = `Conjurar e rolar ${formula}`;
       }
     };
   });
@@ -5545,7 +6692,7 @@ function bindSpellEvents() {
           source.active = ev.target.checked;
           saveStateToServer();
           renderActiveTab();
-          if (ev.target.checked) avisarLimitePreparadas();
+          if (ev.target.checked) avisarLimitesMagias();
         }
       };
       ch.onclick = ev => ev.stopPropagation();
@@ -5578,57 +6725,103 @@ function bindSpellEvents() {
       }
     }
 
-    // E. EVENTO HÍBRIDO (MAGIAS) - DADO
+    // E. CONJURAR: botao Conjurar (com ou sem dano) e dado do cabecalho
+    card.querySelectorAll('.spell-cast-button').forEach(btn => {
+      btn.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const s = findSpellEntry();
+        if (s && !s.isBloodCurse) conjurarMagia(s, card);
+      };
+      if (typeof window.addLongPressListener === 'function') {
+        window.addLongPressListener(btn, (e) => {
+          const s = findSpellEntry();
+          if (!s || s.isBloodCurse) return;
+          const valores = valoresConjuracaoDaMagia(s);
+          const resolucao = tipoResolucaoMagia(s);
+          const exprAtk = valores && (resolucao === 'ataque' || resolucao === 'arma')
+            ? `1d20 + ${valores.ataque}` : null;
+          window.abrirMenuRolagem(e, s.name, exprAtk, null, (adv, dis) => {
+            conjurarMagia(s, card, { vantagem: adv, desvantagem: dis });
+          });
+        });
+      }
+    });
+
+    // F. ORIGEM E CHECKS DE CONTAGEM
+    const origemSelect = card.querySelector('.spell-origin-select');
+    if (origemSelect) {
+      origemSelect.onclick = ev => ev.stopPropagation();
+      origemSelect.onchange = (ev) => {
+        ev.stopPropagation();
+        const s = findSpellEntry();
+        if (!s || s.isBloodCurse) return;
+        s.origem = ev.target.value;
+        const defaults = defaultsContagemMagia(s, s.origem);
+        s.contaPreparadas = defaults.contaPreparadas;
+        s.contaConhecidas = defaults.contaConhecidas;
+        saveStateToServer();
+        renderActiveTab();
+        avisarLimitesMagias();
+      };
+    }
+    card.querySelectorAll('.spell-count-toggle').forEach(check => {
+      check.onclick = ev => ev.stopPropagation();
+      check.onchange = (ev) => {
+        ev.stopPropagation();
+        const s = findSpellEntry();
+        if (!s || s.isBloodCurse) return;
+        s[ev.target.dataset.field] = ev.target.checked;
+        saveStateToServer();
+        avisarLimitesMagias();
+      };
+    });
+
+    // G. MALDICAO: usar consome o uso; Ampliar cobra vida
+    card.querySelectorAll('.curse-use-button').forEach(curseUse => {
+      curseUse.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const s = findSpellEntry();
+        if (!s?.isBloodCurse) return;
+        const ampliar = !!card.querySelector('.curse-amplify-toggle')?.checked;
+        if (usarMaldicaoSangue(s, ampliar)) renderActiveTab();
+      };
+    });
+
+    // H. DADO: maldicao rola o dano sem consumir de novo (quem consome
+    // e o botao Usar maldicao); magia conjura pelo fluxo completo.
     const rollButton = card.querySelector('.spell-roll-button');
     if (rollButton) {
       rollButton.addEventListener('click', (e) => {
         const s = findSpellEntry();
         if (!s?.isBloodCurse) return;
         e.stopPropagation();
-
-        if (!consumeBloodCurseUse()) return;
-
-        const vals = getSpellAttackValues() || { prof: 0, mod: 0, extra: 0 };
-        const totalBonus = vals.prof + vals.mod + vals.extra;
-        const exprAtk = `1d20 + ${totalBonus}`;
-
         const damageTextElement = card.querySelector('.dynamic-damage-text');
         const exprDano = damageTextElement ? damageTextElement.textContent : s.damage;
-
-        const atkRes = s.isBloodCurse ? null : rollDiceWithAdvantage(exprAtk, 0, 0);
-
-        let dmgRes = null;
-        if (atkRes?.isCrit && exprDano) {
-          const regexDice = /^(\d*)d(\d+)(.*)$/i;
-          const match = exprDano.match(regexDice);
-          let dmgFormulaCrit = exprDano;
-          if (match) {
-            const qtd = (match[1] === "" ? 1 : parseInt(match[1])) * 2;
-            dmgFormulaCrit = `${qtd}d${match[2]}${match[3] || ''}`;
-          }
-          dmgRes = rollDiceExpression(dmgFormulaCrit);
-          dmgRes.isCrit = true;
-          dmgRes.label = "DANO CRÍTICO";
-        } else if (exprDano) {
-          dmgRes = rollDiceExpression(exprDano);
-        }
-
-        showCombatResults(s.name, atkRes, dmgRes);
+        if (!formulaMagiaValida(exprDano)) return;
+        const dmgRes = rollDiceExpression(exprDano);
+        dmgRes.label = normalizarChaveMagia(s.name).includes('sem olhos') ? 'SUBTRAIR DO ATAQUE' : 'DANO DA MALDIÇÃO';
+        showCombatResults(s.name, null, dmgRes);
       });
 
       if (typeof window.addLongPressListener === 'function') {
         window.addLongPressListener(rollButton, (e) => {
           const s = findSpellEntry();
           if (!s) return;
-          if (s.isBloodCurse && !consumeBloodCurseUse()) return;
-
-          const vals = getSpellAttackValues() || { prof: 0, mod: 0, extra: 0 };
-          const totalBonus = vals.prof + vals.mod + vals.extra;
-          const exprAtk = `1d20 + ${totalBonus}`;
-          const damageTextElement = card.querySelector('.dynamic-damage-text');
-          const exprDano = damageTextElement ? damageTextElement.textContent : s.damage;
-
-          window.abrirMenuRolagem(e, s.name, s.isBloodCurse ? null : exprAtk, exprDano);
+          if (s.isBloodCurse) {
+            const damageTextElement = card.querySelector('.dynamic-damage-text');
+            const exprDano = damageTextElement ? damageTextElement.textContent : s.damage;
+            window.abrirMenuRolagem(e, s.name, null, formulaMagiaValida(exprDano) ? exprDano : null);
+            return;
+          }
+          const valores = valoresConjuracaoDaMagia(s);
+          const resolucao = tipoResolucaoMagia(s);
+          const exprAtk = valores && (resolucao === 'ataque' || resolucao === 'arma')
+            ? `1d20 + ${valores.ataque}` : null;
+          window.abrirMenuRolagem(e, s.name, exprAtk, null, (adv, dis) => {
+            conjurarMagia(s, card, { vantagem: adv, desvantagem: dis });
+          });
         });
       }
     }
@@ -5661,7 +6854,7 @@ function openDTConfigModal() {
       <div class="modal-body" style="gap:15px;">
         <div style="background:#151515; padding:10px; border-radius:6px; border:1px solid #333;">
             <p style="font-size:13px; color:#aaa; margin:0; text-align:center;">
-              Fórmula DT: <strong style="color:#fff;">8 + Prof + Mod + Extra</strong>
+              Fórmula DT: <strong style="color:#fff;">8 + Prof + Mod + Extra</strong><br><span style="font-size:11px;">Cada magia usa o atributo da classe gravada nela. Esta configuração vale o extra e o atributo de reserva.</span>
             </p>
         </div>
         
@@ -5791,7 +6984,7 @@ function openSpellModal(existingSpell = null, options = {}) {
                       <span class="caret-small">▾</span>
                     </div>
                     <div class="class-select-options" id="class-select-options" style="display:none;">
-                      ${CLASSES_AVAILABLE.map(c => `<button class="class-option" data-val="${c}">${c}</button>`).join('')}
+                      ${CLASSES_AVAILABLE.filter(c => c !== 'Talentos').map(c => `<button class="class-option" data-val="${c}">${c}</button>`).join('')}
                     </div>
                   </div>
                 </div>
@@ -5817,6 +7010,38 @@ function openSpellModal(existingSpell = null, options = {}) {
                 </div>
                 <div style="flex:1"><label>Material</label><input id="modal-material" type="text" value="${existingSpell && existingSpell.material ? escapeHtml(existingSpell.material) : ''}" /></div>
                 <div style="flex:1"><label>Damage / Cura (Ex: 1d8)</label><input id="modal-damage" type="text" value="${existingSpell && existingSpell.damage ? escapeHtml(existingSpell.damage) : ''}" /></div>
+                <div style="flex:1"><label>Escala por círculo (scaling)</label><input id="modal-scaling" type="text" value="${existingSpell && existingSpell.scaling ? escapeHtml(existingSpell.scaling) : ''}" placeholder="Ex: 1d6" /></div>
+              </div>
+
+              <div class="modal-row">
+                <div>
+                  <label>Origem</label>
+                  <select id="modal-origin">
+                    ${Object.entries(ORIGENS_MAGIA).map(([valor, rotulo]) =>
+                      `<option value="${valor}" ${valor === origemDaMagia(existingSpell || {}) ? 'selected' : ''}>${rotulo}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label>Atributo de conjuração</label>
+                  <select id="modal-cast-attr">
+                    <option value="">Pela classe</option>
+                    ${[['int','Inteligência'],['sab','Sabedoria'],['car','Carisma'],['con','Constituição'],['dex','Destreza'],['for','Força']]
+                      .map(([valor, rotulo]) => `<option value="${valor}" ${existingSpell?.atributoConjuracao === valor ? 'selected' : ''}>${rotulo}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label>Resolução</label>
+                  <select id="modal-resolution">
+                    <option value="">Automática pelos dados</option>
+                    ${[['ataque','Ataque mágico'],['resistencia','Resistência (CD)'],['cura','Cura'],['automatica','Automática'],['arma','Ataque com arma']]
+                      .map(([valor, rotulo]) => `<option value="${valor}" ${existingSpell?.resolucao === valor ? 'selected' : ''}>${rotulo}</option>`).join('')}
+                  </select>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:6px; justify-content:flex-end; padding-bottom:6px;">
+                  <label><input id="modal-count-prepared" type="checkbox" ${existingSpell && magiaContaPreparadas(existingSpell) ? 'checked' : ''} /> Conta no limite de preparadas</label>
+                  <label><input id="modal-count-known" type="checkbox" ${existingSpell && magiaContaConhecidas(existingSpell) ? 'checked' : ''} /> Conta no limite de conhecidas/truques</label>
+                  <label><input id="modal-always-prepared" type="checkbox" ${existingSpell?.alwaysPrepared ? 'checked' : ''} /> Sempre preparada</label>
+                </div>
               </div>
           </div>
 
@@ -5891,6 +7116,7 @@ function openSpellModal(existingSpell = null, options = {}) {
       const desc = descElement ? descElement.innerHTML : '';
 
       const novo = {
+        ...(existingSpell || {}),
         id: existingSpell && !isCatalogCopy ? existingSpell.id : uid(),
         name: modal.querySelector('#modal-name').value.trim() || 'Sem nome',
         levelNumber: Number(modal.querySelector('#modal-level').value) || 0,
@@ -5924,9 +7150,19 @@ function openSpellModal(existingSpell = null, options = {}) {
         },
         school: modal.querySelector('#modal-school').value,
         spellClass: modal.querySelector('#class-select-value').textContent === 'Selecione' ? '' : modal.querySelector('#class-select-value').textContent,
-        description: desc
+        description: desc,
+        scaling: modal.querySelector('#modal-scaling').value.trim() || existingSpell?.scaling || '-',
+        origem: modal.querySelector('#modal-origin').value,
+        atributoConjuracao: modal.querySelector('#modal-cast-attr').value,
+        resolucao: modal.querySelector('#modal-resolution').value,
+        contaPreparadas: modal.querySelector('#modal-count-prepared').checked,
+        contaConhecidas: modal.querySelector('#modal-count-known').checked,
+        alwaysPrepared: modal.querySelector('#modal-always-prepared').checked
       };
+      if (!novo.atributoConjuracao) delete novo.atributoConjuracao;
+      if (!novo.resolucao) delete novo.resolucao;
 
+      if (!Array.isArray(state.spells)) state.spells = [];
       if (existingSpell && !isCatalogCopy) {
         state.spells = state.spells.map(s => s.id === novo.id ? novo : s);
       } else {
@@ -5937,6 +7173,7 @@ function openSpellModal(existingSpell = null, options = {}) {
       checkScrollLock();
       renderSpells();
       saveStateToServer();
+      avisarLimitesMagias();
     });
   }
 }
@@ -5955,11 +7192,8 @@ function openSpellCatalogOverlay(parentModal = null) {
   // --- 1. EXTRAIR ESCOLAS E CLASSES ÚNICAS DO JSON ---
   const escolasUnicas = [...new Set(catalogEntries.map(s => s.school).filter(Boolean))].sort();
 
-  let classesSet = new Set();
-  catalogEntries.forEach(s => {
-    if (s.spellClass) s.spellClass.split(',').forEach(c => classesSet.add(c.trim()));
-  });
-  const classesUnicas = [...classesSet].filter(Boolean).sort();
+  const classesUnicas = [...new Set(catalogEntries.flatMap(s =>
+    classesMagiaDoCatalogo(s).map(chave => CLASSES_MAGIA_INFO[chave].nome)))].sort();
 
   // --- 2. ESTADO LOCAL DOS FILTROS ---
   let selectedSchools = [];
@@ -6178,14 +7412,24 @@ function openSpellCatalogOverlay(parentModal = null) {
       return;
     }
 
-    const classes = spell.spellClass ? spell.spellClass.split(',').map(name => name.trim()) : [];
-    if (classes.length > 1) {
-      abrirPopupSelecaoClasse(classes, className => {
-        adicionarMagiaAoState(spell, className);
+    // Adicionar pede selecionar a classe entre as do personagem que tem
+    // a magia na lista. Se nao e de nenhuma classe dele, entra marcada
+    // como fora da classe.
+    const doPersonagem = classesMagiaDoPersonagem();
+    const opcoes = classesMagiaDoCatalogo(spell).filter(chave => doPersonagem.has(chave));
+    if (opcoes.length > 1) {
+      abrirPopupSelecaoClasse(opcoes.map(chave => CLASSES_MAGIA_INFO[chave].nome), className => {
+        adicionarMagiaAoState(spell, className, 'classe');
         showAddedFeedback();
       });
+    } else if (opcoes.length === 1) {
+      adicionarMagiaAoState(spell, CLASSES_MAGIA_INFO[opcoes[0]].nome, 'classe');
+      showAddedFeedback();
     } else {
-      adicionarMagiaAoState(spell, classes[0] || '');
+      const primeira = classesMagiaDoCatalogo(spell)[0];
+      adicionarMagiaAoState(spell,
+        primeira ? CLASSES_MAGIA_INFO[primeira].nome : (spell.spellClass || ''),
+        'fora-da-classe');
       showAddedFeedback();
     }
   }
@@ -6217,7 +7461,8 @@ function openSpellCatalogOverlay(parentModal = null) {
 
         // 3. Filtro de Classe
         if (show && selectedClasses.length > 0) {
-          const spellClasses = (spell.spellClass || '').split(',').map(c => c.trim());
+          const spellClasses = classesMagiaDoCatalogo(spell)
+            .map(chave => CLASSES_MAGIA_INFO[chave].nome);
           const temClasse = selectedClasses.some(c => spellClasses.includes(c));
           if (!temClasse) show = false;
         }
@@ -6283,43 +7528,39 @@ function openSpellCatalogOverlay(parentModal = null) {
     };
   });
 
-  function adicionarMagiaAoState(c, classeFinal) {
+  function adicionarMagiaAoState(c, classeFinal, origem = 'classe') {
     if (!state.spells) state.spells = [];
-
-    // Normaliza o nome da classe para as opções disponíveis (trata sinônimos/inglês)
-    function normalizeToAvailableClass(name) {
-      if (!name) return '';
-      const target = normalizeKey(name);
-
-      // 1) Match exact top-level class (e.g., 'Feiticeiro' -> 'Feiticeiro')
-      for (const opt of CLASSES_AVAILABLE) {
-        if (normalizeKey(opt) === target) return opt;
-      }
-
-      // 2) If the name is a known subclass, map to its parent class
-      for (const parent of Object.keys(CLASSES_WITH_SUBCLASSES)) {
-        const subs = CLASSES_WITH_SUBCLASSES[parent] || [];
-        for (const sub of subs) {
-          if (!sub) continue;
-          if (normalizeKey(sub) === target) return parent;
-          if (normalizeKey(sub).includes(target) || target.includes(normalizeKey(sub))) return parent;
-        }
-      }
-
-      // 3) Fallback: fuzzy match against top-level classes
-      for (const opt of CLASSES_AVAILABLE) {
-        const o = normalizeKey(opt);
-        if (o.includes(target) || target.includes(o)) return opt;
-      }
-
-      return name;
+    const chave = chaveClasseMagia(classeFinal);
+    const nomeClasse = chave ? CLASSES_MAGIA_INFO[chave].nome : (classeFinal || '');
+    const concessao = concessaoSemContagem(c.name);
+    const origemFinal = concessao || origem;
+    const nova = {
+      ...c,
+      id: uid(),
+      expanded: false,
+      active: true,
+      spellClass: nomeClasse,
+      origem: origemFinal,
+      image: c.image || ''
+    };
+    Object.assign(nova, defaultsContagemMagia(nova, origemFinal));
+    if (concessao) {
+      nova.contaPreparadas = false;
+      nova.contaConhecidas = false;
+      nova.alwaysPrepared = true;
     }
-
-    const mappedClass = normalizeToAvailableClass(classeFinal);
-    state.spells.unshift({ ...c, id: uid(), expanded: false, active: true, spellClass: mappedClass, image: c.image || '' });
+    const duplicata = state.spells.some(spell =>
+      normalizarChaveMagia(spell.name) === normalizarChaveMagia(nova.name) &&
+      chaveClasseMagia(spell.spellClass) === chave);
+    state.spells.unshift(nova);
     renderSpells();
     saveStateToServer();
     window.dispatchEvent(new CustomEvent('sheet-updated'));
+    if (duplicata && typeof exibirAvisoTemporario === 'function') {
+      exibirAvisoTemporario(`${nova.name} já estava na ficha. A duplicata não conta duas vezes no limite.`);
+    } else {
+      avisarLimitesMagias();
+    }
   }
 
   triggerSearch();
@@ -6371,6 +7612,7 @@ function formatCatalogSpellInspector(spell) {
       ['Círculo', levelLabel],
       ['Escola', spell.school],
       ['Classe', spell.spellClass],
+      ['Origem', spell.origemCatalogo],
       ['Execução', spell.attrs?.execucao],
       ['Alcance', spell.attrs?.alcance],
       ['Duração', spell.attrs?.duracao],
@@ -6395,7 +7637,7 @@ function formatCatalogSpellInspector(spell) {
             </div>
             <div class="catalog-inspector-title">
               <h4>${escapeHtml(spell.name || 'Magia sem nome')}</h4>
-              <p>${escapeHtml(spell.spellClass || 'Magia')}</p>
+              <p>${escapeHtml(spell.spellClass || spell.origemCatalogo || 'Magia')}</p>
             </div>
           </div>
           <div class="inspector-emblem-slot" title="Ícone da magia">
@@ -6410,7 +7652,9 @@ function formatCatalogSpellInspector(spell) {
       </div>
       <div class="item-catalog-inspector-actions catalog-inspector-actions">
         <button type="button" class="catalog-add-btn btn-inspector-primary" data-id="${escapeHtml(spell.id)}">
-          + Adicionar à Ficha
+          ${!spell.isBloodCurse && !classesMagiaDoCatalogo(spell).some(chave => classesMagiaDoPersonagem().has(chave))
+            ? 'Adicionar fora da classe'
+            : '+ Adicionar à Ficha'}
         </button>
         <button type="button" class="catalog-customize-spell-btn btn-inspector-secondary">
           Personalizar
@@ -6591,59 +7835,7 @@ function renderPreparedSpells() {
   // 4. EVENTOS DE CARDS (CORRIGIDOS)
   // =================================================================
 
-  // --- MAGIAS ---
-
-  // A. Expandir (Magias)
-  conteudoEl.querySelectorAll('.spell-card .card-header').forEach(h => {
-    h.addEventListener('click', (ev) => {
-      if (ev.target.closest('.check-ativar') || ev.target.closest('.spell-right')) return;
-      const id = h.closest('.card').dataset.id;
-      const s = state.spells.find(x => String(x.id) === String(id));
-      if (s) {
-        s.expanded = !s.expanded;
-        rememberExpanded('spells', id, s.expanded);
-        renderActiveTab();
-      }
-    });
-  });
-
-  // B. Checkbox (Despreparar)
-  conteudoEl.querySelectorAll('.spell-activate').forEach(ch => {
-    ch.addEventListener('change', (ev) => {
-      window.travarTelaParaClique();
-      const id = ev.target.dataset.id;
-      const s = state.spells.find(x => String(x.id) === String(id));
-      if (s) {
-        s.active = ev.target.checked;
-        saveStateToServer();
-        renderActiveTab();
-        if (ev.target.checked) avisarLimitePreparadas();
-      }
-    });
-    ch.addEventListener('click', e => e.stopPropagation());
-  });
-
-  // C. REMOVER Magia
-  conteudoEl.querySelectorAll('.remover-spell').forEach(btn => {
-    btn.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      const id = btn.dataset.id;
-      state.spells = state.spells.filter(s => String(s.id) !== String(id));
-      saveStateToServer();
-      renderActiveTab();
-    });
-  });
-
-  // D. EDITAR Magia
-  conteudoEl.querySelectorAll('.editar-spell').forEach(btn => {
-    btn.addEventListener('click', (ev) => {
-      ev.preventDefault();
-      const id = btn.dataset.id;
-      const s = state.spells.find(x => String(x.id) === String(id));
-      if (s) openSpellModal(s);
-    });
-  });
-
+  bindSpellEvents();
 
   // --- HABILIDADES ---
 
@@ -6705,14 +7897,33 @@ function renderPreparedSpells() {
 /* ---------------- CATALOGO DE ITENS (DESIGN UNIFICADO) ---------------- */
 
 const ITEM_CATEGORIES = ['Armas', 'Armaduras', 'Utensílios', 'Conjuntos', 'Provisão'];
+const ITEM_CATEGORIA_MESTRE = 'Itens Mágicos';
 
 const ITEM_SUBCATEGORIES = {
   'Armas': ['Corpo-a-corpo', 'A distancia', 'Munição'/*, 'Fora de epoca'*/],
   'Armaduras': ['Armaduras', 'Escudos'],
-  'Utensílios': ['Utensílios gerais'],
+  'Utensílios': ['Utensílios gerais', 'Focos Mágicos'],
   'Conjuntos': ['Kits', 'Pacotes', 'Ferramentas'],
-  'Provisão': ['Comida', 'Transporte/Animais', 'Hospedagem']
+  'Provisão': ['Comida', 'Transporte/Animais', 'Hospedagem'],
+  'Itens Mágicos': ['Armas Mágicas', 'Armaduras e Escudos Mágicos', 'Anéis', 'Bastões',
+    'Cajados', 'Varinhas', 'Poções e Óleos', 'Itens Maravilhosos',
+    'Tatuagens Mágicas', 'Artefatos e Relíquias']
 };
+
+/* Itens Magicos so aparecem para o mestre, em aba separada. O
+   servidor ja filtra a resposta; aqui a busca e as abas respeitam
+   a mesma permissao mesmo com catalogo antigo em memoria. */
+function usuarioEhMestreCatalogo() {
+  return window.currentAccount?.isMaster === true;
+}
+function itensCatalogoVisiveis() {
+  const itens = itemCatalog || [];
+  return usuarioEhMestreCatalogo()
+    ? itens
+    : itens.filter(item => item.category !== ITEM_CATEGORIA_MESTRE);
+}
+window.usuarioEhMestreCatalogo = usuarioEhMestreCatalogo;
+window.itensCatalogoVisiveis = itensCatalogoVisiveis;
 
 /* ---------------- CATALOGO DE ITENS (DESIGN RESTAURADO + BOTÃO MANUAL) ---------------- */
 window.openItemCatalogOverlay = () => {
@@ -6726,7 +7937,10 @@ window.openItemCatalogOverlay = () => {
   const overlay = document.createElement('div');
   overlay.className = 'catalog-overlay-large catalog-overlay-large-items item-catalog-prototype';
 
-  const catsHtml = ITEM_CATEGORIES.map((c, i) =>
+  const categoriasVisiveis = usuarioEhMestreCatalogo()
+    ? [...ITEM_CATEGORIES, ITEM_CATEGORIA_MESTRE]
+    : ITEM_CATEGORIES;
+  const catsHtml = categoriasVisiveis.map((c, i) =>
     `<button class="ability-class-btn ${i === 0 ? 'active' : ''}" data-cat="${c}">${c}</button>`
   ).join('');
 
@@ -6799,9 +8013,12 @@ window.openItemCatalogOverlay = () => {
     const searchInput = overlay.querySelector('#catalogItemSearch').value.toLowerCase();
     const searchTerms = searchInput.split(',').map(t => t.trim()).filter(t => t);
 
-    let items = itemCatalog.filter(i => i.category === activeCat);
+    const visiveis = itensCatalogoVisiveis();
+    let items = searchTerms.length > 0
+      ? visiveis
+      : visiveis.filter(i => i.category === activeCat);
 
-    if (ITEM_SUBCATEGORIES[activeCat]?.length > 0) {
+    if (searchTerms.length === 0 && ITEM_SUBCATEGORIES[activeCat]?.length > 0) {
       items = items.filter(i => i.subcategory === activeSub);
     }
 
@@ -6812,7 +8029,9 @@ window.openItemCatalogOverlay = () => {
           item.proficiency, item.damageType,
           Array.isArray(item.damageTypes) ? item.damageTypes.join(' ') : '',
           item.caracteristicas ? item.caracteristicas.join(' ') : '',
-          item.empunhadura, item.defense ? `CA ${item.defense}` : ''
+          item.category, item.subcategory, item.rarity, item.armaBase, item.armaBaseTipo,
+          item.empunhadura, item.defense ? `CA ${item.defense}` : '',
+          item.defenseBonus ? `CA ${item.defenseBonus}` : ''
         ].filter(Boolean).join(' ').toLowerCase();
         return searchTerms.every(term => searchableText.includes(term));
       });
@@ -6832,14 +8051,15 @@ window.openItemCatalogOverlay = () => {
 
     container.innerHTML = items.map(item => {
       const dano2M = item.damage2Hands ? ` / ${item.damage2Hands}` : '';
-      const highlightVal = item.category === 'Armas'
-        ? `${item.damage || ''}${dano2M}`
-        : item.category === 'Armaduras' && item.defense ? `CA ${item.defense}` : item.subcategory || item.type || 'Item';
-      const metaInfo = item.category === 'Armas'
+      const highlightVal = item.type === 'Arma'
+        ? (item.damage ? `${item.damage}${dano2M}` : (item.requerArmaBase ? 'arma base' : 'sem dano'))
+        : item.defense ? `CA ${item.defense}`
+          : item.defenseBonus ? `CA ${item.defenseBonus}` : item.subcategory || item.type || 'Item';
+      const metaInfo = item.type === 'Arma'
         ? `${item.tipoArma || ''} • ${item.proficiency || ''}`
-        : item.category === 'Armaduras'
+        : item.type === 'Proteção'
           ? `${item.tipoItem || ''} • ${item.proficiency || ''}`
-          : item.subcategory || item.type || 'Item';
+          : `${item.category || ''} • ${item.subcategory || item.type || 'Item'}`;
 
       return `
         <div class="item-catalog-slot ${item.id === selectedId ? 'selected' : ''}" data-id="${item.id}" role="button" tabindex="0">
@@ -6860,12 +8080,22 @@ window.openItemCatalogOverlay = () => {
       ? selectedItem.damageTypes.map(normalizarTipoDano).join(', ')
       : normalizarTipoDano(selectedItem.damageType);
     const stats = [
-      selectedItem.damage ? ['Dano', selectedItem.damage] : null,
+      selectedItem.damage ? ['Dano', selectedItem.damage]
+        : selectedItem.requerArmaBase ? ['Dano', `da arma base (${selectedItem.armaBaseTipo || 'escolher'})`]
+        : selectedItem.semDanoProprio ? ['Dano', 'sem dano próprio'] : null,
       selectedItem.damage2Hands ? ['Dano (2 mãos)', selectedItem.damage2Hands] : null,
       selectedType ? ['Tipo', selectedType] : null,
+      selectedItem.attackBonus ? ['Bônus de acerto', selectedItem.attackBonus] : null,
+      selectedItem.damageBonus ? ['Bônus de dano', selectedItem.damageBonus] : null,
+      selectedItem.criticalBonus ? ['Bônus de crítico', `${selectedItem.criticalBonus}${selectedItem.criticalBonusSomente20 ? ' (20 natural)' : ''}`] : null,
       selectedItem.empunhadura ? ['Empunhadura', selectedItem.empunhadura] : null,
-      selectedItem.alcance ? ['Alcance', selectedItem.alcance] : null,
-      selectedItem.defense ? ['Defesa', `CA ${selectedItem.defense}`] : null
+      selectedItem.type === 'Arma' ? ['Alcance', alcanceExibicaoItem(selectedItem)] : null,
+      selectedItem.caracteristicas?.length ? ['Características', selectedItem.caracteristicas.join(', ')] : null,
+      selectedItem.defense ? ['Defesa', `CA ${selectedItem.defense}`] : null,
+      selectedItem.defenseBonus ? ['Bônus de CA', `${selectedItem.defenseBonus}${selectedItem.defenseBonusCondicao ? ` (${selectedItem.defenseBonusCondicao})` : ''}`] : null,
+      selectedItem.saveBonus ? ['Bônus de resistência', selectedItem.saveBonus] : null,
+      selectedItem.rarity ? ['Raridade', selectedItem.rarity] : null,
+      selectedItem.attunement ? ['Sintonização', selectedItem.attunement] : null
     ].filter(Boolean);
     const statsHtml = stats.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('');
 
@@ -6918,7 +8148,7 @@ window.openItemCatalogOverlay = () => {
       setTimeout(() => ev.currentTarget.textContent = '+ Adicionar à Ficha', 1000);
     });
     inspector.querySelector('.item-catalog-customize')?.addEventListener('click', (ev) => {
-      const item = itemCatalog.find(x => x.id === ev.currentTarget.dataset.id);
+      const item = itensCatalogoVisiveis().find(x => x.id === ev.currentTarget.dataset.id);
       if (!item) return;
       overlay.remove();
       checkScrollLock();
@@ -6952,69 +8182,77 @@ window.toggleCatalogItemDetails = (el) => {
 
 // Função chamada pelo botão "+" do catálogo
 window.adicionarItemDoCatalogo = (id) => {
-  const i = itemCatalog.find(x => x.id === id);
-  if (!i) return;
-
-  // --- NOVA LÓGICA: Definir Atributo Padrão (Força/Destreza) ---
-  let defaultAttr = 'Nenhum'; // Padrão para Itens Gerais e Armaduras
-
-  // Aplica regra apenas se for Arma
-  if (i.type === 'Arma' || i.category === 'Armas') {
-    const t = (i.tipoArma || '').toLowerCase();
-
-    // Verifica variações de escrita para "A Distancia"
-    if (t.includes('distancia') || t.includes('distância')) {
-      defaultAttr = 'Destreza';
-    } else {
-      // Se não for distância, assume Corpo a Corpo (Força)
-      defaultAttr = 'Força';
+  const i = itensCatalogoVisiveis().find(x => x.id === id);
+  if (!i) {
+    if (typeof exibirAvisoTemporario === 'function') {
+      exibirAvisoTemporario('Item fora do catálogo permitido para esta conta.');
     }
+    return false;
   }
 
-  let novoItem = {
+  // Arma generica sem base e arma sem dado nao entram com 1d4
+  // silencioso: abre o editor para escolher a base/preencher.
+  if ((i.requerArmaBase && !i.armaBase) || (i.type === 'Arma' && !i.damage && !i.semDanoProprio)) {
+    const msg = i.requerArmaBase
+      ? `${i.name} é uma propriedade sobre ${i.armaBaseTipo || 'uma arma'}: escolha a arma base para herdar dado, tipo, propriedades e alcance.`
+      : `${i.name} está sem dado de dano no catálogo: preencha o dano ou marque sem dano próprio.`;
+    if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
+    document.querySelector('.catalog-overlay-large-items')?.remove();
+    checkScrollLock();
+    openItemModal({ ...i });
+    return false;
+  }
+
+  let defaultAttr = 'Nenhum';
+  if (i.type === 'Arma') {
+    const carac = (i.caracteristicas || []).join(' ').toLowerCase();
+    if (itemEhDistancia(i)) defaultAttr = 'Destreza';
+    else if (/ágil|agil|acuidade/.test(carac)) {
+      defaultAttr = getAttributeMod('dex') > getAttributeMod('for') ? 'Destreza' : 'Força';
+    } else defaultAttr = 'Força';
+  }
+
+  const novoItem = {
+    ...i,
     id: uid(),
-    name: i.name,
-    description: i.description || '',
+    catalogId: i.id,
     expanded: false,
+    favorite: false,
     equip: false,
-    type: i.type || 'Arma',
+    sintonizado: false,
     isEquipable: true,
-    image: i.image || '',
-    proficiency: i.proficiency || 'Armas Simples',
-
-    // --- APLICA O ATRIBUTO CALCULADO ACIMA ---
-    attackAttribute: defaultAttr,
-    damageAttribute: defaultAttr,
-    attackBonus: i.attackBonus || '', // Mantém bônus mágica se houver no JSON
-    // -----------------------------------------
-
-    defense: i.defense || '',
-    tipoItem: i.tipoItem || '',
-    minStrength: i.minStrength || '',
-
-    tipoArma: i.tipoArma || 'Corpo a Corpo',
-    empunhadura: i.empunhadura || 'Uma mao',
+    attackAttribute: i.attackAttribute || defaultAttr,
+    damageAttribute: i.damageAttribute || defaultAttr,
+    attackBonus: i.attackBonus || '',
+    damageBonus: i.damageBonus || '',
+    criticalBonus: i.criticalBonus || '',
+    defenseBonus: i.defenseBonus || '',
+    attunement: i.attunement || 'Não',
     crit: i.crit || '20',
     multiplicador: i.multiplicador || '2',
-    alcance: i.alcance || '1.5m',
-    attunement: i.attunement || 'Não',
-    damage: i.damage || '1d4',
+    alcance: i.type === 'Arma'
+      ? (String(i.alcance || '').trim() || (itemEhDistancia(i) ? '' : alcanceExibicaoItem(i)))
+      : (i.alcance || ''),
+    damage: i.damage || '',
     damage2Hands: i.damage2Hands || '',
     useTwoHands: false,
-    damageTypes: Array.isArray(i.damageTypes) ? [...i.damageTypes] : (i.damageType ? [i.damageType] : []),
-    moreDmgList: i.moreDmgList || [],
-    caracteristicas: i.caracteristicas || []
+    damageTypes: Array.isArray(i.damageTypes) ? [...i.damageTypes]
+      : (Array.isArray(i.damageType) ? [...i.damageType] : (i.damageType ? [i.damageType] : [])),
+    moreDmgList: Array.isArray(i.moreDmgList) ? i.moreDmgList.map(extra => ({ ...extra })) : [],
+    caracteristicas: Array.isArray(i.caracteristicas) ? [...i.caracteristicas] : []
   };
+  delete novoItem.disabled;
 
   state.inventory.unshift(novoItem);
   renderInventory();
   saveStateToServer();
-
-  // Força atualização da CA visualmente
   if (typeof atualizarAC === 'function') atualizarAC();
   window.dispatchEvent(new CustomEvent('sheet-updated'));
+  if (itemRequerSintonizacao(novoItem) && typeof exibirAvisoTemporario === 'function') {
+    exibirAvisoTemporario(`${novoItem.name} adicionado. Sintonize no cartão para ativar o efeito (limite ${LIMITE_SINTONIZADOS}).`);
+  }
+  return true;
 };
-
 
 /* ---------------- HABILIDADES CATALOG / NOVA HABILIDADE ---------------- */
 function openAbilityCatalogOverlay() {
@@ -7313,7 +8551,21 @@ function openAbilityCatalogOverlay() {
 }
 
 
-/* CA unica: tela, salvamento (classeArmadura) e VTT usam esta conta. */
+/* CA unica: tela, salvamento (classeArmadura) e VTT usam esta conta.
+   Mapa do hexagrama: n1 CON, n2 DES, n3 SAB, n4 CAR, n5 INT, n6 FOR. */
+function bonusCADeTexto(texto, mods, proficiencia) {
+  const bruto = String(texto || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!bruto) return 0;
+  // Dado (ex.: +1d8 de reacao) nao e bonus permanente.
+  if (/D\d/.test(bruto)) return 0;
+  const atributo = bruto.match(/^\+?(FOR|DES|DEX|CON|SAB|INT|CAR)$/);
+  if (atributo) return mods[atributo[1] === 'DEX' ? 'DES' : atributo[1]] || 0;
+  if (/^\+?PROF/.test(bruto)) return proficiencia;
+  const numero = bruto.match(/^([+-]?\d+)$/);
+  return numero ? parseInt(numero[1], 10) : 0;
+}
+window.bonusCADeTexto = bonusCADeTexto;
+
 function calculateArmorClassDetails() {
   const modDoEstado = (chave, apelido) => {
     const bruto = state.atributos?.[chave];
@@ -7323,11 +8575,22 @@ function calculateArmorClassDetails() {
     }
     return typeof getAttributeMod === 'function' ? getAttributeMod(apelido) : 0;
   };
-  const modDex = modDoEstado('n2', 'dex');
-  const modCon = modDoEstado('n3', 'con');
-  const modSab = modDoEstado('n5', 'sab');
+  const mods = {
+    CON: modDoEstado('n1', 'con'),
+    DES: modDoEstado('n2', 'dex'),
+    SAB: modDoEstado('n3', 'sab'),
+    CAR: modDoEstado('n4', 'car'),
+    INT: modDoEstado('n5', 'int'),
+    FOR: modDoEstado('n6', 'for')
+  };
+  const nivelTotal = Object.values(state.niveisClasses || {})
+    .reduce((acc, nivel) => acc + (parseInt(nivel, 10) || 0), 0);
+  const proficiencia = typeof window.calcularProficiencia === 'function'
+    ? window.calcularProficiencia(nivelTotal || 1)
+    : Math.floor(((nivelTotal || 1) - 1) / 4) + 2;
   const inventario = state.inventory || [];
   const habilidades = state.abilities || [];
+  const normalizar = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   const armadura = inventario.find(i =>
     i.equip && (i.type === 'Proteção' || i.type === 'protecao') &&
@@ -7336,77 +8599,122 @@ function calculateArmorClassDetails() {
     i.equip && (i.type === 'Proteção' || i.type === 'protecao') &&
     (i.tipoItem || '').toLowerCase() === 'escudo');
 
-  const normalizar = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const defesaSemArmadura = (classe) => habilidades.some(a =>
+  const temDefesaSemArmadura = (classe) => habilidades.some(a =>
     a.active && normalizar(a.title).includes('defesa sem armadura') &&
     (normalizar(a.class) === classe || normalizar(a.title).includes(classe)));
-  const barbDef = defesaSemArmadura('barbaro');
-  const monkDef = defesaSemArmadura('monge');
 
-  let valorBase = 10;
-  let valorAttr1 = modDex;
-  let labelAttr1 = 'DES';
-  let valorAttr2 = 0;
-  let labelAttr2 = '';
-  let labelBase = 'BASE';
-  let tipoVisual = 'SEM ARMADURA';
-  let classeCss = 'nenhuma';
+  // Formulas de base sem armadura vestida. Vale a maior, elas nao somam.
+  const candidatas = [];
+  if (!armadura) {
+    candidatas.push({
+      total: 10 + mods.DES, valorBase: 10, labelBase: 'BASE',
+      valorAttr1: mods.DES, labelAttr1: 'DES', valorAttr2: 0, labelAttr2: '',
+      tipoVisual: 'SEM ARMADURA', classeCss: 'nenhuma'
+    });
+    if (temDefesaSemArmadura('barbaro')) {
+      candidatas.push({
+        total: 10 + mods.DES + mods.CON, valorBase: 10, labelBase: 'BASE',
+        valorAttr1: mods.DES, labelAttr1: 'DES', valorAttr2: mods.CON, labelAttr2: 'CON',
+        tipoVisual: 'DEF. BÁRBARO', classeCss: 'barbaro'
+      });
+    }
+    if (temDefesaSemArmadura('monge') && !escudo) {
+      candidatas.push({
+        total: 10 + mods.DES + mods.SAB, valorBase: 10, labelBase: 'BASE',
+        valorAttr1: mods.DES, labelAttr1: 'DES', valorAttr2: mods.SAB, labelAttr2: 'SAB',
+        tipoVisual: 'DEF. MONGE', classeCss: 'monge'
+      });
+    }
+    // Armadura natural de raca (Autogonomo, Locathah, Loxodonte, Reptante,
+    // Thri-Krin, Tortuga) e Resiliencia Draconica: formula gravada no
+    // defenseBonus ("13+DES", "12+CON", "17") ou conhecida pelo titulo.
+    habilidades.forEach(hab => {
+      if (!hab.active) return;
+      const titulo = normalizar(hab.title);
+      let formula = String(hab.defenseBonus || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (!/^\d{2}(\+(FOR|DES|DEX|CON|SAB|INT|CAR))?$/.test(formula)) {
+        if (titulo.includes('resiliencia draconica')) formula = '13+DES';
+        else return;
+      }
+      const partes = formula.match(/^(\d{2})(?:\+(FOR|DES|DEX|CON|SAB|INT|CAR))?$/);
+      const base = parseInt(partes[1], 10);
+      const attr = partes[2] === 'DEX' ? 'DES' : partes[2];
+      candidatas.push({
+        total: base + (attr ? mods[attr] : 0), valorBase: base, labelBase: 'NATURAL',
+        valorAttr1: attr ? mods[attr] : null, labelAttr1: attr || '',
+        valorAttr2: 0, labelAttr2: '',
+        tipoVisual: 'ARMADURA NATURAL', classeCss: 'natural'
+      });
+    });
+  }
 
+  let escolhida;
   if (armadura) {
     let baseArmor = parseInt(armadura.defense, 10);
     if (Number.isNaN(baseArmor)) baseArmor = 10;
     if (baseArmor < 5) baseArmor = 10 + baseArmor;
-    valorBase = baseArmor;
-    labelBase = 'ARMADURA';
     const prof = normalizar(armadura.proficiency);
     const dexMode = normalizar(armadura.dexMode);
+    escolhida = {
+      valorBase: baseArmor, labelBase: 'ARMADURA',
+      valorAttr1: mods.DES, labelAttr1: 'DES', valorAttr2: 0, labelAttr2: '',
+      tipoVisual: 'LEVE', classeCss: 'leve'
+    };
     if (prof.includes('pesada') || dexMode === 'none') {
-      valorAttr1 = null;
-      tipoVisual = 'PESADA';
-      classeCss = 'pesado';
+      escolhida.valorAttr1 = null;
+      escolhida.tipoVisual = 'PESADA';
+      escolhida.classeCss = 'pesado';
     } else if (prof.includes('media') || dexMode === 'max2') {
-      valorAttr1 = Math.min(modDex, 2);
-      tipoVisual = 'MÉDIA';
-      classeCss = 'media';
-    } else {
-      tipoVisual = 'LEVE';
-      classeCss = 'leve';
+      escolhida.valorAttr1 = Math.min(mods.DES, 2);
+      escolhida.tipoVisual = 'MÉDIA';
+      escolhida.classeCss = 'media';
     }
-  } else if (barbDef) {
-    valorAttr2 = modCon;
-    labelAttr2 = 'CON';
-    tipoVisual = 'DEF. BÁRBARO';
-    classeCss = 'barbaro';
-  } else if (monkDef && !escudo) {
-    valorAttr2 = modSab;
-    labelAttr2 = 'SAB';
-    tipoVisual = 'DEF. MONGE';
-    classeCss = 'monge';
+    escolhida.total = escolhida.valorBase + (escolhida.valorAttr1 || 0);
+  } else {
+    escolhida = candidatas.reduce((melhor, atual) => (atual.total > melhor.total ? atual : melhor));
   }
 
   let bonusItens = 0;
   if (escudo) bonusItens += parseInt(escudo.defense, 10) || 2;
   inventario.forEach(i => {
-    if (i.equip && i.type === 'Geral' && i.defenseBonus) {
-      bonusItens += parseInt(i.defenseBonus, 10) || 0;
-    }
+    if (!i.equip || !i.defenseBonus || !itemEfeitoAtivo(i)) return;
+    const condicao = normalizar(i.defenseBonusCondicao || '');
+    const braceletes = normalizar(i.name).includes('braceletes de defesa');
+    if ((condicao.includes('sem armadura') || braceletes) && (armadura || escudo)) return;
+    bonusItens += bonusCADeTexto(i.defenseBonus, mods, proficiencia);
   });
 
   let bonusHabs = 0;
   habilidades.forEach(hab => {
-    if (hab.active && hab.defenseBonus) {
-      bonusHabs += parseInt(String(hab.defenseBonus).replace(/[^0-9-]/g, ''), 10) || 0;
+    if (!hab.active || !hab.defenseBonus) return;
+    const formula = String(hab.defenseBonus).trim().toUpperCase().replace(/\s+/g, '');
+    // Formula de armadura natural ja entrou como base, nao soma de novo.
+    if (/^\d{2}(\+(FOR|DES|DEX|CON|SAB|INT|CAR))?$/.test(formula)) return;
+    const titulo = normalizar(hab.title);
+    const texto = normalizar(`${hab.action || ''} ${hab.summary || ''} ${hab.description || ''}`);
+    // Bonus de reacao ou contra um ataque so nao e CA permanente.
+    if (normalizar(hab.action).includes('reacao')) return;
+    if (/usar sua reacao|como reacao|contra aquele ataque|contra esse ataque/.test(texto)) return;
+    // Aura de Protecao soma em teste de resistencia, nao em CA.
+    if (titulo.includes('aura de protecao') && !texto.includes('classe de armadura')) return;
+    // Alma da Forja so vale de armadura pesada.
+    if (titulo.includes('alma da forja')) {
+      const pesada = armadura && normalizar(armadura.proficiency).includes('pesada');
+      if (!pesada) return;
     }
+    bonusHabs += bonusCADeTexto(hab.defenseBonus, mods, proficiencia);
   });
 
   const bonusManual = parseInt(state.acOutros, 10) || 0;
-  const total = valorBase + (valorAttr1 !== null ? valorAttr1 : 0) + valorAttr2 +
-    bonusItens + bonusHabs + bonusManual;
+  const total = escolhida.total + bonusItens + bonusHabs + bonusManual;
 
   return {
-    total, valorBase, labelBase, valorAttr1, labelAttr1,
-    valorAttr2, labelAttr2, bonusItens, bonusHabs, bonusManual,
-    tipoVisual, classeCss
+    total,
+    valorBase: escolhida.valorBase, labelBase: escolhida.labelBase,
+    valorAttr1: escolhida.valorAttr1, labelAttr1: escolhida.labelAttr1,
+    valorAttr2: escolhida.valorAttr2, labelAttr2: escolhida.labelAttr2,
+    bonusItens, bonusHabs, bonusManual,
+    tipoVisual: escolhida.tipoVisual, classeCss: escolhida.classeCss
   };
 }
 window.calculateArmorClassDetails = calculateArmorClassDetails;
@@ -7457,7 +8765,9 @@ function createAbilityFromCatalog(entry) {
     class: entry.class || '',
     subclass: entry.subclass || '',
     category: entry.category || 'Geral',
-    active: false,
+    active: typeof window.shouldAbilityBeActiveOnAcquire === 'function'
+      ? window.shouldAbilityBeActiveOnAcquire(entry)
+      : false,
     level: entry.level,
     levels: entry.levels || [],
     action: entry.action || '',
@@ -7533,8 +8843,11 @@ function formatCatalogAbilityInspector(ability) {
       ? `Níveis ${ability.levels.join(', ')}`
       : String(ability.level || '').trim();
   const tags = [ability.class || ability.category, levelLabel, ability.subclass].filter(Boolean);
+  const duracaoTexto = ability.duration ||
+    (String(ability.description || '').match(/Dura(?:ç|c)ão:\s*<\/strong>\s*([^<]+)/i)?.[1] || '').trim();
   const stats = [
     ['Ação / Custo', ability.action],
+    ['Duração', duracaoTexto],
     ['Recarga', ability.recharge],
     ['Alcance / Alvo', ability.range],
     ['Requisito', ability.prerequisites]
@@ -8221,6 +9534,10 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
           <div class="card-body ${a.expanded ? '' : 'hidden'}">
             ${statsHtml}
             <div class="hab-specs-grid">
+              ${a.action ? `<div class="spec-box"><span class="spec-label">Ação</span><span class="spec-val" title="${escapeHtml(a.action)}">${escapeHtml(a.action)}</span></div>` : ''}
+              ${(() => { const dur = a.duration || (String(a.description || '').match(/Dura(?:ç|c)ão:\s*<\/strong>\s*([^<]+)/i)?.[1] || '').trim(); return dur ? `<div class="spec-box"><span class="spec-label">Duração</span><span class="spec-val" title="${escapeHtml(dur)}">${escapeHtml(dur)}</span></div>` : ''; })()}
+              ${a.recharge ? `<div class="spec-box"><span class="spec-label">Recarga</span><span class="spec-val" title="${escapeHtml(a.recharge)}">${escapeHtml(a.recharge)}</span></div>` : ''}
+              ${a.range ? `<div class="spec-box"><span class="spec-label">Alcance</span><span class="spec-val" title="${escapeHtml(a.range)}">${escapeHtml(a.range)}</span></div>` : ''}
               <div class="spec-box"><span class="spec-label">Categoria</span><span class="spec-val" title="${escapeHtml(a.category || '-')}">${escapeHtml(a.category || '-')}</span></div>
               <div class="spec-box"><span class="spec-label">Classe</span><span class="spec-val" title="${escapeHtml(a.class || '-')}">${escapeHtml(a.class || '-')}</span></div>
               <div class="spec-box"><span class="spec-label">Subclasse</span><span class="spec-val" title="${escapeHtml(a.subclass || a.damageType || '-')}">${escapeHtml(a.subclass || a.damageType || '-')}</span></div>
@@ -8940,26 +10257,25 @@ function getItemAttackValues(item) {
     if (profEl) profBonus = parseInt(profEl.textContent.replace('+', '')) || 2;
   }
 
-  // Bônus Mágico do Item
-  const itemBonus = parseInt(item.attackBonus) || 0;
+  // Bonus de acerto e campo proprio, separado do bonus de dano.
+  const itemBonus = bonusAcertoItem(item);
 
-  return { modAttr, profBonus, itemBonus, attrUsed };
+  return { modAttr, profBonus, itemBonus, attrUsed, damageBonus: bonusDanoItem(item) };
 }
 
 // Calcula ataque de Magia (Spell)
-function getSpellAttackValues() {
-  let prof = 2;
-  const pe = document.getElementById('proficienciaValor');
-  if (pe) prof = parseInt(pe.textContent.replace('+', '')) || 2;
-
-  // Pega o atributo configurado na DT (ex: 'int', 'car')
+function getSpellAttackValues(spell = null) {
+  if (spell) {
+    const valores = valoresConjuracaoDaMagia(spell);
+    return valores ? { prof: valores.prof, mod: valores.mod, extra: valores.extra } : null;
+  }
   const key = state.spellDCConfig.selectedAttr;
   if (!key || key === 'none') return null;
-
-  let mod = getAttributeMod(key);
-  const extra = parseInt(state.spellDCConfig.extraMod) || 0;
-
-  return { prof, mod, extra };
+  return {
+    prof: proficienciaAtualMagia(),
+    mod: modificadorAtributoMagia(key),
+    extra: parseInt(state.spellDCConfig.extraMod, 10) || 0
+  };
 }
 
 
@@ -8977,286 +10293,18 @@ document.addEventListener('click', function (e) {
     const spellCard = (rollButton || e.target).closest('.spell-card');
     if (spellCard) {
       const spellId = spellCard.getAttribute('data-id');
-      const s = state.spells.find(x => String(x.id) === String(spellId));
+      const s = (state.spells || []).find(x => String(x.id) === String(spellId));
       if (!s) return;
-
-      const spellTitle = s.name || "Magia";
-      const nomeLimpo = spellTitle.toLowerCase();
-
-      const selectSlot = spellCard.querySelector('.spell-slot-selector');
-      const selectedLevel = selectSlot ? parseInt(selectSlot.value) : (s.levelNumber || 0);
-      const baseLevel = s.levelNumber || 0;
-      const comoRitual = !!spellCard.querySelector('.spell-ritual-toggle')?.checked;
-      const nivelEfetivo = baseLevel > 0 ? Math.max(baseLevel, selectedLevel || baseLevel) : 0;
-      if (!podeConjurarMagia(s, nivelEfetivo, comoRitual)) return;
-
-      const critRange = state.spellDCConfig.critRange || 20;
-      const critMult = state.spellDCConfig.critMult || 2;
-
-      // =========================================================
-      // LÓGICA DE MULTI-RAIOS (Rajada Mística / Raio Ardente)
-      // =========================================================
-      let numRaios = 0;
-      let isMultiAttack = false;
-
-      if (nomeLimpo.includes("rajada mística") || nomeLimpo.includes("eldritch blast")) {
-        const charLevel = getTotalCharacterLevel();
-        numRaios = 1;
-        if (charLevel >= 5) numRaios = 2;
-        if (charLevel >= 11) numRaios = 3;
-        if (charLevel >= 17) numRaios = 4;
-        isMultiAttack = true;
-      }
-      else if (nomeLimpo.includes("raio ardente") || nomeLimpo.includes("scorching ray")) {
-        // Se a magia estiver configurada errada como Nível 1 no JSON,
-        // mas o dropdown (selectedLevel) estiver em 2, usa 2.
-        // Se selectedLevel for 0 (erro), assume 2 (base do Raio Ardente)
-        const slotUsado = selectedLevel > 0 ? selectedLevel : 2;
-
-        // Fórmula Raio Ardente: 3 raios base (2º círculo) + 1 raio por nível acima
-        numRaios = 3 + (slotUsado - 2);
-        isMultiAttack = true;
-      }
-
-      if (isMultiAttack) {
-        const vals = getSpellAttackValues();
-        if (!vals) { alert("Configure a DT/Atributo de conjuração primeiro!"); return; }
-
-        let listaAcertosNumeros = [];
-        let listaDetalhesDano = [];
-        let totalDano = 0;
-        let teveCriticoGeral = false;
-        let teveFalhaGeral = false;
-
-        for (let i = 1; i <= numRaios; i++) {
-          // 1. ROLA ATAQUE
-          const d20 = Math.floor(Math.random() * 20) + 1;
-          const atkTotal = d20 + vals.prof + vals.mod + vals.extra;
-
-          let isCrit = (d20 >= critRange);
-          let isFumble = (d20 === 1);
-
-          if (isCrit) teveCriticoGeral = true;
-          if (isFumble) teveFalhaGeral = true;
-
-          // Formatação do número: <span class="cor">18</span>
-          let displayNum = atkTotal;
-          if (isCrit) displayNum = `<span class="dice-roll-max" title="Crítico!">${atkTotal}</span>`;
-          else if (isFumble) displayNum = `<span class="dice-roll-min" title="Falha!">${d20}</span>`;
-
-          listaAcertosNumeros.push(displayNum);
-
-          // 2. ROLA DANO
-          let formulaDano = s.damage || (nomeLimpo.includes("ardente") ? "2d6" : "1d10");
-
-          if (isCrit) {
-            const regex = /^(\d*)d(\d+)(.*)$/i;
-            const match = formulaDano.match(regex);
-            if (match) {
-              const q = (match[1] === "" ? 1 : parseInt(match[1])) * critMult;
-              formulaDano = `${q}d${match[2]}${match[3] || ''}`;
-            }
-          }
-
-          const resDano = rollDiceExpression(formulaDano);
-          totalDano += resDano.total;
-
-          // FORMATO LIMPO PEDIDO: "P1: 6"
-          listaDetalhesDano.push(`<strong>P${i}:</strong> ${resDano.total}`);
-        }
-
-        const attackRes = {
-          total: 0,
-          // Junta com vírgula e espaço
-          text: listaAcertosNumeros.join(', '),
-          detail: "Valores individuais de ataque",
-          isCrit: teveCriticoGeral,
-          isFumble: teveFalhaGeral,
-          label: "ACERTOS"
-        };
-
-        const damageRes = {
-          total: totalDano,
-          text: totalDano.toString(),
-          detail: listaDetalhesDano.join('<br>'),
-          label: "DANO TOTAL",
-          isCrit: false
-        };
-
-        showCombatResults(spellTitle, attackRes, damageRes);
-        consumirSlotSeNecessario(selectedLevel > 0 ? selectedLevel : 2, s, comoRitual);
-        return;
-      }
-
-      // =========================================================
-      // 2. LÓGICA DE MÍSSEIS MÁGICOS (Mantida)
-      // =========================================================
-      if (nomeLimpo.includes("mísseis mágicos") || nomeLimpo.includes("misseis magicos")) {
-        let numProjectiles = 3 + (selectedLevel - baseLevel);
-        let totalDamage = 0;
-        let allRollsDetails = [];
-        const damageText = s.damage || "1d4+1";
-
-        for (let i = 1; i <= numProjectiles; i++) {
-          let res = rollDiceExpression(damageText);
-          totalDamage += res.total;
-          // FORMATO LIMPO: "P1: 4"
-          allRollsDetails.push(`P${i}: ${res.text}`);
-        }
-
-        const damageRes = {
-          total: totalDamage,
-          text: totalDamage.toString(),
-          detail: allRollsDetails.join('<br>'),
-          label: `${numProjectiles} PROJÉTEIS`
-        };
-
-        showCombatResults(spellTitle, null, damageRes);
-        consumirSlotSeNecessario(nivelEfetivo, s, comoRitual);
-        return;
-      }
-
-      // =========================================================
-      // 3. CASO PADRÃO (Magias Normais)
-      // =========================================================
-      let attackRes = null;
-      const usaResistencia = s.attrs?.resistencia && s.attrs.resistencia !== "-" && s.attrs.resistencia !== "";
-
-      if (!usaResistencia) {
-        const vals = getSpellAttackValues();
-        if (vals) {
-          const d20 = Math.floor(Math.random() * 20) + 1;
-          const totalAttack = d20 + vals.prof + vals.mod + vals.extra;
-          const isCrit = (d20 >= critRange);
-          const isFumble = (d20 === 1);
-          const d20Html = isCrit ? `<span class="dice-roll-max">${d20}</span>` : (isFumble ? `<span class="dice-roll-min">1</span>` : d20);
-
-          attackRes = {
-            total: totalAttack,
-            text: totalAttack.toString(),
-            detail: `${d20Html} + ${vals.mod} + ${vals.prof} + ${vals.extra}`,
-            isCrit: isCrit,
-            isFumble: isFumble,
-            label: "ACERTO"
-          };
-        }
-      }
-
-      // Rola Dano
-      const damageTextElement = spellCard.querySelector('.dynamic-damage-text');
-      let damageFormula = damageTextElement ? damageTextElement.textContent : s.damage;
-
-      if (damageFormula.includes('(')) damageFormula = damageFormula.split('(')[0].trim();
-
-      let damageRes = null;
-      if (damageFormula && damageFormula !== '-' && damageFormula !== '0') {
-        if (attackRes && attackRes.isCrit) {
-          const regexDice = /^(\d*)d(\d+)(.*)$/i;
-          const match = damageFormula.match(regexDice);
-          if (match) {
-            const qtd = match[1] === "" ? 1 : parseInt(match[1]);
-            const faces = match[2];
-            const resto = match[3] || "";
-            damageFormula = `${qtd * critMult}d${faces}${resto}`;
-          }
-        }
-        damageRes = rollDiceExpression(damageFormula);
-        if (attackRes && attackRes.isCrit) {
-          damageRes.isCrit = false;
-          damageRes.label = "DANO";
-        }
-      }
-
-      showCombatResults(spellTitle, attackRes, damageRes);
-      consumirSlotSeNecessario(nivelEfetivo, s, comoRitual);
+      conjurarMagia(s, spellCard);
       return;
     }
 
-    // -------------------------------------------------------------
-    // B. VERIFICA SE É ITEM (ARMA/INVENTÁRIO) - MANTIDO IGUAL
-    // -------------------------------------------------------------
+    // B. ITEM: mesma rolagem unica do cartao, sem duplicar.
     const itemCard = e.target.closest('.item-card');
     if (itemCard) {
       const itemId = itemCard.getAttribute('data-id');
       const item = state.inventory.find(i => String(i.id) === String(itemId));
-
-      if (item) {
-        let attackRes = null;
-        const margemCritico = parseInt(item.crit) || 20;
-        const temAtributoDefinido = item.attackAttribute && item.attackAttribute !== 'Nenhum';
-
-        if (item.type === 'Arma' || temAtributoDefinido) {
-          const { modAttr, profBonus, itemBonus, attrUsed } = getItemAttackValues(item);
-          const d20 = Math.floor(Math.random() * 20) + 1;
-          const totalAttack = d20 + modAttr + profBonus + itemBonus;
-
-          const isCrit = (d20 >= margemCritico);
-          const isFumble = (d20 === 1);
-          const d20Html = isCrit ? `<span class="dice-roll-max">${d20}</span>` : (isFumble ? `<span class="dice-roll-min">1</span>` : d20);
-
-          const detailParts = [d20Html];
-          const nomeAttr = attrUsed || (item.type === 'Arma' ? ((item.tipoArma || '').includes('istancia') ? 'Destreza' : 'Força') : '');
-
-          if (modAttr !== 0) detailParts.push(`${modAttr} (${nomeAttr.substring(0, 3)})`);
-          if (profBonus !== 0) detailParts.push(`${profBonus} (Prof)`);
-          if (itemBonus !== 0) detailParts.push(`${itemBonus} (Item)`);
-
-          attackRes = {
-            total: totalAttack,
-            text: totalAttack.toString(),
-            detail: detailParts.join(' + '),
-            isCrit: isCrit,
-            isFumble: isFumble
-          };
-        }
-
-        let damageRes = null;
-        let expressionDano = "";
-        let damageCriticalMultiplier = 1;
-        let baseDano = item.damage || '0';
-        if (item.empunhadura === 'Versátil' && item.useTwoHands && item.damage2Hands) {
-          baseDano = item.damage2Hands;
-        }
-
-        expressionDano = getItemDamageDetails(item).expression;
-
-        if (expressionDano && expressionDano !== '-' && expressionDano !== '0') {
-          if (attackRes && attackRes.isCrit) {
-            const multStr = item.multiplicador ? String(item.multiplicador) : "2";
-            const partes = multStr.split('+');
-            const fator = parseInt(partes[0]) || 2;
-            const bonusExtraCrit = partes.length > 1 ? (parseInt(partes[1]) || 0) : 0;
-            damageCriticalMultiplier = fator;
-
-            if (/d/i.test(expressionDano)) {
-              let novaExpressao = multiplyDiceExpression(expressionDano, fator);
-              if (bonusExtraCrit > 0) novaExpressao += `+${bonusExtraCrit}`;
-
-              damageRes = rollDiceExpression(novaExpressao);
-              damageRes.isCrit = false;
-              damageRes.label = "DANO";
-            } else {
-              let danoFixo = rollDiceExpression(expressionDano).total;
-              let totalCrit = (danoFixo * fator) + bonusExtraCrit;
-              damageRes = {
-                total: totalCrit,
-                text: totalCrit.toString(),
-                detail: `${danoFixo} x ${fator} + ${bonusExtraCrit}`,
-                isCrit: false,
-                label: "DANO"
-              };
-            }
-          } else {
-            damageRes = rollDiceExpression(expressionDano);
-          }
-        }
-
-        if (damageRes) {
-          damageRes.detail = formatItemDamageRollDetail(damageRes, item, damageCriticalMultiplier);
-        }
-
-        if (attackRes || damageRes) showCombatResults(item.name, attackRes, damageRes);
-      }
+      if (item) rolarItemInventario(item);
       return;
     }
 
@@ -9395,6 +10443,7 @@ window.mesclarEstadoVisual = function (estadoAntigo, estadoNovo) {
   });
 
   normalizarPericiasFicha(estadoNovo);
+  normalizarItensFicha(estadoNovo);
   if (typeof window.normalizePassiveAbilityActivation === 'function') {
     estadoNovo.abilities = Array.isArray(estadoNovo.abilities) ? estadoNovo.abilities : [];
     window.normalizePassiveAbilityActivation(estadoNovo.abilities);
@@ -9405,139 +10454,451 @@ window.mesclarEstadoVisual = function (estadoAntigo, estadoNovo) {
 /* =============================================================
    CORREÇÃO 1: CONSUMO DE SLOT BLINDADO (SEM GASTO DUPLO)
 ============================================================= */
-window.isConsumingSlot = false; // Trava global
+/* =============================================================
+   CONJURAR: ESPACO COMUM OU DE PACTO, RITUAL E CONCENTRACAO
+   O circulo e escolha manual no cartao. Se houver mais de uma reserva
+   possivel (comum, pacto do Bruxo, pacto da Alma Profana), um prompt
+   pequeno pergunta qual gastar. Pacto conjura no circulo do pacto.
+============================================================= */
+window.isConsumingSlot = false;
 
-function nivelPactoAtual() {
-  const gravado = parseInt(state.spellSlots?.pact?.level, 10);
-  if (!Number.isNaN(gravado) && gravado > 0) return gravado;
-  try {
-    return calcularRecursosTotais(state.niveisClasses || {}, state.abilities || [], state.atributos || {}).pact.nivel || 0;
-  } catch (e) {
-    return 0;
+function sincronizarStatusEspaco(chave, maximo) {
+  initSpellSlotsState();
+  if (!state.spellSlots[chave]) state.spellSlots[chave] = { status: [] };
+  if (!Array.isArray(state.spellSlots[chave].status)) state.spellSlots[chave].status = [];
+  const status = state.spellSlots[chave].status;
+  while (status.length < maximo) status.push(false);
+  if (status.length > maximo) state.spellSlots[chave].status = status.slice(0, maximo);
+  return state.spellSlots[chave].status;
+}
+
+/* Reservas que podem pagar a magia. O maximo vem do calculo atual, nao
+   do tamanho do array gravado: circulo novo nao bloqueia e descer de
+   nivel nao deixa espaco fantasma. */
+function opcoesEspacoMagia(spell, circuloEscolhido) {
+  const base = parseInt(spell?.levelNumber, 10) || 0;
+  const recursos = recursosMagiaAtuais();
+  const opcoes = [];
+  const disponiveis = (chave, maximo) => {
+    if (maximo <= 0) return 0;
+    const status = sincronizarStatusEspaco(chave, maximo);
+    return status.filter(gasto => !gasto).length;
+  };
+
+  const maxComum = recursos.slots[circuloEscolhido - 1] || 0;
+  const dispComum = disponiveis(String(circuloEscolhido), maxComum);
+  if (dispComum > 0) {
+    opcoes.push({
+      tipo: 'normal',
+      chave: String(circuloEscolhido),
+      circulo: circuloEscolhido,
+      rotulo: `Espaço comum de ${circuloEscolhido}º círculo (${dispComum} disponíve${dispComum > 1 ? 'is' : 'l'})`
+    });
   }
+  [['pacto-bruxo', 'pact', recursos.pacts.bruxo, 'pacto do Bruxo'],
+   ['pacto-alma', 'pact_alma', recursos.pacts.almaProfana, 'pacto da Alma Profana']].forEach(([tipo, chave, pacto, nome]) => {
+    if (pacto.qtd <= 0 || pacto.nivel < base) return;
+    const disp = disponiveis(chave, pacto.qtd);
+    if (disp <= 0) return;
+    opcoes.push({
+      tipo,
+      chave,
+      circulo: pacto.nivel,
+      rotulo: `Espaço de ${nome} de ${pacto.nivel}º círculo (${disp} disponíve${disp > 1 ? 'is' : 'l'})`
+    });
+  });
+  return opcoes;
 }
 
 function espacoDisponivel(selectedLevel) {
-  initSpellSlotsState();
-  const normal = state.spellSlots[String(selectedLevel)]?.status || [];
-  if (normal.includes(false)) return 'normal';
-  const pactLvl = nivelPactoAtual();
-  const pacto = state.spellSlots.pact?.status || [];
-  if (pactLvl >= selectedLevel && pacto.includes(false)) return 'pacto';
-  return null;
+  const opcoes = opcoesEspacoMagia({ levelNumber: selectedLevel }, selectedLevel);
+  return opcoes.length ? opcoes[0].tipo : null;
 }
 
-// Confere preparo e espaco ANTES de rolar. Retorna true se pode conjurar.
+function avisoMagia(texto) {
+  if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(texto);
+  else alert(texto.replace(/<br>/g, '\n'));
+}
+
+/* Confere preparo, ritual e espaco antes de rolar ou gastar. */
 function podeConjurarMagia(spell, selectedLevel, comoRitual = false) {
-  if (!spell || (spell.levelNumber || 0) <= 0) return true;
-  if (!spell.active && !spell.alwaysPrepared) {
-    const msg = `${spell.name || 'Magia'} não está preparada. Prepare a magia antes de conjurar.`;
-    if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
-    else alert(msg);
-    return false;
-  }
+  if (!spell) return false;
+  const base = parseInt(spell.levelNumber, 10) || 0;
+  if (base <= 0) return true;
   if (comoRitual) {
     if (!spell.ritual) {
-      const msg = `${spell.name || 'Magia'} não pode ser conjurada como ritual.`;
-      if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
-      else alert(msg);
+      avisoMagia(`${spell.name || 'Magia'} não pode ser conjurada como ritual.`);
+      return false;
+    }
+    const regra = regraRitualDaMagia(spell);
+    if (!regra) {
+      avisoMagia(`${spell.name || 'Magia'} é ritual, mas a classe gravada nela não conjura ritual.`);
+      return false;
+    }
+    if (regra === 'preparada' && !(spell.active || spell.alwaysPrepared)) {
+      avisoMagia(`${spell.name || 'Magia'} precisa estar preparada para o ritual desta classe.`);
       return false;
     }
     return true;
   }
-  if (!espacoDisponivel(selectedLevel)) {
-    const msg = `Sem espaços de ${selectedLevel}º círculo disponíveis!`;
-    if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
-    else alert(msg);
+  if (!magiaDisponivelParaConjurar(spell)) {
+    avisoMagia(`${spell.name || 'Magia'} não está preparada. Prepare a magia antes de conjurar.`);
+    return false;
+  }
+  if (!opcoesEspacoMagia(spell, selectedLevel).length) {
+    avisoMagia(`Sem espaços disponíveis para conjurar ${spell.name || 'a magia'} em ${selectedLevel}º círculo.`);
     return false;
   }
   return true;
 }
 window.podeConjurarMagia = podeConjurarMagia;
 
+/* Prompt pequeno de escolha, no mesmo visual da selecao de classe. */
+function promptEscolhaMagia(titulo, texto, opcoes, callback) {
+  const overlay = document.createElement('div');
+  overlay.className = 'class-selection-overlay';
+  overlay.style = 'position:fixed; inset:0; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; z-index:20000; font-family:sans-serif;';
+  const content = document.createElement('div');
+  content.style = 'background:#1a1a1a; padding:25px; border-radius:8px; border:2px solid #9c27b0; text-align:center; width:320px; max-width:92vw; box-shadow:0 0 20px rgba(156,39,176,0.4); position:relative;';
+  content.innerHTML = `
+    <button type="button" title="Cancelar" aria-label="Cancelar" style="position:absolute; top:8px; right:10px; background:transparent; border:none; color:#888; font-size:18px; font-weight:bold; cursor:pointer;">✖</button>
+    <h4 style="color:#fff; margin:5px 0 12px;">${escapeHtml(titulo)}</h4>
+    <p style="color:#bbb; font-size:13px; margin-bottom:18px;">${escapeHtml(texto)}</p>
+    <div style="display:flex; flex-direction:column; gap:10px;"></div>`;
+  overlay.appendChild(content);
+  document.body.appendChild(overlay);
+  const fechar = () => overlay.remove();
+  content.querySelector('button').onclick = fechar;
+  overlay.onclick = (e) => { if (e.target === overlay) fechar(); };
+  const container = content.querySelector('div');
+  opcoes.forEach(opcao => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = opcao.rotulo;
+    btn.style = 'background:#222; color:#fff; border:1px solid #444; padding:10px; border-radius:4px; cursor:pointer; font-weight:bold;';
+    btn.onmouseover = () => btn.style.borderColor = '#9c27b0';
+    btn.onmouseout = () => btn.style.borderColor = '#444';
+    btn.onclick = () => { fechar(); callback(opcao); };
+    container.appendChild(btn);
+  });
+}
+
 function ligarConcentracaoSePreciso(spell) {
   if (!spell?.concentration) return;
-  const conditions = new Set(Array.isArray(state.conditions) ? state.conditions : []);
-  if (conditions.has('concentrating')) return;
-  conditions.add('concentrating');
-  state.conditions = [...conditions];
-  if (typeof renderizarCondicoesFicha === 'function') renderizarCondicoesFicha();
-  if (state._id && window.socket?.connected) {
-    window.socket.emit('character:condition_toggle', {
-      characterId: String(state._id),
-      condition: 'concentrating',
-      active: true
-    });
+  const anterior = concentracaoAtual();
+  state.concentracaoMagia = { id: spell.id, name: spell.name || 'Magia' };
+  sincronizarCondicaoConcentracao(true);
+  if (anterior && normalizarChaveMagia(anterior) !== normalizarChaveMagia(spell.name)) {
+    avisoMagia(`Concentração trocada: ${anterior} encerrada, agora concentrando em ${spell.name}.`);
   }
 }
 
-function consumirSlotSeNecessario(selectedLevel, spell = null, comoRitual = false) {
+function gastarEspacoEscolhido(escolha) {
+  if (!escolha?.chave) return true;
   if (window.isConsumingSlot) return false;
-  if (!selectedLevel || selectedLevel <= 0) {
-    ligarConcentracaoSePreciso(spell);
-    return true;
-  }
-  if (comoRitual) {
-    ligarConcentracaoSePreciso(spell);
-    saveStateToServer();
-    if (typeof exibirAvisoTemporario === 'function') {
-      exibirAvisoTemporario('Conjurada como ritual, sem gastar espaço.');
-    }
-    return true;
-  }
-
   window.isConsumingSlot = true;
-  setTimeout(() => { window.isConsumingSlot = false; }, 500);
-  initSpellSlotsState();
-
-  // Ordem de consumo: pacto primeiro quando o nivel do pacto e o circulo
-  // escolhido, senao espaco normal primeiro e pacto como reserva.
-  const pactLvl = nivelPactoAtual();
-  const ordem = pactLvl === selectedLevel ? ['pacto', 'normal'] : ['normal', 'pacto'];
-  let tipoGasto = '';
-
-  for (const tipo of ordem) {
-    if (tipo === 'normal') {
-      const status = state.spellSlots[String(selectedLevel)]?.status || [];
-      const idx = status.indexOf(false);
-      if (idx !== -1) {
-        status[idx] = true;
-        tipoGasto = `${selectedLevel}º Círculo`;
-        break;
-      }
-    } else if (pactLvl >= selectedLevel) {
-      const status = state.spellSlots.pact?.status || [];
-      const idx = status.indexOf(false);
-      if (idx !== -1) {
-        status[idx] = true;
-        state.spellSlots.pact.level = pactLvl;
-        tipoGasto = `Pacto (${pactLvl}º)`;
-        break;
-      }
-    }
+  const recursos = recursosMagiaAtuais();
+  const maximo = escolha.tipo === 'normal'
+    ? (recursos.slots[escolha.circulo - 1] || 0)
+    : escolha.tipo === 'pacto-bruxo' ? recursos.pacts.bruxo.qtd : recursos.pacts.almaProfana.qtd;
+  try {
+    const status = sincronizarStatusEspaco(escolha.chave, maximo);
+    const idx = status.indexOf(false);
+    if (idx === -1) return false;
+    status[idx] = true;
+    if (escolha.tipo !== 'normal') state.spellSlots[escolha.chave].level = escolha.circulo;
+    return true;
+  } finally {
+    window.isConsumingSlot = false;
   }
+}
 
-  if (!tipoGasto) {
-    const msg = `Sem espaços de ${selectedLevel}º Círculo disponíveis!`;
-    if (typeof exibirAvisoTemporario === 'function') exibirAvisoTemporario(msg);
-    else alert(msg);
+/* Compatibilidade: gasto direto sem prompt, na ordem comum e depois pacto. */
+function consumirSlotSeNecessario(selectedLevel, spell = null, comoRitual = false) {
+  if (!selectedLevel || selectedLevel <= 0 || comoRitual) {
+    ligarConcentracaoSePreciso(spell);
+    if (comoRitual) { saveStateToServer(); avisoMagia('Conjurada como ritual, sem gastar espaço.'); }
+    return true;
+  }
+  const opcoes = opcoesEspacoMagia(spell || { levelNumber: selectedLevel }, selectedLevel);
+  if (!opcoes.length || !gastarEspacoEscolhido(opcoes[0])) {
+    avisoMagia(`Sem espaços de ${selectedLevel}º círculo disponíveis.`);
     return false;
   }
-
   ligarConcentracaoSePreciso(spell);
   saveStateToServer();
   renderActiveTab();
-  if (typeof exibirAvisoTemporario === 'function') {
-    exibirAvisoTemporario(`Gasto: Espaço de ${tipoGasto}`);
+  avisoMagia(`Gasto: ${opcoes[0].rotulo.replace(/ \(\d+ dispon.*\)$/, '')}`);
+  return true;
+}
+
+function rolarAtaqueMagia(spell, opcoes = {}) {
+  const valores = valoresConjuracaoDaMagia(spell);
+  if (!valores) return null;
+  const critRange = parseInt(state.spellDCConfig?.critRange, 10) || 20;
+  const adv = opcoes.vantagem || 0;
+  const dis = (opcoes.desvantagem || 0) + desvantagemPorExaustao('ataque');
+  const resultado = rollDiceWithAdvantage(`1d20 + ${valores.ataque}`, adv, dis);
+  const dadoEscolhido = resultado.total - valores.ataque;
+  resultado.isCrit = dadoEscolhido >= critRange;
+  resultado.isFumble = dadoEscolhido === 1;
+  resultado.dado = dadoEscolhido;
+  resultado.label = 'ACERTO';
+  resultado.detail = `${resultado.detail} · ataque ${valores.ataque >= 0 ? '+' : ''}${valores.ataque} (${spell.spellClass || 'classe da magia'})`;
+  return resultado;
+}
+
+function rolarFormulaMagia(formula, critico, rotulo) {
+  if (!formulaMagiaValida(formula)) return null;
+  if (!/^[+-]?\s*(\d*d\d+|\d+)(\s*[+-]\s*(\d*d\d+|\d+))*$/i.test(String(formula).trim())) {
+    return { total: 0, text: String(formula), detail: 'Valor conforme a descrição da magia.', label: rotulo, isCrit: false };
+  }
+  let expr = String(formula).trim();
+  if (critico) expr = multiplyDiceExpression(expr, parseInt(state.spellDCConfig?.critMult, 10) || 2);
+  const resultado = rollDiceExpression(expr);
+  resultado.isCrit = false;
+  resultado.label = rotulo;
+  return resultado;
+}
+
+function armaCorpoACorpoEquipada() {
+  return (state.inventory || []).find(item =>
+    item.equip && item.type === 'Arma' &&
+    !normalizarChaveMagia(item.tipoArma).includes('distancia')) || null;
+}
+
+function executarConjuracao(spell, escolha, opcoes = {}) {
+  const base = parseInt(spell.levelNumber, 10) || 0;
+  const circulo = Math.max(base, escolha?.circulo || base);
+  const nome = normalizarChaveMagia(spell.name);
+  const valores = valoresConjuracaoDaMagia(spell);
+  const resolucao = tipoResolucaoMagia(spell);
+  const formula = formulaExibicaoMagia(spell, circulo);
+  const textoUpcast = textoUpcastMagia(spell, circulo);
+
+  if (escolha?.chave && !gastarEspacoEscolhido(escolha)) {
+    avisoMagia('O espaço escolhido não está mais disponível. Nada foi gasto.');
+    return false;
+  }
+  ligarConcentracaoSePreciso(spell);
+
+  let attackRes = null;
+  let damageRes = null;
+
+  const multiAtaque = (quantidade, formulaDano, rotuloDano, criticoEspecial) => {
+    const acertos = [];
+    const detalhes = [];
+    let total = 0;
+    let teveCritico = false;
+    let teveFalha = false;
+    for (let i = 1; i <= quantidade; i++) {
+      const atk = rolarAtaqueMagia(spell, opcoes);
+      if (!atk) break;
+      if (atk.isCrit) teveCritico = true;
+      if (atk.isFumble) teveFalha = true;
+      acertos.push(atk.isCrit
+        ? `<span class="dice-roll-max" title="Crítico">${atk.total}</span>`
+        : atk.isFumble ? `<span class="dice-roll-min" title="Falha">${atk.dado}</span>` : atk.total);
+      const expr = atk.isCrit && criticoEspecial ? criticoEspecial : formulaDano;
+      const dano = rolarFormulaMagia(expr, atk.isCrit && !criticoEspecial, rotuloDano);
+      total += dano?.total || 0;
+      detalhes.push(`<strong>P${i}:</strong> ${dano?.total ?? 0}`);
+    }
+    attackRes = {
+      total: 0, text: acertos.join(', '), detail: 'Valores individuais de ataque',
+      isCrit: teveCritico, isFumble: teveFalha, label: 'ACERTOS'
+    };
+    damageRes = { total, text: String(total), detail: detalhes.join('<br>'), label: rotuloDano, isCrit: false };
+    return { teveFalha };
+  };
+
+  if (nome === 'rajada mistica') {
+    multiAtaque(tierTruque(), spell.damage || '1d10', 'DANO TOTAL');
+  } else if (nome === 'raio ardente') {
+    multiAtaque(3 + Math.max(0, circulo - 2), spell.damage || '2d6', 'DANO TOTAL');
+  } else if (nome.includes('misseis magicos de jim')) {
+    const quantidade = 3 + Math.max(0, circulo - 1);
+    const { teveFalha } = multiAtaque(quantidade, spell.damage || '2d4', 'DANO TOTAL', '5d4');
+    if (teveFalha) {
+      damageRes.detail += `<br>Um dardo rolou 1: todos erram e explodem em você, ${quantidade} de dano.`;
+    }
+  } else if (nome === 'misseis magicos') {
+    const quantidade = 3 + Math.max(0, circulo - 1);
+    let total = 0;
+    const detalhes = [];
+    for (let i = 1; i <= quantidade; i++) {
+      const dano = rolarFormulaMagia(spell.damage || '1d4+1', false, 'PROJÉTIL');
+      total += dano?.total || 0;
+      detalhes.push(`P${i}: ${dano?.total ?? 0}`);
+    }
+    damageRes = { total, text: String(total), detail: detalhes.join('<br>'), label: `${quantidade} PROJÉTEIS`, isCrit: false };
+  } else if (nome === 'pedra magica') {
+    const restantes = parseInt(state.pedrasMagicas, 10) || 0;
+    if (restantes <= 0) {
+      state.pedrasMagicas = 3;
+      damageRes = {
+        total: 0, text: '3 pedras',
+        detail: `Pedras imbuídas por 1 minuto. Arremesse com ataque mágico ${valores ? (valores.ataque >= 0 ? '+' : '') + valores.ataque : ''}, dano ${formula}. Clique de novo para arremessar.`,
+        label: 'CONJURADA', isCrit: false
+      };
+    } else {
+      state.pedrasMagicas = restantes - 1;
+      attackRes = rolarAtaqueMagia(spell, opcoes);
+      damageRes = rolarFormulaMagia(formula, attackRes?.isCrit, 'DANO');
+      if (damageRes) damageRes.detail += `<br>Pedras restantes: ${state.pedrasMagicas}`;
+    }
+  } else if (nome === 'lamina estrondosa' || nome === 'lamina da chama esverdeada') {
+    const arma = armaCorpoACorpoEquipada();
+    const tier = tierTruque();
+    const extraDados = tier - 1;
+    if (arma) {
+      const { modAttr, profBonus, itemBonus, attrUsed } = getItemAttackValues(arma);
+      const bonus = modAttr + profBonus + itemBonus;
+      const resultado = rollDiceWithAdvantage(`1d20 + ${bonus}`,
+        opcoes.vantagem || 0, (opcoes.desvantagem || 0) + desvantagemPorExaustao('ataque'));
+      const dado = resultado.total - bonus;
+      attackRes = {
+        ...resultado, dado,
+        isCrit: dado >= (parseInt(state.spellDCConfig?.critRange, 10) || 20),
+        isFumble: dado === 1, label: 'ACERTO (ARMA)',
+        detail: `${resultado.detail} · ${arma.name} (${attrUsed || 'arma'})`
+      };
+      let expr = getItemDamageDetails(arma).expression;
+      if (extraDados > 0) expr = `${expr}+${extraDados}d8`;
+      damageRes = rolarFormulaMagia(expr, attackRes.isCrit, 'DANO');
+      damageRes = aplicarBonusCriticoItem(damageRes, arma, dado, attackRes.isCrit);
+    } else {
+      avisoMagia('Nenhuma arma corpo a corpo equipada. Rolando ataque com o maior entre Força e Destreza, sem dano de arma.');
+      const bonus = Math.max(modificadorAtributoMagia('for'), modificadorAtributoMagia('dex')) + proficienciaAtualMagia();
+      const resultado = rollDiceWithAdvantage(`1d20 + ${bonus}`,
+        opcoes.vantagem || 0, (opcoes.desvantagem || 0) + desvantagemPorExaustao('ataque'));
+      const dado = resultado.total - bonus;
+      attackRes = { ...resultado, dado, isCrit: dado === 20, isFumble: dado === 1, label: 'ACERTO (ARMA)' };
+      damageRes = extraDados > 0 ? rolarFormulaMagia(`${extraDados}d8`, attackRes.isCrit, 'DANO EXTRA') : null;
+    }
+    if (damageRes) {
+      if (nome === 'lamina estrondosa') {
+        damageRes.detail += `<br>Se o alvo se mover voluntariamente: ${tier}d8 trovejante.`;
+      } else {
+        const mod = valores?.mod || 0;
+        const secundario = extraDados > 0 ? `${extraDados}d8${mod >= 0 ? '+' : ''}${mod}` : String(mod);
+        damageRes.detail += `<br>Criatura secundária a até 1,5m: ${secundario} ígneo.`;
+      }
+    }
+  } else if (nome === 'pedagio dos mortos') {
+    const tier = tierTruque();
+    const expr = opcoes.alvoFerido ? `${tier}d12` : `${tier}d8`;
+    attackRes = valores ? {
+      total: valores.cd, text: `CD ${valores.cd}`,
+      detail: `Sabedoria CD ${valores.cd} (${spell.spellClass || 'classe da magia'})`,
+      isCrit: false, isFumble: false, label: 'RESISTÊNCIA'
+    } : null;
+    damageRes = rolarFormulaMagia(expr, false, 'DANO');
+  } else if (resolucao === 'ataque' || resolucao === 'arma') {
+    attackRes = rolarAtaqueMagia(spell, opcoes);
+    damageRes = rolarFormulaMagia(formula, attackRes?.isCrit, 'DANO');
+  } else if (resolucao === 'resistencia') {
+    attackRes = valores ? {
+      total: valores.cd, text: `CD ${valores.cd}`,
+      detail: `${spell.attrs?.resistencia || 'Resistência'} CD ${valores.cd} (${spell.spellClass || 'classe da magia'})`,
+      isCrit: false, isFumble: false, label: 'RESISTÊNCIA'
+    } : null;
+    damageRes = rolarFormulaMagia(formula, false, 'DANO');
+  } else if (resolucao === 'cura') {
+    damageRes = rolarFormulaMagia(formula, false, 'CURA');
+  } else {
+    damageRes = rolarFormulaMagia(formula, false, 'EFEITO');
+  }
+
+  if (!damageRes) {
+    damageRes = {
+      total: 0, text: 'Conjurada',
+      detail: [textoUpcast, spell.attrs?.duracao ? `Duração: ${duracaoExibicaoMagia(spell, circulo)}` : '',
+        spell.attrs?.alvo ? `Alvo: ${alvoExibicaoMagia(spell, circulo)}` : '']
+        .filter(Boolean).join('<br>') || 'Efeito aplicado conforme a descrição.',
+      label: 'EFEITO', isCrit: false
+    };
+  } else if (textoUpcast) {
+    damageRes.detail = `${damageRes.detail || ''}<br>${textoUpcast}`;
+  }
+
+  showCombatResults(spell.name || 'Magia', attackRes, damageRes);
+  saveStateToServer();
+  renderActiveTab();
+  if (escolha?.tipo === 'ritual') {
+    avisoMagia(`${spell.name} conjurada como ritual em ${base}º círculo, sem gastar espaço.`);
+  } else if (escolha?.chave) {
+    avisoMagia(`Gasto: ${escolha.rotulo.replace(/ \(\d+ dispon.*\)$/, '')}.`);
   }
   return true;
 }
+
+function conjurarMagia(spell, card = null, opcoes = {}) {
+  if (!spell || spell.isBloodCurse) return false;
+  const base = parseInt(spell.levelNumber, 10) || 0;
+  const select = card?.querySelector('.spell-slot-selector');
+  const circuloEscolhido = Math.max(base,
+    parseInt(select?.value, 10) || parseInt(spell.selectedCircle, 10) || base);
+  const comoRitual = !!card?.querySelector('.spell-ritual-toggle')?.checked;
+
+  if (!podeConjurarMagia(spell, circuloEscolhido, comoRitual)) return false;
+
+  if (spell.concentration) {
+    const ativa = concentracaoAtual();
+    if (ativa && normalizarChaveMagia(ativa) !== normalizarChaveMagia(spell.name)) {
+      if (!confirm(`Você está concentrando em ${ativa}. Conjurar ${spell.name} encerra ${ativa}. Continuar?`)) {
+        return false;
+      }
+    }
+  }
+
+  const seguir = (opcoesFinais) => {
+    if (base <= 0) return executarConjuracao(spell, { tipo: 'truque', circulo: 0 }, opcoesFinais);
+    if (comoRitual) return executarConjuracao(spell, { tipo: 'ritual', circulo: base }, opcoesFinais);
+    const reservas = opcoesEspacoMagia(spell, circuloEscolhido);
+    if (!reservas.length) {
+      avisoMagia(`Sem espaços disponíveis para conjurar ${spell.name} em ${circuloEscolhido}º círculo.`);
+      return false;
+    }
+    if (reservas.length === 1) return executarConjuracao(spell, reservas[0], opcoesFinais);
+    promptEscolhaMagia('Qual espaço gastar?',
+      `${spell.name} em ${circuloEscolhido}º círculo pode usar mais de uma reserva.`,
+      reservas,
+      escolha => executarConjuracao(spell, escolha, opcoesFinais));
+    return true;
+  };
+
+  if (normalizarChaveMagia(spell.name) === 'pedagio dos mortos' && opcoes.alvoFerido === undefined) {
+    const tier = tierTruque();
+    promptEscolhaMagia('Pedágio dos Mortos', 'O alvo já está ferido?',
+      [
+        { rotulo: `Alvo ferido (${tier}d12)`, valor: true },
+        { rotulo: `Alvo íntegro (${tier}d8)`, valor: false }
+      ],
+      escolha => seguir({ ...opcoes, alvoFerido: escolha.valor }));
+    return true;
+  }
+  return seguir(opcoes);
+}
+window.conjurarMagia = conjurarMagia;
 
 /* =============================================================
    SISTEMA AVANÇADO DE ROLAGEM (POPUP ARRASTÁVEL + MOBILE)
 ============================================================= */
 
 // 1. Função Matemática Atualizada (Suporta N dados)
+/* Exaustao: nivel 1 desvantagem em testes de habilidade;
+   nivel 3 tambem em ataques e testes de resistencia. */
+function desvantagemPorExaustao(tipo) {
+  const nivel = typeof nivelExaustaoAtual === 'function'
+    ? nivelExaustaoAtual()
+    : Math.max(0, Math.min(6, parseInt(state?.exhaustionLevel, 10) || 0));
+  if (tipo === 'habilidade') return nivel >= 1 ? 1 : 0;
+  if (tipo === 'ataque' || tipo === 'resistencia') return nivel >= 3 ? 1 : 0;
+  return 0;
+}
+window.desvantagemPorExaustao = desvantagemPorExaustao;
+
 function rollDiceWithAdvantage(expression, advCount, disCount) {
   const cleanExpr = expression.toLowerCase().trim();
 
@@ -9605,14 +10966,18 @@ function rollDiceWithAdvantage(expression, advCount, disCount) {
 let menuState = { adv: 0, dis: 0 };
 
 // 3. Criar Popup Arrastável (DESIGN FINAL: SEM BOTÃO NORMAL EM CIMA)
-window.abrirMenuRolagem = function (e, titulo, expressionAttack, expressionDamage = null) {
+window.abrirMenuRolagem = function (e, titulo, expressionAttack, expressionDamage = null, onExecute = null) {
   if (e.preventDefault) e.preventDefault();
   if (e.stopPropagation) e.stopPropagation();
 
   const old = document.querySelector('.roll-context-menu');
   if (old) old.remove();
 
-  menuState = { adv: 0, dis: 0 };
+  const tituloNorm = String(titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const tipoRolagem = tituloNorm.startsWith('pericia') || tituloNorm === 'iniciativa'
+    ? 'habilidade'
+    : (tituloNorm.includes('salvaguarda') || tituloNorm.includes('resistencia') ? 'resistencia' : 'ataque');
+  menuState = { adv: 0, dis: desvantagemPorExaustao(tipoRolagem) };
 
   const menu = document.createElement('div');
   menu.className = 'roll-context-menu';
@@ -9642,11 +11007,12 @@ window.abrirMenuRolagem = function (e, titulo, expressionAttack, expressionDamag
                 </div>
             </div>
 
+            ${menuState.dis ? `<div style="font-size:11px; color:#ffb74d; text-align:center;">Exaustão: desvantagem aplicada</div>` : ''}
             <div class="roll-row">
                 <div class="roll-label" style="color:#f44336;">DESVANTAGEM</div>
                 <div class="roll-controls">
                     <button class="tri-btn arrow-up-dis" onclick="alterarRolagem('dis', 1)">▲</button>
-                    <span id="val-dis" class="roll-val">0</span>
+                    <span id="val-dis" class="roll-val">${menuState.dis}</span>
                     <button class="tri-btn arrow-down-dis" onclick="alterarRolagem('dis', -1)">▼</button>
                 </div>
             </div>
@@ -9672,6 +11038,12 @@ window.abrirMenuRolagem = function (e, titulo, expressionAttack, expressionDamag
   const executar = () => {
     let adv = menuState.adv;
     let dis = menuState.dis;
+    if (typeof onExecute === 'function') {
+      menu.remove();
+      document.removeEventListener('mousedown', closeMenuOutside);
+      onExecute(adv, dis);
+      return;
+    }
     let attackRes = null;
     let damageRes = null;
 

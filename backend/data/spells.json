@@ -416,7 +416,7 @@
       "area": "-",
       "alvo": "Objeto",
       "duracao": "1 hora",
-      "resistencia": "Destreza"
+      "resistencia": "-"
     },
     "description": "<p>Você toca um objeto com dimensão não maior que 3 metros. Até a magia acabar, o objeto emite luz plena num raio de 6 metros e penumbra por mais 6 metros.</p><p>Se você mirar um objeto segurado ou vestido por uma criatura hostil, ela deve passar num teste de <strong>Destreza</strong> para evitar a magia.</p>",
     "image": "img/img-magias/evocacao/Luz.png",
@@ -1397,7 +1397,7 @@
     "id": "s_cerimonia",
     "name": "Cerimônia",
     "levelNumber": 1,
-    "school": "Abjuração (Ritual)",
+    "school": "Abjuração",
     "spellClass": "Clérigo, Paladino",
     "damage": "-",
     "scaling": "-",
@@ -11752,7 +11752,7 @@
     },
     "description": "<p>Você direciona um espinho desorientador feito de energia psíquica para dentro da mente de uma criatura que você possa ver dentro do alcance da magia. O alvo deve ser bem-sucedido em uma salvaguarda de <strong>Inteligência</strong> ou sofre <strong>1d6</strong> de dano psíquico e subtrai <strong>1d4</strong> da próxima salvaguarda que realizar antes do final do seu próximo turno.</p><p><strong>Em Níveis Superiores:</strong> O dano dessa magia aumenta em 1d6 quando você alcança certos níveis: 5º nível (2d6), 11º nível (3d6) e 17º nível (4d6).</p>",
     "image": "img/img-magias/encantamento/Farpa Mental.png",
-    "concentration": true,
+    "concentration": false,
     "ritual": false
   },
   {
@@ -11887,7 +11887,7 @@
     },
     "description": "<p>Você enlaça psiquicamente uma criatura à sua vista dentro do alcance. O alvo deve ser bem-sucedido em uma salvaguarda de <strong>Inteligência</strong>. Em caso de falha, o alvo sofre <strong>3d6</strong> de dano psíquico e não pode realizar reações até o final do próximo turno dele. Além disso, no próximo turno dele, ele deve escolher entre se mover, realizar uma ação ou realizar uma ação bônus; ele pode fazer apenas uma das três coisas. Caso passe na salvaguarda, o alvo recebe metade do dano e não sofre os outros efeitos da magia.</p><p><strong>Em Círculos Superiores:</strong> Quando você conjura essa magia usando um espaço de magia de 3º círculo ou superior, você pode ter um alvo adicional para cada espaço de magia acima do 2º círculo. As criaturas devem estar a até 9m de distância umas das outras quando você as marcar como alvo.</p>",
     "image": "img/img-magias/encantamento/Chicote Mental de Tasha.png",
-    "concentration": true,
+    "concentration": false,
     "ritual": false
   },
   {
@@ -12408,7 +12408,7 @@
     "name": "Dedos Congelantes",
     "levelNumber": 1,
     "school": "Evocação",
-    "spellClass": "Mago (e Cavaleiro Místico / Trapaceiro Arcano)",
+    "spellClass": "Mago",
     "damage": "2d8",
     "scaling": "1d8",
     "components": {
@@ -12428,7 +12428,8 @@
     "description": "<p>Jatos de frio congelante saem da ponta dos dedos em um cone de 4,5m. Cada criatura nessa área deve fazer uma salvaguarda de <strong>Constituição</strong>, sofrendo <strong>2d8</strong> de dano congelante se falhar na salvaguarda, ou metade do dano se for bem-sucedida. O frio congela líquidos não mágicos na área que não estejam sendo usados ou carregados.</p><p><strong>Em Círculos Superiores:</strong> Ao conjurar esta magia usando um espaço de magia de 2º círculo ou superior, o dano aumenta em 1d8 para cada círculo do espaço acima do 1º.</p>",
     "image": "img/img-magias/evocacao/Dedos Congelantes.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Cavaleiro Místico / Trapaceiro Arcano"
   },
   {
     "id": "s_nathair_mischief",
@@ -12622,7 +12623,7 @@
     "name": "Picada Debilitante (Sapping Sting)",
     "levelNumber": 0,
     "school": "Necromancia",
-    "spellClass": "Mago (Dunamancia)",
+    "spellClass": "Mago",
     "damage": "1d4",
     "scaling": "1d4",
     "components": {
@@ -12641,14 +12642,15 @@
     "description": "<p>Você drena a vitalidade de uma criatura. Falha: <strong>1d4 de dano necrótico</strong> e cai (<em>Prone</em>). Aumenta nos níveis 5 (2d4), 11 (3d4) e 17 (4d4).</p>",
     "image": "img/img-magias/necromancia/Picada Debilitante.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Dunamancia"
   },
   {
     "id": "s_gift_of_alacrity",
     "name": "Dádiva da Presteza (Gift of Alacrity)",
     "levelNumber": 1,
     "school": "Adivinhação",
-    "spellClass": "Mago (Cronurgia)",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -12667,14 +12669,15 @@
     "description": "<p>Você toca uma criatura voluntária; pela duração, ela adiciona <strong>1d8</strong> às suas rolagens de iniciativa.</p>",
     "image": "img/img-magias/adivinhacao/Dádiva da Presteza.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Cronurgia"
   },
   {
     "id": "s_magnify_gravity",
     "name": "Ampliar Gravidade (Magnify Gravity)",
     "levelNumber": 1,
     "school": "Transmutação",
-    "spellClass": "Mago (Graviturgia)",
+    "spellClass": "Mago",
     "damage": "2d8",
     "scaling": "1d8",
     "components": {
@@ -12693,14 +12696,15 @@
     "description": "<p>A gravidade aumenta em uma esfera de 3m. Falha: <strong>2d8 de dano de energia</strong> e deslocamento reduzido à metade até o fim do próximo turno. Objetos soltos exigem teste de Força para mover.</p>",
     "image": "img/img-magias/transmutacao/Ampliar Gravidade.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Graviturgia"
   },
   {
     "id": "s_fortunes_favor",
     "name": "Favor da Fortuna (Fortune's Favor)",
     "levelNumber": 2,
     "school": "Adivinhação",
-    "spellClass": "Mago (Cronurgia)",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -12720,14 +12724,15 @@
     "description": "<p>Concede sorte latente. O alvo pode encerrar a magia para rolar 1d20 adicional em um ataque, teste ou salvaguarda (ou quando atacado) e escolher qual d20 usar.</p>",
     "image": "img/img-magias/adivinhacao/Favor da Fortuna.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Cronurgia"
   },
   {
     "id": "s_immovable_object",
     "name": "Objeto Imóvel (Immovable Object)",
     "levelNumber": 2,
     "school": "Transmutação",
-    "spellClass": "Mago (Graviturgia)",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -12747,14 +12752,15 @@
     "description": "<p>Fixa magicamente um objeto no lugar. Você e criaturas designadas podem movê-lo normalmente; uma senha suprime o efeito por 1 minuto.</p>",
     "image": "img/img-magias/transmutacao/Objeto Imóvel.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Graviturgia"
   },
   {
     "id": "s_wristpocket",
     "name": "Bolso de Pulso (Wristpocket)",
     "levelNumber": 2,
     "school": "Conjuração",
-    "spellClass": "Mago (Dunamancia)",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -12773,14 +12779,15 @@
     "description": "<p>Transporta um objeto da sua mão para um espaço extradimensional. Você pode chamá-lo ou guardá-lo novamente usando uma ação.</p>",
     "image": "img/img-magias/conjuracao/Bolso de Pulso.png",
     "concentration": true,
-    "ritual": true
+    "ritual": true,
+    "origemCatalogo": "Dunamancia"
   },
   {
     "id": "s_pulse_wave",
     "name": "Onda de Pulso (Pulse Wave)",
     "levelNumber": 3,
     "school": "Evocação",
-    "spellClass": "Mago (Dunamancia)",
+    "spellClass": "Mago",
     "damage": "6d6",
     "scaling": "1d6",
     "components": {
@@ -12799,14 +12806,15 @@
     "description": "<p>Libera pressão intensa em um cone de 9m, escolhendo puxar ou empurrar. Falha: <strong>6d6 de dano de energia</strong> e é puxado ou empurrado 4,5m. Sucesso: metade do dano.</p>",
     "image": "img/img-magias/evocacao/Onda de Pulso.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Dunamancia"
   },
   {
     "id": "s_gravity_sinkhole",
     "name": "Sumidouro Gravitacional (Gravity Sinkhole)",
     "levelNumber": 4,
     "school": "Evocação",
-    "spellClass": "Mago (Graviturgia)",
+    "spellClass": "Mago",
     "damage": "5d10",
     "scaling": "1d10",
     "components": {
@@ -12826,14 +12834,15 @@
     "description": "<p>Uma esfera de força esmagadora de 6m de raio. Falha: <strong>5d10 de dano de energia</strong> e puxado em linha reta para o centro da esfera. Sucesso: metade do dano.</p>",
     "image": "img/img-magias/evocacao/Sumidouro Gravitacional.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Graviturgia"
   },
   {
     "id": "s_temporal_shunt",
     "name": "Desvio Temporal (Temporal Shunt)",
     "levelNumber": 5,
     "school": "Transmutação",
-    "spellClass": "Mago (Cronurgia)",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -12852,14 +12861,15 @@
     "description": "<p>Reação quando uma criatura ataca ou começa a conjurar. Falha: o alvo desaparece no tempo (o ataque erra ou a magia é perdida) e reaparece no início do próximo turno sem lembrar do ocorrido.</p>",
     "image": "img/img-magias/transmutacao/Desvio Temporal.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Cronurgia"
   },
   {
     "id": "s_gravity_fissure",
     "name": "Fissura Gravitacional (Gravity Fissure)",
     "levelNumber": 6,
     "school": "Evocação",
-    "spellClass": "Mago (Graviturgia)",
+    "spellClass": "Mago",
     "damage": "8d8",
     "scaling": "1d8",
     "components": {
@@ -12879,14 +12889,15 @@
     "description": "<p>Uma fenda gravitacional em linha de 30m. Criaturas na linha sofrem <strong>8d8 de dano de energia</strong> (metade no sucesso); criaturas a até 3m da linha falhando sofrem 8d8 e são puxadas para a linha.</p>",
     "image": "img/img-magias/evocacao/Fissura Gravitacional.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Graviturgia"
   },
   {
     "id": "s_tether_essence",
     "name": "Vincular Essência (Tether Essence)",
     "levelNumber": 7,
     "school": "Necromancia",
-    "spellClass": "Mago (Dunamancia)",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -12906,14 +12917,15 @@
     "description": "<p>Vincula magicamente duas criaturas (desvantagem se a até 9m uma da outra). Todo dano sofrido ou PV restaurados a uma delas também se aplicam à outra.</p>",
     "image": "img/img-magias/necromancia/Vincular Essência.png",
     "concentration": true,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Dunamancia"
   },
   {
     "id": "s_dark_star",
     "name": "Estrela Sombria (Dark Star)",
     "levelNumber": 8,
     "school": "Evocação",
-    "spellClass": "Mago (Graviturgia)",
+    "spellClass": "Mago",
     "damage": "8d10",
     "scaling": "-",
     "components": {
@@ -12933,14 +12945,15 @@
     "description": "<p>Cria uma esfera de escuridão mágica, silêncio e gravidade esmagadora. Criaturas que entram ou começam o turno na área sofrem <strong>8d10 de dano de energia</strong> (metade no sucesso); reduzidas a 0 PV são desintegradas.</p>",
     "image": "img/img-magias/evocacao/Estrela Sombria.png",
     "concentration": true,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Graviturgia"
   },
   {
     "id": "s_reality_break",
     "name": "Ruptura da Realidade (Reality Break)",
     "levelNumber": 8,
     "school": "Conjuração",
-    "spellClass": "Mago (Cronurgia)",
+    "spellClass": "Mago",
     "damage": "6d12 a 10d12",
     "scaling": "-",
     "components": {
@@ -12960,14 +12973,15 @@
     "description": "<p>Estilhaça as barreiras da realidade ao redor de um alvo. Ele não pode usar reações e rola 1d10 no início de cada turno para sofrer efeitos aleatórios (6d12 psíquico + atordoado, 8d12 energia, teleporte + 10d12 energia, ou 10d12 frio + cego).</p>",
     "image": "img/img-magias/conjuracao/Ruptura da Realidade.png",
     "concentration": true,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Cronurgia"
   },
   {
     "id": "s_ravenous_void",
     "name": "Vazio Voraz (Ravenous Void)",
     "levelNumber": 9,
     "school": "Evocação",
-    "spellClass": "Mago (Graviturgia)",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -12987,14 +13001,15 @@
     "description": "<p>Cria uma esfera de força gravitacional destrutiva de 6m de raio; espaço a até 30m torna-se terreno difícil e objetos não mágicos dentro da esfera são destruídos.</p>",
     "image": "img/img-magias/evocacao/Vazio Voraz.png",
     "concentration": true,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Graviturgia"
   },
   {
     "id": "s_time_ravage",
     "name": "Devastação do Tempo (Time Ravage)",
     "levelNumber": 9,
     "school": "Necromancia",
-    "spellClass": "Mago (Cronurgia)",
+    "spellClass": "Mago",
     "damage": "10d12",
     "scaling": "-",
     "components": {
@@ -13014,7 +13029,8 @@
     "description": "<p>Envelhece rapidamente o alvo. Falha: <strong>10d12 de dano necrótico</strong> e envelhece até restarem apenas 30 dias de vida (desvantagem em ataques, testes e salvaguardas e metade do deslocamento; só <em>Desejo</em> ou <em>Restauração Maior</em> de 9º nível reverte).</p>",
     "image": "img/img-magias/necromancia/Devastação do Tempo.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Cronurgia"
   },
   {
     "id": "s_distort_value",
@@ -13420,7 +13436,7 @@
     "name": "Identificar Morto-Vivo (Identify Undead)",
     "levelNumber": 1,
     "school": "Adivinhação",
-    "spellClass": "Dread Necromancer, Mago",
+    "spellClass": "Mago",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13440,7 +13456,8 @@
     "description": "<p>Revela o tipo de todos os mortos-vivos no cone cujo ND seja igual ou menor que seu nível (The Book of the Dead).</p>",
     "image": "img/img-magias/adivinhacao/Identificar Morto-Vivo.png",
     "concentration": false,
-    "ritual": true
+    "ritual": true,
+    "origemCatalogo": "Dread Necromancer"
   },
   {
     "id": "s_missteps",
@@ -13579,7 +13596,7 @@
     "name": "Cisto Necrótico (Necrotic Cyst)",
     "levelNumber": 2,
     "school": "Necromancia",
-    "spellClass": "Necromante",
+    "spellClass": "",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13599,14 +13616,15 @@
     "description": "<p>Implanta um saco esférico necrótico interno no alvo em caso de falha na salvaguarda (The Book of the Dead).</p>",
     "image": "img/img-magias/necromancia/Cisto Necrótico.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Necromante"
   },
   {
     "id": "s_spirit_worm",
     "name": "Verme Espiritual (Spirit Worm)",
     "levelNumber": 2,
     "school": "Necromancia",
-    "spellClass": "Necromante",
+    "spellClass": "",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13626,14 +13644,15 @@
     "description": "<p>Causa decadência contínua; a cada turno (ação), força salvaguarda de Constituição ou reduz a Constituição do alvo em 1 até descanso (The Book of the Dead).</p>",
     "image": "img/img-magias/necromancia/Verme Espiritual.png",
     "concentration": true,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Necromante"
   },
   {
     "id": "s_summon_undead_minions",
     "name": "Invocar Lacaios Mortos-Vivos (Summon Undead Minions)",
     "levelNumber": 4,
     "school": "Conjuração",
-    "spellClass": "Dread Necromancer",
+    "spellClass": "",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13653,14 +13672,15 @@
     "description": "<p>Invoca 1 morto-vivo de ND 2 ou menor, 2 de ND 1, 4 de ND 1/2 ou 8 de ND 1/4 (The Book of the Dead).</p>",
     "image": "img/img-magias/conjuracao/Invocar Lacaios Mortos-Vivos.png",
     "concentration": true,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Dread Necromancer"
   },
   {
     "id": "s_contact_ancient_spirits",
     "name": "Contatar Espíritos Antigos (Contact Ancient Spirits)",
     "levelNumber": 5,
     "school": "Necromancia",
-    "spellClass": "Dread Necromancer",
+    "spellClass": "",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13680,7 +13700,8 @@
     "description": "<p>Convoca o espírito de alguém morto pelo nome ou descrição por até 1 hora (The Book of the Dead).</p>",
     "image": "img/img-magias/necromancia/Contatar Espíritos Antigos.png",
     "concentration": false,
-    "ritual": true
+    "ritual": true,
+    "origemCatalogo": "Dread Necromancer"
   },
   {
     "id": "s_unfetter_undead",
@@ -13714,7 +13735,7 @@
     "name": "Corrente da Tristeza (Chain of Sorrow)",
     "levelNumber": 7,
     "school": "Necromancia",
-    "spellClass": "Necromante",
+    "spellClass": "",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13734,14 +13755,15 @@
     "description": "<p>Reduz o Carisma do alvo em 2d10 (metade no sucesso) e espalha-se pelo toque até alguém passar na salvaguarda (The Book of the Dead).</p>",
     "image": "img/img-magias/necromancia/Corrente da Tristeza.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Necromante"
   },
   {
     "id": "s_mass_sheltered_vitality",
     "name": "Vitalidade Protegida em Massa (Mass Sheltered Vitality)",
     "levelNumber": 8,
     "school": "Abjuração",
-    "spellClass": "Clérigo, Dread Necromancer, Druida",
+    "spellClass": "Clérigo, Druida",
     "damage": "-",
     "scaling": "-",
     "components": {
@@ -13761,14 +13783,15 @@
     "description": "<p>Concede imunidade à redução de valores de atributo e de pontos de vida máximos (The Book of the Dead).</p>",
     "image": "img/img-magias/abjuracao/Vitalidade Protegida em Massa.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Dread Necromancer"
   },
   {
     "id": "s_necrotic_termination",
     "name": "Extermínio Necrótico (Necrotic Termination)",
     "levelNumber": 9,
     "school": "Necromancia",
-    "spellClass": "Necromante",
+    "spellClass": "",
     "damage": "25d10",
     "scaling": "-",
     "components": {
@@ -13788,6 +13811,7 @@
     "description": "<p>Causa <strong>25d10 de dano necrótico</strong> vil ao alvo com cisto necrótico; se reduzir a 0 PV, destrói corpo e alma permanentemente (The Book of the Dead).</p>",
     "image": "img/img-magias/necromancia/Extermínio Necrótico.png",
     "concentration": false,
-    "ritual": false
+    "ritual": false,
+    "origemCatalogo": "Necromante"
   }
 ]

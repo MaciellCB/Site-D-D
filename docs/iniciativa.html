@@ -143,9 +143,13 @@
     </div>
 
     <script>
-        const socket = io(window.APP_CONFIG.serverUrl);
+        // Token da conta logada neste navegador: todo mundo logado pode
+        // passar a vez, anonimo so assiste. Sem token o botao avisa em
+        // vez de clicar e nada acontecer.
+        const authToken = localStorage.getItem('authToken') || '';
+        const socket = io(window.APP_CONFIG.serverUrl, { auth: { token: authToken } });
         const params = new URLSearchParams(window.location.search);
-        
+
         const normalizarNome = (valor = "") => String(valor)
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
@@ -161,24 +165,42 @@
 
         let listaMembros = [];
         let filtroPronto = gruposSelecionados.length === 0;
-        let trackerDataAtual = { list: [], turnIndex: 0, round: 1 };
+        let trackerDataAtual = { list: [], turnIndex: -1, turnId: null, round: 1 };
 
-        // Aceita o array antigo e o objeto novo { list, turnIndex, round }.
-        // O servidor e a fonte da verdade do turno e da rodada.
+        // Aceita o array antigo e o objeto novo { list, turnId, round }.
+        // O servidor e a fonte da verdade da vez (pessoa, nao posicao).
         function normalizarTracker(dados) {
             if (Array.isArray(dados)) {
-                return { list: dados, turnIndex: 0, round: 1 };
+                const turnId = dados.some(item => String(item.id) === String(trackerDataAtual.turnId))
+                    ? trackerDataAtual.turnId : (dados[0]?.id ?? null);
+                return {
+                    list: dados,
+                    turnId: turnId === null ? null : String(turnId),
+                    turnIndex: dados.findIndex(item => String(item.id) === String(turnId)),
+                    round: trackerDataAtual.round || 1
+                };
             }
             const list = dados && Array.isArray(dados.list) ? dados.list : [];
-            const turnIndex = Number.isInteger(dados && dados.turnIndex) ? dados.turnIndex : 0;
+            let turnId = dados && dados.turnId !== undefined && dados.turnId !== null ? String(dados.turnId) : null;
+            if (!list.some(item => String(item.id) === turnId)) {
+                const legacyIndex = Number.isInteger(dados && dados.turnIndex) ? dados.turnIndex : -1;
+                turnId = list[legacyIndex]?.id ?? list[0]?.id ?? null;
+                turnId = turnId === null ? null : String(turnId);
+            }
             const round = Number.isInteger(dados && dados.round) && dados.round > 0 ? dados.round : 1;
-            return { list, turnIndex, round };
+            return { list, turnId, turnIndex: list.findIndex(item => String(item.id) === turnId), round };
         }
 
         if (params.get('master') === 'true') {
             const btnNext = document.getElementById('btn-next-turn');
             btnNext.hidden = false;
-            btnNext.addEventListener('click', () => socket.emit('tracker_next_turn'));
+            if (!authToken) {
+                btnNext.disabled = true;
+                btnNext.textContent = 'Faça login para passar a vez';
+                btnNext.title = 'Abra esta pagina no navegador logado na sua conta para usar o botao.';
+            } else {
+                btnNext.addEventListener('click', () => socket.emit('tracker_next_turn'));
+            }
         }
 
         async function init() {
@@ -205,7 +227,6 @@
         }
         init();
 
-        // Array antigo e objeto novo { list, turnIndex, round }.
         const receberTracker = (dados) => {
             trackerDataAtual = normalizarTracker(dados);
             render(trackerDataAtual);
@@ -229,51 +250,42 @@
                 return;
             }
 
-            // Quem e a vez vem do indice na lista do servidor, antes de ordenar
-            // para exibicao, para o destaque nao trocar de dono.
-            const itemDaVez = lista[estado.turnIndex] || null;
-            const listaOrdenada = [...lista].sort((a, b) => b.val - a.val);
+            // Grupo do overlay destaca os jogadores, mas criatura nenhuma
+            // some: quem nao e do grupo aparece como inimigo. Jogador casa
+            // pelo nome da ficha gravado no item, mesmo com o personagem
+            // tendo outro nome.
+            const listaOrdenada = [...lista].sort((a, b) =>
+                (b.val - a.val) || ((b.dex || 0) - (a.dex || 0)) || ((a.seq || 0) - (b.seq || 0)));
             let indiceVisivel = 0;
 
             listaOrdenada.forEach((item) => {
-                const nomeItem = normalizarNome(item.name || "");
+                const doGrupo = gruposSelecionados.length === 0
+                    || listaMembros.includes(normalizarNome(item.ficha || ""))
+                    || listaMembros.includes(normalizarNome(item.name || ""));
+                const div = document.createElement('div');
+                const ehAVez = String(item.id) === String(estado.turnId);
+                div.className = `init-card ${doGrupo ? 'my-group' : 'enemy'}${ehAVez ? ' turn-highlight' : ''}`;
+                if (ehAVez) div.setAttribute('aria-current', 'true');
+                div.style.animationDelay = `${indiceVisivel * 0.05}s`;
+                indiceVisivel++;
 
-                let mostrar = false;
-                let cssClass = "enemy";
-
-                if (gruposSelecionados.length === 0) {
-                    mostrar = true;
-                    cssClass = "my-group";
-                } else if (listaMembros.includes(nomeItem)) {
-                    mostrar = true;
-                    cssClass = "my-group";
-                }
-
-                if (mostrar) {
-                    const div = document.createElement('div');
-                    const ehAVez = item === itemDaVez;
-                    div.className = `init-card ${cssClass}${ehAVez ? ' turn-highlight' : ''}`;
-                    if (ehAVez) div.setAttribute('aria-current', 'true');
-                    div.style.animationDelay = `${indiceVisivel * 0.05}s`; // Cascata rápida
-                    indiceVisivel++;
-
-                    const val = document.createElement('div');
-                    val.className = 'init-val';
-                    val.textContent = item.val;
-                    const img = document.createElement('img');
-                    img.className = 'init-img';
-                    img.alt = '';
-                    img.src = item.img || 'img/imagem-no-site/dado.png';
-                    img.onerror = () => { img.onerror = null; img.src = 'img/imagem-no-site/dado.png'; };
-                    const info = document.createElement('div');
-                    info.className = 'init-info';
-                    const nome = document.createElement('div');
-                    nome.className = 'init-name';
-                    nome.textContent = item.name || '';
-                    info.appendChild(nome);
-                    div.append(val, img, info);
-                    container.appendChild(div);
-                }
+                const val = document.createElement('div');
+                val.className = 'init-val';
+                val.textContent = item.val;
+                const img = document.createElement('img');
+                img.className = 'init-img';
+                img.alt = '';
+                img.src = typeof item.img === 'string' && (/^data:image\//i.test(item.img) || /^(?:\.?\/)?img\//i.test(item.img))
+                    ? item.img : 'img/imagem-no-site/dado.png';
+                img.onerror = () => { img.onerror = null; img.src = 'img/imagem-no-site/dado.png'; };
+                const info = document.createElement('div');
+                info.className = 'init-info';
+                const nome = document.createElement('div');
+                nome.className = 'init-name';
+                nome.textContent = item.name || '';
+                info.appendChild(nome);
+                div.append(val, img, info);
+                container.appendChild(div);
             });
         }
     </script>

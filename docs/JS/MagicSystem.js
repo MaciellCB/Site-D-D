@@ -94,10 +94,28 @@ const PROGRESSAO_CLASSES = {
 };
 
 // --- FUNÇÃO PRINCIPAL ---
-function calcularRecursosTotais(niveisClasses, habilidades, atributos) {
+/* Regras aplicadas (D&D 5e padrao, conferido com ajuda_db):
+   - Paladino e Patrulheiro so conjuram a partir do 2o nivel.
+   - Uma unica classe conjuradora (mesmo com classes nao conjuradoras ao
+     lado) usa a tabela da propria classe: metade arredonda para cima,
+     terco idem, Artifice metade para cima.
+   - Multiclasse de conjuradores: nivel de conjurador = niveis cheios +
+     metade de Paladino/Patrulheiro + terco de Cavaleiro/Trapaceiro
+     Arcano, arredondando o total para baixo; Artifice entra com metade
+     arredondada para cima, como na regra da classe.
+   - Pacto do Bruxo e pacto da Alma Profana sao reservas separadas e nao
+     entram na tabela comum.
+   - Acima do nivel 20 as tabelas param na linha do 20, mas preparadas
+     (formula por nivel) e recursos por nivel continuam subindo. */
+function calcularRecursosTotais(niveisClasses, habilidades, atributos, subclasses) {
     const recursos = {
         slots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
         pact: { qtd: 0, nivel: 0 },
+        pacts: {
+            bruxo: { qtd: 0, nivel: 0 },
+            almaProfana: { qtd: 0, nivel: 0 }
+        },
+        nivelConjurador: 0,
         ki: 0,
         furia: 0,
         sorcery: 0,
@@ -107,107 +125,141 @@ function calcularRecursosTotais(niveisClasses, habilidades, atributos) {
         infoConjuracao: []
     };
 
-    let nivelConjurador = 0;
-    const classesComNivel = Object.values(niveisClasses || {}).filter(n => (parseInt(n, 10) || 0) > 0);
-    const classeUnica = classesComNivel.length === 1;
+    const listaHabilidades = Array.isArray(habilidades) ? habilidades : [];
     const getMod = (n) => { const bruto = atributos?.[n]; const valor = bruto === undefined || bruto === null || bruto === '' ? 10 : parseInt(bruto, 10); return Math.floor(((Number.isNaN(valor) ? 10 : valor) - 10) / 2); };
+    const subclasseDe = (cls) => normalizeKey(subclasses?.[cls] || '');
+    const temHabilidade = (cls, trechoTitulo, trechoSubclasse) => listaHabilidades.some(h => {
+        const classeHab = normalizeKey(h.class);
+        if (classeHab && !classeHab.includes(cls)) return false;
+        if (trechoSubclasse && normalizeKey(h.subclass).includes(trechoSubclasse)) return true;
+        return !!trechoTitulo && normalizeKey(h.title).includes(trechoTitulo);
+    });
+
+    // Conjuradores da tabela comum, para decidir tabela propria ou soma.
+    const conjuradores = [];
+    for (const [classeOriginal, nivelBruto] of Object.entries(niveisClasses || {})) {
+        const nivel = parseInt(nivelBruto, 10) || 0;
+        if (nivel <= 0) continue;
+        const cls = normalizeKey(classeOriginal);
+        if (TIPO_CONJURADOR[cls]) {
+            conjuradores.push({ cls, nivel, tipo: TIPO_CONJURADOR[cls] });
+        } else if (cls === 'guerreiro' || cls === 'ladino') {
+            const subclasseMagica = cls === 'guerreiro' ? 'cavaleiro arcano' : 'trapaceiro arcano';
+            const temMagia = subclasseDe(cls).includes(subclasseMagica) ||
+                temHabilidade(cls, 'lancamento de feiticos', subclasseMagica);
+            if (temMagia && nivel >= 3) conjuradores.push({ cls, nivel, tipo: 'third' });
+        }
+    }
+
+    if (conjuradores.length === 1) {
+        const unico = conjuradores[0];
+        let nivelTabela = 0;
+        if (unico.tipo === 'full') nivelTabela = unico.nivel;
+        else if (unico.tipo === 'half') nivelTabela = unico.nivel >= 2 ? Math.ceil(unico.nivel / 2) : 0;
+        else if (unico.tipo === 'half_up') nivelTabela = Math.ceil(unico.nivel / 2);
+        else if (unico.tipo === 'third') nivelTabela = Math.ceil(unico.nivel / 3);
+        recursos.nivelConjurador = nivelTabela;
+    } else if (conjuradores.length > 1) {
+        let soma = 0;
+        conjuradores.forEach(c => {
+            if (c.tipo === 'full') soma += c.nivel;
+            else if (c.tipo === 'half') soma += c.nivel / 2;
+            else if (c.tipo === 'half_up') soma += Math.ceil(c.nivel / 2);
+            else if (c.tipo === 'third') soma += c.nivel / 3;
+        });
+        recursos.nivelConjurador = Math.floor(soma);
+    }
+    if (recursos.nivelConjurador > 0) {
+        const slots = TABELA_SLOTS_PADRAO[Math.min(recursos.nivelConjurador, 20)];
+        if (slots) for (let i = 0; i < 9; i++) recursos.slots[i] = slots[i];
+    }
 
     for (const [classeOriginal, nivelBruto] of Object.entries(niveisClasses || {})) {
         const nivel = parseInt(nivelBruto, 10) || 0;
         if (nivel <= 0) continue;
-        // Tabelas param no 20: nivel acima usa a linha do 20, sem zerar.
         const nivelTabela = Math.min(nivel, 20);
         const cls = normalizeKey(classeOriginal);
 
-        // 1. SLOTS PADRÃO
-        if (TIPO_CONJURADOR[cls]) {
-            const tipo = TIPO_CONJURADOR[cls];
-            if (tipo === 'full') nivelConjurador += nivel;
-            else if (tipo === 'half') nivelConjurador += classeUnica ? Math.ceil(nivel / 2) : Math.floor(nivel / 2);
-            else if (tipo === 'half_up') nivelConjurador += Math.ceil(nivel / 2);
-        }
-
-        // 2. SUBCLASSES 1/3 (Guerreiro/Ladino)
+        // SUBCLASSES 1/3 (Guerreiro/Ladino)
         if (cls === 'guerreiro' || cls === 'ladino') {
-            // Verifica se tem habilidade de subclasse mágica
-            const temMagia = habilidades.some(h =>
-                h.active &&
-                (normalizeKey(h.title).includes("lancamento de feiticos") || normalizeKey(h.title).includes("magia")) &&
-                normalizeKey(h.class).includes(cls)
-            );
-
+            const subclasseMagica = cls === 'guerreiro' ? 'cavaleiro arcano' : 'trapaceiro arcano';
+            const temMagia = subclasseDe(cls).includes(subclasseMagica) ||
+                temHabilidade(cls, 'lancamento de feiticos', subclasseMagica);
             if (temMagia) {
-                nivelConjurador += classeUnica ? Math.ceil(nivel / 3) : Math.floor(nivel / 3);
-                // Info
                 const subKey = cls === 'guerreiro' ? 'cavaleiro_arcano' : 'trapaceiro_arcano';
                 const dados = PROGRESSAO_CLASSES[subKey];
                 recursos.infoConjuracao.push({
                     classe: cls === 'guerreiro' ? 'Cavaleiro Arcano' : 'Trapaceiro Arcano',
-                    truques: dados.truques[nivelTabela - 1] || 0,
+                    chave: cls,
+                    atributo: 'n5',
+                    truques: nivel >= 3 ? (dados.truques[nivelTabela - 1] || 0) : 0,
                     conhecidas: dados.conhecidas[nivelTabela - 1] || 0,
                     tipo: 'conhecidas'
                 });
             }
         }
 
-        // 3. RECURSOS ESPECÍFICOS
-
-        // ARTÍFICE
+        // ARTIFICE: preparadas = metade do nivel arredondada para cima + INT
         if (cls === 'artifice') {
-            const itens = ARTIFICE_INFUSOES.itens_ativos[nivelTabela] || 0;
+            recursos.infusions += ARTIFICE_INFUSOES.itens_ativos[nivelTabela] || 0;
             const known = ARTIFICE_INFUSOES.conhecidas[nivelTabela] || 0;
-            recursos.infusions += itens;
-
-            const prep = Math.floor(nivel / 2) + getMod('n5');
+            const prep = Math.ceil(nivel / 2) + getMod('n5');
             recursos.infoConjuracao.push({
                 classe: 'Artífice',
+                chave: 'artifice',
+                atributo: 'n5',
+                truques: PROGRESSAO_CLASSES.artifice.truques[nivelTabela - 1] || 0,
                 preparadas: Math.max(1, prep),
                 tipo: 'preparadas',
-                extra: `${known} Infusões Conhecidas`
+                extra: known > 0 ? `${known} Infusões Conhecidas` : ''
             });
         }
 
         // BLOOD HUNTER
         if (cls === 'blood hunter' || cls === 'cacador de sangue') {
-            recursos.blood_curse += (BH_MALDICOES.usos[nivelTabela] || 0);
-
-            // Mutante
-            if (habilidades.some(h => normalizeKey(h.title).includes("mutagen"))) {
-                recursos.mutagen += (BH_MUTANTE.criados[nivelTabela] || 0);
-
-                let formulas = 4;
-                if (nivel >= 7) formulas = 5; if (nivel >= 11) formulas = 6; if (nivel >= 15) formulas = 7; if (nivel >= 18) formulas = 8;
-
-                recursos.infoConjuracao.push({ classe: 'BH (Mutante)', extra: `${formulas} Fórmulas Conhecidas`, tipo: 'especial' });
+            recursos.blood_curse += BH_MALDICOES.usos[nivelTabela] || 0;
+            // Especialista em Maldicoes (Caca-Fantasmas, 3o): +1 uso.
+            if (temHabilidade('blood hunter', 'especialista em maldicoes', '')) {
+                recursos.blood_curse += 1;
             }
 
-            // Alma Profana (Atualizado)
-            if (habilidades.some(h => normalizeKey(h.title).includes("alma profana") || normalizeKey(h.title).includes("pacto"))) {
+            const ehMutante = subclasseDe('blood hunter').includes('mutante') ||
+                temHabilidade('blood hunter', 'mutagen', 'mutante');
+            if (ehMutante && nivel >= 3) {
+                recursos.mutagen += BH_MUTANTE.criados[nivelTabela] || 0;
+                let formulas = 4;
+                if (nivel >= 7) formulas = 5; if (nivel >= 11) formulas = 6;
+                if (nivel >= 15) formulas = 7; if (nivel >= 18) formulas = 8;
+                recursos.infoConjuracao.push({ classe: 'BH (Mutante)', chave: 'blood hunter', extra: `${formulas} Fórmulas Conhecidas`, tipo: 'especial' });
+            }
+
+            // Alma Profana: detectada pela subclasse, nunca por qualquer
+            // titulo com "pacto" (Pacto do Tomo do Bruxo nao conta aqui).
+            const ehAlmaProfana = nivel >= 3 && (
+                subclasseDe('blood hunter').includes('alma profana') ||
+                listaHabilidades.some(h =>
+                    normalizeKey(h.subclass).includes('alma profana') ||
+                    (normalizeKey(h.class).includes('blood hunter') &&
+                        (normalizeKey(h.title).includes('alma profana') ||
+                         normalizeKey(h.title) === 'magia do pacto'))));
+            if (ehAlmaProfana) {
                 const p = BH_ALMA_PROFANA[nivelTabela];
-                const known = BH_ALMA_KNOWN[nivelTabela] || 0;
-                const cantrips = BH_ALMA_TRUQUES[nivelTabela] || 0; // Pega os truques da nova tabela
-
-                // Adiciona slots de Pacto (Warlock style, mas 1/3 caster)
-                if (p) {
-                    recursos.pact.qtd += p.q;
-                    // Garante que o nível do slot seja o maior disponível
-                    if (p.n > recursos.pact.nivel) recursos.pact.nivel = p.n;
-                }
-
-                recursos.infoConjuracao.push({ 
-                    classe: 'BH (Alma Profana)', 
-                    truques: cantrips,     // Adiciona Truques
-                    conhecidas: known,     // Adiciona Magias Conhecidas
-                    tipo: 'conhecidas' 
+                if (p) recursos.pacts.almaProfana = { qtd: p.q, nivel: p.n };
+                recursos.infoConjuracao.push({
+                    classe: 'BH (Alma Profana)',
+                    chave: 'blood hunter',
+                    atributo: 'n5',
+                    truques: BH_ALMA_TRUQUES[nivelTabela] || 0,
+                    conhecidas: BH_ALMA_KNOWN[nivelTabela] || 0,
+                    tipo: 'conhecidas'
                 });
             }
 
-            recursos.infoConjuracao.push({ classe: 'Blood Hunter', maldicoes: BH_MALDICOES.conhecidas[nivelTabela - 1], tipo: 'especial' });
+            recursos.infoConjuracao.push({ classe: 'Blood Hunter', chave: 'blood hunter', maldicoes: BH_MALDICOES.conhecidas[nivelTabela - 1], tipo: 'especial' });
         }
 
-        // BRUXO
+        // BRUXO: pacto proprio, separado do pacto da Alma Profana
         if (cls === 'bruxo') {
-            // Lógica Pacto Padrão (simplificada)
             let q = 1, n = 1;
             if (nivel >= 17) { q = 4; n = 5; }
             else if (nivel >= 11) { q = 3; n = 5; }
@@ -216,60 +268,73 @@ function calcularRecursosTotais(niveisClasses, habilidades, atributos) {
             else if (nivel >= 5) { q = 2; n = 3; }
             else if (nivel >= 3) { q = 2; n = 2; }
             else if (nivel >= 2) { q = 2; n = 1; }
-
-            recursos.pact.qtd += q;
-            if (n > recursos.pact.nivel) recursos.pact.nivel = n;
-
-            const knownArr = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15];
-            recursos.infoConjuracao.push({ classe: 'Bruxo', conhecidas: knownArr[nivelTabela - 1], tipo: 'conhecidas' });
+            recursos.pacts.bruxo = { qtd: q, nivel: n };
+            const d = PROGRESSAO_CLASSES.bruxo;
+            recursos.infoConjuracao.push({
+                classe: 'Bruxo',
+                chave: 'bruxo',
+                atributo: 'n4',
+                truques: d.truques[nivelTabela - 1] || 0,
+                conhecidas: d.conhecidas[nivelTabela - 1] || 0,
+                tipo: 'conhecidas'
+            });
         }
 
-        // OUTROS
         if (cls === 'monge' && nivel >= 2) recursos.ki += nivel;
         if (cls === 'feiticeiro' && nivel >= 2) recursos.sorcery += nivel;
-        if (cls === 'barbaro') recursos.furia += (RECURSOS_EXTRAS.barbaro_furia[nivelTabela] || 0);
+        if (cls === 'barbaro') recursos.furia += RECURSOS_EXTRAS.barbaro_furia[nivelTabela] || 0;
 
-        // Infos Padrão
         if (cls === 'bardo') {
             const d = PROGRESSAO_CLASSES.bardo;
-            recursos.infoConjuracao.push({ classe: 'Bardo', truques: d.truques[nivelTabela - 1], conhecidas: d.conhecidas[nivelTabela - 1], tipo: 'conhecidas' });
+            recursos.infoConjuracao.push({ classe: 'Bardo', chave: 'bardo', atributo: 'n4', truques: d.truques[nivelTabela - 1], conhecidas: d.conhecidas[nivelTabela - 1], tipo: 'conhecidas' });
         }
         if (cls === 'feiticeiro') {
             const d = PROGRESSAO_CLASSES.feiticeiro;
-            recursos.infoConjuracao.push({ classe: 'Feiticeiro', truques: d.truques[nivelTabela - 1], conhecidas: d.conhecidas[nivelTabela - 1], tipo: 'conhecidas' });
+            recursos.infoConjuracao.push({ classe: 'Feiticeiro', chave: 'feiticeiro', atributo: 'n4', truques: d.truques[nivelTabela - 1], conhecidas: d.conhecidas[nivelTabela - 1], tipo: 'conhecidas' });
         }
         if (cls === 'patrulheiro') {
+            // Regra classica: conhece magias, sem truques, a partir do 2o.
             const d = PROGRESSAO_CLASSES.patrulheiro;
-            recursos.infoConjuracao.push({ classe: 'Patrulheiro', conhecidas: d.conhecidas[nivelTabela - 1], tipo: 'conhecidas' });
+            recursos.infoConjuracao.push({
+                classe: 'Patrulheiro',
+                chave: 'patrulheiro',
+                atributo: 'n3',
+                truques: 0,
+                conhecidas: d.conhecidas[nivelTabela - 1] || 0,
+                tipo: 'conhecidas',
+                extra: nivel < 2 ? 'Conjuração a partir do 2º nível, sem truques' : 'Sem truques'
+            });
         }
         if (cls === 'clerigo') {
-            const prep = nivel + getMod('n3');
             const d = PROGRESSAO_CLASSES.clerigo;
-            recursos.infoConjuracao.push({ classe: 'Clérigo', truques: d.truques[nivelTabela - 1], preparadas: Math.max(1, prep), tipo: 'preparadas' });
+            recursos.infoConjuracao.push({ classe: 'Clérigo', chave: 'clerigo', atributo: 'n3', truques: d.truques[nivelTabela - 1], preparadas: Math.max(1, nivel + getMod('n3')), tipo: 'preparadas' });
         }
         if (cls === 'druida') {
-            const prep = nivel + getMod('n3');
             const d = PROGRESSAO_CLASSES.druida;
-            recursos.infoConjuracao.push({ classe: 'Druida', truques: d.truques[nivelTabela - 1], preparadas: Math.max(1, prep), tipo: 'preparadas' });
+            recursos.infoConjuracao.push({ classe: 'Druida', chave: 'druida', atributo: 'n3', truques: d.truques[nivelTabela - 1], preparadas: Math.max(1, nivel + getMod('n3')), tipo: 'preparadas' });
         }
         if (cls === 'mago') {
-            const prep = nivel + getMod('n5');
             const d = PROGRESSAO_CLASSES.mago;
-            recursos.infoConjuracao.push({ classe: 'Mago', truques: d.truques[nivelTabela - 1], preparadas: Math.max(1, prep), tipo: 'preparadas' });
+            recursos.infoConjuracao.push({ classe: 'Mago', chave: 'mago', atributo: 'n5', truques: d.truques[nivelTabela - 1], preparadas: Math.max(1, nivel + getMod('n5')), tipo: 'preparadas' });
         }
         if (cls === 'paladino') {
-            const prep = Math.floor(nivel / 2) + getMod('n4');
-            recursos.infoConjuracao.push({ classe: 'Paladino', preparadas: Math.max(1, prep), tipo: 'preparadas' });
+            recursos.infoConjuracao.push({
+                classe: 'Paladino',
+                chave: 'paladino',
+                atributo: 'n4',
+                preparadas: nivel >= 2 ? Math.max(1, Math.floor(nivel / 2) + getMod('n4')) : 0,
+                tipo: 'preparadas',
+                extra: nivel < 2 ? 'Conjuração a partir do 2º nível' : ''
+            });
         }
     }
 
-    // --- Aplica Slots da Tabela Combinada ---
-    if (nivelConjurador > 0) {
-        const slots = TABELA_SLOTS_PADRAO[Math.min(nivelConjurador, 20)];
-        if (slots) {
-            for (let i = 0; i < 9; i++) recursos.slots[i] = slots[i];
-        }
-    }
+    // Visao combinada antiga, so para leitores legados. O gasto real usa
+    // recursos.pacts.bruxo e recursos.pacts.almaProfana, separados.
+    recursos.pact = {
+        qtd: recursos.pacts.bruxo.qtd + recursos.pacts.almaProfana.qtd,
+        nivel: Math.max(recursos.pacts.bruxo.nivel, recursos.pacts.almaProfana.nivel)
+    };
 
     return recursos;
 }

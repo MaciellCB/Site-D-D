@@ -402,6 +402,7 @@
               </div>
             </div>
           </div>
+          <div id="sentidosFicha" style="display:none; font-size:12px; color:#b39ddb; text-align:center; margin-top:4px;"></div>
 
           <div class="linha linha-xp">
             <div class="xp-box">
@@ -708,6 +709,7 @@
             <div style="display:flex; flex-direction:column; gap:4px; flex:1;">
                 <input type="text" id="new-mob-name" class="add-init-input" placeholder="Nome (Cole img aqui)">
                 <input type="number" id="new-mob-val" class="add-init-input" placeholder="Valor">
+                <input type="number" id="new-mob-dex" class="add-init-input" placeholder="DES (empate)" aria-label="Destreza para desempate">
             </div>
             <div style="display:flex; flex-direction:column; gap:4px;">
                 <img id="new-mob-preview" src="img/imagem-no-site/dado.png" alt="Prévia da imagem do combatente" style="width:30px; height:30px; object-fit:cover; border-radius:4px; border:1px solid #555;">
@@ -894,6 +896,23 @@
       if (state && state.nome && novaFicha.nome && novaFicha.nome.toLowerCase() === state.nome.toLowerCase()) {
         console.log("Recebi atualização externa para: " + novaFicha.nome);
 
+        // Dano vindo do token (hpRev avancou) tambem avisa a concentracao,
+        // igual ao dano digitado na ficha. Eco do proprio salvamento nao
+        // avanca o hpRev, entao nao avisa duas vezes.
+        const hpRevNovo = Number.isInteger(novaFicha.hpRev) ? novaFicha.hpRev : null;
+        const hpRevAtual = Number.isInteger(state.hpRev) ? state.hpRev : 0;
+        if (hpRevNovo !== null && hpRevNovo > hpRevAtual) {
+          const vidaAntes = (parseInt(state.vidaAtual, 10) || 0) + (parseInt(state.vidaTempAtual, 10) || 0);
+          const vidaDepois = (parseInt(novaFicha.vidaAtual, 10) || 0) + (parseInt(novaFicha.vidaTempAtual, 10) || 0);
+          if (vidaDepois < vidaAntes) {
+            if ((parseInt(novaFicha.vidaAtual, 10) || 0) <= 0 && typeof window.encerrarConcentracao === 'function') {
+              window.encerrarConcentracao('caiu a 0 pontos de vida');
+            } else if (typeof window.avisarDanoConcentracao === 'function') {
+              window.avisarDanoConcentracao(vidaAntes - vidaDepois);
+            }
+          }
+        }
+
         // 1. Chama a função de mesclagem que criamos no DireitaJS
         // Se a função existir (carregada), usa ela. Se não, usa o dado bruto.
         let estadoFinal = novaFicha;
@@ -1008,6 +1027,9 @@
             }
 
             const data = await res.json();
+            // Catalogo de Itens Magicos e do mestre: a aba precisa
+            // saber que quem abriu a ficha do player e o mestre.
+            window.currentAccount = me;
             Object.assign(state, data);
             if (typeof window.aoCarregarFicha === 'function') window.aoCarregarFicha(data, { somenteSnapshot: true });
             if (overlay) overlay.style.display = 'none';
@@ -1445,24 +1467,24 @@
       activeTab: 'Combate',
       atributos: { n1: 10, n2: 10, n3: 10, n4: 10, n5: 10, n6: 10 },
       pericias: {
-        'Acrobacia': { atributo: 'n2', treinado: false, outros: 0 },
-        'Lidar com animais': { atributo: 'n5', treinado: false, outros: 0 },
-        'Arcanismo': { atributo: 'n4', treinado: false, outros: 0 },
-        'Atletismo': { atributo: 'n1', treinado: false, outros: 0 },
-        'Atuação': { atributo: 'n6', treinado: false, outros: 0 },
-        'Enganação': { atributo: 'n6', treinado: false, outros: 0 },
-        'Furtividade': { atributo: 'n2', treinado: false, outros: 0 },
-        'História': { atributo: 'n4', treinado: false, outros: 0 },
-        'Intimidação': { atributo: 'n6', treinado: false, outros: 0 },
-        'Intuição': { atributo: 'n5', treinado: false, outros: 0 },
-        'Investigação': { atributo: 'n4', treinado: false, outros: 0 },
-        'Medicina': { atributo: 'n5', treinado: false, outros: 0 },
-        'Natureza': { atributo: 'n4', treinado: false, outros: 0 },
-        'Percepção': { atributo: 'n5', treinado: false, outros: 0 },
-        'Persuasão': { atributo: 'n6', treinado: false, outros: 0 },
-        'Prestidigitação': { atributo: 'n2', treinado: false, outros: 0 },
-        'Religião': { atributo: 'n4', treinado: false, outros: 0 },
-        'Sobrevivência': { atributo: 'n5', treinado: false, outros: 0 }
+        'Acrobacia': { atributo: 'DEX', treinado: false, outros: 0 },
+        'Lidar com animais': { atributo: 'SAB', treinado: false, outros: 0 },
+        'Arcanismo': { atributo: 'INT', treinado: false, outros: 0 },
+        'Atletismo': { atributo: 'FOR', treinado: false, outros: 0 },
+        'Atuação': { atributo: 'CAR', treinado: false, outros: 0 },
+        'Enganação': { atributo: 'CAR', treinado: false, outros: 0 },
+        'Furtividade': { atributo: 'DEX', treinado: false, outros: 0 },
+        'História': { atributo: 'INT', treinado: false, outros: 0 },
+        'Intimidação': { atributo: 'CAR', treinado: false, outros: 0 },
+        'Intuição': { atributo: 'SAB', treinado: false, outros: 0 },
+        'Investigação': { atributo: 'INT', treinado: false, outros: 0 },
+        'Medicina': { atributo: 'SAB', treinado: false, outros: 0 },
+        'Natureza': { atributo: 'INT', treinado: false, outros: 0 },
+        'Percepção': { atributo: 'SAB', treinado: false, outros: 0 },
+        'Persuasão': { atributo: 'CAR', treinado: false, outros: 0 },
+        'Prestidigitação': { atributo: 'DEX', treinado: false, outros: 0 },
+        'Religião': { atributo: 'INT', treinado: false, outros: 0 },
+        'Sobrevivência': { atributo: 'SAB', treinado: false, outros: 0 }
       },
       niveisClasses: {},
       xp: '0',

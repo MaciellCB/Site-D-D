@@ -268,35 +268,63 @@ const DADIVAS_BRUXO_DB = {
 const BLOOD_CURSES_DB = [
     {
         name: "Maldição de Sangue dos Ansiosos",
-        desc: "Ação Bônus (9m). Vantagem em Intimidação contra o alvo. Ampliar: O alvo tem Desvantagem no próximo teste de resistência de Sabedoria."
+        action: "Ação Bônus", range: "9 metros",
+        desc: "Ação Bônus (9m). Vantagem em Intimidação contra o alvo até o fim do seu próximo turno. Ampliar: O alvo tem Desvantagem no próximo teste de resistência de Sabedoria."
     },
     {
         name: "Maldição de Sangue da Ligação",
-        desc: "Ação Bônus (9m). Alvo Grande ou menor faz Salvaguarda de Força ou tem deslocamento 0. Ampliar: Afeta qualquer tamanho e dura 1 minuto."
+        action: "Ação Bônus", range: "9 metros",
+        desc: "Ação Bônus (9m). Alvo Grande ou menor faz Salvaguarda de Força ou tem deslocamento 0 e não usa reações até o fim do seu próximo turno. Ampliar: Afeta qualquer tamanho e dura 1 minuto, repetindo o teste ao fim de cada turno."
     },
     {
         name: "Maldição de Sangue da Agonia Inchada",
-        desc: "Ação Bônus (9m). Desvantagem em testes de FOR e DES. Se atacar mais de uma vez, sofre 1d8 necrótico. Ampliar: Dura 1 minuto."
+        action: "Ação Bônus", range: "9 metros",
+        desc: "Ação Bônus (9m). Desvantagem em testes de FOR e DES até o fim do turno do alvo. Se atacar mais de uma vez, sofre 1d8 necrótico. Ampliar: Dura 1 minuto, com Salvaguarda de CON ao fim de cada turno para encerrar."
+    },
+    {
+        name: "Maldição de Sangue da Corrosão",
+        action: "Ação Bônus", range: "9 metros",
+        desc: "Ação Bônus (9m). O sangue do alvo fica corrosivo e ele fica Envenenado, com Salvaguarda de Constituição ao fim de cada turno para encerrar. Ampliar: O alvo sofre 4d6 necrótico na hora e de novo sempre que falhar na salvaguarda."
+    },
+    {
+        name: "Maldição de Sangue do Exorcista",
+        action: "Ação Bônus", range: "9 metros",
+        desc: "Ação Bônus (9m). Encerra Enfeitiçado, Amedrontado ou possessão do alvo. Ampliar: Quem causou a condição sofre 3d6 psíquico e faz Salvaguarda de Sabedoria ou fica Atordoado até o fim do próximo turno."
     },
     {
         name: "Maldição de Sangue da Exposição",
-        desc: "Reação (9m). Quando alvo sofre dano, ele perde Resistência àquele tipo de dano. Ampliar: Ignora Imunidade (trata como resistência)."
+        action: "Reação", range: "9 metros",
+        desc: "Reação (9m). Quando o alvo sofre dano, ele perde Resistência àquele tipo de dano até o início do próximo turno dele. Ampliar: Ignora Imunidade, tratando como resistência."
     },
     {
         name: "Maldição de Sangue dos Sem Olhos",
-        desc: "Reação (9m). Subtraia seu dado de Hemomancia do ataque da criatura. Ampliar: Aplica-se a todos os ataques da criatura no turno."
+        action: "Reação", range: "9 metros",
+        desc: "Reação (9m). Subtraia seu dado de Hemomancia da jogada de ataque da criatura. Ampliar: Aplica-se a todos os ataques da criatura até o fim do turno."
     },
     {
         name: "Maldição da Marionete Caída",
-        desc: "Reação (9m). Quando criatura cai a 0 PV, ela faz um ataque contra alvo à sua escolha. Ampliar: Move a criatura e adiciona bônus ao ataque."
+        action: "Reação", range: "9 metros",
+        desc: "Reação (9m). Quando uma criatura cai a 0 PV, ela faz um ataque com arma contra um alvo à sua escolha antes de cair. Ampliar: Move a criatura até metade do deslocamento dela e soma seu modificador de Hemomancia no ataque."
+    },
+    {
+        name: "Maldição de Sangue do Uivo",
+        action: "Ação Padrão", range: "9 metros",
+        desc: "Ação Padrão (9m). Inimigos que possam ouvir fazem Salvaguarda de Sabedoria: falha fica Amedrontado até o fim do próximo turno, e falhar por 5 ou mais deixa Atordoado. Ampliar: O alcance aumenta para 18 metros."
     },
     {
         name: "Maldição de Sangue dos Marcados",
-        desc: "Ação Bônus (9m). Causa 1 dado de Hemomancia extra de dano em alvos com Rito ativo. Ampliar: Vantagem no próximo ataque."
+        action: "Ação Bônus", range: "9 metros",
+        desc: "Ação Bônus (9m). Até o fim do turno, seus acertos com Rito Carmesim ativo no alvo causam 1 dado de Hemomancia de dano adicional. Ampliar: Vantagem no próximo ataque contra o alvo."
     },
     {
         name: "Maldição da Mente Confusa",
-        desc: "Ação Bônus (9m). Desvantagem em CON para manter concentração. Ampliar: Desvantagem em todos os testes de CON até o fim do turno."
+        action: "Ação Bônus", range: "9 metros",
+        desc: "Ação Bônus (9m). Desvantagem no próximo teste de CON do alvo para manter concentração. Ampliar: Desvantagem em todos os testes de CON para manter concentração até o fim do seu próximo turno."
+    },
+    {
+        name: "Maldição de Sangue do Devorador de Almas",
+        action: "Reação", range: "9 metros",
+        desc: "Reação (9m). Quando uma criatura que não seja constructo ou morto-vivo morre, você ganha Vantagem em ataques e Resistência a todos os danos até o fim do seu próximo turno. Ampliar: Recupera um espaço de magia de pacto gasto, uma vez por descanso longo."
     }
 ];
 
@@ -768,13 +796,14 @@ function removerConcessoes(fonte) {
     delete state._grantsBySource[fonte];
 }
 
-// Retorna true para remover o antigo, false para manter. Sem antigo, remove.
+// Retorna true para trocar removendo o concedido antigo.
+// Cancelar cancela a troca inteira. Sem antigo ou mesma escolha, troca.
 function perguntarRemoverAntigo(tipo, atual, novo) {
     if (!atual || atual === novo) return true;
     return confirm(
         `Trocar ${tipo} de "${atual}" para "${novo}"?\n\n` +
-        'OK: remover o que a escolha anterior concedeu.\n' +
-        'Cancelar: manter o que a escolha anterior concedeu.'
+        'OK: trocar e remover o que a escolha anterior concedeu.\n' +
+        `Cancelar: cancelar a troca e manter "${atual}".`
     );
 }
 
@@ -846,7 +875,7 @@ function openBackgroundSelectionModal() {
 
     btnSelect.onclick = () => {
         if (selectedBgBase) {
-            aplicarAntecedenteNaFicha(selectedBgBase, selectedBgVariant);
+            if (aplicarAntecedenteNaFicha(selectedBgBase, selectedBgVariant) === false) return;
             overlay.remove();
             checkScrollLock();
         }
@@ -890,6 +919,9 @@ function openBackgroundSelectionModal() {
                             <div class="variation-body">
                                 ${v.description ? `<div class="variation-desc-text">${v.description}</div>` : ''}
                                 ${v.feature ? `<div class="variation-feature-box"><div class="variation-feature-title">★ ${v.feature.name}</div><div class="variation-feature-content">${v.feature.desc}</div></div>` : ''}
+                                ${v.skills ? `<div style="margin-top:10px; font-size:12px; color:#aaa;"><strong style="color:#e0aaff;">Perícias da variante:</strong> ${v.skills.join(', ')}</div>` : ''}
+                                ${v.tools ? `<div style="margin-top:6px; font-size:12px; color:#aaa;"><strong style="color:#e0aaff;">Ferramentas da variante:</strong> ${v.tools.join(', ')}</div>` : ''}
+                                ${v.languages ? `<div style="margin-top:6px; font-size:12px; color:#aaa;"><strong style="color:#e0aaff;">Idiomas da variante:</strong> ${Array.isArray(v.languages) ? v.languages.join(', ') : v.languages + ' a sua escolha'}</div>` : ''}
                                 ${v.equipment ? `<div style="margin-top:10px; font-size:12px; color:#aaa; border-top:1px dashed #333; padding-top:5px;"><strong style="color:#e0aaff;">Equipamento Alternativo:</strong> ${v.equipment.join(', ')}</div>` : ''}
                             </div>
                         </div>
@@ -959,9 +991,8 @@ function aplicarAntecedenteNaFicha(bgBase, bgVariant) {
 
     const nomeFinal = bgVariant ? `${bgBase.name} (${bgVariant.name})` : bgBase.name;
     const removerAntigo = perguntarRemoverAntigo('antecedente', state.antecedente, nomeFinal);
-    if (removerAntigo && state.antecedente && state.antecedente !== nomeFinal) {
-        removerConcessoes(state.antecedente);
-    }
+    if (!removerAntigo) return false;
+    if (state.antecedente) removerConcessoes(state.antecedente);
     state.antecedente = nomeFinal;
 
     const featureData = (bgVariant && bgVariant.feature) ? bgVariant.feature : bgBase.feature;
@@ -1065,6 +1096,7 @@ function aplicarAntecedenteNaFicha(bgBase, bgVariant) {
     atualizarHeader();
     if (typeof saveStateToServer === 'function') saveStateToServer();
     window.dispatchEvent(new CustomEvent('sheet-updated'));
+    return true;
 }
 
 /* =============================================================
@@ -1288,7 +1320,7 @@ function openRaceSelectionModal() {
                 if (DRACONIC_ANCESTRIES[selectedRaceBase.name]) {
                     openDraconicSelector(selectedRaceBase, selectedVariation, null);
                 } else {
-                    aplicarRacaNaFicha(selectedRaceBase, selectedVariation, null);
+                    if (aplicarRacaNaFicha(selectedRaceBase, selectedVariation, null) === false) return;
                     overlay.remove();
                     checkScrollLock();
                 }
@@ -1382,7 +1414,7 @@ function openRaceSelectionModal() {
             } else {
                 if (DRACONIC_ANCESTRIES[race.name]) openDraconicSelector(race, currentSubrace, null);
                 else {
-                    aplicarRacaNaFicha(race, currentSubrace, null);
+                    if (aplicarRacaNaFicha(race, currentSubrace, null) === false) return;
                     const overlay = document.querySelector('.race-modal-overlay');
                     if (overlay) overlay.remove();
                     checkScrollLock();
@@ -1739,6 +1771,54 @@ function aplicarClasseNaFicha(cls, subCls) {
     
     const isFirstLevelCharacter = (totalCharacterLevel === 0);
     const isMulticlassing = (totalCharacterLevel > 0 && currentLevelInClass === 0);
+
+    if (isMulticlassing) {
+        const preRequisitos = {
+            'artifice': [['INT', 'n5']], 'barbaro': [['FOR', 'n6']],
+            'bardo': [['CAR', 'n4']], 'blood hunter': [['DES', 'n2'], ['INT', 'n5']],
+            'bruxo': [['CAR', 'n4']], 'clerigo': [['SAB', 'n3']],
+            'druida': [['SAB', 'n3']], 'feiticeiro': [['CAR', 'n4']],
+            'ladino': [['DES', 'n2']], 'mago': [['INT', 'n5']],
+            'monge': [['DES', 'n2'], ['SAB', 'n3']],
+            'paladino': [['FOR', 'n6'], ['CAR', 'n4']],
+            'patrulheiro': [['DES', 'n2'], ['SAB', 'n3']]
+        };
+        const nomesClasses = {
+            'artifice': 'Artífice', 'barbaro': 'Bárbaro', 'bardo': 'Bardo',
+            'blood hunter': 'Blood Hunter', 'bruxo': 'Bruxo', 'clerigo': 'Clérigo',
+            'druida': 'Druida', 'feiticeiro': 'Feiticeiro', 'guerreiro': 'Guerreiro',
+            'ladino': 'Ladino', 'mago': 'Mago', 'monge': 'Monge',
+            'paladino': 'Paladino', 'patrulheiro': 'Patrulheiro'
+        };
+        const faltando = [];
+        const conferir = (chave) => {
+            if (chave === 'guerreiro') {
+                const forca = parseInt(state.atributos?.n6, 10) || 10;
+                const destreza = parseInt(state.atributos?.n2, 10) || 10;
+                if (forca < 13 && destreza < 13) {
+                    faltando.push(`Guerreiro pede FOR 13 ou DES 13 (atual FOR ${forca}, DES ${destreza})`);
+                }
+                return;
+            }
+            (preRequisitos[chave] || []).forEach(([rotulo, campo]) => {
+                const valor = parseInt(state.atributos?.[campo], 10) || 10;
+                if (valor < 13) {
+                    faltando.push(`${nomesClasses[chave] || chave} pede ${rotulo} 13 (atual ${valor})`);
+                }
+            });
+        };
+        conferir(classKey);
+        Object.entries(state.niveisClasses).forEach(([chave, nivel]) => {
+            if ((parseInt(nivel, 10) || 0) > 0 && chave !== classKey) conferir(chave);
+        });
+        if (faltando.length && !confirm(
+            'Pré-requisito de multiclasse não atendido:\n\n' +
+            faltando.join('\n') +
+            '\n\nOK: seguir mesmo assim (regra da casa). Cancelar: não adicionar a classe.'
+        )) {
+            return false;
+        }
+    }
     const requiredLevel = cls.subclass_level || 3;
 
     // Validações de Subclasse
@@ -1770,10 +1850,13 @@ function aplicarClasseNaFicha(cls, subCls) {
     if (!state.ordemClasses) state.ordemClasses = [];
     if (!state.ordemClasses.includes(classKey)) state.ordemClasses.push(classKey);
 
-    if (isFirstLevelCharacter) {
-        state.hitDie = `d${cls.hit_die}`;
-        if(!state.vidaDadosSalvos) state.vidaDadosSalvos = {};
-        if(!state.vidaDadosSalvos['v1']) state.vidaDadosSalvos['v1'] = cls.hit_die; 
+    if (isFirstLevelCharacter) state.hitDie = `d${cls.hit_die}`;
+    if (!state.vidaDadosSalvos) state.vidaDadosSalvos = {};
+    const chaveDadoNovo = `${classKey}:${newLevelInClass}`;
+    if (!state.vidaDadosSalvos[chaveDadoNovo]) {
+        state.vidaDadosSalvos[chaveDadoNovo] = isFirstLevelCharacter
+            ? cls.hit_die
+            : Math.floor(cls.hit_die / 2) + 1;
     }
 
     const acquiredAbilities = [];
@@ -1935,8 +2018,15 @@ function aplicarClasseNaFicha(cls, subCls) {
         if (cls.saving_throws) {
             cls.saving_throws.forEach(attrName => {
                 const key = `Salvaguarda (${attrName})`;
-                if (state.pericias[key]) state.pericias[key].treinado = true;
-                else state.pericias[key] = { atributo: attrName.substring(0,3).toUpperCase(), treinado: true, outros: 0 };
+                const sigla = attrName.substring(0, 3).toUpperCase() === 'DES'
+                    ? 'DEX'
+                    : attrName.substring(0, 3).toUpperCase();
+                if (state.pericias[key]) {
+                    state.pericias[key].treinado = true;
+                    state.pericias[key].atributo = sigla;
+                } else {
+                    state.pericias[key] = { atributo: sigla, treinado: true, outros: 0 };
+                }
             });
         }
 
@@ -1995,9 +2085,25 @@ function aplicarClasseNaFicha(cls, subCls) {
     } 
     // CASO 2: MULTICLASSE
     else if (isMulticlassing) {
-        let profsMC = { ...cls.proficiencies };
-        if (profsMC.armor) profsMC.armor = profsMC.armor.filter(a => !a.toLowerCase().includes('pesada')); 
-        addProficiencias(profsMC);
+        // Tabela de proficiencias de multiclasse. Salvaguarda nao entra:
+        // so a primeira classe concede. Mago e Feiticeiro nao dao armas.
+        const proficienciasMulticlasse = {
+            'artifice': { armor: ['Armaduras leves', 'Armaduras médias', 'Escudos'], weapons: [], tools: ['Ferramentas de Ladrão'] },
+            'barbaro': { armor: ['Escudos'], weapons: ['Armas simples', 'Armas marciais'], tools: [] },
+            'bardo': { armor: ['Armaduras leves'], weapons: [], tools: [] },
+            'blood hunter': { armor: ['Armaduras leves', 'Armaduras médias', 'Escudos'], weapons: ['Armas simples', 'Armas marciais'], tools: [] },
+            'bruxo': { armor: ['Armaduras leves'], weapons: ['Armas simples'], tools: [] },
+            'clerigo': { armor: ['Armaduras leves', 'Armaduras médias', 'Escudos'], weapons: [], tools: [] },
+            'druida': { armor: ['Armaduras leves', 'Armaduras médias', 'Escudos (apenas não-metálicos)'], weapons: [], tools: [] },
+            'feiticeiro': { armor: [], weapons: [], tools: [] },
+            'guerreiro': { armor: ['Armaduras leves', 'Armaduras médias', 'Escudos'], weapons: ['Armas simples', 'Armas marciais'], tools: [] },
+            'ladino': { armor: ['Armaduras leves'], weapons: [], tools: ['Ferramentas de Ladrão'] },
+            'mago': { armor: [], weapons: [], tools: [] },
+            'monge': { armor: [], weapons: ['Armas simples', 'Espadas Curtas'], tools: [] },
+            'paladino': { armor: ['Armaduras leves', 'Armaduras médias', 'Escudos'], weapons: ['Armas simples', 'Armas marciais'], tools: [] },
+            'patrulheiro': { armor: ['Armaduras leves', 'Armaduras médias', 'Escudos'], weapons: ['Armas simples', 'Armas marciais'], tools: [] }
+        };
+        addProficiencias(proficienciasMulticlasse[classKey] || { armor: [], weapons: [], tools: [] });
 
         if (classKey === 'bardo') {
             tasks.push((next) => openGenericSelector("Multiclasse Bardo: 1 Instrumento", 1, LISTA_INSTRUMENTOS, (sel) => {
@@ -2006,11 +2112,9 @@ function aplicarClasseNaFicha(cls, subCls) {
             }));
         }
 
-        if (['bardo', 'ladino', 'patrulheiro', 'ranger'].includes(classKey)) {
-            let listaMC = cls.skills_list;
-            if (classKey === 'bardo') listaMC = ALL_SKILLS_LIST;
-            const qtd = (classKey === 'ladino' || classKey === 'ranger' || classKey === 'patrulheiro') ? 1 : 1;
-            tasks.push((next) => openSkillSelector(qtd, `Multiclasse ${cls.name}`, listaMC, next));
+        if (['bardo', 'ladino', 'patrulheiro'].includes(classKey)) {
+            const listaMC = classKey === 'bardo' ? ALL_SKILLS_LIST : cls.skills_list;
+            tasks.push((next) => openSkillSelector(1, `Multiclasse ${cls.name}`, listaMC, next));
         }
     }
 
@@ -2136,8 +2240,24 @@ function addProficiencias(profObj) {
    CORREÇÃO: IMPORTAR STATUS DA CLASSE (HeaderJS.js)
    Substitua a função addFeatureToState inteira:
 ============================================================= */
+const TITULOS_PASSIVOS_PERMANENTES = [
+    'defesa sem armadura', 'movimento sem armadura', 'movimento rapido',
+    'armadura natural', 'carapaca camaleonica', 'involucro blindado',
+    'protecao integrada', 'resiliencia draconica', 'resistente',
+    'visao no escuro', 'lancamento de feiticos'
+];
+
+function habilidadePassivaPermanente(feat) {
+      if (!feat) return false;
+      const titulo = String(feat.title || feat.name || '')
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      return TITULOS_PASSIVOS_PERMANENTES.some(nome => titulo.includes(nome));
+}
+window.habilidadePassivaPermanente = habilidadePassivaPermanente;
+
 function shouldAbilityBeActiveOnAcquire(feat) {
       if (!feat) return false;
+      if (habilidadePassivaPermanente(feat)) return true;
 
       const action = String(feat.action || '').trim();
       const recharge = String(feat.recharge || '').trim();
@@ -2163,6 +2283,10 @@ function normalizePassiveAbilityActivation(abilities) {
       if (!abilityList) return;
 
       abilityList.forEach(ability => {
+          if (habilidadePassivaPermanente(ability)) {
+              ability.active = true;
+              return;
+          }
           if (ability.isBloodCurse || ability.category === 'Raça') return;
           if (ability.active && !shouldAbilityBeActiveOnAcquire(ability)) {
               ability.active = false;
@@ -2610,7 +2734,7 @@ function openDraconicSelector(raceData, variationData, lineageData) {
     overlay.querySelector('.modal-close').onclick = () => overlay.remove();
     btnConfirm.onclick = () => {
         if (selectedAncestry) {
-            aplicarRacaNaFicha(raceData, variationData, lineageData, selectedAncestry);
+            if (aplicarRacaNaFicha(raceData, variationData, lineageData, selectedAncestry) === false) return;
             overlay.remove();
             const raceModal = document.querySelector('.race-modal-overlay');
             if (raceModal) raceModal.remove();
@@ -2760,7 +2884,7 @@ function openAncestralRaceSelector(lineageData) {
 
     btnConfirm.onclick = () => {
         if (selectedBase) {
-            aplicarRacaNaFicha(selectedBase, selectedVar, lineageData);
+            if (aplicarRacaNaFicha(selectedBase, selectedVar, lineageData) === false) return;
             overlay.remove();
             checkScrollLock();
         }
@@ -2870,7 +2994,8 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
     if (extras.length > 0) nomeFinal += ` (${extras.join(' - ')})`;
 
     const removerAntigo = perguntarRemoverAntigo('raça', state.raca, nomeFinal);
-    if (removerAntigo && state.raca && state.raca !== nomeFinal) {
+    if (!removerAntigo) return false;
+    if (state.raca) {
         removerConcessoes(state.raca);
         removerConcessoes(state.raca.split(' (')[0]);
     }
@@ -2947,11 +3072,46 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
             title: t.name,
             description: t.desc || raceData.description,
             expanded: false,
-            active: false,
+            active: shouldAbilityBeActiveOnAcquire(t),
             category: 'Raça',
             class: 'Raça',
-            subclass: t.origin
+            subclass: t.origin,
+            action: t.action || '',
+            range: t.range || '',
+            duration: t.duration || '',
+            recharge: t.recharge || '',
+            damage: t.damage || '',
+            damageType: t.damageType || '',
+            damageAttribute: t.damageAttribute || '',
+            attackBonus: t.attackBonus || '',
+            attackAttribute: t.attackAttribute || '',
+            useStandardAttack: !!t.useStandardAttack,
+            defenseBonus: t.defenseBonus || '',
+            speedBonus: t.speedBonus || '',
+            saveDC: t.saveDC || ''
         }));
+
+    const normalizarSentido = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    state.sentidos = [];
+    traitsToAdd.forEach(t => {
+        const titulo = normalizarSentido(t.name);
+        const texto = String(t.desc || '').replace(/<[^>]*>/g, ' ');
+        const alcance = texto.match(/(\d+)\s*(?:metros|m\b)/i)?.[1];
+        const sufixo = alcance ? ` ${alcance}m` : '';
+        let rotulo = '';
+        if (titulo.includes('visao no escuro')) rotulo = `Visão no escuro${sufixo}`;
+        else if (titulo.includes('percepcao as cegas') || titulo.includes('visao as cegas')) rotulo = `Percepção às cegas${sufixo}`;
+        else if (titulo.includes('sentido sismico') || titulo.includes('tremor')) rotulo = `Sentido sísmico${sufixo}`;
+        else if (titulo.includes('visao verdadeira')) rotulo = `Visão verdadeira${sufixo}`;
+        if (!rotulo) return;
+        const base = rotulo.replace(/ \d+m$/, '');
+        const existente = state.sentidos.findIndex(item => item.startsWith(base));
+        if (existente < 0) state.sentidos.push(rotulo);
+        else {
+            const atual = parseInt(state.sentidos[existente].match(/(\d+)m/)?.[1], 10) || 0;
+            if ((parseInt(alcance, 10) || 0) > atual) state.sentidos[existente] = rotulo;
+        }
+    });
 
     state.abilities.unshift(...novasHabilidades.reverse());
     const raceHasSkillChoices = [raceData, variationData, lineageData].some(source =>
@@ -2975,6 +3135,7 @@ function aplicarRacaNaFicha(raceData, variationData, lineageData, ancestryData =
     atualizarHeader();
     if (typeof saveStateToServer === 'function') saveStateToServer();
     window.dispatchEvent(new CustomEvent('sheet-updated'));
+    return true;
 }
 
 function openCustomRaceCreator(editMode = false) {
@@ -3296,7 +3457,7 @@ const GUIA_MAGIA_DIRETO = {
             <tr><th>Ordem</th><th>Conceito</th><th>O que significa</th></tr>
             <tr><td><b>1</b></td><td>Espaços de magia</td><td>Energia disponível para conjurar magias de 1º círculo ou acima.</td></tr>
             <tr><td><b>2</b></td><td>Magias preparadas</td><td>Magias escolhidas para o dia por classes que precisam preparar seu repertório.</td></tr>
-            <tr><td><b>3</b></td><td>Classes que conhecem magias</td><td>Bardo, Bruxo, Feiticeiro e Sangue de Bruxa usam suas magias conhecidas sem preparação diária.</td></tr>
+            <tr><td><b>3</b></td><td>Classes que conhecem magias</td><td>Bardo, Bruxo, Feiticeiro, Patrulheiro e Sangue de Bruxa usam suas magias conhecidas sem preparação diária. O Patrulheiro conhece magias e não tem truques.</td></tr>
             <tr><td><b>4</b></td><td>Truques e efeitos</td><td>Truques não gastam espaços; outras magias podem exigir ataque, salvaguarda ou agir automaticamente.</td></tr>
         </table>
         <h4 style="color:#e0aaff">Espaços de magia</h4>
@@ -3304,8 +3465,8 @@ const GUIA_MAGIA_DIRETO = {
         <h4 style="color:#e0aaff">Preparação e classes</h4>
         <table class="ajuda-tabela">
             <tr><th>Tipo de classe</th><th>Como funciona</th><th>Exemplos</th></tr>
-            <tr><td>Prepara magias</td><td>Escolhe uma lista após cada descanso longo. Só essas magias podem ser lançadas naquele dia.</td><td>Artífice, Clérigo, Druida, Paladino, Patrulheiro e Mago</td></tr>
-            <tr><td>Conhece magias</td><td>As magias aprendidas ficam disponíveis sem preparação diária.</td><td>Bardo, Bruxo, Feiticeiro e Sangue de Bruxa</td></tr>
+            <tr><td>Prepara magias</td><td>Escolhe uma lista após cada descanso longo. Só essas magias podem ser lançadas naquele dia.</td><td>Artífice, Clérigo, Druida, Paladino e Mago</td></tr>
+            <tr><td>Conhece magias</td><td>As magias aprendidas ficam disponíveis sem preparação diária.</td><td>Bardo, Bruxo, Feiticeiro, Patrulheiro (sem truques, a partir do 2º nível) e Sangue de Bruxa</td></tr>
             <tr><td>Truques</td><td>Podem ser usados à vontade e não gastam espaços.</td><td>Raio de Fogo, Luz, Prestidigitação</td></tr>
         </table>
         <h4 style="color:#e0aaff">Como uma magia resolve</h4>
@@ -3640,38 +3801,85 @@ window.adicionarAoHistorico = function(titulo, ataqueResult, danoResult) {
 ============================================================= */
 let trackerListGlobal = [];
 let trackerTurnIndex = -1;
+let trackerTurnId = null;
 let trackerRound = 1;
+let trackerRecebido = false;
 let tempImgSrc = "img/imagem-no-site/dado.png";
+
+// Mesma ordem do servidor: valor, empate por Destreza, quem entrou antes.
+function compararItensTracker(a, b) {
+    if ((b.val || 0) !== (a.val || 0)) return (b.val || 0) - (a.val || 0);
+    if ((b.dex || 0) !== (a.dex || 0)) return (b.dex || 0) - (a.dex || 0);
+    return (a.seq || 0) - (b.seq || 0);
+}
+window.compararItensTracker = compararItensTracker;
 
 function normalizarEstadoTracker(payload) {
     if (Array.isArray(payload)) {
-        return { list: payload, turnIndex: -1, round: 1 };
+        // Evento antigo so com a lista: nao apaga turno e rodada conhecidos
+        // se a lista for a mesma que ja estava na tela.
+        const turnId = payload.some(item => String(item.id) === String(trackerTurnId))
+            ? trackerTurnId : (payload[0]?.id ?? null);
+        return {
+            list: payload,
+            turnId: turnId === null ? null : String(turnId),
+            turnIndex: payload.findIndex(item => String(item.id) === String(turnId)),
+            round: trackerRound || 1
+        };
     }
     if (payload && typeof payload === 'object') {
+        const list = Array.isArray(payload.list) ? payload.list : [];
+        let turnId = payload.turnId !== undefined && payload.turnId !== null ? String(payload.turnId) : null;
+        if (!list.some(item => String(item.id) === turnId)) {
+            const legacyIndex = Number.isInteger(payload.turnIndex) ? payload.turnIndex : -1;
+            turnId = list[legacyIndex]?.id ?? list[0]?.id ?? null;
+            turnId = turnId === null ? null : String(turnId);
+        }
         return {
-            list: Array.isArray(payload.list) ? payload.list : [],
-            turnIndex: Number.isInteger(payload.turnIndex) ? payload.turnIndex : -1,
+            list,
+            turnId,
+            turnIndex: list.findIndex(item => String(item.id) === turnId),
             round: Math.max(1, parseInt(payload.round, 10) || 1)
         };
     }
-    return { list: [], turnIndex: -1, round: 1 };
+    return { list: [], turnId: null, turnIndex: -1, round: 1 };
 }
 window.normalizarEstadoTracker = normalizarEstadoTracker;
+
+function itemTrackerEhMeu(item) {
+    if (typeof state === 'undefined' || !state.nome) return false;
+    const ficha = String(item?.ficha || '').toLowerCase();
+    if (ficha) return ficha === String(state.nome).toLowerCase();
+    const nomes = [state.personagem, state.nome].filter(Boolean).map(nome => String(nome).toLowerCase());
+    return nomes.includes(String(item?.name || '').toLowerCase());
+}
+
+// Iniciativa limpa ou removida nao ressuscita ao recarregar: se o servidor
+// ja mandou o tracker e eu nao estou nele, a iniciativa salva na ficha
+// esta velha e sai. Rolagem recem-feita tem carencia ate o servidor
+// confirmar a entrada na lista.
+function limparIniciativaSeForaDoTracker() {
+    if (!trackerRecebido) return;
+    if (typeof state === 'undefined' || !state.nome) return;
+    if (state.iniciativaAtual === undefined || state.iniciativaAtual === null) return;
+    if (trackerListGlobal.some(itemTrackerEhMeu)) {
+        window.__iniciativaPendenteAte = 0;
+        return;
+    }
+    if (Date.now() < (window.__iniciativaPendenteAte || 0)) return;
+    state.iniciativaAtual = null;
+    if (typeof saveStateToServer === 'function') saveStateToServer();
+}
+window.limparIniciativaSeForaDoTracker = limparIniciativaSeForaDoTracker;
 
 function aplicarEstadoTracker(payload) {
     const estado = normalizarEstadoTracker(payload);
     trackerListGlobal = estado.list;
     trackerTurnIndex = estado.turnIndex;
+    trackerTurnId = estado.turnId;
     trackerRound = estado.round;
-
-    if (typeof state !== 'undefined' && state.iniciativaAtual !== undefined && state.iniciativaAtual !== null) {
-        const meuNome = (state.personagem || state.nome || "Personagem").toLowerCase();
-        const aindaNaLista = trackerListGlobal.some(x => String(x.name || '').toLowerCase() === meuNome);
-        if (!aindaNaLista && trackerListGlobal.length > 0) {
-            state.iniciativaAtual = null;
-            if (typeof saveStateToServer === 'function') saveStateToServer();
-        }
-    }
+    trackerRecebido = true;
+    limparIniciativaSeForaDoTracker();
 
     const el = document.getElementById('tracker-overlay');
     if (el && el.style.display !== 'none') renderTrackerPopup();
@@ -3713,77 +3921,90 @@ window.toggleTracker = function() {
 };
 
 // 3. RENDERIZAR LISTA (Sem filtros, mostra tudo que está no servidor)
+// Nome e imagem entram por textContent/propriedade, nunca por innerHTML:
+// nome de criatura nao vira script na ficha dos outros.
 function renderTrackerPopup() {
     const container = document.getElementById('tracker-list');
     if(!container) return;
     container.innerHTML = "";
 
-    const listaOrdenada = [...trackerListGlobal].sort((a, b) => b.val - a.val);
-    const itemDaVez = trackerTurnIndex >= 0 ? trackerListGlobal[trackerTurnIndex] : null;
+    const listaOrdenada = [...trackerListGlobal].sort(compararItensTracker);
+    const itemDaVez = listaOrdenada.find(item => String(item.id) === String(trackerTurnId)) || null;
     const cabecalho = document.createElement('div');
     cabecalho.className = 'tracker-round';
     cabecalho.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; color:#ddd;';
-    cabecalho.innerHTML = `<span>Rodada <strong>${trackerRound}</strong>${itemDaVez ? ` · Vez de <strong>${escapeHtml(itemDaVez.name || '')}</strong>` : ''}</span>`;
+    const rotulo = document.createElement('span');
+    rotulo.textContent = `Rodada ${trackerRound}`;
+    if (itemDaVez) {
+        const vez = document.createElement('strong');
+        vez.textContent = itemDaVez.name || '';
+        rotulo.append(' · Vez de ', vez);
+    }
     const btnProxima = document.createElement('button');
     btnProxima.type = 'button';
     btnProxima.className = 'btn-add tracker-next-turn';
     btnProxima.textContent = 'Próxima vez';
     btnProxima.onclick = () => window.proximaVezTracker();
-    cabecalho.appendChild(btnProxima);
+    cabecalho.append(rotulo, btnProxima);
     container.appendChild(cabecalho);
 
-    let listaExibicao = listaOrdenada;
-
-    if (listaExibicao.length === 0) {
-        container.innerHTML = '<div style="color:#666; text-align:center; padding:10px;">Vazio</div>';
+    if (listaOrdenada.length === 0) {
+        const vazio = document.createElement('div');
+        vazio.style.cssText = 'color:#666; text-align:center; padding:10px;';
+        vazio.textContent = 'Vazio';
+        container.appendChild(vazio);
         return;
     }
 
-    listaExibicao.forEach(item => {
-        // Identifica se é o próprio usuário para destacar
-        const meuNome = (state.personagem || state.nome || "").toLowerCase();
-        const itemNome = (item.name || "").toLowerCase();
-        
-        // Borda Roxa se for eu, Vermelha se for outros
-        let styleBorder = "border-left: 4px solid #d32f2f;"; 
-        if (itemNome === meuNome) {
-            styleBorder = "border-left: 4px solid #9c27b0;"; 
-        }
-
-        const div = document.createElement('div');
+    listaOrdenada.forEach(item => {
         const ehVez = itemDaVez && String(item.id) === String(itemDaVez.id);
+        const styleBorder = itemTrackerEhMeu(item)
+            ? "border-left: 4px solid #9c27b0;"
+            : "border-left: 4px solid #d32f2f;";
+        const div = document.createElement('div');
         div.className = 'init-row' + (ehVez ? ' turn-highlight' : '');
         if (ehVez) div.setAttribute('aria-current', 'true');
         div.style = `display:flex; align-items:center; background:${ehVez ? '#2a1a3a' : '#1a1a1a'}; padding:5px; margin-bottom:5px; border-radius:4px; ${styleBorder}${ehVez ? ' outline:2px solid #9c27b0;' : ''}`;
-        
-        div.innerHTML = `
-            <div class="init-val" style="width:30px; height:30px; background:#000; border:1px solid #555; color:#fff; display:flex; justify-content:center; align-items:center; border-radius:50%; font-weight:bold; margin-right:10px;">${item.val}</div>
-            <img src="${item.img}" class="init-img" id="tracker-img-${item.id}" alt="${escapeHtml(item.name || '')}" title="Alterar Imagem" style="width:30px; height:30px; border-radius:50%; object-fit:cover; border:1px solid #555; cursor:pointer; margin-right:10px;">
-            <div class="init-name" style="flex:1; font-weight:bold; color:#ddd; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.name}</div>
-            <button type="button" onclick="removeTrackerItem(${item.id})" aria-label="Remover ${escapeHtml(item.name || '')} do tracker" style="background:none; border:none; color:#f44336; font-weight:bold; cursor:pointer; font-size:16px;">×</button>
-        `;
-        
-        container.appendChild(div);
 
-        // Troca de imagem ao clicar na lista do tracker
-        const imgEl = document.getElementById(`tracker-img-${item.id}`);
-        if(imgEl) {
-            imgEl.onclick = () => {
-                if(typeof abrirPopupImagem === 'function') {
-                    abrirPopupImagem((novaImg) => {
-                        if (typeof iniciarCorteImagem === 'function') {
-                            iniciarCorteImagem(novaImg, (imgRecortada) => {
-                                item.img = imgRecortada;
-                                if(window.socket) window.socket.emit('add_to_tracker', item);
-                            });
-                        } else {
-                            item.img = novaImg;
-                            if(window.socket) window.socket.emit('add_to_tracker', item);
-                        }
-                    });
-                }
-            };
-        }
+        const val = document.createElement('div');
+        val.className = 'init-val';
+        val.style.cssText = 'width:30px; height:30px; background:#000; border:1px solid #555; color:#fff; display:flex; justify-content:center; align-items:center; border-radius:50%; font-weight:bold; margin-right:10px;';
+        val.textContent = String(item.val ?? 0);
+
+        const img = document.createElement('img');
+        img.className = 'init-img';
+        img.alt = item.name || '';
+        img.title = 'Alterar Imagem';
+        img.style.cssText = 'width:30px; height:30px; border-radius:50%; object-fit:cover; border:1px solid #555; cursor:pointer; margin-right:10px;';
+        img.src = typeof item.img === 'string' && (/^data:image\//i.test(item.img) || /^(?:\.?\/)?img\//i.test(item.img))
+            ? item.img : 'img/imagem-no-site/dado.png';
+        img.onerror = () => { img.onerror = null; img.src = 'img/imagem-no-site/dado.png'; };
+        img.onclick = () => {
+            if(typeof abrirPopupImagem === 'function') {
+                abrirPopupImagem((novaImg) => {
+                    const enviar = (imgFinal) => {
+                        if(window.socket) window.socket.emit('add_to_tracker', { ...item, img: imgFinal });
+                    };
+                    if (typeof iniciarCorteImagem === 'function') iniciarCorteImagem(novaImg, enviar);
+                    else enviar(novaImg);
+                });
+            }
+        };
+
+        const nome = document.createElement('div');
+        nome.className = 'init-name';
+        nome.style.cssText = 'flex:1; font-weight:bold; color:#ddd; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+        nome.textContent = item.name || '';
+
+        const btnRemover = document.createElement('button');
+        btnRemover.type = 'button';
+        btnRemover.textContent = '×';
+        btnRemover.setAttribute('aria-label', `Remover ${item.name || ''} do tracker`);
+        btnRemover.style.cssText = 'background:none; border:none; color:#f44336; font-weight:bold; cursor:pointer; font-size:16px;';
+        btnRemover.onclick = () => window.removeTrackerItem(item.id);
+
+        div.append(val, img, nome, btnRemover);
+        container.appendChild(div);
     });
 }
 
@@ -3791,24 +4012,27 @@ function renderTrackerPopup() {
 window.addMobToTracker = function() {
     const nameInput = document.getElementById('new-mob-name');
     const valInput = document.getElementById('new-mob-val');
-    
+    const dexInput = document.getElementById('new-mob-dex');
+
     const nome = nameInput.value.trim() || "Inimigo";
     const valor = parseInt(valInput.value) || 0;
+    const dex = parseInt(dexInput?.value, 10) || 0;
 
-    const newItem = { 
-        id: Date.now(), 
-        name: nome, 
-        val: valor, 
-        img: tempImgSrc 
+    const newItem = {
+        id: `mob:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        name: nome,
+        val: valor,
+        dex,
+        img: tempImgSrc
     };
 
     if (window.socket) {
         window.socket.emit('add_to_tracker', newItem);
     }
 
-    // Reset
     nameInput.value = "";
     valInput.value = "";
+    if (dexInput) dexInput.value = "";
     tempImgSrc = "img/imagem-no-site/dado.png";
     const pv = document.getElementById('new-mob-preview');
     if(pv) pv.src = tempImgSrc;
@@ -3816,18 +4040,22 @@ window.addMobToTracker = function() {
 };
 
 // 5. FUNÇÕES AUXILIARES
+// Todo mundo logado pode mexer: remover vai pelo evento proprio e limpar
+// confirma no protocolo, que e o que o servidor exige de qualquer conta.
 window.removeTrackerItem = function(id) {
-    const novaLista = trackerListGlobal.filter(x => x.id !== id);
-    if(window.socket) window.socket.emit('update_tracker', { list: novaLista, turnIndex: trackerTurnIndex, round: trackerRound });
+    if(window.socket) window.socket.emit('remove_from_tracker', { id: String(id) });
 };
 
 window.limparTracker = function() {
-    if(window.socket) window.socket.emit('update_tracker', { list: [], turnIndex: -1, round: 1 });
+    if(window.socket) window.socket.emit('update_tracker', { list: [], turnId: null, round: 1, confirmClear: true });
 };
 
 window.sortTracker = function() {
-    trackerListGlobal.sort((a, b) => b.val - a.val);
-    if(window.socket) window.socket.emit('update_tracker', { list: trackerListGlobal, turnIndex: trackerTurnIndex, round: trackerRound });
+    trackerListGlobal.sort(compararItensTracker);
+    renderTrackerPopup();
+    if(window.socket) window.socket.emit('update_tracker', {
+        list: trackerListGlobal, turnId: trackerTurnId, round: trackerRound, confirmReplace: true
+    });
 };
 
 // 6. FUNÇÃO DE ARRASTAR
@@ -3888,13 +4116,19 @@ function tornarPopupArrastavel(elmnt, handle) {
 window.adicionarAoTrackerExterno = function(valor, silencioso = false) {
     const nome = state.personagem || state.nome || "Personagem";
     const foto = (state.fotoPerfil && state.fotoPerfil.length > 50) ? state.fotoPerfil : "img/imagem-no-site/personagem.png";
-
-    const newItem = { 
-        id: Date.now(), 
-        name: nome, 
-        val: valor, 
-        img: foto 
+    // Id estavel por ficha e nome do personagem separado do nome da ficha:
+    // rerolar atualiza a mesma pessoa e o overlay reconhece o grupo mesmo
+    // com personagem diferente da ficha. Empate desempata por Destreza.
+    const dex = parseInt(state.atributos?.n2, 10) || 10;
+    const newItem = {
+        id: state.nome ? `ficha:${String(state.nome).toLowerCase()}` : `nome:${String(nome).toLowerCase()}`,
+        name: nome,
+        ficha: state.nome || '',
+        val: valor,
+        dex,
+        img: foto
     };
+    window.__iniciativaPendenteAte = Date.now() + 10000;
     
     if (window.socket) {
         window.socket.emit('add_to_tracker', newItem);
@@ -3931,18 +4165,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-// RECUPERAÇÃO DE INICIATIVA SALVA (Refresh)
+// Refresh nao recoloca iniciativa no tracker: quem manda e a lista do
+// servidor. Se ela ja chegou e a ficha nao esta nela (limparam ou
+// removeram), a iniciativa salva sai em vez de ressuscitar.
 window.addEventListener('sheet-updated', () => {
-    if (state.iniciativaAtual !== undefined && state.iniciativaAtual !== null && !window.iniciativaCarregada) {
-        window.iniciativaCarregada = true;
-        const nome = (state.personagem || state.nome || "Personagem").toLowerCase();
-        
-        // Verifica se já existe na lista global
-        const jaExiste = trackerListGlobal.find(x => x.name.toLowerCase() === nome);
-        
-        if (!jaExiste) {
-             // Passa 'true' no final para carregar de forma silenciosa e não abrir a tela
-             window.adicionarAoTrackerExterno(state.iniciativaAtual, true);
-        }
-    }
+    limparIniciativaSeForaDoTracker();
 });
