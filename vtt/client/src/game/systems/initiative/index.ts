@@ -11,6 +11,7 @@ import { floorSystem } from "../floors";
 import { gameState } from "../game/state";
 import { groupSystem } from "../groups";
 import { playerSettingsState } from "../settings/players/state";
+import { tokenFxSystem } from "../tokenFx";
 
 import {
     sendInitiativeNewEffect,
@@ -295,6 +296,18 @@ class InitiativeSystem implements ShapeSystem<CommonInitiativeData | undefined> 
             getShape(previousActor.localId)?.invalidate(true);
         }
         this.invalidateTurnRing();
+        // Chegou a vez de outro token: pulinho e linha varrendo, uma
+        // vez so. Carga inicial (direcao nula) e repetir o mesmo turno
+        // nao disparam.
+        const nextActor = this.getDataSet()[turn];
+        if (
+            $.isActive &&
+            direction !== InitiativeTurnDirection.Null &&
+            nextActor !== undefined &&
+            nextActor.globalId !== previousActor?.globalId
+        ) {
+            tokenFxSystem.startTurnFx(nextActor.globalId);
+        }
 
         this.handleCameraLock();
         this.handleVisionLock();

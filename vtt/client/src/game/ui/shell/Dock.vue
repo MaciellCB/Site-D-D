@@ -14,6 +14,8 @@ import { clientSystem } from "../../systems/client";
 import type { ClientId } from "../../systems/client/models";
 import { compendiumSystem } from "../../systems/compendium";
 import { compendiumState } from "../../systems/compendium/state";
+import { focusSystem } from "../../systems/focus";
+import { focusState } from "../../systems/focus/state";
 import { gameState } from "../../systems/game/state";
 import { initiativeState } from "../../systems/initiative/state";
 import { closeInitiativeDialog, openInitiativeDialog } from "../../systems/initiative/ui";
@@ -103,6 +105,28 @@ function isDrawer(drawer: ShellDrawer): boolean {
     return shellState.drawer === drawer;
 }
 
+// Foco do mestre: ponto de foco puxa a camera de todo mundo para
+// onde ele clicar; foco na fala segue quem fala no Discord. So o
+// mestre de verdade ve os botoes, e o servidor confere de novo.
+const isRealDm = computed(() => gameState.reactive.isDm && !gameState.reactive.isFakePlayer);
+
+function toggleFocusPicking(): void {
+    if (focusState.picking) focusSystem.cancelPicking();
+    else focusSystem.startPicking();
+}
+
+async function toggleSpeakerFocus(): Promise<void> {
+    try {
+        const result = await focusSystem.toggleSpeakerFocus();
+        if (!result.ok) {
+            toast.error(t("game.ui.shell.focus_speaker_error"), { position: POSITION.TOP_RIGHT });
+        }
+    } catch (error) {
+        console.error("Não foi possível mudar o foco em quem fala.", error);
+        toast.error(t("game.ui.shell.focus_speaker_error"), { position: POSITION.TOP_RIGHT });
+    }
+}
+
 // Handout: mestre escolhe uma imagem dos proprios recursos e ela abre
 // em tela cheia para quem esta na cena. Sem persistencia.
 async function showHandout(): Promise<void> {
@@ -170,7 +194,7 @@ async function showHandout(): Promise<void> {
                     <Characters />
                     <template v-if="gameState.isDmOrFake.value">
                         <div class="drawer-section-label">{{ t("game.ui.shell.players") }}</div>
-                        <div v-if="otherClientInfo.length === 0" class="settings-empty">
+                        <div v-if="otherClientInfo.length === 0" class="settings-empty shell-empty">
                             {{ t("game.ui.shell.no_players") }}
                         </div>
                         <button
@@ -192,7 +216,7 @@ async function showHandout(): Promise<void> {
             </div>
         </section>
 
-        <nav id="shell-dock" class="shell-surface" :aria-label="t('game.ui.shell.settings')">
+        <nav id="shell-dock" class="shell-surface" :aria-label="t('game.ui.shell.dock', {}, { default: 'Atalhos' })">
             <button
                 v-if="showAssets"
                 type="button"
@@ -261,6 +285,33 @@ async function showHandout(): Promise<void> {
                 <span class="shell-tip tip-above">{{ t("game.ui.shell.handout") }}</span>
             </button>
             <button
+                v-if="isRealDm"
+                type="button"
+                class="dock-button"
+                :class="{ 'is-active': focusState.picking }"
+                :aria-label="t('game.ui.shell.focus_point')"
+                :aria-pressed="focusState.picking"
+                @click="toggleFocusPicking"
+            >
+                <font-awesome-icon icon="arrows-to-circle" />
+                <span>{{ t("game.ui.shell.focus_point") }}</span>
+                <span class="shell-tip tip-above">{{ t("game.ui.shell.focus_point_hint") }}</span>
+            </button>
+            <button
+                v-if="isRealDm"
+                type="button"
+                class="dock-button"
+                :class="{ 'is-active': focusState.speakerFocusEnabled }"
+                :aria-label="t('game.ui.shell.focus_speaker')"
+                :aria-pressed="focusState.speakerFocusEnabled"
+                @click="toggleSpeakerFocus"
+            >
+                <font-awesome-icon icon="microphone" />
+                <span>{{ t("game.ui.shell.focus_speaker") }}</span>
+                <span v-if="focusState.speakerFocusEnabled" class="dock-dot" aria-hidden="true"></span>
+                <span class="shell-tip tip-above">{{ t("game.ui.shell.focus_speaker_on") }}</span>
+            </button>
+            <button
                 type="button"
                 class="dock-button"
                 :class="{ 'is-active': isDrawer('sheet') }"
@@ -285,7 +336,6 @@ async function showHandout(): Promise<void> {
                 <span class="shell-tip tip-above">{{ t("game.ui.shell.notes") }}</span>
             </button>
             <button
-                v-if="compendiumState.reactive.byRef.size > 0"
                 type="button"
                 class="dock-button"
                 :class="{ 'is-active': compendiumState.reactive.open }"
@@ -360,13 +410,12 @@ async function showHandout(): Promise<void> {
         color 140ms ease;
 
     > span:not(.shell-tip):not(.dock-badge):not(.dock-dot) {
-        max-width: 4.6rem;
-        overflow: hidden;
+        max-width: 5.2rem;
         font-size: 0.62rem;
         font-weight: 650;
-        line-height: 1;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        line-height: 1.1;
+        text-align: center;
+        overflow-wrap: anywhere;
     }
 
     &:hover,
@@ -500,14 +549,17 @@ async function showHandout(): Promise<void> {
 
     .dock-button {
         min-width: 2.75rem;
-        height: 3.25rem;
+        height: auto;
+        min-height: 3.5rem;
         flex: 1 1 0;
-        padding: 0.25rem 0.15rem;
+        padding: 0.3rem 0.1rem;
         font-size: 1.05rem;
 
         > span:not(.shell-tip):not(.dock-badge):not(.dock-dot) {
             max-width: 100%;
-            font-size: 0.55rem;
+            font-size: 0.66rem;
+            font-weight: 700;
+            line-height: 1.15;
         }
     }
 

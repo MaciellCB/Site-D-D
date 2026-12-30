@@ -16,6 +16,7 @@ import { clearUndoStacks } from "./operations/undo";
 import { getGestureScale } from "./rendering/core";
 import { renderingState } from "./rendering/state";
 import { floorSystem } from "./systems/floors";
+import { openReactionWheelAt } from "./systems/tokenFx/wheel";
 import { gameState } from "./systems/game/state";
 import { playerSettingsState } from "./systems/settings/players/state";
 import { setSelectionBoxFunction } from "./temp";
@@ -134,6 +135,43 @@ export default defineComponent({
             throttledMove(event);
         }
 
+        // Toque longo no token abre a roda de reacoes. Mexer o dedo
+        // cancela, para nao brigar com arrastar o token ou a camera.
+        let longPressTimer: ReturnType<typeof setTimeout> | undefined;
+        let longPressStart: { x: number; y: number } | undefined;
+        function cancelLongPress(): void {
+            if (longPressTimer !== undefined) clearTimeout(longPressTimer);
+            longPressTimer = undefined;
+            longPressStart = undefined;
+        }
+        function touchStartWithLongPress(event: TouchEvent): void {
+            touchStart(event);
+            cancelLongPress();
+            const touch = event.touches[0];
+            if (event.touches.length !== 1 || touch === undefined) return;
+            longPressStart = { x: touch.pageX, y: touch.pageY };
+            longPressTimer = setTimeout(() => {
+                const start = longPressStart;
+                cancelLongPress();
+                if (start !== undefined) openReactionWheelAt(start.x, start.y);
+            }, 550);
+        }
+        function touchmoveWithLongPress(event: TouchEvent): void {
+            const touch = event.touches[0];
+            if (
+                longPressStart !== undefined &&
+                (touch === undefined ||
+                    Math.hypot(touch.pageX - longPressStart.x, touch.pageY - longPressStart.y) > 12)
+            ) {
+                cancelLongPress();
+            }
+            touchmove(event);
+        }
+        function touchEndWithLongPress(event: TouchEvent): void {
+            cancelLongPress();
+            touchEnd(event);
+        }
+
         return {
             drop: handleDropEvent,
             gameState,
@@ -141,9 +179,9 @@ export default defineComponent({
             mouseLeave,
             mousemove,
             mouseUp,
-            touchStart,
-            touchmove,
-            touchEnd,
+            touchStart: touchStartWithLongPress,
+            touchmove: touchmoveWithLongPress,
+            touchEnd: touchEndWithLongPress,
             zoom,
         };
     },

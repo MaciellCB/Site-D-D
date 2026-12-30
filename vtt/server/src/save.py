@@ -15,7 +15,7 @@ When writing migrations make sure that these things are respected:
 - It's often a good idea to start the server with a clean save and use `.schema <table_name>` in sqlite to get the exact schema output that a clean save creates
 """
 
-SAVE_VERSION = 125
+SAVE_VERSION = 127
 
 import asyncio
 import json
@@ -1001,6 +1001,41 @@ def upgrade(
             )
             db.execute_sql(
                 'CREATE UNIQUE INDEX IF NOT EXISTS "explored_region_floor_id_key" ON "explored_region" ("floor_id", "key")'
+            )
+    elif version == 125:
+        # Mapeamento Discord para personagem (pulando ao falar), por sala.
+        with db.atomic():
+            db.execute_sql(
+                'CREATE TABLE IF NOT EXISTS "discord_speaking_map" ("id" INTEGER NOT NULL PRIMARY KEY, "room_id" INTEGER NOT NULL, "discord_user_id" TEXT, "discord_username" TEXT, "character_id" TEXT, "shape_id" TEXT, FOREIGN KEY ("room_id") REFERENCES "room" ("id") ON DELETE CASCADE, FOREIGN KEY ("shape_id") REFERENCES "shape" ("uuid") ON DELETE CASCADE)'
+            )
+            db.execute_sql(
+                'CREATE UNIQUE INDEX IF NOT EXISTS "discord_speaking_map_room_id_discord_user_id" ON "discord_speaking_map" ("room_id", "discord_user_id")'
+            )
+            db.execute_sql(
+                'CREATE UNIQUE INDEX IF NOT EXISTS "discord_speaking_map_room_id_discord_username" ON "discord_speaking_map" ("room_id", "discord_username")'
+            )
+            db.execute_sql(
+                'CREATE INDEX IF NOT EXISTS "discord_speaking_map_shape_id" ON "discord_speaking_map" ("shape_id")'
+            )
+    elif version == 126:
+        # Cargo do Discord no mapeamento de falando: quem tem o cargo
+        # pula como o personagem, sem mapear pessoa por pessoa.
+        with db.atomic():
+            db.execute_sql('ALTER TABLE "discord_speaking_map" ADD COLUMN "discord_role_id" TEXT')
+            db.execute_sql('ALTER TABLE "discord_speaking_map" ADD COLUMN "discord_role_name" TEXT')
+            db.execute_sql('ALTER TABLE "discord_speaking_map" ADD COLUMN "discord_role_color" TEXT')
+            db.execute_sql(
+                'ALTER TABLE "discord_speaking_map" ADD COLUMN "sort_order" INTEGER NOT NULL DEFAULT 0'
+            )
+            db.execute_sql(
+                'CREATE UNIQUE INDEX IF NOT EXISTS "discord_speaking_map_room_id_discord_role_id" ON "discord_speaking_map" ("room_id", "discord_role_id")'
+            )
+            # Discord do mestre para falar como NPC (fixar ou segurar).
+            db.execute_sql(
+                'CREATE TABLE IF NOT EXISTS "discord_speaking_dm" ("id" INTEGER NOT NULL PRIMARY KEY, "room_id" INTEGER NOT NULL, "discord_user_id" TEXT, "discord_username" TEXT, "initiative_suggestion" INTEGER NOT NULL DEFAULT 1, FOREIGN KEY ("room_id") REFERENCES "room" ("id") ON DELETE CASCADE)'
+            )
+            db.execute_sql(
+                'CREATE UNIQUE INDEX IF NOT EXISTS "discord_speaking_dm_room_id" ON "discord_speaking_dm" ("room_id")'
             )
     else:
         raise UnknownVersionException(f"No upgrade code for save format {version} was found.")

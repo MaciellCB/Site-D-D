@@ -1,14 +1,48 @@
 {
     "locale": {
         "select": "Selecionar idioma:",
+        "en": "English",
+        "zh": "简体中文",
+        "tw": "繁體中文",
+        "de": "Deutsch",
+        "ru": "Русский",
+        "dk": "Dansk",
+        "es": "Español",
+        "it": "Italiano",
+        "fr": "Français",
         "pt": "Português"
     },
+    "assetManager": {
+        "AssetContextMenu": {
+            "new_name": "Novo nome:",
+            "renaming_NAME": "Renomeando {name}",
+            "ask_remove": "Tem certeza de que deseja remover isso?"
+        },
+        "AssetManager": {
+            "new_folder_name": "Nome da nova pasta",
+            "uploading": "Enviando arquivos",
+            "create_folder": "Criar pasta",
+            "upload_files": "Enviar arquivos",
+            "title": "Gerenciador de recursos",
+            "download_files": "Baixar arquivos"
+        }
+    },
     "common": {
+        "rename": "Renomear",
+        "remove": "Remover",
+        "username": "Nome de usuário",
+        "password": "Senha",
+        "server_ver_prefix": "Versão do servidor:",
+        "PlanarAlly": "Mapa Grid",
+        "error_prefix": "Erro:",
+        "error_msg": "Erro!",
         "close": "Fechar",
         "submit": "Confirmar",
         "create": "Criar",
         "warning": "Aviso",
         "value": "Valor",
+        "toggle_public_private": "Alternar público / privado",
+        "toggle_draw": "Desenhar no token",
         "initiative": "Iniciativa",
         "search": "Buscar",
         "name": "Nome",
@@ -17,13 +51,24 @@
         "exit": "Sair",
         "assets": "Recursos",
         "notes": "Anotações",
+        "compendium": "Compêndio",
+        "markers": "Marcadores",
         "admin": "Administração",
         "features": "Funcionalidades",
+        "you": "você",
+        "all": "todos",
+        "stroke_color": "Cor do traço",
+        "stroke_width": "Espessura do traço",
         "floor": "Andar",
+        "layer": "Camada",
+        "location": "Localização",
         "grid": "Grade",
         "vision": "Visão",
         "mods": "Complementos",
+        "ok": "OK",
+        "link": "Link",
         "varia": "Diversos",
+        "discord_speaking": "Discord (falando)",
         "tokens": "Tokens",
         "shape": "Forma",
         "border_color": "Cor da borda",
@@ -32,7 +77,10 @@
         "stroke_color_short": "Traço",
         "trackers": "Indicadores",
         "auras": "Auras",
+        "annotation": "Anotação",
         "colour": "Cor",
+        "colours": "Cores",
+        "version": "versão",
         "public": "Público",
         "primary_color": "Cor principal",
         "secondary_color": "Cor secundária",
@@ -42,12 +90,22 @@
         "toggle": "Alternar",
         "permission": "Permissões",
         "movement": "Movimento",
+        "both": "Ambos",
+        "actions": "Ações",
         "upload": "Enviar",
         "apply": "Aplicar",
         "type": "Tipo",
+        "background": "Fundo",
         "confirm": "Confirmar",
         "cancel": "Cancelar",
-        "select": "Selecionar"
+        "insert_one_character": "Insira pelo menos um caractere",
+        "name_already_in_use": "Este nome já está em uso!",
+        "select": "Selecionar",
+        "or": "ou"
+    },
+    "ok": "OK",
+    "errors": {
+        "shape-order-mismatch": "Uma inconsistência na ordem das formas foi detectada no servidor. Isso foi corrigido automaticamente. Atualize a página para garantir que você está vendo a ordem correta."
     },
     "assets": {
         "add_shortcut": "Adicionar atalho",
@@ -70,6 +128,47 @@
             "items": "Itens"
         }
     },
+    "auth": {
+        "login": {
+            "register": "Cadastrar",
+            "login": "Entrar",
+            "forgotPassword": "Esqueceu a senha?",
+            "forgotPasswordNote1": "Observe que a recuperação de senha por e-mail só é possível se você configurou um endereço de e-mail para a sua conta.",
+            "forgotPasswordNote2": "Se você não fez isso, ou não tem certeza, entre em contato com o administrador deste servidor.",
+            "forgotPasswordSuccess": "E-mail enviado",
+            "resetPassword": "Redefinir senha",
+            "resetPasswordSuccess": "Senha redefinida",
+            "resetPasswordFailed": "Falha ao redefinir a senha - token incorreto ou expirado",
+            "resetPasswordNote": "Digite sua nova senha abaixo e clique em confirmar para redefinir sua senha.",
+            "title": "ENTRAR NO MAPA GRID"
+        }
+    },
+    "core": {
+        "components": {
+            "InputCopyElement": {
+                "copied": "Copiado!",
+                "copy": "Copiar"
+            },
+            "selectionbox": {
+                "non_empty_warning": "Insira um valor personalizado não vazio!",
+                "already_exists_warning": "Essa opção já existe!"
+            }
+        }
+    },
+    "dashboard": {
+        "Dashboard": {
+            "session_name": "Nome da campanha",
+            "account_settings": "Configurações da conta",
+            "logout": "Sair",
+            "your_sessions": "Suas campanhas",
+            "no_sessions": "Nenhuma campanha ativa",
+            "create_session": "Criar uma campanha",
+            "create_new_session": "Criar uma nova campanha"
+        },
+        "settings": {
+            "email_changed": "E-mail alterado com sucesso"
+        }
+    },
     "tool": {
         "Build": "Construção",
         "Play": "Jogar",
@@ -83,7 +182,31 @@
         "Filter": "Filtro",
         "Vision": "Visão",
         "Spell": "Magias",
-        "Dice": "Dados"
+        "Dice": "Dados",
+        "Note": "Anotação"
+    },
+    "settings": {
+        "AccountSettings": {
+            "no_pwd_msg": "Nenhuma senha nova informada!",
+            "pwd_not_match": "Os campos de senha não conferem!",
+            "server_request_error": "Algo deu errado durante a solicitação ao servidor",
+            "change_pwd": "Alterar senha",
+            "remove_account_msg": "Tem certeza de que deseja remover sua conta?",
+            "delete_request_error": "Algo deu errado com a solicitação de exclusão.",
+            "no_email_set": "nenhum e-mail definido",
+            "general": "Geral",
+            "username": "Nome de usuário:",
+            "email": "E-mail:",
+            "danger_zone": "Zona de perigo",
+            "new_pwd": "Nova senha:",
+            "repeat_pwd": "Repita a senha:",
+            "delete_account": "Excluir conta",
+            "delete_confirm_msg": "Esta ação é irrevogável!"
+        },
+        "settings": {
+            "account_settings": "Configurações da conta",
+            "AccountSettings": "Conta"
+        }
     },
     "game": {
         "ui": {
@@ -92,9 +215,73 @@
             "site_initiative_connection_error": "Não foi possível conectar a iniciativa do site ao grid.",
             "site_initiative_no_matches": "Nenhum participante da iniciativa foi associado a um token desta localização.",
             "FloorSelect": {
+                "new_name": "Novo nome do andar",
+                "creation": "Criação de andar",
+                "warning_msg_Z": "Tem certeza de que deseja remover o andar {z}?",
+                "delete_floor": "Excluir andar",
+                "add_new_floor": "Adicionar novo andar",
+                "toggle_visibility": "Alternar visibilidade do andar para os jogadores",
+                "rename_icon_hover": "Renomear este andar",
+                "rename_header_title": "Renomeando andar",
                 "title": "Seleção de andar",
                 "collapse_layers": "Recolher camadas do mapa",
                 "expand_layers": "Expandir camadas do mapa"
+            },
+            "initiative": {
+                "new_effect": "Novo efeito",
+                "add_effect": "Adicionar efeito",
+                "add_timed_effect": "Adicionar efeito temporário",
+                "toggle_group": "Alternar iniciativa individual / em grupo",
+                "delete_init": "Excluir iniciativa",
+                "delete_effect": "Excluir efeito",
+                "round_N": "Rodada {n}",
+                "vision_log_msg": "Travar visão automaticamente (mostrar só a visão do token ativo)",
+                "camera_log_msg": "Travar câmera automaticamente no token ativo",
+                "reset_round": "Reiniciar rodadas/turnos",
+                "next": "Próximo",
+                "previous": "Anterior",
+                "next_round": "Próxima rodada",
+                "previous_round": "Rodada anterior",
+                "clear": "Limpar iniciativas",
+                "clear_entries": "Limpar entradas",
+                "change_sort": "Mudar ordenação",
+                "settings": "Configurações",
+                "remove_group_msg": "Tem certeza de que deseja remover este grupo da ordem de iniciativa?",
+                "clear_entries_msg": "Tem certeza de que deseja limpar todas as entradas de iniciativa?",
+                "clear_initiatives_msg": "Tem certeza de que deseja limpar todos os números de iniciativa?",
+                "empty_initiative": "Nenhuma entrada visível",
+                "infinite_toggle_hint": "O efeito deve ter duração infinita?",
+                "end_turn_toggle_hint": "Atualizar no fim do turno",
+                "start_turn_toggle_hint": "Atualizar no início do turno",
+                "effect_duration_hint": "Número de rodadas que este efeito vai durar",
+                "effect_name_hint": "Nome do efeito"
+            },
+            "menu": {
+                "LocationBar": {
+                    "new_location_name": "Nome da nova localização:",
+                    "create_new_location": "Criar nova localização",
+                    "add_new_location": "Adicionar nova localização",
+                    "show_specific_pl": "Mostrar jogadores específicos"
+                },
+                "MenuBar": {
+                    "characters": "Personagens",
+                    "new_note": "Nova anotação",
+                    "open_asset_manager": "Abrir gerenciador de recursos",
+                    "no_assets": "Nenhum recurso",
+                    "create_note": "Criar anotação",
+                    "delete_marker": "Excluir marcador",
+                    "no_notes": "Nenhuma anotação",
+                    "dm_settings": "Configurações do mestre",
+                    "no_markers": "Nenhum marcador",
+                    "client_settings": "Configurações do cliente",
+                    "no_characters": "Nenhum personagem",
+                    "no_players": "Nenhum jogador conectado"
+                }
+            },
+            "NoteDialog": {
+                "warning_msg": "Tem certeza de que deseja remover isso?",
+                "edit_title": "Editar título",
+                "remove_note": "Remover anotação"
             },
             "selection": {
                 "edit_dialog": {
@@ -233,9 +420,119 @@
                     "collapse_notes": "Recolher anotações",
                     "expand_notes": "Expandir anotações",
                     "unknown_shape": "Forma sem nome"
+                },
+                "ShapeContext": {
+                    "show_initiative": "Mostrar iniciativa",
+                    "add_initiative": "Adicionar iniciativa",
+                    "add_all_initiative": "Adicionar todos à iniciativa",
+                    "move_back": "Mover para trás",
+                    "move_front": "Mover para a frente",
+                    "delete_shapes": "Excluir formas",
+                    "show_props": "Mostrar propriedades",
+                    "remove_marker": "Remover marcador",
+                    "set_marker": "Definir marcador",
+                    "no_spawn_set_title": "Não foi possível mover as formas",
+                    "no_spawn_set_text": "O destino não tem locais de surgimento configurados. Crie pelo menos um usando o menu de contexto na localização de destino.",
+                    "open_notes": "Abrir anotações",
+                    "create_character": "Criar personagem",
+                    "move": "Mover",
+                    "group": "Grupo",
+                    "create_group": "Criar grupo",
+                    "enlarge_group": "Ampliar grupo",
+                    "remove_group": "Remover grupo",
+                    "split_from_group": "Separar do grupo",
+                    "merge_groups": "Mesclar grupos",
+                    "expand": "Expandir",
+                    "collapse": "Recolher",
+                    "merging_group_title": "Mesclando grupo",
+                    "merging_group_text": "Você deseja manter os distintivos originais? Isso pode gerar distintivos duplicados!",
+                    "merging_group_no": "Não, redefinir",
+                    "add_to_initiative": {
+                        "title": "Adicionando iniciativa",
+                        "text": "Algumas das formas selecionadas pertencem ao mesmo grupo. Você deseja adicionar 1 entrada para elas?",
+                        "no": "não, criar uma entrada separada para cada uma"
+                    },
+                    "choose_spawn_location": {
+                        "title": "Escolha o local de surgimento desejado"
+                    },
+                    "enter_name_for_template": "Digite um nome para o modelo",
+                    "splitting_group": {
+                        "title": "Separando grupo",
+                        "text": "Você deseja manter os distintivos originais?",
+                        "no": "Não, redefinir"
+                    },
+                    "mirror": "Espelhar"
                 }
             },
             "settings": {
+                "client": {
+                    "ClientSettings": {
+                        "client_settings": "Configurações do cliente"
+                    },
+                    "DisplaySettings": {
+                        "use_high_dpi": "Usar HiDPI/retina se aplicável",
+                        "grid_size_in_pixels": "Tamanho (em pixels):",
+                        "use_as_physical_gameboard": "Usar como tabuleiro físico",
+                        "mini_size_in_inches": "Tamanho da miniatura (em polegadas)",
+                        "ppi": "Densidade de pixels (PPI)",
+                        "Gameboard": "Tabuleiro"
+                    },
+                    "AppearanceSettings": {
+                        "toolbars": "Barras de ferramentas",
+                        "use_tool_icons": "Usar ícones",
+                        "fog": "Névoa",
+                        "show_token_directions": "Mostrar direções de tokens fora da tela",
+                        "grid_mode_label_format": "Formato do rótulo no modo grade",
+                        "grid_mode_label_format_0": "Ambos",
+                        "grid_mode_label_format_1": "Só distância",
+                        "grid_mode_label_format_2": "Só nº de casas",
+                        "wall": "Cor padrão da parede",
+                        "window": "Cor padrão da janela",
+                        "closed_door": "Cor padrão da porta fechada",
+                        "open_door": "Cor padrão da porta aberta"
+                    },
+                    "BehaviourSettings": {
+                        "invert_alt_set": "Inverter comportamento do ALT",
+                        "disable_scroll_to_zoom": "Desativar zoom com rolagem",
+                        "selection_info_tracker_mode": "Modo padrão do indicador",
+                        "selection_info_tracker_mode_absolute": "Absoluto",
+                        "selection_info_tracker_mode_relative": "Relativo",
+                        "mouse_pan_mode": "Modo de mover com o mouse",
+                        "mouse_pan_mode_0": "Nenhum",
+                        "mouse_pan_mode_1": "Clique do meio",
+                        "mouse_pan_mode_2": "Clique direito",
+                        "mouse_pan_mode_3": "Ambos",
+                        "snapping": "Ajuste à grade",
+                        "mouse_gestures": "Mouse e gestos",
+                        "selection_info": "Informações da seleção",
+                        "speaking": "Personagem falando",
+                        "speaking_animate": "Pular um pouquinho ao falar",
+                        "speaking_intensity": "Altura do pulo",
+                        "speaking_hint": "Desligado, fica só o anel verde. O pulo também desliga sozinho se o aparelho pede movimento reduzido.",
+                        "token_fx": "Efeitos visuais do token",
+                        "hp_fx": "Número de dano e cura sobre o token",
+                        "condition_fx": "Condição no corpo do token",
+                        "token_fx_hint": "Desligar aqui só muda a sua tela. Ícones de condição continuam. O estilo do caído e as imagens por vida ficam no inspetor do token."
+                    },
+                    "InitiativeSettings": {
+                        "open_on_activate": "Abrir automaticamente quando a iniciativa começar",
+                        "camera_lock": "Travar câmera nos tokens ativos (seus)",
+                        "vision_lock": "Travar visão nos tokens ativos (seus)",
+                        "effect_visibility": "Quando mostrar efeitos",
+                        "effect_always": "Sempre",
+                        "effect_active": "Ativo e ao passar o mouse"
+                    },
+                    "PerformanceSettings": {
+                        "only_render_active_floor": "Renderizar só o andar ativo",
+                        "Rendering": "Renderização"
+                    },
+                    "common": {
+                        "Appearance": "Aparência",
+                        "Behaviour": "Comportamento",
+                        "Display": "Exibição",
+                        "Performance": "Desempenho"
+                    }
+                },
                 "dm": {
                     "AdminSettings": {
                         "delete_session_msg_CREATOR_ROOM": "Digite {creator}/{room} para confirmar a remoção da campanha.",
@@ -272,6 +569,49 @@
                         "chat_description": "Permite que os participantes enviem mensagens no bate-papo da campanha.",
                         "dice_description": "Permite que os participantes façam rolagens de dados."
                     },
+                    "DiscordSpeaking": {
+                        "hint": "Quando a pessoa fala no Discord, o personagem dela pula um pouquinho e ganha um anel verde. Ligue aqui o ID ou o nome de usuário do Discord ao personagem, ou use o cargo do personagem mais abaixo. Só você, mestre, vê esta lista.",
+                        "current": "Ligações atuais",
+                        "loading": "Carregando...",
+                        "empty": "Nenhuma ligação ainda.",
+                        "remove": "Remover",
+                        "add_title": "Nova ligação",
+                        "discord_id": "ID do Discord",
+                        "discord_id_placeholder": "só números, ex.: 123456789012345678",
+                        "discord_username": "Nome de usuário do Discord",
+                        "discord_username_placeholder": "ex.: pedro.mestre",
+                        "target": "Personagem ou token",
+                        "target_placeholder": "Escolha quem pula",
+                        "target_character": "personagem",
+                        "target_token": "token",
+                        "target_missing": "token removido",
+                        "unnamed_token": "Token sem nome",
+                        "add": "Adicionar ligação",
+                        "reload": "Recarregar",
+                        "test_hint": "Para ver o tamanho do pulo sem Discord, selecione um token no mapa e use o botão Testar falando no inspetor.",
+                        "error_invalid_request": "Confira os campos: precisa do ID ou do nome do Discord e de um personagem ou token.",
+                        "error_invalid_discord_id": "ID do Discord inválido: são só números, de 5 a 25 dígitos.",
+                        "error_invalid_username": "Nome de usuário do Discord inválido.",
+                        "error_target_not_found": "Personagem ou token não encontrado nesta sala.",
+                        "error_duplicate": "Esse Discord já está ligado a alguém nesta sala. Remova a ligação atual para trocar.",
+                        "error_forbidden": "Só o mestre pode mexer nisso.",
+                        "error_unknown": "Não foi possível salvar. Tente de novo.",
+                        "role_title": "Ligações por cargo do Discord",
+                        "role_hint": "Crie um cargo por personagem no Discord, dê o cargo para a pessoa e ligue o ID do cargo aqui: quem tiver o cargo pula como aquele personagem, sem mapear pessoa por pessoa. Trocar o cargo troca o personagem. Ligação direta da pessoa manda antes do cargo. Com vários cargos ligados, vale o primeiro desta lista, use as setas para ordenar.",
+                        "role_empty": "Nenhum cargo ligado ainda.",
+                        "role_id": "ID do cargo",
+                        "role_name": "Nome do cargo (opcional)",
+                        "role_name_placeholder": "ex.: Personagem da Ana",
+                        "role_add": "Adicionar cargo",
+                        "role_up": "Subir na ordem",
+                        "role_down": "Descer na ordem",
+                        "warning_conflict": "Aviso: {quem} tem vários cargos ligados ({cargos}). Vale o primeiro da lista: {escolhido}.",
+                        "dm_title": "Seu Discord de mestre (falar como NPC)",
+                        "dm_hint": "Cadastre o seu Discord aqui para falar como NPC: com um token selecionado, F fixa ele como falando-como e V segurada fala temporariamente como ele. Segurar manda sobre o fixado, e os dois mandam sobre cargo e ligação direta sua.",
+                        "dm_initiative": "Sugestão pela iniciativa: na vez de um NPC, sem nada fixado, sua fala vai para o token da vez",
+                        "dm_save": "Salvar meu Discord",
+                        "error_invalid_discord_role_id": "ID do cargo inválido: são só números, de 5 a 25 dígitos."
+                    },
                     "ModSettings": {
                         "experimental_warning": "Os complementos estão em fase experimental. Use por sua conta e risco.",
                         "add_new_mod": "Adicionar complemento",
@@ -287,6 +627,9 @@
                         "no_mods": "Nenhum complemento adicionado.",
                         "add_success": "Complemento adicionado."
                     }
+                },
+                "floor": {
+                    "title": "Configurações do andar"
                 },
                 "common": {
                     "overridden_msg": "Algumas configurações podem ser substituídas por configurações específicas de cada localização.",
@@ -333,6 +676,26 @@
                     "movePlayerOnTokenChange_description": "Centraliza o mapa no novo local quando um token controlado pelo jogador muda de localização.",
                     "limitMovementDuringInitiative_description": "Durante a iniciativa, permite mover apenas o token cujo turno está ativo."
                 },
+                "LocationBar": {
+                    "LocationAdminSettings": {
+                        "remove_location_msg_NAME": "Tem certeza de que deseja remover a localização {name}",
+                        "remove_location_yes": "Sim, excluir esta localização",
+                        "remove_location_no": "por favor, não",
+                        "move_existing_pl": "Mover jogadores existentes nesta localização",
+                        "delete_this_location": "Excluir esta localização",
+                        "archive_this_location": "Arquivar esta localização",
+                        "clone_this_location": "Clonar esta localização",
+                        "choose_room": "Escolher sala"
+                    },
+                    "LocationSettings": {
+                        "location_settings": "Configurações da localização:"
+                    }
+                },
+                "permissions": {
+                    "edit_owned_tokens": "Editar tokens próprios:",
+                    "move_owned_tokens": "Mover tokens próprios:",
+                    "resize_owned_tokens": "Redimensionar tokens próprios:"
+                },
                 "VisionSettings": {
                     "min_full_vision_UNIT": "Visão plena mínima ({unit}):",
                     "max_vision_UNIT": "Alcance máximo de visão ({unit}):",
@@ -355,6 +718,12 @@
                     "min_full_vision_description": "Define o alcance mínimo de visão plena dos tokens.",
                     "max_vision_description": "Define o alcance máximo de visão dos tokens."
                 }
+            },
+            "templates": {
+                "choose": "Escolher modelo",
+                "save": "Salvar modelo",
+                "overwrite": "Sobrescrever",
+                "create_new": "Criar novo"
             },
             "notes": {
                 "NoteWorkspace": {
@@ -380,11 +749,123 @@
                     "hit_points": "Pontos de vida",
                     "temporary_hit_points": "Vida temporária",
                     "armor_class": "Classe de Armadura",
+                    "exhaustion": "Exaustão",
                     "quick_inventory": "Inventário rápido",
                     "inventory_placeholder": "Espaço reservado para o inventário rápido."
+                },
+                "NoteCreate": {
+                    "header": "Criar uma nova anotação",
+                    "title": "Título:",
+                    "title_placeholder": "Nova anotação...",
+                    "type": "Tipo:",
+                    "type_description": "(Isso pode ser modificado depois; uma anotação também pode ser vinculada a várias campanhas ou localizações.)",
+                    "campaign_note_title": "Anotação da campanha",
+                    "campaign_note_body": "Uma anotação relevante para a campanha atual como um todo. Usada comumente para coisas como lore e construção de mundo ou anotações pessoais.",
+                    "location_note_title": "Anotação específica da localização",
+                    "location_note_body": "Uma anotação relevante só para a localização atual. Usada comumente para anotações que não são relevantes em outras localizações. (ex.: regras especiais, informações sobre salas escondidas etc.)",
+                    "no_link_note_title": "Anotação sem vínculo",
+                    "no_link_note_body": "Uma anotação que não está vinculada a nenhuma campanha ou localização. Usada comumente para modelos de recursos ou regras genéricas de sistema (ex.: atributos de monstros, regras de condições, tabelas de rolagem etc.)"
+                },
+                "NoteDialog": {
+                    "show": "mostrar",
+                    "open_in_manager": "abrir no gerenciador de anotações",
+                    "collapse": "Recolher anotação",
+                    "restore": "Restaurar anotação",
+                    "pop_out": "Destacar anotação",
+                    "close": "Fechar anotação",
+                    "edit": "Editar",
+                    "view_source": "ver fonte"
+                },
+                "NoteList": {
+                    "title": "ANOTAÇÕES",
+                    "title_with_token": "para",
+                    "search_placeholder": "buscar nas suas anotações..",
+                    "clear_search": "Limpar busca",
+                    "filter": {
+                        "where_to_search": "Onde buscar",
+                        "title": "título",
+                        "text": "texto",
+                        "author": "autor",
+                        "local_locations": "Local: localizações",
+                        "active_location": "só na localização ativa",
+                        "archived_location": "incluir localizações arquivadas",
+                        "local_shapes": "Local: formas",
+                        "note_with_shape": "mostrar anotações com formas",
+                        "active_location_title": "Mostrar só anotações feitas na localização atual"
+                    },
+                    "empty_note": "Você ainda não tem nenhuma anotação!",
+                    "empty_search": "Você não tem anotações que correspondam a este filtro.",
+                    "name": "NOME",
+                    "owner": "DONO",
+                    "tags": "ETIQUETAS",
+                    "actions": "AÇÕES",
+                    "toggle_tags": "Alternar filtro de etiqueta: ",
+                    "filters": {
+                        "title": "Filtros:",
+                        "tag_placeholder": "Buscar etiquetas...",
+                        "hide_title": "Esconder busca de etiquetas",
+                        "show_title": "Mostrar busca de etiquetas"
+                    }
+                },
+                "NoteEdit": {
+                    "back": "Voltar à lista",
+                    "no_tags": "Nenhuma etiqueta ainda.",
+                    "add_tag": "Adicionar etiqueta",
+                    "add_new_tag": "Adicionar nova etiqueta",
+                    "md_aware": "Este campo entende markdown!",
+                    "shapes": {
+                        "linked": "Esta anotação está vinculada a",
+                        "linked_shape": "forma(s)",
+                        "used": "delas é/são usada(s) nesta localização",
+                        "and": "e",
+                        "listed": "e está/estão listada(s) abaixo.",
+                        "add": "Adicionar uma forma",
+                        "go_to_map": "Ir para a forma no mapa",
+                        "remove": "Remover vínculo com a forma"
+                    },
+                    "campaigns": {
+                        "link_to_current_campaign": "Vincular à campanha atual",
+                        "link_to_current_location": "Vincular à localização atual"
+                    },
+                    "show_icon": "Mostrar ícone de anotação na forma",
+                    "show_icon_title": "Marcar isso vai mostrar um ícone especial no canto inferior esquerdo de uma forma no mapa. Isso pode ser útil para lembrar de uma anotação importante",
+                    "show_text": "Mostrar texto ao passar o mouse na forma",
+                    "show_text_title": "Isso vai mostrar o texto da anotação a partir do topo da tela quando você passar o mouse na forma.",
+                    "tab_label": {
+                        "view": "ver",
+                        "edit": "editar",
+                        "view_title": "Ver a anotação como markdown renderizado",
+                        "edit_title": "Editar a anotação",
+                        "triggers": "gatilhos e visuais",
+                        "triggers_label1": "Configure quando a anotação deve aparecer",
+                        "triggers_label2": "Só anotações com formas podem ter gatilhos",
+                        "access_title": "Configurar direitos de acesso",
+                        "shapes": "formas",
+                        "shapes_title": "Ver quais formas estão vinculadas a esta anotação",
+                        "access": "acesso",
+                        "campaigns": "campanhas",
+                        "campaigns_title": "Ver quais campanhas e localizações estão vinculadas a esta anotação"
+                    }
+                },
+                "note_types": {
+                    "global": "global",
+                    "local": "local",
+                    "all": "todas"
                 }
             },
+            "access": {
+                "can_view": "Pode ver",
+                "can_edit": "Pode editar",
+                "remove_access": "Remover acesso",
+                "default_access": "padrão"
+            },
             "tools": {
+                "CreateTokenModal": {
+                    "create_basic_token": "Criar token básico",
+                    "text": "Texto",
+                    "fill": "Preenchimento:",
+                    "border": "Borda:"
+                },
                 "DrawTool": {
                     "foreground_color": "Cor do traço",
                     "background_color": "Cor de fundo",
@@ -447,6 +928,19 @@
                     "fog_disabled": "Desativada",
                     "edit_barriers": "Desenhar bloqueios de visão"
                 },
+                "MapTool": {
+                    "drag_to_resize": "Arraste uma área que você deseja redimensionar",
+                    "select_shape_msg": "Selecione uma forma primeiro.",
+                    "set_target_grid_cells": "Definir casas de grade alvo",
+                    "horizontal": "Horizontal",
+                    "vertical": "Vertical",
+                    "apply": "APLICAR",
+                    "cancel": "CANCELAR"
+                },
+                "RulerTool": {
+                    "share": "Compartilhar com outros",
+                    "grid": "Modo grade"
+                },
                 "SpellTool": {
                     "mode": "Modo da área de efeito",
                     "create_area": "Nova área",
@@ -461,7 +955,37 @@
                     "alternate_hexes": "Alternar orientação dos hexágonos",
                     "show_publicly": "Exibir a área para os jogadores",
                     "size_ft": "Tamanho (pés)",
-                    "size_meters": "Tamanho (metros)"
+                    "size_meters": "Tamanho (metros)",
+                    "targets_title": "Na área ({count})",
+                    "targets_empty": "Nenhum token na área.",
+                    "target_invisible": "invisível",
+                    "target_no_hp": "sem HP",
+                    "include_target": "Incluir {name}",
+                    "half_damage": "Metade",
+                    "full_damage": "Cheio",
+                    "amount": "Quantidade",
+                    "apply_damage": "Dano",
+                    "apply_heal": "Cura",
+                    "confirm_damage": "Aplicar {amount} de dano em {count} token(s)?",
+                    "confirm_heal": "Aplicar {amount} de cura em {count} token(s)?",
+                    "confirm_save": "Pedir salvaguarda de {ability} (CD {dc}) para {count} token(s) no chat?",
+                    "confirm": "Confirmar",
+                    "cancel": "Cancelar",
+                    "applied_result": "Aplicado em: {names}.",
+                    "skipped_result": "Sem HP para aplicar: {names}.",
+                    "failed_result": "Falhou em: {names}.",
+                    "save_title": "Salvaguarda",
+                    "save_ability": "Atributo",
+                    "save_dc": "CD",
+                    "request_save": "Pedir no chat",
+                    "save_message": "Salvaguarda de {ability} (CD {dc}) para: {names}.",
+                    "save_sent": "Pedido de salvaguarda enviado ao chat.",
+                    "ability_str": "Força",
+                    "ability_dex": "Destreza",
+                    "ability_con": "Constituição",
+                    "ability_int": "Inteligência",
+                    "ability_wis": "Sabedoria",
+                    "ability_cha": "Carisma"
                 },
                 "VisionTool": {
                     "title": "Visão dos tokens",
@@ -480,6 +1004,12 @@
                     "paint_zones": "Pintar zonas no mapa"
                 },
                 "DefaultContext": {
+                    "bring_pl": "Trazer jogadores",
+                    "create_basic_token": "Criar token básico",
+                    "show_initiative": "Mostrar iniciativa",
+                    "create_spawn_location": "Criar local de surgimento",
+                    "new_spawn_question": "Como este local de surgimento deve se chamar?",
+                    "new_spawn_title": "Criando novo local de surgimento",
                     "roll_dice": "Rolar dado",
                     "equipped_items": "Ficha rápida: itens equipados"
                 },
@@ -489,7 +1019,10 @@
                     "not_linked": "Abra o mapa pelo botão da ficha para carregar os itens equipados.",
                     "no_items": "Nenhuma arma equipada com rolagens foi encontrada.",
                     "invalid_data": "Os dados de rolagem recebidos da ficha são inválidos.",
-                    "roll_failed": "Não foi possível rolar este dado."
+                    "roll_failed": "Não foi possível rolar este dado.",
+                    "critical_damage": "Dano crítico",
+                    "crit_range": "Crítico {range}",
+                    "crit_bonus": "{bonus} no crítico"
                 },
                 "tools": {
                     "change_mode": "Modo do grid",
@@ -499,6 +1032,146 @@
                     "INI_title": "Ativar ou desativar a iniciativa",
                     "LOS": "VSL",
                     "LOS_title": "Linha de visão (apenas mestre)"
+                },
+                "DiceTool": {
+                    "rolling": "Rolando...",
+                    "full_history": "Histórico completo",
+                    "full_history_title": "Alternar histórico completo",
+                    "empty_history": "histórico de dados vazio",
+                    "3D_dice": "Dados 3D",
+                    "share": "Compartilhar",
+                    "history": "Histórico",
+                    "previous_roll": "Rolagem anterior",
+                    "details": "Detalhes",
+                    "open_options_title": "Mostrar opções adicionais",
+                    "toggle_advanced": "Alternar modo avançado",
+                    "toggle_breakdown": "Alternar detalhamento",
+                    "unknown_variable": "Variável desconhecida \"{name}\"",
+                    "ambiguous_variable": "\"{name}\" corresponde a várias variáveis, use uma de {options}",
+                    "recursive_variable": "\"{name}\" se refere a si mesma",
+                    "disabled": "Dados estão desativados nesta sala",
+                    "math_errors": {
+                        "empty": "A expressão de dados está vazia",
+                        "invalid": "Não foi possível ler a expressão de dados: {error}",
+                        "unknown_name": "Nome desconhecido \"{name}\"",
+                        "unknown_function": "Função desconhecida \"{name}\", as funções suportadas são: {functions}",
+                        "unsupported": "\"{expression}\" não é suportado em expressões de dados",
+                        "unsupported_operator": "O operador \"{op}\" não é suportado em expressões de dados",
+                        "dice_operator": "Dados não podem ser combinados usando \"{op}\"",
+                        "dice_in_function": "Dados não podem ser usados dentro de {name}()",
+                        "argument_count": "{name}() foi chamada com o número errado de argumentos",
+                        "fraction": "{value} não é um número inteiro, use floor, ceil ou round",
+                        "invalid_number": "A expressão de dados não resulta em um número válido"
+                    },
+                    "3D_options": {
+                        "off": "Desligado",
+                        "on": "Ligado",
+                        "box": "Caixa"
+                    },
+                    "share_options": {
+                        "all": "Todos",
+                        "dm": "Mestre",
+                        "none": "Ninguém"
+                    },
+                    "breakdown_options": {
+                        "detailed": "Detalhado",
+                        "simple": "Simples"
+                    },
+                    "advanced": "Avançado",
+                    "advanced_options": {
+                        "operators": "Operadores",
+                        "selectors": "Seletores"
+                    },
+                    "clear_selection_title": "Limpar seleção",
+                    "roll": "Rolar!",
+                    "reroll_previous_title": "Rolar anterior de novo",
+                    "limit_operator_options": {
+                        "keep": "manter",
+                        "drop": "descartar",
+                        "min": "mín",
+                        "max": "máx"
+                    },
+                    "reroll": "Rolar de novo",
+                    "selection_option_names": {
+                        "highest": "maiores",
+                        "lowest": "menores"
+                    }
+                },
+                "NoteTool": {
+                    "header": "Anexando anotação",
+                    "line1": "Selecione a forma à qual você quer anexar a anotação.",
+                    "line2": "Você pode dar zoom e mover a vista."
+                },
+                "SelectTool": {
+                    "show_ruler": "Mostrar régua",
+                    "movement_cost": "{feet} ft ({meters} m)",
+                    "movement_budget": "{total} de {speed} {unit} no turno",
+                    "movement_over": "passou do deslocamento"
+                }
+            },
+            "ui": {
+                "github_msg": "Encontre o código no GitHub!",
+                "discord_msg": "Entre na comunidade no Discord!",
+                "patreon_msg": "Contribua pelo Patreon!",
+                "open_loc_menu": "Abrir menu de localizações",
+                "open_settings": "Abrir configurações",
+                "updated_to_RELEASE": "Atualizado para {release}",
+                "update_msg": "O Mapa Grid foi atualizado.",
+                "whats_new": "Novidades",
+                "return_to_content": "Clique para voltar ao conteúdo"
+            },
+            "compendium": {
+                "title": "Compêndio",
+                "search": "Buscar no compêndio",
+                "alphabetical": "A-Z",
+                "source": "Fonte do complemento",
+                "empty": "Nenhuma entrada no compêndio ainda. Complementos de sistema podem adicionar.",
+                "copy_link": "Copiar link",
+                "missing": "Esta entrada não está disponível. O complemento de sistema pode estar desativado.",
+                "insert_hint": "Em anotações e no chat, digite [[ para inserir um link do compêndio.",
+                "tab_catalog": "Catálogo",
+                "tab_rules": "Regras",
+                "catalog": {
+                    "search": "Buscar magia ou item",
+                    "all": "Tudo",
+                    "spells": "Magias",
+                    "items": "Itens",
+                    "loading": "Carregando o catálogo do site...",
+                    "error": "Não foi possível carregar o catálogo. Confira se o backend do site está no ar.",
+                    "retry": "Tentar de novo",
+                    "empty": "Nada encontrado com essa busca.",
+                    "showing": "Mostrando {shown} de {total}. Refine a busca para ver o resto.",
+                    "total": "{spells} magias · {items} itens",
+                    "role_unverified": "Não foi possível confirmar se você é o mestre, então os Itens Mágicos ficaram de fora desta lista.",
+                    "all_levels": "Todos os círculos",
+                    "cantrip": "Truque",
+                    "level": "{level}º círculo",
+                    "all_categories": "Todas as categorias",
+                    "casting_time": "Execução",
+                    "range": "Alcance",
+                    "area": "Área",
+                    "target": "Alvo",
+                    "duration": "Duração",
+                    "save": "Resistência",
+                    "damage": "Dano",
+                    "scaling": "Por círculo acima",
+                    "components": "Componentes",
+                    "classes": "Classes",
+                    "concentration": "Concentração",
+                    "ritual": "Ritual",
+                    "rarity": "Raridade",
+                    "attunement": "Sintonização",
+                    "source": "Fonte",
+                    "defense": "Defesa",
+                    "proficiency": "Proficiência",
+                    "activate_area": "Ativar área: {area}",
+                    "activate_area_manual": "Ativar ferramenta de área",
+                    "area_manual_hint": "A área está em texto livre no catálogo. A ferramenta abre como está, ajuste forma e tamanho nela.",
+                    "roll_damage": "Rolar {expression}",
+                    "roll": "Rolar",
+                    "damage_expression": "Expressão de dano",
+                    "damage_manual_hint": "O dano está em texto livre no catálogo. Escreva a expressão e role.",
+                    "roll_error": "Não foi possível rolar essa expressão."
                 }
             },
             "chat": {
@@ -556,11 +1229,105 @@
                 "handout": "Mostrar imagem",
                 "handout_hide_all": "Fechar para todos",
                 "handout_error": "Não foi possível mostrar a imagem para a sala.",
+                "focus_point": "Focar aqui",
+                "focus_point_hint": "Clique num ponto ou token para focar todo mundo ali. Esc cancela.",
+                "focus_point_active": "O mestre está mostrando um ponto do mapa",
+                "focus_point_error": "Não foi possível focar todo mundo ali.",
+                "focus_point_rate": "Espera um instante antes de focar de novo.",
+                "focus_speaker": "Foco na fala",
+                "focus_speaker_on": "Foco em quem fala ativo",
+                "focus_speaker_error": "Não foi possível mudar o foco em quem fala.",
+                "focus_pause": "Pausar nesta tela",
+                "focus_resume": "Retomar nesta tela",
+                "focus_paused": "Foco pausado nesta tela",
                 "batch_title": "Encontro em lote",
+                "speaking_title": "Falando e reações",
+                "speaking_test_start": "Testar falando",
+                "speaking_test_stop": "Parar teste",
+                "reaction_exclamation": "Reação de exclamação (Alt+1)",
+                "reaction_heart": "Reação de coração (Alt+2)",
+                "reaction_question": "Reação de dúvida (Alt+3)",
+                "reaction_hint": "Com o token selecionado: R abre a roda de reações, Alt+1 a Alt+8 reagem direto, [ e ] viram o token.",
+                "images_title": "Imagens do personagem",
+                "images_hint": "Adicione uma ou várias e toque numa para usar no token. Com o token selecionado, as teclas 1 a 0 trocam a imagem. As setas reordenam. A imagem entra como ela é, sem corte.",
+                "images_loading": "Carregando imagens...",
+                "images_empty": "Nenhuma imagem ainda. Adicione a primeira para escolher no token.",
+                "images_add": "Adicionar imagens",
+                "images_from_assets": "Dos recursos",
+                "images_use": "Usar no token:",
+                "images_active": "Em uso",
+                "images_remove": "Remover imagem",
+                "images_move_left": "Mover para a esquerda:",
+                "images_move_right": "Mover para a direita:",
+                "images_key": "tecla {key}",
+                "images_position": "posição {position}",
+                "images_none": "Sem imagem",
+                "images_error": "Não foi possível mexer nas imagens. Tente de novo.",
+                "images_not_image": "Um dos arquivos não é imagem de verdade e não entrou.",
+                "images_too_large": "Uma das imagens passa do tamanho permitido.",
                 "batch_copies": "Cópias",
                 "batch_create": "Criar cópias numeradas",
-                "batch_error": "Não foi possível criar as cópias."
+                "batch_error": "Não foi possível criar as cópias.",
+                "dock": "Atalhos",
+                "floors": "Andares",
+                "handout_image": "Imagem mostrada pelo mestre",
+                "tool_rail": "Ferramentas",
+                "add_aura": "Adicionar aura",
+                "add_tracker": "Adicionar valor",
+                "batch_initiative": "Entrar na iniciativa",
+                "conditions": "Condições",
+                "conditions_sheet": "Condições da ficha",
+                "move_down": "Mover para baixo",
+                "move_player_to": "Mover jogador para a cena",
+                "move_to": "Mover para...",
+                "move_up": "Mover para cima",
+                "place_on_map": "Colocar no centro do mapa",
+                "reaction_skull": "Reação de caveira (Alt+4)",
+                "reaction_sleep": "Reação de sono (Alt+5)",
+                "reaction_star": "Reação de estrela (Alt+6)",
+                "reaction_laugh": "Reação de risada (Alt+7)",
+                "reaction_anger": "Reação de raiva (Alt+8)",
+                "reactions_wheel": "Reações",
+                "face_left": "Virar para a esquerda",
+                "face_right": "Virar para a direita",
+                "face_left_hint": "Virar para a esquerda (tecla [ ou vírgula). Só a imagem espelha.",
+                "face_right_hint": "Virar para a direita (tecla ] ou ponto). Só a imagem espelha.",
+                "health_images_title": "Imagens por estado de vida",
+                "health_images_hint": "Abaixo do limiar, o token troca para a imagem escolhida da galeria. No zero, usa a grave e tomba. Sem imagem escolhida, a atual fica dessaturada com tom avermelhado.",
+                "health_images_enabled": "Troca automática por vida",
+                "health_wounded_image": "Imagem machucada",
+                "health_wounded_pct": "Machucado abaixo de (%)",
+                "health_severe_image": "Imagem grave",
+                "health_severe_pct": "Grave abaixo de (%)",
+                "health_no_image": "Sem imagem (reserva visual)",
+                "health_desaturate": "Dessaturar leve no grave",
+                "fallen_style": "Estilo do caído",
+                "fallen_tombado": "Tombado de lado",
+                "fallen_tombado_cinza": "Tombado e cinza",
+                "fallen_cinza": "Só cinza",
+                "fallen_icone": "Só ícone",
+                "health_manual_hint": "Trocar na mão com as teclas 1 a 0 enquanto estiver machucado segura a sua escolha até a vida cruzar outro limiar. Aí a troca automática volta.",
+                "images_unnamed": "Imagem sem nome",
+                "speaking_as_pin_button": "Falar como este (F)",
+                "speaking_as_unpin": "Soltar falando-como (F)",
+                "speaking_as_hold_button": "Segurar para falar como este (V)",
+                "speaking_as_hint": "Mestre falando como NPC: F fixa o token selecionado, V segurada fala temporariamente como ele. Precisa do seu Discord cadastrado na aba Discord das configurações do mestre.",
+                "speaking_as_pin": "Falando como {name} (fixado)",
+                "speaking_as_hold": "Falando como {name} (segurando)",
+                "speaking_as_initiative": "Falando como {name} (vez na iniciativa)",
+                "speaking_as_release": "Soltar"
             }
+        },
+        "common": {
+            "view": "ver",
+            "edit": "editar",
+            "access": "Acesso"
         }
+    },
+    "layer": {
+        "map": "mapa",
+        "tokens": "tokens",
+        "dm": "mestre",
+        "fow": "névoa"
     }
 }

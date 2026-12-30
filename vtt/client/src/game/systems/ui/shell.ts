@@ -1,14 +1,22 @@
 import { reactive, watch } from "vue";
 
 import { activeShapeStore } from "../../../store/activeShape";
+import type { DropAssetInfo } from "../../dropAsset";
 import { assetGameState } from "../assets/state";
 import { chatState } from "../chat/state";
 import { compendiumState } from "../compendium/state";
 import { equippedDiceState } from "../dice/equipment";
+import { diceState } from "../dice/state";
+import { floorSystem } from "../floors";
+import { floorState } from "../floors/state";
+import { gameSystem } from "../game";
+import { gameState } from "../game/state";
 import { initiativeState } from "../initiative/state";
+import { modalState } from "../modals/state";
 import { noteState } from "../notes/state";
 import { selectedState } from "../selected/state";
 
+import { EscapeOrder, type ShellSurface } from "./escapeOrder";
 import { uiState } from "./state";
 
 /**
@@ -30,8 +38,6 @@ import { uiState } from "./state";
 export type ShellDrawer = "assets" | "dice" | "sheet" | "settings" | "inspector";
 export type ShellLibrary = "notes" | "compendium" | "assets" | "settings" | "shape";
 
-type ShellSurface = "tool" | "drawer" | "scenes" | "chat";
-
 interface ShellState {
     drawer: ShellDrawer | null;
     toolPanelOpen: boolean;
@@ -49,17 +55,14 @@ export const shellState = reactive<ShellState>({
 });
 
 // Ordem de abertura das superfícies, para o Esc fechar a mais recente.
-const openOrder: ShellSurface[] = [];
+const escapeOrder = new EscapeOrder();
 
 function markOpen(surface: ShellSurface): void {
-    const index = openOrder.indexOf(surface);
-    if (index >= 0) openOrder.splice(index, 1);
-    openOrder.push(surface);
+    escapeOrder.markOpen(surface);
 }
 
 function markClosed(surface: ShellSurface): void {
-    const index = openOrder.indexOf(surface);
-    if (index >= 0) openOrder.splice(index, 1);
+    escapeOrder.markClosed(surface);
 }
 
 function isNarrow(): boolean {
@@ -201,41 +204,102 @@ function libraryOpened(kind: ShellLibrary): void {
     closeLibraries(kind);
 }
 
-/** Clique no canvas fecha o painel de ferramenta e a lista de cenas. */
+/**
+ * Clique no canvas fecha a lista de cenas e o drawer, mas nunca a
+ * ferramenta em uso: posicionar uma área de magia ou começar um traço
+ * não pode fazer a barra ou o painel sumir. A ferramenta fecha pelo
+ * botão de fechar, pelo Esc ou trocando de ferramenta.
+ *
+ * O inspetor é a exceção do drawer: clicar em outro token mantém o
+ * inspetor aberto mostrando o novo token, e clicar no vazio desseleciona,
+ * o que já fecha o inspetor pelo observador de seleção abaixo.
+ */
 export function shellCanvasClick(): void {
-    closeToolPanel();
     closeScenes();
+    if (shellState.drawer !== null && shellState.drawer !== "inspector") closeDrawer();
 }
 
 /**
- * Esc fecha a superfície mais recente. Retorna false quando há uma janela
- * de biblioteca aberta, para o ModalStack cuidar do fechamento dela, ou
- * quando não há nada para fechar.
+ * Esc fecha só a camada mais recente, uma por vez. Retorna false quando
+ * há uma janela de biblioteca ou outra janela modal aberta, para o
+ * ModalStack fechar a janela do topo, ou quando não há nada para fechar.
+ * Quem chama deve parar a propagação quando isto retorna true, para o
+ * ModalStack não fechar outra camada no mesmo Esc.
  */
 export function shellEscape(): boolean {
     if (isLibraryOpen()) return false;
-    // Iniciativa aberta fecha primeiro pelo ModalStack.
+    // Iniciativa e demais janelas modais fecham primeiro pelo ModalStack.
     if (initiativeState.reactive.showInitiative) return false;
-    for (let i = openOrder.length - 1; i >= 0; i--) {
-        const surface = openOrder[i]!;
-        if (surface === "scenes" && shellState.scenesOpen) {
-            closeScenes();
+    if (modalState.raw.openModals.size > 0 && diceState.raw.result === undefined) return false;
+
+    const surface = escapeOrder.mostRecent((candidate) => {
+        switch (candidate) {
+            case "scenes":
+                return shellState.scenesOpen;
+            case "drawer":
+                return shellState.drawer !== null;
+            case "tool":
+                return shellState.toolPanelOpen;
+            case "chat":
+                return shellState.chatOpen;
+            case "diceResult":
+                return diceState.raw.result !== undefined;
+        }
+    });
+    if (surface === undefined) {
+        // Resultado de dado sem registro de ordem ainda fecha sozinho.
+        if (diceState.raw.result !== undefined) {
+            diceState.mutableReactive.result = undefined;
             return true;
         }
-        if (surface === "drawer" && shellState.drawer !== null) {
-            closeDrawer();
-            return true;
-        }
-        if (surface === "tool" && shellState.toolPanelOpen) {
-            closeToolPanel();
-            return true;
-        }
-        if (surface === "chat" && shellState.chatOpen) {
-            closeChat();
-            return true;
-        }
+        return false;
     }
-    return false;
+    // Janela modal aberta por cima da casca tem prioridade sobre ela,
+    // menos o resultado de dado, que é camada da própria casca.
+    if (surface !== "diceResult" && modalState.raw.openModals.size > 0) return false;
+
+    switch (surface) {
+        case "scenes":
+            closeScenes();
+            break;
+        case "drawer":
+            closeDrawer();
+            break;
+        case "tool":
+            closeToolPanel();
+            break;
+        case "chat":
+            closeChat();
+            break;
+        case "diceResult":
+            diceState.mutableReactive.result = undefined;
+            markClosed("diceResult");
+            break;
+    }
+    return true;
+}
+
+/**
+ * Alternativa ao arrastar com o mouse, que não existe no toque: coloca o
+ * recurso ou personagem no centro da tela reusando o mesmo caminho do
+ * soltar no mapa.
+ */
+export function placeAtScreenCenter(info: DropAssetInfo): void {
+    const layers = document.getElementById("layers");
+    if (layers === null) return;
+    const event = new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        clientX: Math.round(window.innerWidth / 2),
+        clientY: Math.round(window.innerHeight / 2),
+    });
+    Object.defineProperty(event, "dataTransfer", {
+        value: {
+            getData: () => JSON.stringify(info),
+            files: [],
+        },
+    });
+    layers.dispatchEvent(event);
 }
 
 // Observadores das bibliotecas: qualquer abertura fecha o restante.
@@ -295,5 +359,41 @@ watch(
     () => chatState.reactive.messages.length,
     (length) => {
         if (shellState.chatOpen) shellState.chatSeen = length;
+    },
+);
+
+// Resultado de dado entra na ordem do Esc quando aparece.
+watch(
+    () => diceState.reactive.result,
+    (result) => {
+        if (result !== undefined) markOpen("diceResult");
+        else markClosed("diceResult");
+    },
+);
+
+// Apresentação é visão de player: mesmo conectado como mestre, a janela
+// de apresentação enxerga como jogador, sem token invisível, sem camada
+// secreta do mestre e com a névoa de guerra valendo. O modo jogador
+// falso já faz exatamente isso na renderização, então basta ligá-lo e
+// religar se o servidor reafirmar o papel de mestre nesta janela.
+watch(
+    () => gameState.reactive.isDm,
+    (isDm) => {
+        if (uiState.raw.presentationMode && isDm) gameSystem.setFakePlayer(true);
+    },
+    { immediate: true },
+);
+
+// Na apresentação, andar escondido dos players nunca fica na tela: se o
+// mestre trocar para um andar secreto na janela principal e esta janela
+// acompanhar, ela volta para o primeiro andar visível, sem sincronizar.
+watch(
+    () => [floorState.reactive.floorIndex, floorState.reactive.floors] as const,
+    ([floorIndex, floors]) => {
+        if (!uiState.raw.presentationMode) return;
+        const current = floors[floorIndex];
+        if (current === undefined || current.playerVisible) return;
+        const visibleIndex = floors.findIndex((floor) => floor.playerVisible);
+        if (visibleIndex >= 0) floorSystem.selectFloor({ position: visibleIndex }, false);
     },
 );

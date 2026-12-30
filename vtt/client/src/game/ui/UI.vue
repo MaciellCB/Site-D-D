@@ -5,11 +5,13 @@ import { POSITION, useToast } from "vue-toastification";
 
 import { activeShapeStore } from "../../store/activeShape";
 import { coreStore } from "../../store/core";
+import { focusState } from "../systems/focus/state";
 import { initializeSiteInitiativeSync } from "../systems/initiative/siteSync";
 import { closeInitiativeDialog } from "../systems/initiative/ui";
 import { positionSystem } from "../systems/position";
 import { positionState } from "../systems/position/state";
 import { roomState } from "../systems/room/state";
+import { setupSpeakingAs } from "../systems/speaking/as";
 import {
     closeChat,
     closeDrawer,
@@ -21,16 +23,22 @@ import {
 import { uiState } from "../systems/ui/state";
 
 import Annotation from "./Annotation.vue";
+import { installCharacterImageShortcuts } from "./characterImageShortcuts";
 import Chat from "./Chat.vue";
 import RulePopover from "./compendium/RulePopover.vue";
 import DefaultContext from "./contextmenu/DefaultContext.vue";
 import ShapeContext from "./contextmenu/ShapeContext.vue";
 import { showDefaultContextMenu, showShapeContextMenu } from "./contextmenu/state";
 import ModalStack from "./ModalStack.vue";
+import ReactionWheel from "./ReactionWheel.vue";
 import SelectionInfo from "./SelectionInfo.vue";
 import Dock from "./shell/Dock.vue";
+import FloorChip from "./shell/FloorChip.vue";
+import FocusChip from "./shell/FocusChip.vue";
+import FocusOverlay from "./shell/FocusOverlay.vue";
 import HandoutOverlay from "./shell/HandoutOverlay.vue";
 import InitiativeChip from "./shell/InitiativeChip.vue";
+import SpeakingAsChip from "./shell/SpeakingAsChip.vue";
 import TopBar from "./shell/TopBar.vue";
 import ZoomChip from "./shell/ZoomChip.vue";
 import UpdateToast from "./toasts/UpdateToast.vue";
@@ -43,6 +51,8 @@ const coreState = coreStore.state;
 const { t } = useI18n();
 const toast = useToast();
 let stopSiteInitiativeSync: (() => void) | undefined;
+let stopCharacterImageShortcuts: (() => void) | undefined;
+let stopSpeakingAs: (() => void) | undefined;
 
 // Strips the patch part (2026.1.2 -> 2026.1), as only these major releases get a blog post.
 // Returns undefined for versions that are not a release (e.g. dev builds).
@@ -82,6 +92,10 @@ function notifyNewVersion(): void {
 
 function onKeyDown(event: KeyboardEvent): void {
     if (event.key !== "Escape") return;
+    // O handout cuida do próprio Esc e do foco preso.
+    if (event.target instanceof Element && event.target.closest(".handout-overlay") !== null) return;
+    // Escolhendo o ponto de foco, o Esc cancela so a escolha.
+    if (focusState.picking) return;
     // Não rouba o Esc de campos de texto, onde ele costuma cancelar a edição.
     const target = event.target;
     if (
@@ -92,7 +106,11 @@ function onKeyDown(event: KeyboardEvent): void {
     ) {
         return;
     }
-    if (shellEscape()) event.preventDefault();
+    // Captura antes do ModalStack: um Esc fecha uma camada só.
+    if (shellEscape()) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -115,13 +133,19 @@ onMounted(() => {
     closeScenes();
     closeDrawer();
     closeChat();
-    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("pointerdown", onPointerDown, true);
+    // Teclas 1 a 0 trocam a imagem do token selecionado (galeria).
+    stopCharacterImageShortcuts = installCharacterImageShortcuts();
+    // Mestre falando como NPC: fixar, segurar e sugestao da iniciativa.
+    stopSpeakingAs = setupSpeakingAs();
 });
 
 onBeforeUnmount(() => {
     stopSiteInitiativeSync?.();
-    window.removeEventListener("keydown", onKeyDown);
+    stopCharacterImageShortcuts?.();
+    stopSpeakingAs?.();
+    window.removeEventListener("keydown", onKeyDown, true);
     document.removeEventListener("pointerdown", onPointerDown, true);
 });
 </script>
@@ -133,6 +157,9 @@ onBeforeUnmount(() => {
         <Dock />
         <Chat v-if="roomState.reactive.enableChat" />
         <InitiativeChip />
+        <FocusChip />
+        <SpeakingAsChip />
+        <FloorChip />
         <ZoomChip />
         <Annotation />
         <RulePopover />
@@ -149,6 +176,7 @@ onBeforeUnmount(() => {
         </button>
         <DefaultContext />
         <ShapeContext />
+        <ReactionWheel />
         <!-- Modals that can be rearranged -->
         <ModalStack />
         <!-- Modals that require immediate attention -->
@@ -156,6 +184,7 @@ onBeforeUnmount(() => {
         <div id="teleport-modals"></div>
         <!-- end of main modals -->
     </div>
+    <FocusOverlay />
     <HandoutOverlay />
 </template>
 

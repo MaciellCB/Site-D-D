@@ -3,6 +3,7 @@ def load_socket_commands():
         admin,  # noqa: F401
         asset,  # noqa: F401
         character,  # noqa: F401
+        character_images,  # noqa: F401
         chat,  # noqa: F401
         client,  # noqa: F401
         connection,  # noqa: F401
@@ -10,6 +11,7 @@ def load_socket_commands():
         data_block,  # noqa: F401
         dice,  # noqa: F401
         floor,  # noqa: F401
+        focus,  # noqa: F401
         fog,  # noqa: F401
         groups,  # noqa: F401
         handout,  # noqa: F401
@@ -21,6 +23,7 @@ def load_socket_commands():
         note,  # noqa: F401
         player,  # noqa: F401
         room,  # noqa: F401
+        speaking,  # noqa: F401
         shape,  # noqa: F401
         user,  # noqa: F401
     )

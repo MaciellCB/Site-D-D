@@ -174,7 +174,7 @@ const gridTypes = computed(() => [
     justify-content: center;
     gap: 0.35rem;
     padding: 0.6rem 0.4rem;
-    border: 1px solid rgba(192, 132, 212, 0.24);
+    border: 1px solid rgba(167, 139, 250, 0.24);
     border-radius: 0.7rem;
     background: rgba(255, 255, 255, 0.025);
     color: #cfc2d5;
@@ -190,7 +190,7 @@ const gridTypes = computed(() => [
 .grid-type-card:hover {
     transform: translateY(-1px);
     border-color: rgba(224, 170, 255, 0.7);
-    background: rgba(156, 39, 176, 0.12);
+    background: rgba(139, 92, 246, 0.12);
     color: #fff;
 }
 
@@ -209,7 +209,7 @@ const gridTypes = computed(() => [
 }
 
 .grid-type-card:focus-within {
-    outline: 2px solid #e0aaff;
+    outline: 2px solid #c4b5fd;
     outline-offset: 2px;
 }
 
@@ -230,7 +230,7 @@ const gridTypes = computed(() => [
 
 .overwritten,
 .restore-panel .row.overwritten * {
-    color: #e0aaff;
+    color: #c4b5fd;
     font-weight: bold;
 }
 

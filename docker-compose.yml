@@ -58,6 +58,7 @@ services:
     environment:
       SSO_SECRET: ${SSO_SECRET:?Set SSO_SECRET in the root .env file}
       DNDCHAN_INTERNAL_URL: http://backend:3000
+      DISCORD_BRIDGE_SECRET: ${DISCORD_BRIDGE_SECRET:-}
     volumes:
       - ./vtt/server/data:/planarally/data
       - ./vtt/server/static/assets:/planarally/static/assets

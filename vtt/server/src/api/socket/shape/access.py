@@ -53,7 +53,9 @@ async def add_shape_owner(sid: str, raw_data: Any):
         )
     await _send_game("Shape.Owner.Add", data, room=pr.active_location.get_path(), skip_sid=sid)
     layer = shape.layer
-    if layer and not (shape.default_vision_access or shape.default_edit_access):
+    # Sempre manda a visao nova para o dono: com acesso padrao ligado ele
+    # ja editava, mas a ficha privada so libera agora que e dono.
+    if layer:
         for _sid, tpr in game_state.get_t(player=target_user, active_location=pr.active_location):
             await _send_game(
                 "Shape.Set",
@@ -197,7 +199,9 @@ async def update_default_shape_owner(sid: str, raw_data: Any):
 
     # We need to send each player their new view of the shape which includes the default access fields,
     # so there is no use in sending those separately
-    for _sid, player_room in game_state.get_t(active_location=pr.active_location, skip_sid=sid):
+    # Inclui quem mexeu: se ele so tinha acesso pelo padrao e o padrao
+    # caiu, a tela dele precisa perder os dados privados na hora.
+    for _sid, player_room in game_state.get_t(active_location=pr.active_location):
         await _send_game(
             "Shape.Set",
             ApiShapeWithLayer(

@@ -4,15 +4,11 @@ import { useI18n } from "vue-i18n";
 
 import { positionSystem } from "../../systems/position";
 import { positionState } from "../../systems/position/state";
+import { DEFAULT_ZOOM_DISPLAY, zoomPercent } from "../../systems/ui/zoomPercent";
 
 const { t } = useI18n();
 
-// zoomDisplay vai de 0 (bem perto) a 1 (bem longe); a porcentagem é o
-// fator de zoom real da mesma curva usada em core/conversions.
-const percent = computed(() => {
-    const display = positionState.reactive.zoomDisplay;
-    return Math.round(100 / (-5 / 3 + (28 / 15) * Math.exp(1.83 * display)));
-});
+const percent = computed(() => zoomPercent(positionState.reactive.zoomDisplay));
 
 function step(direction: 1 | -1): void {
     const next = positionState.reactive.zoomDisplay - direction * 0.08;
@@ -20,7 +16,7 @@ function step(direction: 1 | -1): void {
 }
 
 function reset(): void {
-    positionSystem.setZoomDisplay(0.5, { invalidate: true, updateSectors: true, sync: true });
+    positionSystem.setZoomDisplay(DEFAULT_ZOOM_DISPLAY, { invalidate: true, updateSectors: true, sync: true });
     positionSystem.returnToBounds();
 }
 </script>
@@ -130,11 +126,11 @@ function reset(): void {
     }
 
     .zoom-button {
-        width: 2.5rem;
+        width: 2.75rem;
     }
 
     .zoom-percent {
-        min-width: 3.2rem;
+        min-width: 3.4rem;
     }
 }
 </style>

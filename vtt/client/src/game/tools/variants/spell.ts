@@ -5,12 +5,16 @@ import { g2l, getUnitDistance, l2g, l2gz, toRadians } from "../../../core/conver
 import { toGP } from "../../../core/geometry";
 import type { GlobalPoint, LocalPoint } from "../../../core/geometry";
 import { DEFAULT_GRID_SIZE, DEFAULT_HEX_RADIUS, getClosestCellCenter, GridType } from "../../../core/grid";
-import { InvalidationMode, NO_SYNC, SyncMode, UI_SYNC } from "../../../core/models/types";
+import type { LocalId } from "../../../core/id";
+import { InvalidationMode, NO_SYNC, SERVER_SYNC, SyncMode, UI_SYNC } from "../../../core/models/types";
+import { uuidv4 } from "../../../core/utils";
 import { i18n } from "../../../i18n";
 import { sendShapePositionUpdate, sendShapeSizeUpdate } from "../../api/emits/shape/core";
-import { dropId } from "../../id";
+import { socket } from "../../api/socket";
+import { dropId, getGlobalId, getShape } from "../../id";
 import type { ILayer } from "../../interfaces/layer";
 import type { IShape } from "../../interfaces/shape";
+import { LayerName } from "../../models/floor";
 import type { ShapeOptions } from "../../models/shapes";
 import { ToolName } from "../../models/tools";
 import type { ITool, ToolPermission } from "../../models/tools";
@@ -19,15 +23,30 @@ import { createHexPolygon } from "../../shapes/variants/hex";
 import { Polygon } from "../../shapes/variants/polygon";
 import { Rect } from "../../shapes/variants/rect";
 import { accessSystem } from "../../systems/access";
+import { chatSystem } from "../../systems/chat";
+import { floorSystem } from "../../systems/floors";
 import { floorState } from "../../systems/floors/state";
+import { gameState } from "../../systems/game/state";
 import { playerSystem } from "../../systems/players";
 import { propertiesSystem } from "../../systems/properties";
 import { getProperties } from "../../systems/properties/state";
 import { selectedSystem } from "../../systems/selected";
+import { locationSettingsSystem } from "../../systems/settings/location";
 import { locationSettingsState } from "../../systems/settings/location/state";
+import { trackerSystem } from "../../systems/trackers";
+import { visionState } from "../../vision/state";
 import { SelectFeatures } from "../models/select";
 import { Tool } from "../tool";
 import { activateTool } from "../tools";
+
+import {
+    applyHpToValue,
+    isHpVisibleToViewer,
+    isTokenVisibleToViewer,
+    pickHpTracker,
+    spellAreaGeometryFromShape,
+    tokenInSpellArea,
+} from "./spellTargets";
 
 type SpellAreaOptions = NonNullable<ShapeOptions["spellArea"]>;
 
@@ -55,6 +74,22 @@ export const SpellShape = {
 
 export type SpellShape = (typeof SpellShape)[keyof typeof SpellShape];
 
+// Token dentro da area desenhada, ja filtrado pelo que quem olha pode
+// ver. hp so vem preenchido quando quem olha pode ver o HP dele.
+export interface SpellTargetInfo {
+    id: LocalId;
+    name: string;
+    isInvisible: boolean;
+    hp?: { value: number; max: number };
+    hpSource: "ficha" | "tracker" | "none";
+}
+
+export interface SpellApplyResult {
+    applied: string[];
+    skipped: string[];
+    failed: string[];
+}
+
 class SpellTool extends Tool implements ITool {
     readonly toolName = ToolName.Spell;
     readonly toolTranslation = i18n.global.t("tool.Spell");
@@ -69,12 +104,16 @@ class SpellTool extends Tool implements ITool {
         interactionMode: "create" | "edit";
         colour: string;
         size: number;
+        areaActive: boolean;
+        targets: SpellTargetInfo[];
     }>({
         selectedSpellShape: SpellShape.Square,
         showPublic: true,
         oddHexOrientation: false,
         isEditing: false,
         interactionMode: "create",
+        areaActive: false,
+        targets: [],
 
         colour: "rgb(63, 127, 191)",
         size: 5,
@@ -88,6 +127,10 @@ class SpellTool extends Tool implements ITool {
     private aimStart?: GlobalPoint;
     private aimEnd?: GlobalPoint;
     private aimLayer?: ILayer;
+    private highlightLayer?: ILayer;
+    private targetFrame?: number;
+    private targetSignature = "";
+    private highlightSignature = "";
 
     private readonly drawAimGuide = (ctx: CanvasRenderingContext2D): void => {
         if (this.aimStart === undefined || this.aimEnd === undefined) return;
@@ -120,6 +163,34 @@ class SpellTool extends Tool implements ITool {
         );
         ctx.stroke();
         ctx.restore();
+    };
+
+    // Anel em volta de cada token pego pela area, desenhado na camada de
+    // desenho para ficar acima dos tokens. Invisivel (so o mestre ve)
+    // entra tracejado.
+    private readonly drawTargetHighlights = (ctx: CanvasRenderingContext2D): void => {
+        for (const target of this.state.targets) {
+            const shape = getShape(target.id);
+            if (shape === undefined) continue;
+            const bounds = shape.getBoundingBox();
+            const topLeft = g2l(bounds.topLeft);
+            const bottomRight = g2l(toGP(bounds.topLeft.x + bounds.w, bounds.topLeft.y + bounds.h));
+            const pad = 4;
+            ctx.save();
+            ctx.strokeStyle = "#f59e0b";
+            ctx.lineWidth = 3;
+            ctx.setLineDash(target.isInvisible ? [6, 4] : []);
+            ctx.beginPath();
+            ctx.roundRect(
+                topLeft.x - pad,
+                topLeft.y - pad,
+                bottomRight.x - topLeft.x + pad * 2,
+                bottomRight.y - topLeft.y + pad * 2,
+                8,
+            );
+            ctx.stroke();
+            ctx.restore();
+        }
     };
 
     get permittedTools(): ToolPermission[] {
@@ -169,6 +240,261 @@ class SpellTool extends Tool implements ITool {
         );
     }
 
+    // Recalcula quem esta dentro da area. A lista respeita camada do
+    // mestre e token invisivel para quem nao e mestre de verdade, e o
+    // HP so entra quando quem olha pode ve-lo. Desenhar a area nunca
+    // aplica dano sozinho: aplicar e acao separada, com confirmacao
+    // no painel.
+    refreshTargets(): void {
+        const shape = this.shape;
+        const floor = floorState.currentFloor.value;
+        if (shape === undefined || floor === undefined) {
+            this.clearTargets();
+            return;
+        }
+        const area = spellAreaGeometryFromShape(shape);
+        if (area === undefined) {
+            this.clearTargets();
+            return;
+        }
+
+        const isDm = gameState.raw.isDm;
+        const isFakePlayer = gameState.raw.isFakePlayer;
+        const targets: SpellTargetInfo[] = [];
+        const highlightParts: string[] = [];
+        for (const layerName of [LayerName.Tokens, LayerName.Dm]) {
+            const layer = floorSystem.getLayer(floor, layerName);
+            if (layer === undefined) continue;
+            for (const token of layer.getShapes({ onlyInView: false })) {
+                if (token.id === shape.id) continue;
+                if (token.options.spellArea !== undefined) continue;
+                if ((token.options.UiHelper ?? false) || (token.options.skipDraw ?? false)) continue;
+                const props = getProperties(token.id);
+                if (props === undefined) continue;
+                const hasVisionAccess = accessSystem.hasAccessTo(token.id, "vision", true);
+                if (
+                    !isTokenVisibleToViewer({
+                        layerName,
+                        isInvisible: props.isInvisible,
+                        isDm,
+                        isFakePlayer,
+                        hasVisionAccess,
+                    })
+                ) {
+                    continue;
+                }
+                const bounds = token.getBoundingBox();
+                if (
+                    !tokenInSpellArea(area, {
+                        x: bounds.topLeft.x,
+                        y: bounds.topLeft.y,
+                        w: bounds.w,
+                        h: bounds.h,
+                    })
+                ) {
+                    continue;
+                }
+                // Com nevoa de guerra ativa, player nao descobre token
+                // escondido desenhando area por cima dele.
+                if (
+                    (!isDm || isFakePlayer) &&
+                    !hasVisionAccess &&
+                    locationSettingsState.raw.fullFow.value &&
+                    locationSettingsSystem.isLosActive() &&
+                    !visionState.isInVision(g2l(token.center))
+                ) {
+                    continue;
+                }
+                targets.push(this.describeTarget(token, props.name, props.isInvisible, hasVisionAccess));
+                highlightParts.push(
+                    `${token.id}:${Math.round(bounds.topLeft.x)},${Math.round(bounds.topLeft.y)},${Math.round(bounds.w)},${Math.round(bounds.h)}`,
+                );
+            }
+        }
+        targets.sort((a, b) => a.name.localeCompare(b.name));
+
+        this.state.areaActive = true;
+        const signature = JSON.stringify(targets);
+        if (signature !== this.targetSignature) {
+            this.targetSignature = signature;
+            this.state.targets = targets;
+        }
+        this.ensureHighlightLayer();
+        const highlightSignature = highlightParts.join("|");
+        if (highlightSignature !== this.highlightSignature) {
+            this.highlightSignature = highlightSignature;
+            this.highlightLayer?.invalidate(true);
+        }
+    }
+
+    private describeTarget(
+        token: IShape,
+        name: string,
+        isInvisible: boolean,
+        hasVisionAccess: boolean,
+    ): SpellTargetInfo {
+        const isDm = gameState.raw.isDm;
+        const isFakePlayer = gameState.raw.isFakePlayer;
+        const ficha = token.options.dndchanFicha;
+        if (typeof token.options.dndchanCharacterId === "string" && ficha?.vidaAtual !== undefined) {
+            const canSeeHp = isHpVisibleToViewer({
+                trackerVisible: false,
+                isDm,
+                isFakePlayer,
+                hasVisionAccess,
+            });
+            return {
+                id: token.id,
+                name,
+                isInvisible,
+                hpSource: "ficha",
+                ...(canSeeHp ? { hp: { value: ficha.vidaAtual, max: ficha.vidaTotalCalculada ?? 0 } } : {}),
+            };
+        }
+        const hpTracker = pickHpTracker(trackerSystem.getAll(token.id));
+        if (hpTracker !== undefined) {
+            const canSeeHp = isHpVisibleToViewer({
+                trackerVisible: hpTracker.visible,
+                isDm,
+                isFakePlayer,
+                hasVisionAccess,
+            });
+            return {
+                id: token.id,
+                name,
+                isInvisible,
+                hpSource: "tracker",
+                ...(canSeeHp ? { hp: { value: hpTracker.value, max: hpTracker.maxvalue } } : {}),
+            };
+        }
+        return { id: token.id, name, isInvisible, hpSource: "none" };
+    }
+
+    private ensureHighlightLayer(): void {
+        const floor = floorState.currentFloor.value;
+        const layer = floor === undefined ? undefined : floorSystem.getLayer(floor, LayerName.Draw);
+        if (layer === this.highlightLayer) return;
+        this.highlightLayer?.unregisterDrawCallback(this.drawTargetHighlights);
+        this.highlightLayer?.invalidate(true);
+        this.highlightLayer = layer;
+        this.highlightLayer?.registerDrawCallback(this.drawTargetHighlights);
+    }
+
+    private clearTargets(): void {
+        this.state.areaActive = false;
+        if (this.state.targets.length > 0) this.state.targets = [];
+        this.targetSignature = "";
+        this.highlightSignature = "";
+        this.highlightLayer?.unregisterDrawCallback(this.drawTargetHighlights);
+        this.highlightLayer?.invalidate(true);
+        this.highlightLayer = undefined;
+    }
+
+    // Enquanto a area existe, acompanha movimento dela e dos tokens,
+    // inclusive arrastar, girar e redimensionar pela ferramenta de
+    // selecao no modo de edicao, que nao avisa esta ferramenta.
+    private startTargetTracking(): void {
+        this.refreshTargets();
+        if (this.targetFrame !== undefined || typeof requestAnimationFrame !== "function") return;
+        const tick = (): void => {
+            this.targetFrame = undefined;
+            if (this.shape === undefined) return;
+            this.refreshTargets();
+            this.targetFrame = requestAnimationFrame(tick);
+        };
+        this.targetFrame = requestAnimationFrame(tick);
+    }
+
+    private stopTargetTracking(): void {
+        if (this.targetFrame !== undefined) cancelAnimationFrame(this.targetFrame);
+        this.targetFrame = undefined;
+        this.clearTargets();
+    }
+
+    // Aplica dano ou cura nos tokens escolhidos no painel, depois da
+    // confirmacao explicita de quem clicou. Ficha vinculada usa o
+    // mesmo caminho de HP do painel da ficha; token comum usa o
+    // tracker de HP dele. Quem nao tem nenhum dos dois fica de fora e
+    // volta em skipped, sem chute.
+    async applyHpToTargets(
+        kind: "damage" | "heal",
+        amount: number,
+        picks: ReadonlyMap<LocalId, number>,
+    ): Promise<SpellApplyResult> {
+        const result: SpellApplyResult = { applied: [], skipped: [], failed: [] };
+        const fichaJobs: Promise<void>[] = [];
+        for (const target of this.state.targets) {
+            const factor = picks.get(target.id) ?? 0;
+            if (factor <= 0) continue;
+            const value = Math.floor(amount * factor);
+            const token = getShape(target.id);
+            if (token === undefined) {
+                result.failed.push(target.name);
+                continue;
+            }
+            const characterId = token.options.dndchanCharacterId;
+            const globalId = getGlobalId(target.id);
+            if (typeof characterId === "string" && globalId !== undefined) {
+                fichaJobs.push(
+                    (async (): Promise<void> => {
+                        try {
+                            const response = (await Promise.race([
+                                socket.emitWithAck("Character.Hp.Adjust", {
+                                    shape: globalId,
+                                    characterId,
+                                    kind,
+                                    amount: value,
+                                }),
+                                new Promise((_, reject) => {
+                                    window.setTimeout(() => reject(new Error("timeout")), 8000);
+                                }),
+                            ])) as { ok?: boolean };
+                            if (response?.ok !== true) {
+                                result.failed.push(target.name);
+                                return;
+                            }
+                            const ficha = token.options.dndchanFicha;
+                            if (ficha?.vidaAtual !== undefined) {
+                                ficha.vidaAtual = applyHpToValue(
+                                    ficha.vidaAtual,
+                                    ficha.vidaTotalCalculada ?? 0,
+                                    kind,
+                                    value,
+                                );
+                            }
+                            result.applied.push(target.name);
+                        } catch (error) {
+                            console.error("Não foi possível ajustar a vida do token.", error);
+                            result.failed.push(target.name);
+                        }
+                    })(),
+                );
+                continue;
+            }
+            const hpTracker = pickHpTracker(trackerSystem.getAll(target.id));
+            if (hpTracker === undefined) {
+                result.skipped.push(target.name);
+                continue;
+            }
+            trackerSystem.update(
+                target.id,
+                hpTracker.uuid,
+                { value: applyHpToValue(hpTracker.value, hpTracker.maxvalue, kind, value) },
+                SERVER_SYNC,
+            );
+            result.applied.push(target.name);
+        }
+        await Promise.all(fichaJobs);
+        this.refreshTargets();
+        return result;
+    }
+
+    // Pedir salvaguarda e so o pedido no chat, com nomes, atributo e
+    // CD. Nenhuma rolagem nem dano automatico sai daqui.
+    requestSavingThrow(text: string): void {
+        chatSystem.addMessage(uuidv4(), playerSystem.getCurrentPlayer()?.name ?? "?", [text], true);
+    }
+
     drawShape(syncChanged = false): void {
         if (this.shape === undefined || this.state.size <= 0) return;
         if (this.replacingShape) return;
@@ -194,6 +520,7 @@ class SpellTool extends Tool implements ITool {
             this.state.showPublic ? SyncMode.TEMP_SYNC : SyncMode.NO_SYNC,
             InvalidationMode.NORMAL,
         );
+        this.startTargetTracking();
     }
 
     private createShape(center: GlobalPoint): IShape {
@@ -305,6 +632,7 @@ class SpellTool extends Tool implements ITool {
             InvalidationMode.NORMAL,
         );
         this.startAimGuide(point, point);
+        this.startTargetTracking();
     }
 
     async onUp(): Promise<void> {
@@ -398,6 +726,7 @@ class SpellTool extends Tool implements ITool {
         this.state.interactionMode = "edit";
         propertiesSystem.setIsInvisible(shape.id, false, NO_SYNC);
         selectedSystem.set(shape.id);
+        this.startTargetTracking();
     }
 
     setSpellShape(spellShape: SpellShape): void {
@@ -451,6 +780,7 @@ class SpellTool extends Tool implements ITool {
         this.replacedShapes.push(oldShape);
         selectedSystem.set(nextShape.id);
         this.replacingShape = false;
+        this.refreshTargets();
     }
 
     async setInteractionMode(mode: "create" | "edit"): Promise<void> {
@@ -537,6 +867,7 @@ class SpellTool extends Tool implements ITool {
         this.applyAppearance();
         if (this.state.showPublic) sendShapeSizeUpdate({ shape: this.shape, temporary: true });
         this.shape.layer?.invalidate(true);
+        this.refreshTargets();
     }
 
     private getSpellAreaOptions(): SpellAreaOptions {
@@ -627,6 +958,7 @@ class SpellTool extends Tool implements ITool {
     }
 
     close(options: { dropShapeId: boolean; deselectTool: boolean }): Promise<void> {
+        this.stopTargetTracking();
         if (this.shape !== undefined) {
             const layer = floorState.currentLayer.value;
             if (layer === undefined) return Promise.resolve();

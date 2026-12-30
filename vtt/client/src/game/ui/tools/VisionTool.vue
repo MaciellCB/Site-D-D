@@ -218,9 +218,9 @@ watch(
     flex: 0 0 2.2rem;
     place-items: center;
     padding: 0;
-    border: 1px solid rgba(192, 132, 212, 0.3);
+    border: 1px solid rgba(167, 139, 250, 0.3);
     border-radius: 0.4rem;
-    background: rgba(156, 39, 176, 0.16);
+    background: rgba(139, 92, 246, 0.16);
     color: #f5eafa;
     cursor: pointer;
     font: inherit;
@@ -228,7 +228,7 @@ watch(
 
     &:hover {
         border-color: rgba(224, 170, 255, 0.65);
-        background: rgba(156, 39, 176, 0.28);
+        background: rgba(139, 92, 246, 0.28);
     }
 }
 
@@ -240,7 +240,7 @@ watch(
     gap: 0.5rem;
     margin-bottom: 0.35rem;
     padding: 0.35rem 0.45rem;
-    border: 1px solid rgba(192, 132, 212, 0.24);
+    border: 1px solid rgba(167, 139, 250, 0.24);
     border-radius: 0.5rem;
     background: rgba(255, 255, 255, 0.025);
     color: #d7cbdc;
@@ -254,7 +254,7 @@ watch(
 
     &:hover {
         border-color: rgba(224, 170, 255, 0.55);
-        background: rgba(156, 39, 176, 0.14);
+        background: rgba(139, 92, 246, 0.14);
         color: #fff;
     }
 
@@ -288,7 +288,7 @@ watch(
     }
 
     .token-state.active {
-        background: #e0aaff;
+        background: #c4b5fd;
         box-shadow: 0 0 0.5rem rgba(224, 170, 255, 0.65);
     }
 }
@@ -298,7 +298,7 @@ watch(
     align-items: center;
     justify-content: center;
     background: #35213f;
-    color: #e0aaff;
+    color: #c4b5fd;
     font-size: 0.95rem;
     font-weight: 700;
 }
@@ -312,7 +312,7 @@ watch(
 .vision-empty {
     margin: 0;
     padding: 0.6rem;
-    border: 1px dashed rgba(192, 132, 212, 0.28);
+    border: 1px dashed rgba(167, 139, 250, 0.28);
     border-radius: 0.55rem;
     color: #aa99b1;
     font-size: 0.8rem;

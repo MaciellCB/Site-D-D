@@ -5,7 +5,8 @@ import aiohttp
 from aiohttp import web
 
 from .api import http
-from .api.http import auth, mods, notifications, rooms, server, users, version
+from .api.http import auth, catalog, discord_speaking, mods, notifications, rooms, server, users, version
+from .api.socket.character_images import upload_character_images
 from .app import app as main_app
 from .config import cfg
 from .storage import get_storage
@@ -91,6 +92,9 @@ main_app.router.add_post(f"{subpath}/api/rooms/import/{{name}}/{{chunk}}", rooms
 main_app.router.add_post(f"{subpath}/api/invite", http.claim_invite)
 main_app.router.add_get(f"{subpath}/api/version", version.get_version)
 main_app.router.add_get(f"{subpath}/api/notifications", notifications.collect)
+main_app.router.add_get(f"{subpath}/api/catalog", catalog.get_catalog)
+main_app.router.add_post(f"{subpath}/api/character-images/upload", upload_character_images)
+main_app.router.add_post(f"{subpath}/api/discord-speaking", discord_speaking.discord_speaking)
 main_app.router.add_post(f"{subpath}/api/mod/upload", mods.upload)
 
 game_route = f"{subpath}/game/{{creator}}/{{room}}"

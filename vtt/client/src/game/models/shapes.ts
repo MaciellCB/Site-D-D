@@ -35,11 +35,38 @@ export interface ShapeOptions {
     // D&D sheet integration
     dndchanCharacterId?: string;
     dndchanConditions?: string[];
+    dndchanExhaustionLevel?: number;
+    // Galeria privada do personagem: so dono e mestre recebem.
+    dndchanGallery?: {
+        activeId: string | null;
+        images: { id: string; assetId: number; hash: string; name: string; width: number; height: number }[];
+    };
+    // Configuracao privada das imagens por estado de vida: so dono e
+    // mestre recebem, igual a galeria.
+    dndchanHealthImages?: {
+        enabled: boolean;
+        woundedPct: number;
+        severePct: number;
+        woundedId: string | null;
+        severeId: string | null;
+        desaturateLow: boolean;
+        fallenStyle: "tombado" | "tombado-cinza" | "cinza" | "icone";
+        manualHoldBand: string | null;
+    };
+    // Resultado publico da vida para a sala ver: faixa, reserva visual
+    // e estilo do caido, sem a configuracao privada.
+    dndchanHealthState?: {
+        band: "unknown" | "normal" | "wounded" | "severe" | "down";
+        fallback: boolean;
+        desaturate: boolean;
+        fallenStyle: "tombado" | "tombado-cinza" | "cinza" | "icone";
+    };
     dndchanFicha?: {
         vidaAtual?: number;
         vidaTotalCalculada?: number;
         vidaTempAtual?: number;
         classeArmadura?: number | string | null;
+        exhaustionLevel?: number;
         inventarioRapido?: string[];
         anotacoes?: string;
         anotacoesTopicos?: { id: string; title: string; text: string }[];

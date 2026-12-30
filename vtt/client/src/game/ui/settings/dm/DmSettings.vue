@@ -14,6 +14,7 @@ import ModSettings from "../ModSettings.vue";
 
 import AdminSettings from "./AdminSettings.vue";
 import { DmSettingCategory } from "./categories";
+import DiscordSpeakingSettings from "./DiscordSpeakingSettings.vue";
 import FeatureSettings from "./FeatureSettings.vue";
 
 const emit = defineEmits<(e: "close" | "focus") => void>();
@@ -74,6 +75,12 @@ const tabs = computed(() => [
         id: DmSettingCategory.Varia,
         label: t(DmSettingCategory.Varia),
         component: VariaSettings,
+        props: { global: true },
+    },
+    {
+        id: DmSettingCategory.Discord,
+        label: t(DmSettingCategory.Discord),
+        component: DiscordSpeakingSettings,
         props: { global: true },
     },
     {

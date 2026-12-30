@@ -97,8 +97,33 @@ export function initializeSiteInitiativeSync(onError: (message: string) => void)
     let serverUrl: URL;
     try {
         serverUrl = new URL(rawServerUrl);
-        const allowedOrigins = new Set(["http://localhost:3000", "https://dandd-chan.onrender.com"]);
-        if (!allowedOrigins.has(serverUrl.origin)) {
+        // Origens aceitas sem dominio fixo no codigo: desenvolvimento
+        // local, a origem da ficha que abriu o VTT (sheetOrigin na URL)
+        // e o que a build configurar em VITE_SITE_INITIATIVE_ORIGINS
+        // (lista separada por virgula).
+        const allowedOrigins = new Set(["http://localhost:3000", "http://127.0.0.1:3000"]);
+        const sheetOrigin = params.get("sheetOrigin");
+        if (sheetOrigin !== null && sheetOrigin !== "null") {
+            try {
+                allowedOrigins.add(new URL(sheetOrigin).origin);
+            } catch {
+                // sheetOrigin invalida so nao entra na lista.
+            }
+        }
+        const configured = import.meta.env.VITE_SITE_INITIATIVE_ORIGINS as string | undefined;
+        for (const origin of configured?.split(",") ?? []) {
+            const trimmed = origin.trim();
+            if (trimmed.length === 0) continue;
+            try {
+                allowedOrigins.add(new URL(trimmed).origin);
+            } catch {
+                console.warn(`Ignoring invalid VITE_SITE_INITIATIVE_ORIGINS entry: ${trimmed}`);
+            }
+        }
+        if (
+            (serverUrl.protocol !== "https:" && serverUrl.protocol !== "http:") ||
+            !allowedOrigins.has(serverUrl.origin)
+        ) {
             throw new TypeError("Unsupported initiative server protocol");
         }
     } catch (error) {

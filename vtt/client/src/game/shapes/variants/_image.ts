@@ -72,7 +72,13 @@ export abstract class IImage extends BaseRect {
         customScale?: { center: GlobalPoint; width: number; height: number },
     ): void {
         super.draw(ctx, lightRevealRender, customScale);
+        // Espelho e tombo sao so da imagem: nome, barra de vida e
+        // icones de condicao desenham depois, sem espelhar nem girar.
         if (this.options?.mirrored ?? false) ctx.scale(-1, 1);
+        if (!lightRevealRender && customScale === undefined) {
+            const fallen = this.fallenAngle();
+            if (fallen !== 0) ctx.rotate(fallen);
+        }
 
         const center = g2l(this.center);
         const ogH = this.ignoreZoomSize ? this.h : g2lz(this.h);
@@ -90,7 +96,10 @@ export abstract class IImage extends BaseRect {
             ctx.fillRect(ox, oy, w, h);
         } else {
             try {
+                const filter = customScale === undefined ? this.tokenImageFilter() : "";
+                if (filter !== "") ctx.filter = filter;
                 ctx.drawImage(this.img, ox + deltaW, oy + deltaH, w, h);
+                if (filter !== "") ctx.filter = "none";
             } catch {
                 console.warn(`Shape ${getGlobalId(this.id) ?? "unknown"} could not load the image ${this.img.src}`);
             }

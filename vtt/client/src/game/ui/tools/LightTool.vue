@@ -252,7 +252,7 @@ function onEditColourChange(colour: string): void {
         gap: 0.4rem;
         padding: 0.42rem 0.35rem;
         cursor: pointer;
-        border: 1px solid rgba(192, 132, 212, 0.25);
+        border: 1px solid rgba(167, 139, 250, 0.25);
         border-radius: 0.55rem;
         background: rgba(255, 255, 255, 0.025);
         color: #cfc2d5;
@@ -270,7 +270,7 @@ function onEditColourChange(colour: string): void {
 
         &:hover {
             border-color: #c879dc;
-            background: rgba(156, 39, 176, 0.16);
+            background: rgba(139, 92, 246, 0.16);
             color: #fff;
         }
 
@@ -299,7 +299,7 @@ function onEditColourChange(colour: string): void {
         gap: 0.35rem;
         padding: 0.45rem 0.3rem;
         cursor: pointer;
-        border: 1px solid rgba(192, 132, 212, 0.25);
+        border: 1px solid rgba(167, 139, 250, 0.25);
         border-radius: 0.55rem;
         background: rgba(255, 255, 255, 0.025);
         color: #cfc2d5;
@@ -316,7 +316,7 @@ function onEditColourChange(colour: string): void {
 
         &:hover {
             border-color: #c879dc;
-            background: rgba(156, 39, 176, 0.16);
+            background: rgba(139, 92, 246, 0.16);
             color: #fff;
         }
 
@@ -400,9 +400,9 @@ function onEditColourChange(colour: string): void {
         color: #f4edf8;
 
         .step-indicator {
-            border-color: #e0aaff;
-            color: #e0aaff;
-            background-color: rgba(156, 39, 176, 0.15);
+            border-color: #c4b5fd;
+            color: #c4b5fd;
+            background-color: rgba(139, 92, 246, 0.15);
         }
     }
 

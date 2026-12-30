@@ -7,6 +7,11 @@ import { chatState } from "./state";
 
 const { mutableReactive: $ } = chatState;
 
+// Teto de mensagens guardadas e renderizadas: sessao longa nao pode
+// crescer sem limite nem travar a tela. O historico visivel recente
+// continua inteiro.
+export const MAX_CHAT_MESSAGES = 300;
+
 class ChatSystem implements System {
     clear(reason: SystemClearReason): void {
         if (reason === "full-loading") $.messages = [];
@@ -23,6 +28,13 @@ class ChatSystem implements System {
         if (sync) sendChatMessage({ id, author, data, ...(to ? { to } : {}) });
 
         $.messages.push(message);
+        if ($.messages.length > MAX_CHAT_MESSAGES) {
+            $.messages.splice(0, $.messages.length - MAX_CHAT_MESSAGES);
+        }
+    }
+
+    addSystemMessage(text: string): void {
+        this.addMessage(`sistema-${Date.now()}`, "Sistema", [text], false);
     }
 
     updateImage(id: string, content: string): void {

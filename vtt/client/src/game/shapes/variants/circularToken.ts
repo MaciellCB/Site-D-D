@@ -58,8 +58,18 @@ export class CircularToken extends Circle implements IShape {
             ctx.textBaseline = "middle";
             const fontScale = calcFontScale(ctx, this.text, g2lz(this.r - 5));
             const pixelRatio = renderingState.pixelRatio.value;
-            ctx.setTransform(fontScale, 0, 0, fontScale, center.x * pixelRatio, center.y * pixelRatio);
-            ctx.rotate(this.angle);
+            // O texto acompanha o deslocamento visual do circulo e
+            // tomba junto quando cai, igual a imagem do token.
+            const offset = this.visualOffsetPx();
+            ctx.setTransform(
+                fontScale,
+                0,
+                0,
+                fontScale,
+                (center.x + offset.x) * pixelRatio,
+                (center.y + offset.y) * pixelRatio,
+            );
+            ctx.rotate(this.angle + this.fallenAngle());
             ctx.fillStyle = mostReadable(getColour(props.fillColour, this.id));
             ctx.fillText(this.text, 0, 0);
         }

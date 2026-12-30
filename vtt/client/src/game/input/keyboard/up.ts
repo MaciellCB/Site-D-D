@@ -10,8 +10,12 @@ import { accessState } from "../../systems/access/state";
 import { floorSystem } from "../../systems/floors";
 import { positionSystem } from "../../systems/position";
 import { selectedSystem } from "../../systems/selected";
+import { stopSpeakingAsHold } from "../../systems/speaking/as";
 
 export function onKeyUp(event: KeyboardEvent): Promise<void> {
+    // Soltar o V volta para o fixado ou para ninguem, mesmo se o foco
+    // estiver num campo: segurar nao pode travar.
+    if (event.code === "KeyV") stopSpeakingAsHold();
     if (
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement ||

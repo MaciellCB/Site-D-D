@@ -10,6 +10,7 @@ import { assetGameState } from "../systems/assets/state";
 import { openAssetManagerSearch } from "../systems/assets/ui";
 import { floorSystem } from "../systems/floors";
 import { gameState } from "../systems/game/state";
+import { closeDrawer, placeAtScreenCenter } from "../systems/ui/shell";
 
 import { assetCategoryDefinitions } from "./assets/categories";
 
@@ -41,6 +42,12 @@ const recentAssets = computed(() => {
 function toggleCategory(category: string): void {
     assetGameState.mutableReactive.activeCategory = assetGameState.raw.activeCategory === category ? null : category;
     floorSystem.invalidateAllFloors();
+}
+
+// Toque ou clique coloca no centro do mapa, sem precisar arrastar.
+function placeAsset(asset: (typeof recentAssets.value)[number]): void {
+    placeAtScreenCenter({ assetHash: asset.hash, assetId: asset.assetId, entryId: asset.entryId });
+    closeDrawer();
 }
 
 function startAssetDrag(event: DragEvent, asset: (typeof recentAssets.value)[number]): void {
@@ -81,15 +88,22 @@ function startAssetDrag(event: DragEvent, asset: (typeof recentAssets.value)[num
         <div v-if="activeCategory !== null" class="recent-assets">
             <div class="assets-section-label">{{ t("assets.recent_in_category") }}</div>
             <div v-if="recentAssets.length > 0" class="recent-assets-grid">
-                <img
+                <button
                     v-for="asset in recentAssets"
                     :key="asset.assetId"
-                    :src="getImageSrcFromHash(asset.hash, { thumbnailFormat: 'webp' })"
-                    :alt="asset.name"
+                    type="button"
+                    class="recent-asset-button"
+                    :aria-label="`${t('game.ui.shell.place_on_map', {}, { default: 'Colocar no centro do mapa' })}: ${asset.name}`"
                     :title="asset.name"
-                    draggable="true"
-                    @dragstart="startAssetDrag($event, asset)"
-                />
+                    @click="placeAsset(asset)"
+                >
+                    <img
+                        :src="getImageSrcFromHash(asset.hash, { thumbnailFormat: 'webp' })"
+                        :alt="asset.name"
+                        draggable="true"
+                        @dragstart="startAssetDrag($event, asset)"
+                    />
+                </button>
             </div>
             <div v-else class="recent-assets-empty">{{ t("assets.no_recent_in_category") }}</div>
         </div>
@@ -192,7 +206,22 @@ function startAssetDrag(event: DragEvent, asset: (typeof recentAssets.value)[num
     grid-template-columns: repeat(4, 1fr);
     gap: 0.5rem;
 
+    .recent-asset-button {
+        min-height: 2.75rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid var(--shell-accent-light);
+            outline-offset: 2px;
+        }
+    }
+
     img {
+        display: block;
         width: 100%;
         aspect-ratio: 1;
         object-fit: cover;

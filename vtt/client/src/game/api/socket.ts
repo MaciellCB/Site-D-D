@@ -20,7 +20,7 @@ export function getClientId(): ClientId {
     return socket.id as ClientId;
 }
 
-export const { wrapSocket, wrapSocketWithDataAck } = generateSocketHelpers(socket);
+export const { wrapSocket, wrapSocketWithAck, wrapSocketWithDataAck } = generateSocketHelpers(socket);
 
 // setInterval(() => {
 //     const start = performance.now();

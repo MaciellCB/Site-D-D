@@ -272,8 +272,8 @@ function toggleLoS(): void {
     border-left: 1px solid var(--shell-border-soft);
 
     .shell-icon-button {
-        width: 2.5rem;
-        height: 2.5rem;
+        width: 2.75rem;
+        height: 2.75rem;
         font-size: 0.95rem;
     }
 }
@@ -326,7 +326,7 @@ function toggleLoS(): void {
     }
 
     #shell-mode-cluster .shell-segmented button {
-        min-width: 2.5rem;
+        min-width: 2.75rem;
         justify-content: center;
         padding: 0.35rem 0.5rem;
     }

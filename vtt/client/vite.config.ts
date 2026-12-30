@@ -3,15 +3,51 @@
 import { EsmExternalsPlugin } from "@esbuild-plugins/esm-externals";
 import vueI18n from "@intlify/unplugin-vue-i18n/vite";
 import vue from "@vitejs/plugin-vue";
+import { readFileSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 import path from "path";
 import { transformLazyShow } from "v-lazy-show";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { ViteEjsPlugin } from "vite-plugin-ejs";
 // import VueDevTools from "vite-plugin-vue-devtools";
 
 const isProduction = (process.env.NODE_ENV ?? "production") === "production";
-const viteEnv = loadEnv(process.env.NODE_ENV ?? "production", process.cwd());
+const viteEnv = loadEnv(process.env.NODE_ENV ?? "production", import.meta.dirname);
+
+// VITE_VUE_URL só existe no .env.development. Sem ela (clone limpo, testes,
+// build de produção e Docker, onde não há .env local), o Vue vem do
+// node_modules: o arquivo é emitido junto do build e o importmap do
+// index.html aponta para ele, mantendo "vue" externo para o host e os mods
+// compartilharem a mesma instância. Com a variável, nada muda.
+const vueUrl = viteEnv.VITE_VUE_URL;
+const assetsDir = isProduction ? "static/vite" : "dev-static";
+const localVueFile = "vue.esm-browser.js";
+const localVuePath = `${assetsDir}/${localVueFile}`;
+const nodeModulesVue = fileURLToPath(
+    new URL(
+        `./node_modules/vue/dist/${isProduction ? "vue.esm-browser.prod.js" : "vue.esm-browser.js"}`,
+        import.meta.url,
+    ),
+);
+
+function localVueFallback(): Plugin {
+    return {
+        name: "local-vue-fallback",
+        configureServer(server) {
+            server.middlewares.use(`/${localVuePath}`, (_req, res) => {
+                res.setHeader("Content-Type", "text/javascript");
+                res.end(readFileSync(nodeModulesVue));
+            });
+        },
+        generateBundle() {
+            this.emitFile({
+                type: "asset",
+                fileName: localVuePath,
+                source: readFileSync(nodeModulesVue),
+            });
+        },
+    };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -21,9 +57,10 @@ export default defineConfig({
             include: path.resolve(import.meta.dirname, "./src/locales/**"),
         }),
         ViteEjsPlugin({
-            localVue: viteEnv.VITE_VUE_URL.startsWith("."),
-            vueUrl: viteEnv.VITE_VUE_URL.replace("../server/", ""),
+            localVue: vueUrl === undefined || vueUrl.startsWith("."),
+            vueUrl: vueUrl === undefined ? localVuePath : vueUrl.replace("../server/", ""),
         }),
+        ...(vueUrl === undefined ? [localVueFallback()] : []),
         // ...(!isProduction ? [VueDevTools()] : []),
     ],
     server: {
@@ -38,7 +75,7 @@ export default defineConfig({
     },
     base: process.env.PA_BASEPATH,
     build: {
-        assetsDir: isProduction ? "static/vite" : "dev-static",
+        assetsDir,
         outDir: "../server",
         chunkSizeWarningLimit: 2500,
         rolldownOptions: {
@@ -65,9 +102,12 @@ export default defineConfig({
             },
             {
                 find: new RegExp("^vue$"),
-                replacement: viteEnv.VITE_VUE_URL.startsWith(".")
-                    ? fileURLToPath(new URL(viteEnv.VITE_VUE_URL, import.meta.url))
-                    : viteEnv.VITE_VUE_URL,
+                replacement:
+                    vueUrl === undefined
+                        ? nodeModulesVue
+                        : vueUrl.startsWith(".")
+                          ? fileURLToPath(new URL(vueUrl, import.meta.url))
+                          : vueUrl,
             },
         ],
     },

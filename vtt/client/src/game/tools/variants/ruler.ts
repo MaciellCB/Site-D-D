@@ -32,6 +32,8 @@ import { playerSettingsState } from "../../systems/settings/players/state";
 import { SelectFeatures } from "../models/select";
 import { Tool } from "../tool";
 
+import { movementCost } from "./movementCost";
+
 export enum RulerFeatures {
     All,
 }
@@ -207,7 +209,16 @@ class RulerTool extends Tool implements ITool {
             if (!this.previousCellDistance) {
                 cellDistance = Math.max(cellDistance - 1, 0);
             }
-            unitDistance = cellDistance * locationSettingsState.raw.unitSize.value;
+            // Modo grade cobra a diagonal do 5e (5, 10, 5, 10...), igual
+            // ao custo de arrastar token, em vez de uma casa por passo.
+            const gridType = locationSettingsState.raw.gridType.value;
+            const startCell = getCellFromPoint(start, gridType);
+            const endCell = getCellFromPoint(end, gridType);
+            unitDistance = movementCost(
+                { q: endCell.q - startCell.q, r: endCell.r - startCell.r },
+                gridType,
+                locationSettingsState.raw.unitSize.value,
+            ).cost;
         }
 
         this.currentLength = unitDistance;

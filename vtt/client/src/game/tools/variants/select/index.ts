@@ -16,7 +16,7 @@ import {
     subtractP,
 } from "../../../../core/geometry";
 import type { GlobalPoint, LocalPoint } from "../../../../core/geometry";
-import { DEFAULT_GRID_SIZE } from "../../../../core/grid";
+import { DEFAULT_GRID_SIZE, getCellCenter, getCellFromPoint, GridType } from "../../../../core/grid";
 import { baseAdjust } from "../../../../core/http";
 import { map } from "../../../../core/iter";
 import { equalPoints, rotateAroundPoint, snapToPoint } from "../../../../core/math";
@@ -29,6 +29,7 @@ import { sendShapePositionUpdate, sendShapeSizeUpdate } from "../../../api/emits
 import { calculateDelta } from "../../../drag";
 import { getGlobalId, getShape } from "../../../id";
 import { getLocalPointFromEvent } from "../../../input/mouse";
+import type { ILayer } from "../../../interfaces/layer";
 import type { IShape } from "../../../interfaces/shape";
 import { LayerName } from "../../../models/floor";
 import { ToolMode, ToolName } from "../../../models/tools";
@@ -48,6 +49,7 @@ import { accessSystem } from "../../../systems/access";
 import { floorSystem } from "../../../systems/floors";
 import { floorState } from "../../../systems/floors/state";
 import { gameState } from "../../../systems/game/state";
+import { initiativeState } from "../../../systems/initiative/state";
 import { doorSystem } from "../../../systems/logic/door";
 import { Access } from "../../../systems/logic/models";
 import { teleportZoneSystem } from "../../../systems/logic/tp";
@@ -60,11 +62,20 @@ import { collapseSelection, expandSelection } from "../../../systems/selected/co
 import { selectedState } from "../../../systems/selected/state";
 import { locationSettingsState } from "../../../systems/settings/location/state";
 import { playerSettingsState } from "../../../systems/settings/players/state";
+import { openReactionWheel } from "../../../systems/tokenFx/wheel";
+import { trackerSystem } from "../../../systems/trackers";
 import { openDefaultContextMenu, openShapeContextMenu } from "../../../ui/contextmenu/state";
 import { TriangulationTarget, visionState } from "../../../vision/state";
 import { SelectFeatures } from "../../models/select";
 import { Tool } from "../../tool";
 import { activeToolMode, getFeatures } from "../../tools";
+import {
+    costInFeetAndMeters,
+    movementCost,
+    movementPathCells,
+    parseSpeedToSceneUnits,
+    speedBudget,
+} from "../movementCost";
 import { RulerFeatures, rulerTool } from "../ruler";
 
 import {
@@ -86,6 +97,26 @@ enum SelectOperations {
 }
 
 const toast = useToast();
+
+function formatMovementValue(value: number): string {
+    return i18n.global.n(Math.round(value * 10) / 10);
+}
+
+// Deslocamento ja gasto no turno atual da iniciativa, por token. So
+// registro local discreto para o aviso durante o arrastar: nao trava
+// movimento, nao sincroniza e some quando o turno anda, porque a
+// chave carrega rodada e turno.
+const movementSpentThisTurn = new Map<string, number>();
+
+interface MovementDragEntry {
+    shape: IShape;
+    startCenter: GlobalPoint;
+    speed: number | undefined;
+    spentBefore: number;
+    path: GlobalPoint[];
+    cost: number;
+    over: boolean;
+}
 const SELECTION_UI_COLOR = "rgba(226, 232, 240, 0.9)";
 
 // Calculate 45 degrees in radians just once
@@ -141,6 +172,9 @@ class SelectTool extends Tool implements ISelectTool {
     // Because we never drag from the asset's (0, 0) coord and want a smoother drag experience
     // we keep track of the actual offset within the asset.
     dragRay = new Ray<LocalPoint>(toLP(0, 0), new Vector(0, 0));
+
+    // Custo do arrastar atual, desenhado na camada de desenho.
+    private movementDrag: { entries: MovementDragEntry[]; layer: ILayer } | undefined = undefined;
     selectionStartPoint = toGP(-1000, -1000);
     selectionHelper: Rect | undefined = undefined;
 
@@ -251,6 +285,7 @@ class SelectTool extends Tool implements ISelectTool {
     }
 
     onDeselect(): void {
+        this.endMovementDrag(false);
         this.removeRotationUi();
         this.removePolygonEditUi();
     }
@@ -280,6 +315,195 @@ class SelectTool extends Tool implements ISelectTool {
             this.currentSelection = [];
         }
     }
+
+    // MOVIMENTO COM CUSTO
+    // Ao arrastar token, mostra caminho e custo em pes e metros pela
+    // regra de diagonal do grid, e quanto do deslocamento do turno ja
+    // foi gasto quando ficha ou token informam deslocamento. Passar
+    // do deslocamento so muda a cor do aviso, nunca trava o arrastar.
+
+    private movementSpentKey(shapeId: IShape["id"]): string | undefined {
+        const initiative = initiativeState.reactive;
+        if (!initiative.isActive) return undefined;
+        return `${initiative.roundCounter}:${initiative.turnCounter}:${shapeId}`;
+    }
+
+    private shapeSpeed(shape: IShape): number | undefined {
+        const sceneUnit = locationSettingsState.raw.unitSizeUnit.value;
+        const ficha = shape.options.dndchanFicha as { deslocamento?: unknown } | undefined;
+        const fromFicha = parseSpeedToSceneUnits(ficha?.deslocamento, sceneUnit);
+        if (fromFicha !== undefined) return fromFicha;
+        const tracker = trackerSystem
+            .getAll(shape.id)
+            .find((t) => /deslocamento|velocidade|speed|movimento/i.test(t.name));
+        return parseSpeedToSceneUnits(tracker?.value, sceneUnit);
+    }
+
+    private beginMovementDrag(): void {
+        this.endMovementDrag(false);
+        const floor = floorState.currentFloor.value;
+        if (floor === undefined) return;
+        const entries: MovementDragEntry[] = [];
+        for (const shape of this.currentSelection) {
+            if (shape.layerName !== LayerName.Tokens && shape.layerName !== LayerName.Dm) continue;
+            if (shape.options.spellArea !== undefined) continue;
+            if (!accessSystem.hasAccessTo(shape.id, "movement")) continue;
+            const key = this.movementSpentKey(shape.id);
+            entries.push({
+                shape,
+                startCenter: toGP(shape.center.x, shape.center.y),
+                speed: this.shapeSpeed(shape),
+                spentBefore: key === undefined ? 0 : (movementSpentThisTurn.get(key) ?? 0),
+                path: [],
+                cost: 0,
+                over: false,
+            });
+        }
+        if (entries.length === 0) return;
+        const layer = floorSystem.getLayer(floor, LayerName.Draw);
+        if (layer === undefined) return;
+        this.movementDrag = { entries, layer };
+        layer.registerDrawCallback(this.drawMovementDrag);
+    }
+
+    private updateMovementDrag(entries?: MovementDragEntry[]): void {
+        const drag = this.movementDrag;
+        const list = entries ?? drag?.entries;
+        if (list === undefined) return;
+        const unitSize = locationSettingsState.raw.unitSize.value;
+        const gridType = locationSettingsState.raw.gridType.value;
+        const useGrid = locationSettingsState.raw.useGrid.value;
+
+        for (const entry of list) {
+            const current = entry.shape.center;
+            if (useGrid) {
+                let delta: { q: number; r: number };
+                if (gridType === GridType.Square) {
+                    delta = {
+                        q: Math.round((current.x - entry.startCenter.x) / DEFAULT_GRID_SIZE),
+                        r: Math.round((current.y - entry.startCenter.y) / DEFAULT_GRID_SIZE),
+                    };
+                } else {
+                    const startCell = getCellFromPoint(entry.startCenter, gridType);
+                    const currentCell = getCellFromPoint(current, gridType);
+                    delta = { q: currentCell.q - startCell.q, r: currentCell.r - startCell.r };
+                }
+                entry.cost = movementCost(delta, gridType, unitSize).cost;
+                const startCell = getCellFromPoint(entry.startCenter, gridType);
+                const startCellCenter = getCellCenter(startCell, gridType);
+                const offsetX = entry.startCenter.x - startCellCenter.x;
+                const offsetY = entry.startCenter.y - startCellCenter.y;
+                entry.path = movementPathCells(startCell, delta, gridType).map((cell) => {
+                    const center = getCellCenter(cell, gridType);
+                    return toGP(center.x + offsetX, center.y + offsetY);
+                });
+            } else {
+                const distance = Math.hypot(current.x - entry.startCenter.x, current.y - entry.startCenter.y);
+                entry.cost = (distance / DEFAULT_GRID_SIZE) * unitSize;
+                entry.path = [entry.startCenter, toGP(current.x, current.y)];
+            }
+            entry.over = speedBudget(entry.spentBefore, entry.cost, entry.speed).over;
+        }
+        drag?.layer.invalidate(true);
+    }
+
+    // Ao soltar, o custo some da tela e, com iniciativa ativa, fica
+    // somado no gasto do turno daquele token.
+    private endMovementDrag(commit: boolean): void {
+        const drag = this.movementDrag;
+        if (drag === undefined) return;
+        this.movementDrag = undefined;
+        drag.layer.unregisterDrawCallback(this.drawMovementDrag);
+        drag.layer.invalidate(true);
+        if (!commit) return;
+        this.updateMovementDrag(drag.entries);
+        for (const entry of drag.entries) {
+            const key = this.movementSpentKey(entry.shape.id);
+            if (key !== undefined && entry.cost > 0) {
+                movementSpentThisTurn.set(key, entry.spentBefore + entry.cost);
+            }
+        }
+        // Gasto de turno passado nao serve mais.
+        const initiative = initiativeState.reactive;
+        const prefix = `${initiative.roundCounter}:${initiative.turnCounter}:`;
+        for (const key of movementSpentThisTurn.keys()) {
+            if (!key.startsWith(prefix)) movementSpentThisTurn.delete(key);
+        }
+    }
+
+    private readonly drawMovementDrag = (ctx: CanvasRenderingContext2D): void => {
+        const drag = this.movementDrag;
+        if (drag === undefined) return;
+        for (const entry of drag.entries) {
+            if (entry.cost <= 0 || entry.path.length < 2) continue;
+            const colour = entry.over ? "#f87171" : "#a78bfa";
+            ctx.save();
+            ctx.strokeStyle = colour;
+            ctx.fillStyle = colour;
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 5]);
+            ctx.beginPath();
+            entry.path.forEach((point, index) => {
+                const local = g2l(point);
+                if (index === 0) ctx.moveTo(local.x, local.y);
+                else ctx.lineTo(local.x, local.y);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]);
+            for (const point of entry.path) {
+                const local = g2l(point);
+                ctx.beginPath();
+                ctx.arc(local.x, local.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        const entry = drag.entries.find((candidate) => candidate.cost > 0);
+        if (entry === undefined) return;
+        const sceneUnit = locationSettingsState.raw.unitSizeUnit.value;
+        const { feet, meters } = costInFeetAndMeters(entry.cost, sceneUnit);
+        const format = formatMovementValue;
+        const lines = [
+            i18n.global.t("game.ui.tools.SelectTool.movement_cost", {
+                feet: format(feet),
+                meters: format(meters),
+            }),
+        ];
+        if (entry.speed !== undefined) {
+            const budget = speedBudget(entry.spentBefore, entry.cost, entry.speed);
+            lines.push(
+                i18n.global.t("game.ui.tools.SelectTool.movement_budget", {
+                    total: format(budget.total),
+                    speed: format(entry.speed),
+                    unit: sceneUnit,
+                }),
+            );
+            if (budget.over) lines.push(i18n.global.t("game.ui.tools.SelectTool.movement_over"));
+        }
+
+        const anchor = g2l(entry.shape.center);
+        ctx.save();
+        ctx.font = "600 14px sans-serif";
+        const width = Math.max(...lines.map((line) => ctx.measureText(line).width)) + 20;
+        const height = lines.length * 19 + 12;
+        const x = anchor.x - width / 2;
+        const y = anchor.y - height - 34;
+        ctx.fillStyle = "rgba(12, 14, 24, 0.92)";
+        ctx.strokeStyle = entry.over ? "#f87171" : "#a78bfa";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = entry.over ? "#fecaca" : "#ece9f7";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        lines.forEach((line, index) => {
+            ctx.fillText(line, anchor.x, y + 16 + index * 19);
+        });
+        ctx.restore();
+    };
 
     // INPUT HANDLERS
 
@@ -458,6 +682,7 @@ class SelectTool extends Tool implements ISelectTool {
                 // Drag case, a shape is selected
                 if (!props.isLocked && this.hasFeature(SelectFeatures.Drag, features)) {
                     this.mode = SelectOperations.Drag;
+                    this.beginMovementDrag();
                     const localRefPoint = g2l(shape.refPoint);
                     this.dragRay = Ray.fromPoints(localRefPoint, lp);
 
@@ -623,6 +848,7 @@ class SelectTool extends Tool implements ISelectTool {
                 }
 
                 await moveShapes(this.currentSelection, delta, { temporary: true });
+                this.updateMovementDrag();
 
                 if (!this.deltaChanged) {
                     this.dragRay = Ray.fromPoints(this.dragRay.origin, lp);
@@ -877,6 +1103,7 @@ class SelectTool extends Tool implements ISelectTool {
                 }
 
                 sendShapePositionUpdate(updateList, false);
+                this.endMovementDrag(true);
 
                 await teleportZoneSystem.checkTeleport(selectedSystem.get());
             }
@@ -974,6 +1201,7 @@ class SelectTool extends Tool implements ISelectTool {
         _$.hasSelection = this.currentSelection.length > 0;
         this.syncSelection(true);
 
+        this.endMovementDrag(false);
         this.mode = SelectOperations.Noop;
         this.circleResizeControl = undefined;
         this.resizePointerOffset = new Vector(0, 0);
@@ -991,6 +1219,24 @@ class SelectTool extends Tool implements ISelectTool {
         const layerSelection = selectedSystem.get();
         const mouse = getLocalPointFromEvent(event);
         const globalMouse = l2g(mouse);
+
+        // Alt+clique direito no token abre a roda de reacoes direto.
+        // Clique direito comum continua abrindo o menu de contexto,
+        // que tambem tem Reacoes e Virar.
+        if (event.altKey) {
+            const candidates = [
+                ...layerSelection,
+                ...layer.getShapes({ onlyInView: true }).filter((sh) => !(sh.options.skipDraw ?? false)).toReversed(),
+            ];
+            for (const shape of candidates) {
+                if (shape.contains(globalMouse)) {
+                    selectedSystem.set(shape.id);
+                    layer.invalidate(true);
+                    if (openReactionWheel(shape.id)) return Promise.resolve(true);
+                    break;
+                }
+            }
+        }
 
         // First check active selection
         for (const shape of layerSelection) {

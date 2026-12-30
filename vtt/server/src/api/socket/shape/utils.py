@@ -8,7 +8,7 @@ from ....db.models.shape import Shape
 from ....db.models.tracker import Tracker
 from ....db.utils import reduce_data_to_model
 from ....logs import logger
-from ....models.access import has_ownership
+from ....models.access import has_ownership, is_owner_or_dm
 from ....state.game import game_state
 from ...models.tracker import ApiTracker
 
@@ -29,9 +29,15 @@ def get_shape_or_none(pr: PlayerRoom, shape_id: str, action: str) -> Shape | Non
     return shape
 
 
-def get_owner_sids(pr: PlayerRoom, shape: Shape, skip_sid=None) -> Generator[str]:
+def get_owner_sids(pr: PlayerRoom, shape: Shape, skip_sid=None, *, private: bool = False) -> Generator[str]:
+    # private=True: so dono de verdade e mestre (nome oculto, tracker e
+    # aura invisiveis, custom data). Sem isso, quem pode editar.
     for psid in game_state.get_sids(active_location=pr.active_location, skip_sid=skip_sid):
-        if has_ownership(shape, game_state.get(psid), edit=True):
+        target_pr = game_state.get(psid)
+        if private:
+            if is_owner_or_dm(shape, target_pr):
+                yield psid
+        elif has_ownership(shape, target_pr, edit=True):
             yield psid
 
 

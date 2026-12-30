@@ -108,6 +108,22 @@ function endPlayersDrag(e: SortableEvent): void {
 }
 
 const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
+
+// Alternativas ao arrastar, para toque e teclado.
+function moveScene(index: number, direction: -1 | 1): void {
+    const locations = [...activeLocations.value];
+    const target = index + direction;
+    if (target < 0 || target >= locations.length) return;
+    const [moved] = locations.splice(index, 1);
+    locations.splice(target, 0, moved!);
+    activeLocations.value = locations;
+}
+
+function movePlayer(player: string, event: Event): void {
+    const target = Number.parseInt((event.target as HTMLSelectElement).value, 10);
+    if (Number.isNaN(target)) return;
+    playerSystem.updatePlayersLocation([player], target, true);
+}
 </script>
 
 <template>
@@ -137,7 +153,7 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
             </div>
         </div>
         <VueDraggable id="locations" v-model="activeLocations" handle=".drag-handle">
-            <template v-for="location of activeLocations" :key="location.id">
+            <template v-for="(location, locationIndex) of activeLocations" :key="location.id">
                 <div class="location" :class="{ 'is-active': activeLocation === location.id }">
                     <div class="location-name">
                         <div class="drag-handle" aria-hidden="true">
@@ -150,6 +166,26 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
                             @click="changeLocation(location.id)"
                         >
                             {{ location.name }}
+                        </button>
+                        <button
+                            type="button"
+                            class="location-icon-button"
+                            :aria-label="t('game.ui.shell.move_up', {}, { default: 'Mover para cima' })"
+                            :title="t('game.ui.shell.move_up', {}, { default: 'Mover para cima' })"
+                            :disabled="locationIndex === 0"
+                            @click="moveScene(locationIndex, -1)"
+                        >
+                            <font-awesome-icon icon="chevron-up" />
+                        </button>
+                        <button
+                            type="button"
+                            class="location-icon-button"
+                            :aria-label="t('game.ui.shell.move_down', {}, { default: 'Mover para baixo' })"
+                            :title="t('game.ui.shell.move_down', {}, { default: 'Mover para baixo' })"
+                            :disabled="locationIndex === activeLocations.length - 1"
+                            @click="moveScene(locationIndex, 1)"
+                        >
+                            <font-awesome-icon icon="chevron-down" />
                         </button>
                         <button
                             type="button"
@@ -198,7 +234,24 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
                             :key="player"
                             class="player-collapse-item"
                         >
-                            {{ player }}
+                            <span>{{ player }}</span>
+                            <select
+                                v-if="activeLocations.length > 1"
+                                class="player-move-select"
+                                :aria-label="`${t('game.ui.shell.move_player_to', {}, { default: 'Mover jogador para a cena' })}: ${player}`"
+                                @change="movePlayer(player, $event)"
+                            >
+                                <option value="" selected>
+                                    {{ t("game.ui.shell.move_to", {}, { default: "Mover para..." }) }}
+                                </option>
+                                <option
+                                    v-for="target of activeLocations.filter((l) => l.id !== location.id)"
+                                    :key="target.id"
+                                    :value="target.id"
+                                >
+                                    {{ target.name }}
+                                </option>
+                            </select>
                         </div>
                     </VueDraggable>
                     <VueDraggable
@@ -252,8 +305,8 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
     gap: 0.15rem;
 
     .shell-icon-button {
-        width: 2.5rem;
-        height: 2.5rem;
+        width: 2.75rem;
+        height: 2.75rem;
         font-size: 0.95rem;
     }
 }
@@ -328,8 +381,8 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
 
 .location-icon-button {
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     flex: 0 0 auto;
     place-items: center;
     padding: 0;
@@ -352,7 +405,7 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
 
 .player-collapse-header {
     display: flex;
-    min-height: 2.25rem;
+    min-height: 2.75rem;
     align-items: center;
     justify-content: space-between;
     padding: 0 0.35rem 0.25rem 1rem;
@@ -369,6 +422,11 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
 }
 
 .player-collapse-item {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     padding: 0.45rem 0.65rem;
     border: 1px solid var(--shell-border-soft);
     border-radius: 0.5rem;
@@ -376,6 +434,18 @@ const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
     color: var(--shell-text);
     font-size: 0.82rem;
     cursor: grab;
+}
+
+.player-move-select {
+    min-height: 2.75rem;
+    max-width: 9rem;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid var(--shell-border-soft);
+    border-radius: 0.5rem;
+    background: var(--shell-bg-solid);
+    color: var(--shell-text);
+    font: inherit;
+    font-size: 0.8rem;
 }
 
 .location-players-empty {

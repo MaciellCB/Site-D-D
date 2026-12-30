@@ -1748,9 +1748,15 @@
             }
             fichasVisiveis.forEach(({ account, fichaNome }) => {
                     const link = associations.find(item => item.ficha === fichaNome);
-                    const linkTokenExists = Boolean(link && tokenList.some(token =>
-                        token && typeof token.name === 'string' && token.name.trim() === link.personagem
-                    ));
+                    // Token do vinculo reconhecido pelo uuid salvo.
+                    // Vinculo antigo sem uuid cai para o nome, so para
+                    // mostrar o estado; vincular de novo vai por uuid.
+                    const linkedToken = link ? tokenList.find(token => token && (
+                        link.token_uuid
+                            ? token.uuid === link.token_uuid
+                            : typeof token.name === 'string' && token.name.trim() === link.personagem
+                    )) : undefined;
+                    const linkTokenExists = Boolean(linkedToken);
                     const item = document.createElement('div');
                     item.className = 'map-ficha-item';
 
@@ -1852,12 +1858,28 @@
 
                     const tokenSelect = document.createElement('select');
                     criarOpcaoSelect(tokenSelect, '__create__', `Criar token "${personagemNome}"`);
-                    const availableTokenNames = tokenList
-                        .map(token => token && typeof token.name === 'string' ? token.name.trim() : '')
-                        .filter((name, index, names) => name && names.indexOf(name) === index);
-                    availableTokenNames.forEach(tokenName => criarOpcaoSelect(tokenSelect, tokenName, tokenName));
-                    if (linkTokenExists) tokenSelect.value = link.personagem;
-                    else if (!availableTokenNames.length) tokenSelect.value = '__create__';
+                    // Token existente escolhido por uuid: dois tokens
+                    // com o mesmo nome nao se confundem e o vinculo
+                    // nao depende de nome solto.
+                    const availableTokens = tokenList.filter(token =>
+                        token && typeof token.uuid === 'string' && token.uuid
+                    );
+                    const nameCounts = new Map();
+                    availableTokens.forEach(token => {
+                        const name = typeof token.name === 'string' && token.name.trim()
+                            ? token.name.trim() : 'Token sem nome';
+                        nameCounts.set(name, (nameCounts.get(name) || 0) + 1);
+                    });
+                    availableTokens.forEach(token => {
+                        const name = typeof token.name === 'string' && token.name.trim()
+                            ? token.name.trim() : 'Token sem nome';
+                        const label = nameCounts.get(name) > 1
+                            ? `${name} (${token.uuid.slice(0, 8)})`
+                            : name;
+                        criarOpcaoSelect(tokenSelect, token.uuid, label);
+                    });
+                    if (linkedToken) tokenSelect.value = linkedToken.uuid;
+                    else tokenSelect.value = '__create__';
                     const tokenLabel = document.createElement('label');
                     tokenLabel.textContent = 'Token desta localização';
                     tokenLabel.appendChild(tokenSelect);
@@ -1882,7 +1904,10 @@
                                     creator: mapa.creator,
                                     room_name: mapa.room_name,
                                     location_id: location.id,
-                                    create_token: tokenSelect.value === '__create__'
+                                    create_token: tokenSelect.value === '__create__',
+                                    token_uuid: tokenSelect.value === '__create__'
+                                        ? undefined
+                                        : tokenSelect.value
                                 })
                             });
                             const result = await response.json().catch(() => ({}));
@@ -1955,6 +1980,10 @@
             button.disabled = true;
             try {
                 const targetUrl = new URL(redirectPath, window.location.origin);
+                // Origem do site que abriu o VTT: sem isso o cliente
+                // so aceita a iniciativa do site em localhost e fora
+                // dele a conexao e recusada.
+                targetUrl.searchParams.set('sheetOrigin', window.location.origin);
                 const locationId = Number(location.id);
                 if (Number.isSafeInteger(locationId) && locationId > 0) {
                     targetUrl.searchParams.set('locationId', String(locationId));

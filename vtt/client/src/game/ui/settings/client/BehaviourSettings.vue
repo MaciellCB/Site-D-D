@@ -1,5 +1,15 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+
+import { speakingSystem } from "../../../systems/speaking";
+import { setSpeakingAnimate, setSpeakingIntensity, speakingSettings } from "../../../systems/speaking/state";
+import { tokenFxSystem } from "../../../systems/tokenFx";
+import {
+    setConditionFxEnabled,
+    setHpFxEnabled,
+    tokenFxSettings,
+} from "../../../systems/tokenFx/state";
 
 import OverrideReset from "./OverrideReset.vue";
 import { useClientSettings } from "./useClientSettings";
@@ -17,6 +27,39 @@ enum TrackerMode {
 }
 
 const trackerModeOptions = Object.values(TrackerMode);
+
+// Pulo ao falar: preferencia so deste aparelho, nao vai para o servidor.
+const speakingAnimate = computed({
+    get: () => speakingSettings.animate,
+    set: (value: boolean) => {
+        setSpeakingAnimate(value);
+        speakingSystem.refresh();
+    },
+});
+const speakingIntensity = computed({
+    get: () => speakingSettings.intensity,
+    set: (value: number) => {
+        setSpeakingIntensity(value);
+        speakingSystem.refresh();
+    },
+});
+
+// Efeitos visuais do token: preferencias so deste aparelho. O estilo
+// do caido e as imagens por vida sao do token, no inspetor.
+const hpFx = computed({
+    get: () => tokenFxSettings.hpFx,
+    set: (value: boolean) => {
+        setHpFxEnabled(value);
+        tokenFxSystem.refresh();
+    },
+});
+const conditionFx = computed({
+    get: () => tokenFxSettings.conditionFx,
+    set: (value: boolean) => {
+        setConditionFxEnabled(value);
+        tokenFxSystem.refresh();
+    },
+});
 
 function setDefaultTrackerMode(event: Event): void {
     const mode = (event.target as HTMLSelectElement).value as TrackerMode;
@@ -81,6 +124,48 @@ function setDefaultTrackerMode(event: Event): void {
             </div>
             <OverrideReset setting="defaultTrackerMode" />
         </div>
+        <div class="spanrow header">
+            {{ t("game.ui.settings.client.BehaviourSettings.speaking") }}
+        </div>
+        <div class="row">
+            <label for="speakingAnimate">
+                {{ t("game.ui.settings.client.BehaviourSettings.speaking_animate") }}
+            </label>
+            <div><input id="speakingAnimate" v-model="speakingAnimate" type="checkbox" /></div>
+        </div>
+        <div class="row">
+            <label for="speakingIntensity">
+                {{ t("game.ui.settings.client.BehaviourSettings.speaking_intensity") }}
+            </label>
+            <div>
+                <input
+                    id="speakingIntensity"
+                    v-model.number="speakingIntensity"
+                    type="range"
+                    min="0.25"
+                    max="2"
+                    step="0.25"
+                    :disabled="!speakingAnimate"
+                />
+            </div>
+        </div>
+        <div class="spanrow speaking-hint">
+            {{ t("game.ui.settings.client.BehaviourSettings.speaking_hint") }}
+        </div>
+        <div class="spanrow header">
+            {{ t("game.ui.settings.client.BehaviourSettings.token_fx") }}
+        </div>
+        <div class="row">
+            <label for="hpFx">{{ t("game.ui.settings.client.BehaviourSettings.hp_fx") }}</label>
+            <div><input id="hpFx" v-model="hpFx" type="checkbox" /></div>
+        </div>
+        <div class="row">
+            <label for="conditionFx">{{ t("game.ui.settings.client.BehaviourSettings.condition_fx") }}</label>
+            <div><input id="conditionFx" v-model="conditionFx" type="checkbox" /></div>
+        </div>
+        <div class="spanrow speaking-hint">
+            {{ t("game.ui.settings.client.BehaviourSettings.token_fx_hint") }}
+        </div>
     </div>
 </template>
 
@@ -104,5 +189,10 @@ label {
 
 .panel input[type="number"] {
     width: 50px;
+}
+
+.speaking-hint {
+    font-size: 0.85em;
+    opacity: 0.75;
 }
 </style>

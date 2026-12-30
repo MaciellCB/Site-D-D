@@ -6,19 +6,23 @@ from ...db.models.aura import Aura
 from ...db.models.player_room import PlayerRoom
 from ...db.models.shape import Shape
 from ...db.models.tracker import Tracker
-from ...models.access import has_ownership
+from ...models.access import has_ownership, is_owner_or_dm
 
 
 def transform_shape(shape: Shape, pr: PlayerRoom) -> ApiShapeSubType:
     owners = [owner.as_pydantic() for owner in shape.owners]
 
     edit_access = has_ownership(shape, pr, edit=True)
+    # Privado (ficha, nome oculto, tracker/aura invisivel, custom data)
+    # e so dono de verdade e mestre. Quem so pode editar pelo acesso
+    # padrao nao recebe nada disso.
+    private_access = is_owner_or_dm(shape, pr)
 
     # Access checks
     tracker_query = shape.trackers.order_by(Tracker.index)
     aura_query = shape.auras
     name = shape.name
-    if not edit_access:
+    if not private_access:
         tracker_query = tracker_query.where(Tracker.visible)
         aura_query = aura_query.where(Aura.visible)
         if not shape.name_visible:
@@ -42,13 +46,13 @@ def transform_shape(shape: Shape, pr: PlayerRoom) -> ApiShapeSubType:
     # privada, so dono e DM recebem. Id da ficha e condicoes ficam
     # publicos, senao o cliente dos outros nao casa as atualizacoes.
     options = shape.options or "[]"
-    if not edit_access:
+    if not private_access:
         try:
             parsed_options = dict(json.loads(options))
         except (TypeError, ValueError):
             parsed_options = {}
-        if "dndchanFicha" in parsed_options:
-            del parsed_options["dndchanFicha"]
+        for private_key in ("dndchanFicha", "dndchanGallery", "dndchanHealthImages"):
+            parsed_options.pop(private_key, None)
             options = json.dumps([[key, value] for key, value in parsed_options.items()])
 
     # Subtype
@@ -80,7 +84,7 @@ def transform_shape(shape: Shape, pr: PlayerRoom) -> ApiShapeSubType:
         is_teleport_zone=shape.is_teleport_zone,
         group=None if shape.group is None else shape.group.uuid,
         owners=owners,
-        custom_data=[] if not edit_access else custom_data,
+        custom_data=[] if not private_access else custom_data,
         trackers=trackers,
         auras=auras,
         character=None if character is None else character.id,

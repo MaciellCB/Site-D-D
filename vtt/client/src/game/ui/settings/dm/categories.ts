@@ -6,4 +6,5 @@ export enum DmSettingCategory {
     Mods = "common.mods",
     Vision = "common.vision",
     Varia = "common.varia",
+    Discord = "common.discord_speaking",
 }

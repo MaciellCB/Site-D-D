@@ -29,3 +29,18 @@ def has_ownership(shape: Shape, pr: PlayerRoom, *, edit=False, movement=False, v
     if so is None:
         return False
     return (edit and so.edit_access) or (movement and so.movement_access) or (vision and so.vision_access)
+
+
+def is_owner_or_dm(shape: Shape, pr: PlayerRoom) -> bool:
+    """Dono de verdade ou mestre, para dados privados da ficha.
+
+    Diferente de has_ownership(edit=True): o acesso padrao de edicao
+    (default_edit_access) deixa qualquer jogador mexer no token, mas
+    nao libera anotacoes, CA, inventario nem tracker invisivel.
+    """
+    if shape is None or pr is None:
+        return False
+    if pr.role == Role.DM:
+        return True
+    so = ShapeOwner.get_or_none(shape=shape, user=pr.player)
+    return so is not None and bool(so.edit_access)

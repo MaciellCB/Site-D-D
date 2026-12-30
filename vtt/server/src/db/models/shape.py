@@ -123,6 +123,37 @@ class Shape(BaseDbModel):
         return getattr(self, f"{self.type_}_set").get()
 
     def make_copy(self, dst_layer, new_group):
+        # Copia nunca herda vinculo com a ficha, dono nem tracker de HP
+        # da ficha: token novo nao sincroniza com jogador nenhum.
+        try:
+            options = self.get_options()
+        except (TypeError, ValueError):
+            options = {}
+        had_link = any(
+            key in options
+            for key in (
+                "dndchanCharacterId",
+                "dndchanConditions",
+                "dndchanExhaustionLevel",
+                "dndchanFicha",
+                "dndchanGallery",
+                "dndchanHealthImages",
+                "dndchanHealthState",
+            )
+        )
+        copied_options = self.options
+        if had_link:
+            for key in (
+                "dndchanCharacterId",
+                "dndchanConditions",
+                "dndchanExhaustionLevel",
+                "dndchanFicha",
+                "dndchanGallery",
+                "dndchanHealthImages",
+                "dndchanHealthState",
+            ):
+                options.pop(key, None)
+            copied_options = json.dumps([[key, value] for key, value in options.items()])
         new_shape = Shape.create(
             uuid=str(uuid4()),
             layer=dst_layer,
@@ -137,7 +168,7 @@ class Shape(BaseDbModel):
             movement_obstruction=self.movement_obstruction,
             draw_operator=self.draw_operator,
             index=self.index,
-            options=self.options,
+            options=copied_options,
             badge=self.badge,
             show_badge=self.show_badge,
             default_edit_access=self.default_edit_access,
@@ -158,9 +189,12 @@ class Shape(BaseDbModel):
             aura.make_copy(new_shape)
 
         for tracker in self.trackers:
+            if had_link and tracker.name in ("HP", "HP Temp"):
+                continue
             tracker.make_copy(new_shape)
 
-        for owner in self.owners:
-            owner.make_copy(new_shape)
+        if not had_link:
+            for owner in self.owners:
+                owner.make_copy(new_shape)
 
         return new_shape

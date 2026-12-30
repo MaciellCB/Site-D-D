@@ -1,3 +1,4 @@
+import json
 from typing import Any, cast
 
 from peewee import Case
@@ -117,6 +118,37 @@ async def add_shape(sid: str, raw_data: Any):
             if shape is None:
                 logger.error(f"Failed to create new shape {raw_data}")
                 return
+
+    # Se o cliente mandou token com vinculo de ficha (template ou copia
+    # em modo create), o servidor ja limpou na criacao. Devolve a
+    # versao limpa para quem criou, senao a tela dele continua com a
+    # ficha privada ate recarregar.
+    if not is_temp and shape is not None and layer is not None:
+        try:
+            incoming_options = dict(json.loads(data.shape.options or "[]"))
+        except (TypeError, ValueError):
+            incoming_options = {}
+        if any(
+            key in incoming_options
+            for key in (
+                "dndchanCharacterId",
+                "dndchanConditions",
+                "dndchanExhaustionLevel",
+                "dndchanFicha",
+                "dndchanGallery",
+                "dndchanHealthImages",
+                "dndchanHealthState",
+            )
+        ):
+            await _send_game(
+                "Shape.Set",
+                ApiShapeWithLayer(
+                    shape=transform_shape(shape, pr),
+                    floor=layer.floor.name,
+                    layer=layer.name,
+                ),
+                room=sid,
+            )
 
     for room_player in pr.room.players:
         is_dm = room_player.role == Role.DM

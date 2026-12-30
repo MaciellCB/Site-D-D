@@ -1640,13 +1640,44 @@
             ? { label: 'Dano', expression: damage }
             : undefined;
 
+          // Critico da arma: margem (item.crit, 19 quer dizer 19-20),
+          // multiplicador (item.multiplicador, pode vir "2+5" com o
+          // bonus fixo depois do mais) e bonus de critico separado
+          // quando a ficha tiver o campo. A expressao critica ja vai
+          // pronta, com dados multiplicados e bonus somado, igual a
+          // rolagem de critico da propria ficha.
+          const critRangeBruto = parseInt(item.crit, 10);
+          const critRange = Number.isFinite(critRangeBruto)
+            ? Math.max(2, Math.min(20, critRangeBruto))
+            : 20;
+          const multiplicadorPartes = String(item.multiplicador || '2').split('+');
+          const critFactor = Math.max(1, Math.min(10, parseInt(multiplicadorPartes[0], 10) || 2));
+          const bonusDoMultiplicador = multiplicadorPartes.length > 1
+            ? (parseInt(multiplicadorPartes[1], 10) || 0)
+            : 0;
+          const bonusSeparado = [item.critBonus, item.bonusCritico, item.criticoBonus, item.danoCriticoBonus]
+            .map(valor => parseInt(valor, 10))
+            .find(valor => Number.isFinite(valor)) || 0;
+          const critBonus = bonusDoMultiplicador + bonusSeparado;
+          let criticalRoll = undefined;
+          if (damageRoll && typeof multiplyDiceExpression === 'function') {
+            let expression = multiplyDiceExpression(damageRoll.expression, critFactor);
+            if (critBonus !== 0) expression += `${critBonus > 0 ? '+' : ''}${critBonus}`;
+            if (expression.length <= 64) {
+              criticalRoll = { label: 'Dano crítico', expression };
+            }
+          }
+
           if (!attackRoll && !damageRoll) return undefined;
 
           return {
             id: String(item.id || `arma-${index}`),
             name: String(item.name || 'Item').slice(0, 120),
             ...(attackRoll ? { attack: attackRoll } : {}),
-            ...(damageRoll ? { damage: damageRoll } : {})
+            ...(damageRoll ? { damage: damageRoll } : {}),
+            ...(criticalRoll ? { critical: criticalRoll } : {}),
+            critRange,
+            critBonus
           };
         })
         .filter(Boolean);
@@ -1734,6 +1765,26 @@
         window.location.origin
       );
       targetUrl.searchParams.set('sheetOrigin', window.location.origin);
+      // Iniciativa do site tambem abrindo pela ficha, nao so pelo
+      // painel do mestre. O cliente do VTT so aplica a iniciativa na
+      // tela do mestre, entao para o jogador isso nao muda nada; o
+      // tracker ja e transmitido para qualquer socket conectado.
+      if (window.APP_CONFIG && window.APP_CONFIG.serverUrl) {
+        targetUrl.searchParams.set('initiativeSocket', window.APP_CONFIG.serverUrl);
+        const mapaEscolhido = mapas.find(mapa =>
+          mapa.redirect_path === caminhoCampanha
+          && String(mapa.location_id) === String(locationId)
+        ) || selectedMap || legacyMap;
+        const fichaNome = typeof state !== 'undefined' && state ? state.nome : '';
+        const personagemNome = (mapaEscolhido && mapaEscolhido.personagem)
+          || (typeof state !== 'undefined' && state ? (state.personagem || state.nome) : '');
+        if (fichaNome && personagemNome) {
+          targetUrl.searchParams.set(
+            'initiativeLinks',
+            JSON.stringify([{ ficha: fichaNome, personagem: personagemNome }])
+          );
+        }
+      }
       const selectedLocationId = locationId || (selectedMap && selectedMap.location_id) || (legacyMap && legacyMap.location_id);
       const numericLocationId = Number(selectedLocationId);
       if (Number.isSafeInteger(numericLocationId) && numericLocationId > 0) {

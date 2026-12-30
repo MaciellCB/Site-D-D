@@ -7,7 +7,9 @@ import { g2l } from "../../core/conversions";
 import { addP, Vector, type GlobalPoint } from "../../core/geometry";
 import type { GlobalId } from "../../core/id";
 import { InvalidationMode, SERVER_SYNC, SyncMode } from "../../core/models/types";
+import { uuidv4 } from "../../core/utils";
 import { activeShapeStore } from "../../store/activeShape";
+import { sendShapeMirrored } from "../api/emits/shape/options";
 import { socket } from "../api/socket";
 import { getGlobalId, getLocalId, getShape } from "../id";
 import { getLocalPointFromEvent } from "../input/mouse";
@@ -21,15 +23,28 @@ import { fromSystemForm, instantiateCompactForm } from "../shapes/transformation
 import { accessSystem } from "../systems/access";
 import { accessState } from "../systems/access/state";
 import { auraSystem } from "../systems/auras";
-import { gameState } from "../systems/game/state";
 import type { Aura, AuraId } from "../systems/auras/models";
+import { generateAuraId } from "../systems/auras/utils";
+import { gameState } from "../systems/game/state";
+import { initiativeSystem } from "../systems/initiative";
 import { noteState } from "../systems/notes/state";
 import { type ClientNote, NoteManagerMode } from "../systems/notes/types";
 import { editNote, openNoteManager, popoutNote } from "../systems/notes/ui";
+import { playerSystem } from "../systems/players";
 import { positionState } from "../systems/position/state";
 import { propertiesSystem } from "../systems/properties";
 import { propertiesState } from "../systems/properties/state";
 import { getSingleSelectedShapeId, selectedState } from "../systems/selected/state";
+import {
+    speakingAsState,
+    startSpeakingAsHold,
+    stopSpeakingAsHold,
+    toggleSpeakingAsPin,
+} from "../systems/speaking/as";
+import { sendSpeakingTest } from "../systems/speaking/emits";
+import type { ReactionKind } from "../systems/speaking/logic";
+import { mirroredForFacing, type Facing } from "../systems/tokenFx/logic";
+import { openReactionWheel, sendReactionLimited } from "../systems/tokenFx/wheel";
 import { trackerSystem } from "../systems/trackers";
 import type { Tracker, TrackerId } from "../systems/trackers/models";
 import { uiSystem } from "../systems/ui";
@@ -39,6 +54,7 @@ import { activeTool, getFeatures, toolMap } from "../tools/tools";
 import { selectTool } from "../tools/variants/select";
 import { selectToolState } from "../tools/variants/select/state";
 
+import CharacterImages from "./CharacterImages.vue";
 import HpAdjust from "./HpAdjust.vue";
 import TrackerInput from "./TrackerInput.vue";
 
@@ -192,6 +208,8 @@ const linkedConditions = computed(() => {
     return {
         characterId,
         conditions: Array.isArray(shape.options.dndchanConditions) ? shape.options.dndchanConditions : [],
+        exhaustionLevel:
+            typeof shape.options.dndchanExhaustionLevel === "number" ? shape.options.dndchanExhaustionLevel : 0,
         revision,
     };
 });
@@ -202,6 +220,7 @@ function applyConditionUpdate(data: {
     condition?: string;
     active?: boolean;
     conditions?: string[];
+    exhaustionLevel?: number;
 }): void {
     const localId = getLocalId(data.shape, false);
     if (localId === undefined) return;
@@ -218,6 +237,11 @@ function applyConditionUpdate(data: {
         shape.options.dndchanConditions = [...conditions];
     } else {
         return;
+    }
+    if (typeof data.exhaustionLevel === "number") {
+        shape.options.dndchanExhaustionLevel = Math.max(0, Math.min(6, Math.trunc(data.exhaustionLevel)));
+    } else if (data.condition === "exhaustion") {
+        shape.options.dndchanExhaustionLevel = data.active ? Math.max(1, shape.options.dndchanExhaustionLevel ?? 0) : 0;
     }
 
     shape.invalidate(false);
@@ -254,20 +278,30 @@ function toggleCondition(condition: string): void {
     if (!shape || !globalId || typeof characterId !== "string") return;
 
     const previousConditions = [...(shape.options.dndchanConditions ?? [])];
+    const previousLevel = shape.options.dndchanExhaustionLevel ?? 0;
     const conditions = new Set(previousConditions);
     const active = !conditions.has(condition);
     if (active) conditions.add(condition);
     else conditions.delete(condition);
     shape.options.dndchanConditions = [...conditions];
+    if (condition === "exhaustion") {
+        shape.options.dndchanExhaustionLevel = active ? Math.max(1, previousLevel) : 0;
+    }
     shape.invalidate(false);
     conditionRevision.value++;
 
     socket.emit(
         "Character.Condition.Toggle",
         { shape: globalId, characterId, condition, active },
-        (result: { ok?: boolean; siteSynced?: boolean } | undefined) => {
+        (result: { ok?: boolean; siteSynced?: boolean; exhaustionLevel?: number } | undefined) => {
+            if (typeof result?.exhaustionLevel === "number") {
+                shape.options.dndchanExhaustionLevel = result.exhaustionLevel;
+                shape.invalidate(false);
+                conditionRevision.value++;
+            }
             if (!result?.ok) {
                 shape.options.dndchanConditions = previousConditions;
+                shape.options.dndchanExhaustionLevel = previousLevel;
                 shape.invalidate(false);
                 conditionRevision.value++;
                 console.warn("Não foi possível salvar a condição no PlanarAlly.");
@@ -278,8 +312,201 @@ function toggleCondition(condition: string): void {
     );
 }
 
+// Token sem ficha vinculada guarda condição como indicador com o nome da
+// condição: sincroniza, persiste e aparece para a sala, sem fingir ficha.
+// Token vinculado continua usando o caminho da ficha acima.
+const conditionLabels: ReadonlySet<string> = new Set(conditionDefinitions.map(({ label }) => label));
+
+const tokenConditions = computed(() => {
+    if (linkedConditions.value) return linkedConditions.value.conditions;
+    return conditionDefinitions
+        .filter((condition) => trackers.value.some((tracker) => tracker.name === condition.label))
+        .map((condition) => condition.id);
+});
+
+function toggleTokenCondition(conditionId: string): void {
+    const shapeId = selectionShapeId.value;
+    if (shapeId === undefined || !accessState.hasEditAccess.value) return;
+    if (linkedConditions.value) {
+        toggleCondition(conditionId);
+        return;
+    }
+    const label = conditionDefinitions.find(({ id }) => id === conditionId)?.label;
+    if (label === undefined) return;
+    const existing = trackers.value.find((tracker) => tracker.name === label);
+    if (existing !== undefined) {
+        trackerSystem.remove(shapeId, existing.uuid as TrackerId, SERVER_SYNC);
+    } else {
+        trackerSystem.add(
+            shapeId,
+            {
+                uuid: uuidv4() as unknown as TrackerId,
+                name: label,
+                value: 1,
+                maxvalue: 1,
+                visible: true,
+                draw: false,
+                primaryColor: "#a78bfa",
+                secondaryColor: "#3b2a4d",
+            },
+            SERVER_SYNC,
+        );
+    }
+}
+
+function addTracker(): void {
+    const shapeId = selectionShapeId.value;
+    if (shapeId === undefined || !accessState.hasEditAccess.value) return;
+    trackerSystem.add(
+        shapeId,
+        {
+            uuid: uuidv4() as unknown as TrackerId,
+            name: t("common.value"),
+            value: 0,
+            maxvalue: 0,
+            visible: true,
+            draw: false,
+            primaryColor: "#8b5cf6",
+            secondaryColor: "#2b2350",
+        },
+        SERVER_SYNC,
+    );
+}
+
+function addAura(): void {
+    const shapeId = selectionShapeId.value;
+    if (shapeId === undefined || !accessState.hasEditAccess.value) return;
+    auraSystem.add(
+        shapeId,
+        {
+            uuid: generateAuraId(),
+            active: true,
+            visionSource: false,
+            visible: true,
+            name: t("common.aura"),
+            value: 3,
+            dim: 0,
+            colour: "rgba(139, 92, 246, 0.25)",
+            borderColour: "rgba(196, 181, 253, 0.6)",
+            angle: 360,
+            direction: 0,
+            floodLight: false,
+        },
+        SERVER_SYNC,
+    );
+}
+
+// Galeria de imagens: so dono de verdade e mestre. Acesso padrao de
+// edicao nao basta, igual aos dados privados da ficha.
+const canManageImages = computed(() => {
+    const shapeId = selectionShapeId.value;
+    if (shapeId === undefined) return false;
+    if (gameState.reactive.isDm) return true;
+    const username = playerSystem.getCurrentPlayer()?.name;
+    return username !== undefined && accessSystem.getAccess(shapeId, username)?.edit === true;
+});
+
+// Teste do falando (so mestre) e reacoes rapidas (dono ou mestre).
+// O servidor confere a permissao de novo e distribui para a sala.
+const speakingTestOn = ref(false);
+const speakingTestShape = ref<GlobalId | undefined>(undefined);
+let speakingTestTimer: ReturnType<typeof setTimeout> | undefined;
+
+function stopSpeakingTest(): void {
+    if (speakingTestTimer !== undefined) clearTimeout(speakingTestTimer);
+    speakingTestTimer = undefined;
+    if (!speakingTestOn.value) return;
+    speakingTestOn.value = false;
+    const uuid = speakingTestShape.value;
+    speakingTestShape.value = undefined;
+    if (uuid !== undefined) sendSpeakingTest({ shape: uuid, speaking: false });
+}
+
+function toggleSpeakingTest(): void {
+    if (speakingTestOn.value) {
+        stopSpeakingTest();
+        return;
+    }
+    const shapeId = selectionShapeId.value;
+    const uuid = shapeId === undefined ? undefined : getGlobalId(shapeId);
+    if (uuid === undefined || !gameState.reactive.isDm) return;
+    speakingTestOn.value = true;
+    speakingTestShape.value = uuid;
+    sendSpeakingTest({ shape: uuid, speaking: true });
+    // Para sozinho em poucos segundos, igual ao evento real sem heartbeat.
+    speakingTestTimer = setTimeout(stopSpeakingTest, 4000);
+}
+
+// Mestre falando como NPC: fixar (F) e segurar (V ou botao segurado).
+const isSpeakingAsPin = computed(() => {
+    const shapeId = selectionShapeId.value;
+    const uuid = shapeId === undefined ? undefined : getGlobalId(shapeId);
+    return uuid !== undefined && speakingAsState.pin === uuid;
+});
+const isSpeakingAsHold = computed(() => {
+    const shapeId = selectionShapeId.value;
+    const uuid = shapeId === undefined ? undefined : getGlobalId(shapeId);
+    return uuid !== undefined && speakingAsState.hold === uuid;
+});
+
+function selectedUuidAndName(): { uuid: GlobalId; name: string | null } | undefined {
+    const shapeId = selectionShapeId.value;
+    const uuid = shapeId === undefined ? undefined : getGlobalId(shapeId);
+    if (shapeId === undefined || uuid === undefined) return undefined;
+    return { uuid, name: propertiesState.reactive.data.get(shapeId)?.name ?? null };
+}
+
+function togglePin(): void {
+    const alvo = selectedUuidAndName();
+    if (alvo !== undefined && gameState.reactive.isDm) toggleSpeakingAsPin(alvo.uuid, alvo.name);
+}
+
+function holdStart(): void {
+    const alvo = selectedUuidAndName();
+    if (alvo !== undefined && gameState.reactive.isDm) startSpeakingAsHold(alvo.uuid, alvo.name);
+}
+
+function sendReaction(kind: ReactionKind): void {
+    const shapeId = selectionShapeId.value;
+    const uuid = shapeId === undefined ? undefined : getGlobalId(shapeId);
+    if (uuid === undefined || !canManageImages.value) return;
+    sendReactionLimited(uuid, kind);
+}
+
+// Botoes de virar para celular: mesma opcao espelhada persistida das
+// teclas [ ] e do menu de contexto. So a imagem espelha.
+const facingRevision = ref(0);
+const isMirrored = computed(() => {
+    void facingRevision.value;
+    const shapeId = selectionShapeId.value;
+    return shapeId !== undefined && getShape(shapeId)?.options.mirrored === true;
+});
+
+function faceToken(facing: Facing): void {
+    const shapeId = selectionShapeId.value;
+    const shape = shapeId === undefined ? undefined : getShape(shapeId);
+    const uuid = shapeId === undefined ? undefined : getGlobalId(shapeId);
+    if (shape === undefined || uuid === undefined || !canManageImages.value) return;
+    const mirrored = mirroredForFacing(facing);
+    if ((shape.options.mirrored ?? false) !== mirrored) {
+        shape.options.mirrored = mirrored;
+        sendShapeMirrored({ shape: uuid, value: mirrored });
+        shape.invalidate(true);
+    }
+    facingRevision.value++;
+}
+
+function openWheel(): void {
+    const shapeId = selectionShapeId.value;
+    if (shapeId !== undefined) openReactionWheel(shapeId);
+}
+
+watch(selectionShapeId, () => stopSpeakingTest());
+onBeforeUnmount(stopSpeakingTest);
+
 const batchCopies = ref(3);
 const batchError = ref(false);
+const batchInitiative = ref(false);
 
 // Encontro em lote: copias numeradas do token selecionado, em grade ao
 // lado dele. Copia nao herda dono jogador nem vinculo de ficha (limpeza
@@ -312,6 +539,16 @@ function createBatchCopies(): void {
         const stepY = bounds.h + 10;
         const columns = Math.ceil(Math.sqrt(count));
         const baseName = (shapeProps.value?.name ?? "Token").replace(/\s+\d+$/, "");
+        // Numeração continua a que já existe no mapa: repetir o lote não
+        // repete número. O token original sem número conta como o 1.
+        const escapedBase = baseName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const numberedPattern = new RegExp(`^${escapedBase}\\s+(\\d+)$`);
+        let highest = 1;
+        for (const props of propertiesState.reactive.data.values()) {
+            const match = numberedPattern.exec(props.name);
+            if (match !== null) highest = Math.max(highest, Number.parseInt(match[1]!, 10));
+        }
+        if (batchInitiative.value) initiativeSystem.addInitiative(shapeId);
         for (let i = 0; i < count; i++) {
             const offset = new Vector(((i % columns) + 1) * stepX, Math.floor(i / columns) * stepY);
             const copy = instantiateCompactForm(compact, "duplicate", (newShape) => {
@@ -319,7 +556,8 @@ function createBatchCopies(): void {
                 layer.addShape(newShape, SyncMode.FULL_SYNC, InvalidationMode.WITH_LIGHT);
             });
             if (copy !== undefined) {
-                propertiesSystem.setName(copy.id, `${baseName} ${i + 2}`, SERVER_SYNC);
+                propertiesSystem.setName(copy.id, `${baseName} ${highest + i + 1}`, SERVER_SYNC);
+                if (batchInitiative.value) initiativeSystem.addInitiative(copy.id);
             }
         }
         layer.invalidate(false);
@@ -331,6 +569,9 @@ function createBatchCopies(): void {
 
 const trackers = computed(() => trackerSystem.state.trackers.slice(0, -1));
 
+// Indicador que representa condição não se repete na lista de valores.
+const valueTrackers = computed(() => trackers.value.filter((tracker) => !conditionLabels.has(tracker.name)));
+
 const auras = computed(() => auraSystem.state.auras.slice(0, -1));
 
 const notes = computed(
@@ -341,15 +582,18 @@ const notes = computed(
 );
 
 const hpTracker = computed(
-    () => trackers.value.find((tracker) => /hp|vida|pv|health/i.test(tracker.name)) ?? trackers.value[0],
+    () => valueTrackers.value.find((tracker) => /hp|vida|pv|health/i.test(tracker.name)) ?? valueTrackers.value[0],
 );
 
-const activeConditionLabels = computed(() => {
-    if (!linkedConditions.value) return [];
-    return conditionDefinitions
-        .filter((condition) => linkedConditions.value!.conditions.includes(condition.id))
-        .map((condition) => condition.label);
-});
+const activeConditionLabels = computed(() =>
+    conditionDefinitions
+        .filter((condition) => tokenConditions.value.includes(condition.id))
+        .map((condition) =>
+            condition.id === "exhaustion" && (linkedConditions.value?.exhaustionLevel ?? 0) > 0
+                ? `${condition.label} ${linkedConditions.value!.exhaustionLevel}`
+                : condition.label,
+        ),
+);
 
 const displayName = computed(() =>
     shapeProps.value === undefined || shapeProps.value.name === "Unknown Shape"
@@ -661,7 +905,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
             </header>
             <div class="shell-drawer-body selection-inspector-body">
                 <div id="selection-values" :class="{ noAccess: !accessState.hasEditAccess.value }">
-                    <template v-for="tracker in trackers" :key="tracker.uuid">
+                    <template v-for="tracker in valueTrackers" :key="tracker.uuid">
                         <div class="selection-value-name">{{ tracker.name }}</div>
                         <button
                             type="button"
@@ -704,26 +948,135 @@ function annotate(note: DeepReadonly<ClientNote>): void {
                     </template>
                 </div>
                 <HpAdjust
-                    v-if="linkedConditions && selectedState.reactive.focus !== undefined && getGlobalId(selectedState.reactive.focus)"
+                    v-if="
+                        linkedConditions &&
+                        selectedState.reactive.focus !== undefined &&
+                        getGlobalId(selectedState.reactive.focus)
+                    "
                     :shape="getGlobalId(selectedState.reactive.focus)!"
                     :character-id="linkedConditions.characterId"
                     :disabled="!accessState.hasEditAccess.value"
                 />
-                <section v-if="linkedConditions" :key="linkedConditions.revision" class="selection-conditions">
-                    <div class="selection-conditions-title">Condições da ficha</div>
+                <CharacterImages
+                    v-if="canManageImages && getGlobalId(selectionShapeId!)"
+                    :shape="getGlobalId(selectionShapeId!)!"
+                />
+                <div v-if="accessState.hasEditAccess.value" class="selection-add-row">
+                    <button type="button" @click="addTracker">
+                        <font-awesome-icon icon="plus" />
+                        {{ t("game.ui.shell.add_tracker", {}, { default: "Adicionar valor" }) }}
+                    </button>
+                    <button type="button" @click="addAura">
+                        <font-awesome-icon icon="plus" />
+                        {{ t("game.ui.shell.add_aura", {}, { default: "Adicionar aura" }) }}
+                    </button>
+                </div>
+                <section :key="linkedConditions?.revision ?? 0" class="selection-conditions">
+                    <div class="selection-conditions-title">
+                        {{
+                            linkedConditions
+                                ? t("game.ui.shell.conditions_sheet", {}, { default: "Condições da ficha" })
+                                : t("game.ui.shell.conditions", {}, { default: "Condições" })
+                        }}
+                    </div>
                     <div class="selection-condition-list">
                         <button
                             v-for="condition in conditionDefinitions"
                             :key="condition.id"
                             type="button"
-                            :class="{ 'is-active': linkedConditions.conditions.includes(condition.id) }"
-                            :aria-pressed="linkedConditions.conditions.includes(condition.id)"
-                            :disabled="!accessState.hasEditAccess.value || !socket.connected"
-                            @click="toggleCondition(condition.id)"
+                            :class="{ 'is-active': tokenConditions.includes(condition.id) }"
+                            :aria-pressed="tokenConditions.includes(condition.id)"
+                            :disabled="
+                                !accessState.hasEditAccess.value || (linkedConditions !== null && !socket.connected)
+                            "
+                            @click="toggleTokenCondition(condition.id)"
                         >
-                            {{ condition.label }}
+                            {{
+                                condition.id === "exhaustion" && (linkedConditions?.exhaustionLevel ?? 0) > 0
+                                    ? `${condition.label} ${linkedConditions!.exhaustionLevel}`
+                                    : condition.label
+                            }}
                         </button>
                     </div>
+                </section>
+                <section v-if="canManageImages" class="selection-batch">
+                    <div class="selection-conditions-title">{{ t("game.ui.shell.speaking_title") }}</div>
+                    <div class="selection-batch-row">
+                        <button
+                            v-if="gameState.reactive.isDm"
+                            type="button"
+                            :aria-pressed="speakingTestOn"
+                            @click="toggleSpeakingTest"
+                        >
+                            {{
+                                speakingTestOn
+                                    ? t("game.ui.shell.speaking_test_stop")
+                                    : t("game.ui.shell.speaking_test_start")
+                            }}
+                        </button>
+                        <button
+                            type="button"
+                            :title="t('game.ui.shell.reaction_exclamation')"
+                            @click="sendReaction('exclamation')"
+                        >
+                            !
+                        </button>
+                        <button type="button" :title="t('game.ui.shell.reaction_heart')" @click="sendReaction('heart')">
+                            ♥
+                        </button>
+                        <button
+                            type="button"
+                            :title="t('game.ui.shell.reaction_question')"
+                            @click="sendReaction('question')"
+                        >
+                            ?
+                        </button>
+                        <button type="button" @click="openWheel">
+                            {{ t("game.ui.shell.reactions_wheel") }}
+                        </button>
+                    </div>
+                    <div class="selection-batch-row">
+                        <button
+                            type="button"
+                            :aria-pressed="isMirrored"
+                            :title="t('game.ui.shell.face_left_hint')"
+                            @click="faceToken('left')"
+                        >
+                            {{ t("game.ui.shell.face_left") }}
+                        </button>
+                        <button
+                            type="button"
+                            :aria-pressed="!isMirrored"
+                            :title="t('game.ui.shell.face_right_hint')"
+                            @click="faceToken('right')"
+                        >
+                            {{ t("game.ui.shell.face_right") }}
+                        </button>
+                    </div>
+                    <div v-if="gameState.reactive.isDm" class="selection-batch-row">
+                        <button type="button" :aria-pressed="isSpeakingAsPin" @click="togglePin">
+                            {{
+                                isSpeakingAsPin
+                                    ? t("game.ui.shell.speaking_as_unpin")
+                                    : t("game.ui.shell.speaking_as_pin_button")
+                            }}
+                        </button>
+                        <button
+                            type="button"
+                            :aria-pressed="isSpeakingAsHold"
+                            @pointerdown.prevent="holdStart"
+                            @pointerup="stopSpeakingAsHold"
+                            @pointerleave="stopSpeakingAsHold"
+                            @pointercancel="stopSpeakingAsHold"
+                            @contextmenu.prevent
+                        >
+                            {{ t("game.ui.shell.speaking_as_hold_button") }}
+                        </button>
+                    </div>
+                    <div v-if="gameState.reactive.isDm" class="selection-speaking-hint">
+                        {{ t("game.ui.shell.speaking_as_hint") }}
+                    </div>
+                    <div class="selection-speaking-hint">{{ t("game.ui.shell.reaction_hint") }}</div>
                 </section>
                 <section v-if="gameState.reactive.isDm" class="selection-batch">
                     <div class="selection-conditions-title">{{ t("game.ui.shell.batch_title") }}</div>
@@ -732,14 +1085,14 @@ function annotate(note: DeepReadonly<ClientNote>): void {
                             {{ t("game.ui.shell.batch_copies") }}
                             <input v-model.number="batchCopies" type="number" min="1" max="20" inputmode="numeric" />
                         </label>
-                        <button
-                            type="button"
-                            :disabled="!accessState.hasEditAccess.value"
-                            @click="createBatchCopies"
-                        >
+                        <button type="button" :disabled="!accessState.hasEditAccess.value" @click="createBatchCopies">
                             {{ t("game.ui.shell.batch_create") }}
                         </button>
                     </div>
+                    <label class="selection-batch-initiative">
+                        <input v-model="batchInitiative" type="checkbox" />
+                        {{ t("game.ui.shell.batch_initiative", {}, { default: "Entrar na iniciativa" }) }}
+                    </label>
                     <div v-if="batchError" class="selection-batch-error" role="alert">
                         {{ t("game.ui.shell.batch_error") }}
                     </div>
@@ -760,7 +1113,13 @@ function annotate(note: DeepReadonly<ClientNote>): void {
                         <span class="notes-spacer"></span>
                     </button>
                     <template v-if="notes.length > 0">
-                        <div v-for="note of notes" :key="note.uuid" class="note-row" @pointerenter="annotate(note)">
+                        <div
+                            v-for="note of notes"
+                            :key="note.uuid"
+                            class="note-row"
+                            @pointerenter="annotate(note)"
+                            @click="annotate(note)"
+                        >
                             <div>{{ note.title }}</div>
                             <span class="notes-spacer"></span>
                             <button
@@ -850,8 +1209,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
     button {
         display: grid;
-        width: 2.25rem;
-        height: 2.25rem;
+        width: 2.75rem;
+        height: 2.75rem;
         place-items: center;
         border: 1px solid transparent;
         border-radius: 50%;
@@ -877,8 +1236,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
 .selection-rotation-handle {
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     place-items: center;
     border: 1px solid rgba(226, 232, 240, 0.8);
     border-radius: 50%;
@@ -900,8 +1259,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
 .selection-resize-handle {
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     place-items: center;
     border: 1px solid rgba(148, 163, 184, 0.35);
     border-radius: 50%;
@@ -931,7 +1290,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.5rem 0.75rem;
-    color: #cfc2d5;
+    color: var(--shell-text-dim);
     font-size: 0.82rem;
 
     .selection-value-name {
@@ -941,7 +1300,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
     .selection-tracker-value {
         min-width: 3.5rem;
-        min-height: 2.25rem;
+        min-height: 2.75rem;
         padding: 0.35rem 0.55rem;
         border: 1px solid rgba(139, 92, 246, 0.35);
         border-radius: 0.4rem;
@@ -954,8 +1313,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
             cursor: pointer;
 
             &:hover {
-                border-color: #e0aaff;
-                background: rgba(156, 39, 176, 0.2);
+                border-color: #c4b5fd;
+                background: rgba(139, 92, 246, 0.2);
             }
         }
     }
@@ -975,12 +1334,12 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 .selection-conditions {
     margin-top: 0.75rem;
     padding-top: 0.7rem;
-    border-top: 1px solid rgba(192, 132, 212, 0.18);
+    border-top: 1px solid rgba(167, 139, 250, 0.18);
 }
 
 .selection-conditions-title {
     margin-bottom: 0.55rem;
-    color: #bda9c5;
+    color: var(--shell-text-dim);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -993,24 +1352,24 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     gap: 0.35rem;
 
     button {
-        min-height: 2rem;
-        padding: 0.35rem 0.65rem;
-        border: 1px solid rgba(192, 132, 212, 0.2);
+        min-height: 2.75rem;
+        padding: 0.35rem 0.8rem;
+        border: 1px solid rgba(167, 139, 250, 0.2);
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.04);
-        color: #cfc2d5;
+        color: var(--shell-text-dim);
         font: inherit;
         font-size: 0.7rem;
         cursor: pointer;
 
         &:hover:not(:disabled) {
-            border-color: #c084d4;
+            border-color: #a78bfa;
             color: #fff;
         }
 
         &.is-active {
-            border-color: #c084d4;
-            background: rgba(156, 39, 176, 0.24);
+            border-color: #a78bfa;
+            background: rgba(139, 92, 246, 0.24);
             color: #f3d9ff;
         }
 
@@ -1022,7 +1381,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 }
 
 .info-notes {
-    border-top: 1px solid rgba(192, 132, 212, 0.2);
+    border-top: 1px solid rgba(167, 139, 250, 0.2);
     background: rgba(8, 7, 11, 0.48);
 }
 
@@ -1046,7 +1405,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     cursor: pointer;
 
     &:hover {
-        background: rgba(156, 39, 176, 0.12);
+        background: rgba(139, 92, 246, 0.12);
         color: #fff;
     }
 }
@@ -1063,8 +1422,8 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
     button {
         display: grid;
-        width: 2.25rem;
-        height: 2.25rem;
+        width: 2.75rem;
+        height: 2.75rem;
         flex: 0 0 auto;
         place-items: center;
         border: 1px solid transparent;
@@ -1075,7 +1434,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
         &:hover {
             border-color: var(--dnd-border);
-            background: rgba(156, 39, 176, 0.18);
+            background: rgba(139, 92, 246, 0.18);
             color: #fff;
         }
     }
@@ -1087,7 +1446,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
 .selection-hp {
     display: inline-flex;
-    min-height: 2.25rem;
+    min-height: 2.75rem;
     flex: 0 0 auto;
     align-items: center;
     gap: 0.35rem;
@@ -1160,6 +1519,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
     input {
         width: 4.5rem;
+        min-height: 2.75rem;
         padding: 0.5rem 0.55rem;
         border: 1px solid rgba(139, 92, 246, 0.35);
         border-radius: 0.5rem;
@@ -1170,6 +1530,7 @@ function annotate(note: DeepReadonly<ClientNote>): void {
 
     button {
         flex: 1;
+        min-height: 2.75rem;
         padding: 0.55rem 0.4rem;
         border: 1px solid rgba(139, 92, 246, 0.35);
         border-radius: 0.5rem;
@@ -1185,11 +1546,23 @@ function annotate(note: DeepReadonly<ClientNote>): void {
             color: #fff;
         }
 
+        &[aria-pressed="true"] {
+            border-color: rgba(196, 181, 253, 0.7);
+            background: linear-gradient(145deg, rgba(99, 102, 241, 0.5), rgba(139, 92, 246, 0.38));
+            color: #fff;
+        }
+
         &:disabled {
             cursor: not-allowed;
             opacity: 0.55;
         }
     }
+}
+
+.selection-speaking-hint {
+    color: var(--shell-text-dim);
+    font-size: 0.78rem;
+    line-height: 1.45;
 }
 
 .selection-batch-error {
@@ -1203,6 +1576,53 @@ function annotate(note: DeepReadonly<ClientNote>): void {
     border-radius: 0.65rem;
     background: rgba(255, 255, 255, 0.03);
     overflow: hidden;
+}
+
+.selection-add-row {
+    display: flex;
+    gap: 0.5rem;
+
+    button {
+        display: inline-flex;
+        min-height: 2.75rem;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        padding: 0.5rem 0.6rem;
+        border: 1px solid rgba(139, 92, 246, 0.35);
+        border-radius: 0.5rem;
+        background: rgba(139, 92, 246, 0.1);
+        color: #ece9f7;
+        cursor: pointer;
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 650;
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(139, 92, 246, 0.24);
+            color: #fff;
+            outline: none;
+        }
+    }
+}
+
+.selection-batch-initiative {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 0.35rem;
+    color: var(--shell-text-dim);
+    cursor: pointer;
+    font-size: 0.85rem;
+
+    input {
+        width: 1.4rem;
+        height: 1.4rem;
+        accent-color: #8b5cf6;
+    }
 }
 
 @media (max-width: 700px) {

@@ -11,6 +11,7 @@ import { sendRemoveCharacter } from "../../systems/characters/emits";
 import type { CharacterId } from "../../systems/characters/models";
 import { characterState } from "../../systems/characters/state";
 import { gameState } from "../../systems/game/state";
+import { placeAtScreenCenter } from "../../systems/ui/shell";
 
 const { t } = useI18n();
 
@@ -42,6 +43,13 @@ function dragStart(event: DragEvent): void {
     characterId.value = undefined;
 }
 
+// Toque coloca o personagem no centro do mapa, sem precisar arrastar.
+function place(charId: CharacterId): void {
+    const char = characterState.raw.characters.get(charId);
+    if (char === undefined) return;
+    placeAtScreenCenter({ assetHash: char.assetHash, assetId: char.assetId, characterId: charId });
+}
+
 function focus(charId: CharacterId): void {
     const shape = characterSystem.getShape(charId);
     if (shape) setCenterPosition(shape.center);
@@ -69,6 +77,16 @@ async function remove(charId: CharacterId): Promise<void> {
             @click="focus(charId)"
         >
             <span class="character-name">{{ char.name }}</span>
+            <button
+                v-if="gameState.isDmOrFake.value"
+                type="button"
+                class="character-place"
+                :title="t('game.ui.shell.place_on_map', {}, { default: 'Colocar no centro do mapa' })"
+                :aria-label="`${t('game.ui.shell.place_on_map', {}, { default: 'Colocar no centro do mapa' })}: ${char.name}`"
+                @click.stop="place(charId)"
+            >
+                <font-awesome-icon icon="crosshairs" />
+            </button>
             <button
                 type="button"
                 class="character-remove"
@@ -123,10 +141,11 @@ async function remove(charId: CharacterId): Promise<void> {
     white-space: nowrap;
 }
 
+.character-place,
 .character-remove {
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     flex: 0 0 auto;
     place-items: center;
     padding: 0;

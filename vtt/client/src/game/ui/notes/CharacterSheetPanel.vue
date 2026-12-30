@@ -23,6 +23,7 @@ interface LinkedFicha {
     vidaTotalCalculada?: number;
     vidaTempAtual?: number;
     classeArmadura?: number | string | null;
+    exhaustionLevel?: number;
     inventarioRapido?: string[];
     anotacoes?: string;
     anotacoesTopicos?: NoteTopic[];
@@ -336,6 +337,10 @@ function displayValue(value: number | string | null | undefined): string {
                         <div>
                             <dt>{{ t("game.ui.notes.CharacterSheetPanel.armor_class") }}</dt>
                             <dd>{{ displayValue(linkedShape.ficha.classeArmadura) }}</dd>
+                        </div>
+                        <div v-if="(linkedShape.ficha.exhaustionLevel ?? 0) > 0">
+                            <dt>{{ t("game.ui.notes.CharacterSheetPanel.exhaustion") }}</dt>
+                            <dd>{{ linkedShape.ficha.exhaustionLevel }}</dd>
                         </div>
                     </dl>
                     <HpAdjust

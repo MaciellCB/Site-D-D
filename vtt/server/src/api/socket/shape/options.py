@@ -13,6 +13,7 @@ from ....db.models.shape import Shape
 from ....db.models.tracker import Tracker
 from ....db.typed import safe_update_model_from_dict
 from ....db.utils import reduce_data_to_model
+from ....models.access import is_owner_or_dm
 from ....state.game import game_state
 from ...models.aura import ApiAura, ApiOptionalAura, AuraMove, ShapeSetAuraValue
 from ...models.shape.options import (
@@ -26,6 +27,7 @@ from ...models.shape.options import (
     ShapeSetTeleportLocationValue,
 )
 from ...models.tracker import ApiOptionalTracker, ApiTracker, ShapeSetTrackerValue, TrackerMove, TrackerSwapOrdering
+from ...common.character_images import refresh_health_image
 from ...http.auth import hp_values_from_shape, set_shape_hp
 from ..character import send_character_update
 from ..constants import GAME_NS
@@ -353,7 +355,7 @@ async def set_name(sid: str, raw_data: Any):
     if shape.name_visible:
         await send_name(data, room=pr.active_location.get_path(), skip_sid=sid)
     else:
-        for _sid in get_owner_sids(pr, shape, skip_sid=sid):
+        for _sid in get_owner_sids(pr, shape, skip_sid=sid, private=True):
             await send_name(data, room=_sid)
 
     if character := shape.character:
@@ -374,7 +376,7 @@ async def set_name_visible(sid: str, raw_data: Any):
     shape.name_visible = data.value
     shape.save()
 
-    owners = [*get_owner_sids(pr, shape, skip_sid=sid)]
+    owners = [*get_owner_sids(pr, shape, skip_sid=sid, private=True)]
 
     await _send_game(
         "Shape.Options.NameVisible.Set",
@@ -471,7 +473,7 @@ async def create_tracker(sid: str, raw_data: Any):
 
     tracker = create_tracker_from_data(data)
 
-    owners = [*get_owner_sids(pr, shape, skip_sid=sid)]
+    owners = [*get_owner_sids(pr, shape, skip_sid=sid, private=True)]
     for psid in owners:
         await send_new_tracker(data, room=psid)
     if tracker.visible:
@@ -494,6 +496,7 @@ async def update_tracker(sid: str, raw_data: Any):
 
     tracker = Tracker.get_by_id(data.uuid)
     previous_value = tracker.value
+    previous_maxvalue = tracker.maxvalue
 
     changed_visible = False
     if data.visible is not MISSING and data.visible != tracker.visible:
@@ -503,7 +506,7 @@ async def update_tracker(sid: str, raw_data: Any):
     safe_update_model_from_dict(tracker, raw_data)
     tracker.save()
 
-    owners = [*get_owner_sids(pr, shape, skip_sid=sid)]
+    owners = [*get_owner_sids(pr, shape, skip_sid=sid, private=True)]
     for psid in owners:
         await _send_game(
             "Shape.Options.Tracker.Update",
@@ -542,6 +545,16 @@ async def update_tracker(sid: str, raw_data: Any):
         if character_id and current is not None:
             vida_atual, _vida_max, vida_temp = current
             await set_shape_hp(shape, vida_atual, vida_temp)
+        elif tracker.name == "HP":
+            # Token sem ficha: a barra de vida dele manda no limiar.
+            await refresh_health_image(shape)
+    elif (
+        tracker.name == "HP"
+        and isinstance(raw_data, dict)
+        and "maxvalue" in raw_data
+        and tracker.maxvalue != previous_maxvalue
+    ):
+        await refresh_health_image(shape)
 
 
 @sio.on("Shape.Options.Tracker.Move", namespace=GAME_NS)
@@ -604,7 +617,7 @@ async def create_aura(sid: str, raw_data: Any):
     aura = Aura.create(**model)
     aura.save()
 
-    owners = [*get_owner_sids(pr, shape, skip_sid=sid)]
+    owners = [*get_owner_sids(pr, shape, skip_sid=sid, private=True)]
     for psid in owners:
         await send_new_aura(data, room=psid)
     if aura.visible:
@@ -635,7 +648,7 @@ async def update_aura(sid: str, raw_data: Any):
     safe_update_model_from_dict(aura, raw_data)
     aura.save()
 
-    owners = [*get_owner_sids(pr, shape, skip_sid=sid)]
+    owners = [*get_owner_sids(pr, shape, skip_sid=sid, private=True)]
     for psid in owners:
         await _send_game("Shape.Options.Aura.Update", raw_data, room=psid)
     for psid in game_state.get_sids(active_location=pr.active_location, skip_sid=sid):
@@ -882,6 +895,10 @@ async def set_mirrored(sid: str, raw_data: Any):
 
     shape = get_shape_or_none(pr, data.shape, "Mirrored.Set")
     if shape is None:
+        return
+    # Virar o token e do dono de verdade ou do mestre, igual a
+    # galeria: acesso padrao de edicao nao basta.
+    if not is_owner_or_dm(shape, pr):
         return
 
     set_options(shape, "mirrored", data.value)

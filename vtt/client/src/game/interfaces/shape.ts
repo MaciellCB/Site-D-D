@@ -103,6 +103,8 @@ export interface IShape extends SimpleShape {
         customScale?: { center: GlobalPoint; width: number; height: number },
     ) => void;
     drawPost: (ctx: CanvasRenderingContext2D, lightRevealRender: boolean) => void;
+    /** Condicao animada no corpo (amedrontado, concentrando). */
+    hasAnimatedConditionFx: () => boolean;
     drawSelection: (ctx: CanvasRenderingContext2D) => void;
 
     // VISION

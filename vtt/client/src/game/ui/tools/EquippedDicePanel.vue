@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { POSITION, useToast } from "vue-toastification";
 
-import { equippedDiceState } from "../../systems/dice/equipment";
+import { criticalExpression, equippedDiceState } from "../../systems/dice/equipment";
 import type { EquippedDiceAction, EquippedDiceItem } from "../../systems/dice/equipment";
 import { diceTool } from "../../tools/variants/dice";
 
@@ -60,19 +60,44 @@ function parseItems(value: unknown): EquippedDiceItem[] | undefined {
 
         const attack = parseAction(entry.attack);
         const damage = parseAction(entry.damage);
+        let critical = parseAction(entry.critical);
+        const critRange =
+            typeof entry.critRange === "number" &&
+            Number.isInteger(entry.critRange) &&
+            entry.critRange >= 2 &&
+            entry.critRange <= 20
+                ? entry.critRange
+                : undefined;
+        const critBonus =
+            typeof entry.critBonus === "number" &&
+            Number.isInteger(entry.critBonus) &&
+            entry.critBonus >= -20 &&
+            entry.critBonus <= 100
+                ? entry.critBonus
+                : undefined;
+        // Ficha antiga pode mandar so o bonus: o critico nasce do dano.
+        if (critical === undefined && damage !== undefined && critBonus !== undefined && critBonus !== 0) {
+            const expression = criticalExpression(damage.expression, 2, critBonus);
+            if (expression !== undefined) {
+                critical = { label: t("game.ui.tools.EquippedDicePanel.critical_damage"), expression };
+            }
+        }
         if (entry.attack !== undefined && attack === undefined) {
             console.warn("Ignoring an invalid attack roll from the character sheet", entry.id);
         }
         if (entry.damage !== undefined && damage === undefined) {
             console.warn("Ignoring an invalid damage roll from the character sheet", entry.id);
         }
-        if (attack === undefined && damage === undefined) continue;
+        if (attack === undefined && damage === undefined && critical === undefined) continue;
 
         items.push({
             id: entry.id,
             name: entry.name,
             ...(attack === undefined ? {} : { attack }),
             ...(damage === undefined ? {} : { damage }),
+            ...(critical === undefined ? {} : { critical }),
+            ...(critRange === undefined ? {} : { critRange }),
+            ...(critBonus === undefined ? {} : { critBonus }),
         });
     }
     return items;
@@ -161,12 +186,25 @@ async function roll(item: EquippedDiceItem, action: EquippedDiceAction): Promise
         <ul v-else class="item-list">
             <li v-for="item in equippedDiceState.items" :key="item.id" class="item">
                 <strong class="item-name">{{ item.name }}</strong>
+                <span v-if="item.critRange !== undefined && item.critRange < 20" class="crit-info">
+                    {{ t("game.ui.tools.EquippedDicePanel.crit_range", { range: `${item.critRange}-20` }) }}
+                </span>
+                <span v-if="item.critBonus" class="crit-info">
+                    {{
+                        t("game.ui.tools.EquippedDicePanel.crit_bonus", {
+                            bonus: `${item.critBonus > 0 ? "+" : ""}${item.critBonus}`,
+                        })
+                    }}
+                </span>
                 <div class="roll-actions">
                     <button v-if="item.attack" type="button" @click="roll(item, item.attack)">
                         {{ item.attack.label }} <span>{{ item.attack.expression }}</span>
                     </button>
                     <button v-if="item.damage" type="button" @click="roll(item, item.damage)">
                         {{ item.damage.label }} <span>{{ item.damage.expression }}</span>
+                    </button>
+                    <button v-if="item.critical" type="button" class="critical-button" @click="roll(item, item.critical)">
+                        {{ item.critical.label }} <span>{{ item.critical.expression }}</span>
                     </button>
                 </div>
             </li>
@@ -265,6 +303,16 @@ async function roll(item: EquippedDiceItem, action: EquippedDiceAction): Promise
     white-space: nowrap;
 }
 
+.crit-info {
+    justify-self: start;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid rgba(224, 170, 255, 0.4);
+    border-radius: 999px;
+    color: #c4b5fd;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
 .roll-actions {
     display: flex;
     flex-wrap: wrap;
@@ -291,6 +339,12 @@ async function roll(item: EquippedDiceItem, action: EquippedDiceAction): Promise
         margin-left: 0.25rem;
         color: #c4b5fd;
         font-family: ui-monospace, monospace;
+    }
+
+    .critical-button {
+        border-color: rgba(224, 170, 255, 0.55);
+        background: rgba(139, 92, 246, 0.22);
+        color: #f3e8ff;
     }
 }
 

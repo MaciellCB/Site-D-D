@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { uuidv4 } from "../../core/utils";
@@ -84,6 +84,10 @@ onMounted(() => {
     observer.observe(chatContainer.value!, { childList: true, subtree: true });
 });
 
+onBeforeUnmount(() => {
+    observer.disconnect();
+});
+
 // Scroll to bottom when new messages are added
 
 watch(
@@ -163,8 +167,8 @@ function handleMessage(event: KeyboardEvent): void {
         </header>
         <div id="chat-container" ref="chatContainer" @click="compendiumSystem.ruleClick">
             <template
-                v-for="[i, message] of chatState.reactive.messages.entries()"
-                :key="`${i}-${message.content.length}`"
+                v-for="message of chatState.reactive.messages"
+                :key="message.id"
             >
                 <div class="author" :title="message.author">
                     {{ message.author }}
@@ -175,7 +179,7 @@ function handleMessage(event: KeyboardEvent): void {
             </template>
             <template v-if="chatState.reactive.messages.length === 0">
                 <div></div>
-                <div class="chat-empty">{{ t("game.ui.chat.no_messages") }}</div>
+                <div class="chat-empty shell-empty">{{ t("game.ui.chat.no_messages") }}</div>
             </template>
         </div>
         <RuleSuggest :input="textInput" />
@@ -281,9 +285,7 @@ dialog {
     }
 
     .chat-empty {
-        color: var(--shell-text-dim);
-        font-size: 0.85rem;
-        font-style: italic;
+        grid-column: 1 / -1;
     }
 }
 
@@ -299,6 +301,7 @@ dialog {
     select {
         min-width: 0;
         flex: 1;
+        min-height: 2.75rem;
         padding: 0.4rem 0.5rem;
         border: 1px solid rgba(139, 92, 246, 0.32);
         border-radius: 0.5rem;

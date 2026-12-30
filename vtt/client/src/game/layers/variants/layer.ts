@@ -37,6 +37,9 @@ import { selectedSystem } from "../../systems/selected";
 import { locationSettingsSystem } from "../../systems/settings/location";
 import { locationSettingsState } from "../../systems/settings/location/state";
 import { playerSettingsState } from "../../systems/settings/players/state";
+import { conditionFx, conditionIdsFromLabels } from "../../systems/tokenFx/logic";
+import { tokenFxSettings } from "../../systems/tokenFx/state";
+import { trackerSystem } from "../../systems/trackers";
 import { TriangulationTarget, VisibilityMode, visionState } from "../../vision/state";
 import { updateCanvasDimensions, updateCanvasPixelRatio } from "../canvas";
 
@@ -498,6 +501,18 @@ export class Layer implements ILayer {
                     const props = getProperties(shape.id)!;
                     if (props.isInvisible && !gameState.raw.isDm && !accessSystem.hasAccessTo(shape.id, "vision", true))
                         continue;
+                    // Condicao invisivel: some para os outros e fica
+                    // translucido para dono e mestre. Com o interruptor
+                    // de efeitos desligado, volta a ser so o icone.
+                    const conditionInvisible =
+                        tokenFxSettings.conditionFx &&
+                        conditionFx([
+                            ...(shape.options.dndchanConditions ?? []),
+                            ...conditionIdsFromLabels(trackerSystem.getAll(shape.id).map((t) => t.name)),
+                        ]).invisible;
+                    const canSeeInvisible =
+                        gameState.raw.isDm || accessSystem.hasAccessTo(shape.id, "vision", true);
+                    if (conditionInvisible && !canSeeInvisible) continue;
 
                     const activeCategory = assetGameState.raw.activeCategory;
                     const isDimmedAsset =
@@ -505,10 +520,10 @@ export class Layer implements ILayer {
                         shape.type === "assetrect" &&
                         getAssetCategory((shape as IAsset).assetId) !== activeCategory;
 
-                    if (isDimmedAsset || (props.isInvisible && gameState.raw.isDm)) {
+                    if (isDimmedAsset || (props.isInvisible && gameState.raw.isDm) || conditionInvisible) {
                         ctx.save();
                         try {
-                            ctx.globalAlpha *= isDimmedAsset ? 0.25 : 0.35;
+                            ctx.globalAlpha *= isDimmedAsset ? 0.25 : conditionInvisible ? 0.45 : 0.35;
                             shape.draw(ctx, false);
                         } finally {
                             ctx.restore();

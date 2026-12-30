@@ -39,6 +39,15 @@ async def add_chat_message(sid: str, raw_data: Any):
             if target_pr.player.name == recipient
         ]
         data.to = recipient
+        if not whisper_sids:
+            # Destinatario saiu da sala: o sussurro nao some em silencio,
+            # o remetente recebe o aviso de nao entregue.
+            await _send_game(
+                "Chat.Whisper.Undelivered",
+                {"id": data.id, "to": recipient},
+                room=sid,
+            )
+            return
         for psid in whisper_sids:
             await _send_game("Chat.Add", data, room=psid)
     else:

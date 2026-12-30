@@ -863,6 +863,55 @@ function clampHpFicha(ficha, vidaAtual, vidaTempAtual) {
     return { vidaAtual: vida, vidaTempAtual: temp };
 }
 
+// Deslocamento de caminhada da ficha, com unidade, para o custo de
+// movimento do VTT. Campo real da ficha e `metros` (base em metros,
+// vindo da raca ou digitado), mais o bonus das habilidades ativas com
+// speedBonus, mesma conta que a ficha mostra em atualizarDeslocamento.
+// Vai como texto com unidade ("9m") porque numero puro no cliente do
+// VTT conta na unidade da cena e viraria 9 pes numa cena em pes.
+// Ficha antiga sem metros nem bonus devolve null e o VTT mantem o
+// deslocamento que ja tinha, sem inventar valor.
+function deslocamentoDaFicha(ficha) {
+    const base = parseFloat(String(ficha.metros ?? '').replace(',', '.'));
+    let bonus = 0;
+    const habilidades = Array.isArray(ficha.abilities) ? ficha.abilities : [];
+    for (const habilidade of habilidades) {
+        if (!habilidade || !habilidade.active || !habilidade.speedBonus) continue;
+        const limpo = String(habilidade.speedBonus).replace(',', '.').replace(/[^0-9.-]/g, '');
+        const valor = parseFloat(limpo);
+        if (Number.isFinite(valor)) bonus += valor;
+    }
+    if (!Number.isFinite(base) && bonus === 0) return null;
+    const total = (Number.isFinite(base) ? base : 0) + bonus;
+    if (!Number.isFinite(total) || total <= 0) return null;
+    const limitado = Math.min(300, Math.round(total * 100) / 100);
+    return `${limitado}m`;
+}
+
+// Retrato da ficha que o VTT usa no token: nome, vida, CA, condicoes,
+// nivel de exaustao, deslocamento,
+// inventario rapido e anotacoes. Um so lugar monta, para o sync e o
+// associar nao divergirem.
+function payloadFichaVtt(ficha) {
+    return {
+        characterId: String(ficha._id),
+        nome: ficha.nome,
+        personagem: ficha.personagem || ficha.nome,
+        vidaAtual: ficha.vidaAtual,
+        vidaTotalCalculada: ficha.vidaTotalCalculada,
+        vidaTempAtual: ficha.vidaTempAtual,
+        conditions: Array.isArray(ficha.conditions) ? ficha.conditions : [],
+        exhaustionLevel: Math.min(6, Math.max(0, Math.trunc(Number(ficha.exhaustionLevel) || 0))),
+        classeArmadura: ficha.classeArmadura,
+        deslocamento: deslocamentoDaFicha(ficha),
+        inventarioRapido: derivarInventarioRapido(ficha),
+        anotacoes: ficha.description?.anotacoes || '',
+        anotacoesTopicos: Array.isArray(ficha.description?.anotacoesTopicos)
+            ? ficha.description.anotacoesTopicos
+            : []
+    };
+}
+
 async function syncFichaToPlanarAlly(ficha) {
     if (!SSO_SECRET) return false;
     try {
@@ -872,22 +921,7 @@ async function syncFichaToPlanarAlly(ficha) {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${SSO_SECRET}`
             },
-            body: JSON.stringify({
-                characterId: String(ficha._id),
-                nome: ficha.nome,
-                personagem: ficha.personagem || ficha.nome,
-                vidaAtual: ficha.vidaAtual,
-                vidaTotalCalculada: ficha.vidaTotalCalculada,
-                vidaTempAtual: ficha.vidaTempAtual,
-                conditions: Array.isArray(ficha.conditions) ? ficha.conditions : [],
-                exhaustionLevel: Math.min(6, Math.max(0, Math.trunc(Number(ficha.exhaustionLevel) || 0))),
-                classeArmadura: ficha.classeArmadura,
-                inventarioRapido: derivarInventarioRapido(ficha),
-                anotacoes: ficha.description?.anotacoes || '',
-                anotacoesTopicos: Array.isArray(ficha.description?.anotacoesTopicos)
-                    ? ficha.description.anotacoesTopicos
-                    : []
-            }),
+            body: JSON.stringify(payloadFichaVtt(ficha)),
             signal: AbortSignal.timeout(5000)
         });
         if (!response.ok) {
@@ -2037,10 +2071,15 @@ app.post('/api/sync-condition', async (req, res) => {
         const conditions = new Set(Array.isArray(ficha.conditions) ? ficha.conditions : []);
         if (active) conditions.add(condition);
         else conditions.delete(condition);
-        // Token sem nivel: ligar nao reduz, desligar nao zera. Com nivel
-        // explicito, o nivel manda.
-        const synced = condition === 'exhaustion' && exhaustionLevel !== undefined
-            ? syncExhaustion({ conditions: [...conditions], exhaustionLevel }, ['exhaustionLevel'])
+        // Nivel explicito do VTT manda na exaustao. Mexer em outra
+        // condicao nao rebaixa nem zera o nivel ja gravado na ficha.
+        const temNivelVtt = exhaustionLevel !== undefined && exhaustionLevel !== null
+            && Number.isFinite(Number(exhaustionLevel));
+        const synced = condition === 'exhaustion' && temNivelVtt
+            ? syncExhaustion(
+                { conditions: [...conditions], exhaustionLevel: Number(exhaustionLevel) },
+                ['exhaustionLevel']
+            )
             : syncExhaustion(
                 { conditions: [...conditions], exhaustionLevel: ficha.exhaustionLevel },
                 ['conditions']
@@ -2060,6 +2099,7 @@ app.post('/api/sync-condition', async (req, res) => {
         };
         io.to(characterRoom(update.characterId)).emit('character:condition_toggle', update);
         io.to('masters').emit('character:condition_toggle', update);
+        schedulePlanarAllySync(ficha, null, req.ip);
         res.json({ ok: true, conditions: ficha.conditions, _rev: ficha._rev, exhaustionLevel: ficha.exhaustionLevel });
     } catch (error) {
         console.error('Falha ao sincronizar condição do PlanarAlly:', error.message);
@@ -2167,6 +2207,28 @@ app.post('/api/sync-hp', async (req, res) => {
     } catch (error) {
         console.error('Falha ao sincronizar HP do PlanarAlly:', error.message);
         res.status(500).json({ error: 'Failed to sync hp' });
+    }
+});
+
+// O compendio do VTT pergunta quem e mestre para filtrar os Itens
+// Magicos no servidor do VTT antes de entregar o catalogo. So o servidor
+// do VTT, com o segredo compartilhado, pode perguntar.
+app.post('/api/vtt-catalog-role', async (req, res) => {
+    if (!SSO_SECRET || req.headers.authorization !== `Bearer ${SSO_SECRET}`) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const username = req.body && req.body.username;
+    if (typeof username !== 'string' || username.length === 0 || username.length > 64) {
+        return res.status(400).json({ error: 'Invalid username' });
+    }
+
+    try {
+        const account = await Account.findOne({ username }).select('isMaster').lean();
+        res.json({ isMaster: !!account?.isMaster });
+    } catch (error) {
+        console.error('Falha ao confirmar papel para o compendio do VTT:', error.message);
+        res.status(500).json({ error: 'Failed to confirm role' });
     }
 });
 
@@ -2300,10 +2362,19 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
 
     // O usuario no VTT e sempre a conta do site (SSO entra com ela).
     // Qualquer username no corpo e ignorado de proposito.
-    const { ficha: fichaNome, accountUsername, personagem, creator, room_name: roomName, location_id: locationId, create_token: createToken } = req.body;
+    const { ficha: fichaNome, accountUsername, personagem, creator, room_name: roomName, location_id: locationId, create_token: createToken, token_uuid: tokenUuid } = req.body;
     if (![fichaNome, accountUsername, personagem, creator, roomName].every(value => typeof value === 'string' && value.trim())
         || (typeof locationId !== 'string' && typeof locationId !== 'number')) {
         return res.status(400).json({ error: 'Informe ficha, conta, personagem, campanha e localização.' });
+    }
+    // Token existente escolhido pelo mestre vai por uuid, nunca por
+    // nome solto. Criar token novo e escolher um existente sao
+    // caminhos excludentes.
+    const tokenEscolhido = typeof tokenUuid === 'string' && tokenUuid.trim() ? tokenUuid.trim() : null;
+    if ((tokenUuid !== undefined && tokenUuid !== null && !tokenEscolhido)
+        || (tokenEscolhido && tokenEscolhido.length > 128)
+        || (tokenEscolhido && createToken === true)) {
+        return res.status(400).json({ error: 'Informe um token válido ou peça para criar um novo, não os dois.' });
     }
 
     try {
@@ -2329,19 +2400,34 @@ app.post('/api/mapas/associar', authenticateToken, async (req, res) => {
                 room_name: roomName.trim(),
                 location_id: locationId,
                 create_token: createToken === true,
-                character_id: String(ficha._id)
+                token_uuid: tokenEscolhido || undefined,
+                character_id: String(ficha._id),
+                ficha: payloadFichaVtt(ficha)
             }),
             signal: AbortSignal.timeout(10000)
         });
-        const data = await response.json().catch(() => ({}));
+        const corpo = await response.text().catch(() => '');
+        let data = {};
+        try { data = JSON.parse(corpo); } catch { data = { error: corpo.trim() }; }
         if (!response.ok || !data.ok || typeof data.redirect_path !== 'string') {
             console.warn(`PlanarAlly rejeitou o vínculo de mapa (HTTP ${response.status}).`);
-            return res.status(502).json({ error: data.error || 'PlanarAlly não confirmou o vínculo do mapa.' });
+            const status = [400, 404, 409].includes(response.status) ? response.status : 502;
+            return res.status(status).json({ error: data.error || 'PlanarAlly não confirmou o vínculo do mapa. Confira o token escolhido e tente de novo.' });
+        }
+        if (!Number(data.tokens_vinculados)) {
+            return res.status(409).json({
+                error: 'Nenhum token foi vinculado nesta localização. Selecione um token existente ou peça para criar um novo.'
+            });
         }
 
         const planarAllyMap = {
             username: account.username,
-            personagem: personagem.trim(),
+            personagem: typeof data.personagem === 'string' && data.personagem.trim()
+                ? data.personagem.trim()
+                : personagem.trim(),
+            token_uuid: typeof data.token_uuid === 'string' && data.token_uuid
+                ? data.token_uuid
+                : tokenEscolhido || undefined,
             creator: creator.trim(),
             room_name: roomName.trim(),
             location_id: locationId,
@@ -2441,7 +2527,8 @@ app.post('/api/mapas/reassociar', authenticateToken, async (req, res) => {
                 if (otherLink.creator === link.creator
                     && otherLink.room_name === link.room_name
                     && String(otherLink.location_id) === String(link.location_id)
-                    && String(otherLink.personagem || '').toLowerCase() === String(link.personagem || '').toLowerCase()) {
+                    && ((link.token_uuid && otherLink.token_uuid === link.token_uuid)
+                        || String(otherLink.personagem || '').toLowerCase() === String(link.personagem || '').toLowerCase())) {
                     conflitos.push(otherFicha.nome);
                 }
             });
@@ -2467,7 +2554,12 @@ app.post('/api/mapas/reassociar', authenticateToken, async (req, res) => {
                 room_name: link.room_name,
                 location_id: Number(link.location_id),
                 create_token: false,
-                character_id: String(ficha._id)
+                // Reparo pelo token salvo, por uuid, quando o vinculo
+                // ja tem um. Vinculo antigo sem uuid segue pelo
+                // carimbo da ficha, nunca pelo nome.
+                token_uuid: typeof link.token_uuid === 'string' && link.token_uuid ? link.token_uuid : undefined,
+                character_id: String(ficha._id),
+                ficha: payloadFichaVtt(ficha)
             }),
             signal: AbortSignal.timeout(10000)
         });
@@ -2516,6 +2608,7 @@ app.post('/api/mapas/reassociar', authenticateToken, async (req, res) => {
                 body: JSON.stringify({
                     username: link.username,
                     personagem: link.personagem,
+                    character_id: String(ficha._id),
                     creator: link.creator,
                     room_name: link.room_name,
                     location_id: Number(link.location_id),
@@ -2537,6 +2630,12 @@ app.post('/api/mapas/reassociar', authenticateToken, async (req, res) => {
             ...link,
             username: account.username,
             accountUsername: account.username,
+            personagem: typeof assocData.personagem === 'string' && assocData.personagem.trim()
+                ? assocData.personagem.trim()
+                : link.personagem,
+            token_uuid: typeof assocData.token_uuid === 'string' && assocData.token_uuid
+                ? assocData.token_uuid
+                : link.token_uuid,
             redirect_path: assocData.redirect_path || link.redirect_path,
             location: assocData.location || link.location,
             scope: 'location'
@@ -2650,6 +2749,7 @@ app.post('/api/mapas/revogar', authenticateToken, async (req, res) => {
             body: JSON.stringify({
                 username: link.username,
                 personagem: link.personagem,
+                character_id: String(ficha._id),
                 creator: link.creator,
                 room_name: link.room_name,
                 location_id: Number(link.location_id),

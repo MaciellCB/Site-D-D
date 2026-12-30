@@ -23,7 +23,7 @@ from ...db.models.room import Room
 from ...db.models.shape import Shape
 from ...db.typed import safe_update_model_from_dict
 from ...logs import logger
-from ...models.access import has_ownership
+from ...models.access import has_ownership, is_owner_or_dm
 from ...models.role import Role
 from ...mods.dev import load_dev_mods
 from ...state.game import game_state
@@ -142,7 +142,7 @@ async def load_location(sid: str, location: Location, *, complete=False):
         characters = Character.select().where(Character.campaign == pr.room)
         await _send_game(
             "Characters.Set",
-            [c.as_pydantic() for c in characters if has_ownership(c.shape, pr, edit=True)],
+            [c.as_pydantic() for c in characters if is_owner_or_dm(c.shape, pr)],
             room=sid,
         )
 

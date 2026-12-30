@@ -82,10 +82,10 @@ function hideModal(): void {
 .modal-header {
     position: relative;
     padding: 0.85rem 3.25rem 0.85rem 1rem;
-    border-bottom: 1px solid rgba(192, 132, 212, 0.24);
+    border-bottom: 1px solid var(--shell-border-soft, rgba(148, 163, 184, 0.18));
     border-radius: 0.85rem 0.85rem 0 0;
     background: linear-gradient(120deg, rgba(76, 29, 149, 0.85), rgba(30, 27, 75, 0.92));
-    color: #f5eafa;
+    color: #fff;
     font-size: 1.05rem;
     font-weight: bold;
     cursor: move;
@@ -96,8 +96,8 @@ function hideModal(): void {
     top: 50%;
     right: 0.45rem;
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     place-items: center;
     padding: 0;
     border: 1px solid transparent;
@@ -123,8 +123,8 @@ function hideModal(): void {
     max-width: calc(100vw - 1rem);
     max-height: min(82dvh, 760px);
     overflow: auto;
-    background: #10131f;
-    color: #eee3f3;
+    background: var(--shell-bg-solid, #10131f);
+    color: var(--shell-text, #f2effc);
 }
 
 * {
@@ -135,7 +135,7 @@ function hideModal(): void {
     width: 10rem;
     flex: 0 0 10rem;
     padding: 0.6rem;
-    border-right: 1px solid rgba(192, 132, 212, 0.18);
+    border-right: 1px solid var(--shell-border-soft, rgba(148, 163, 184, 0.18));
     background: rgba(6, 8, 15, 0.55);
 }
 
@@ -154,7 +154,7 @@ function hideModal(): void {
     padding: 0.65rem 0.75rem;
     border: 1px solid transparent;
     border-radius: 0.5rem;
-    color: #bfb0c6;
+    color: var(--shell-text-dim, #bdb8d6);
     text-align: left;
     transition:
         background-color 150ms ease,
@@ -164,8 +164,8 @@ function hideModal(): void {
 
 .selected,
 .category:hover {
-    border-color: rgba(192, 132, 212, 0.28);
-    background: rgba(156, 39, 176, 0.2);
+    border-color: rgba(196, 181, 253, 0.5);
+    background: var(--shell-accent-soft, rgba(139, 92, 246, 0.22));
     color: #fff;
     cursor: pointer;
     font-weight: 700;
@@ -176,10 +176,10 @@ function hideModal(): void {
         .panel {
             min-width: min(24rem, calc(100vw - 12rem));
             padding: 1.1rem;
-            border: 1px solid rgba(192, 132, 212, 0.14);
+            border: 1px solid var(--shell-border-soft, rgba(148, 163, 184, 0.18));
             border-radius: 0 0 0.85rem 0;
-            background: #17111f;
-            color: #eee3f3;
+            background: rgba(255, 255, 255, 0.02);
+            color: var(--shell-text, #f2effc);
             display: grid;
             grid-template-columns: [setting] minmax(10rem, 1fr) [value] minmax(8rem, 1fr) [end];
             align-content: start;
@@ -187,43 +187,49 @@ function hideModal(): void {
 
             button {
                 padding: 0.55rem 0.8rem;
-                border: 1px solid rgba(192, 132, 212, 0.3);
-                border-radius: 0.45rem;
-                background: #251a2d;
-                color: #f2e7f6;
+                min-height: 2.75rem;
+                border: 1px solid rgba(139, 92, 246, 0.4);
+                border-radius: 0.65rem;
+                background: rgba(99, 102, 241, 0.16);
+                color: var(--shell-text, #f2effc);
+                cursor: pointer;
+                font: inherit;
+                font-weight: 650;
                 transition:
                     background-color 150ms ease,
                     border-color 150ms ease;
             }
 
             button:hover {
-                border-color: #c879dc;
-                background: #382044;
+                border-color: rgba(196, 181, 253, 0.65);
+                background: rgba(139, 92, 246, 0.3);
+                color: #fff;
             }
 
             select,
             input[type="text"],
             input[type="number"],
             textarea {
-                min-height: 2.3rem;
+                min-height: 2.75rem;
                 padding: 0.45rem 0.6rem;
-                border: 1px solid rgba(192, 132, 212, 0.24);
-                border-radius: 0.4rem;
-                background: #0d0a11;
-                color: #f4edf8;
+                border: 1px solid rgba(139, 92, 246, 0.35);
+                border-radius: 0.55rem;
+                background: var(--shell-input-bg, #0c0e18);
+                color: var(--shell-text, #f2effc);
+                font: inherit;
             }
 
             select:focus,
             input[type="text"]:focus,
             input[type="number"]:focus,
             textarea:focus {
-                border-color: #c879dc;
-                outline: 2px solid rgba(156, 39, 176, 0.24);
+                border-color: var(--shell-accent-light, #c4b5fd);
+                outline: 2px solid rgba(139, 92, 246, 0.35);
             }
 
             input[type="checkbox"],
             input[type="radio"] {
-                accent-color: #9c27b0;
+                accent-color: var(--shell-accent, #8b5cf6);
             }
 
             input[type="number"],
@@ -262,16 +268,20 @@ function hideModal(): void {
         }
 
         .header {
-            line-height: 0.1em;
-            margin: 20px 0 15px;
-            font-style: italic;
+            line-height: 1.3;
+            margin: 1.1rem 0 0.6rem;
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: 750;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
             overflow: hidden;
             padding: 0.5em;
 
             &:after {
                 position: relative;
                 width: 100%;
-                border-bottom: 1px solid rgba(224, 170, 255, 0.3);
+                border-bottom: 1px solid var(--shell-border-soft, rgba(148, 163, 184, 0.18));
                 content: "";
                 margin-right: -100%;
                 margin-left: 10px;
@@ -280,10 +290,10 @@ function hideModal(): void {
         }
 
         .danger {
-            color: #7c3aed;
+            color: var(--shell-danger, #f87171);
 
             &:hover {
-                text-shadow: 0px 0px 1px #7c3aed;
+                color: #fca5a5;
                 cursor: pointer;
             }
         }
@@ -295,8 +305,8 @@ function hideModal(): void {
         }
 
         input[type="checkbox"] {
-            width: 16px;
-            height: 23px;
+            width: 1.25rem;
+            height: 1.25rem;
             margin: 0;
             white-space: nowrap;
             display: inline-block;

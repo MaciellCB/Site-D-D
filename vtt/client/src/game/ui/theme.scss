@@ -16,14 +16,22 @@
     --shell-bg-soft: rgba(255, 255, 255, 0.045);
     --shell-border: rgba(139, 92, 246, 0.28);
     --shell-border-soft: rgba(148, 163, 184, 0.18);
-    --shell-text: #ece9f7;
-    --shell-text-dim: #a7a3c0;
+    --shell-text: #f2effc;
+    /* Dim claro o bastante para texto pequeno sobre o fundo escuro. */
+    --shell-text-dim: #bdb8d6;
     --shell-accent: #8b5cf6;
     --shell-accent-light: #c4b5fd;
     --shell-accent-soft: rgba(139, 92, 246, 0.22);
     --shell-danger: #f87171;
+    --shell-success: #4ade80;
+    --shell-warning: #fbbf24;
+    --shell-input-bg: #0c0e18;
+    --shell-focus-ring: 0 0 0 2px rgba(13, 16, 27, 0.9), 0 0 0 4px rgba(196, 181, 253, 0.85);
     --shell-shadow: 0 14px 42px rgba(0, 0, 0, 0.52), inset 0 1px rgba(255, 255, 255, 0.05);
     --shell-radius: 0.9rem;
+    --shell-radius-md: 0.65rem;
+    --shell-radius-sm: 0.5rem;
+    --shell-touch: 2.75rem;
     --shell-dock-height: 4.25rem;
 
     color: var(--shell-text);
@@ -38,6 +46,73 @@
     box-shadow: var(--shell-shadow);
     backdrop-filter: blur(14px);
     pointer-events: auto;
+}
+
+/*
+ * Base compartilhada de todos os painéis: mesma tipografia, foco de
+ * teclado visível, alvo de toque e pele de botão e campo. Painel
+ * nenhum inventa a própria geração visual.
+ */
+#ui button,
+#ui input,
+#ui select,
+#ui textarea {
+    font-family: inherit;
+}
+
+#ui button:focus-visible,
+#ui a:focus-visible,
+#ui [tabindex]:focus-visible {
+    outline: none;
+    box-shadow: var(--shell-focus-ring);
+}
+
+#ui input:focus-visible,
+#ui select:focus-visible,
+#ui textarea:focus-visible {
+    border-color: var(--shell-accent-light);
+    outline: 2px solid rgba(139, 92, 246, 0.35);
+    outline-offset: 1px;
+}
+
+#ui ::selection {
+    background: rgba(139, 92, 246, 0.55);
+    color: #fff;
+}
+
+#ui * {
+    scrollbar-width: thin;
+    scrollbar-color: #5b4ca0 transparent;
+}
+
+/* Estado vazio, carregando ou erro: texto curto e próximo passo. */
+#ui .shell-empty {
+    display: grid;
+    gap: 0.35rem;
+    padding: 1rem;
+    border: 1px dashed var(--shell-border-soft);
+    border-radius: var(--shell-radius-md);
+    background: var(--shell-bg-soft);
+    color: var(--shell-text-dim);
+    font-size: 0.85rem;
+    line-height: 1.45;
+    text-align: center;
+}
+
+#ui .shell-empty strong {
+    color: var(--shell-text);
+    font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #ui *,
+    #ui *::before,
+    #ui *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 /* Botão de ícone da casca: alvo de 44px, estado ativo roxo, foco visível. */
@@ -160,8 +235,8 @@
 
 #ui .shell-close-button {
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     flex: 0 0 auto;
     place-items: center;
     padding: 0;
@@ -192,7 +267,7 @@
 
     button {
         display: inline-flex;
-        min-height: 2.25rem;
+        min-height: 2.75rem;
         align-items: center;
         gap: 0.4rem;
         padding: 0.35rem 0.75rem;
@@ -290,7 +365,9 @@
 }
 
 #ui .ContextMenu li {
-    min-height: 2.25rem;
+    min-height: var(--shell-touch);
+    display: flex;
+    align-items: center;
     padding: 0.4rem 0.7rem;
     border-radius: 0.5rem;
     font-size: 0.85rem;
@@ -339,8 +416,8 @@
 
 #ui #close-assets {
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: var(--shell-touch);
+    height: var(--shell-touch);
     place-items: center;
     border-radius: 0.55rem;
     color: var(--shell-text-dim);
@@ -375,8 +452,8 @@
 
 #ui #close-notes {
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: var(--shell-touch);
+    height: var(--shell-touch);
     place-items: center;
     border-radius: 0.55rem;
     color: var(--shell-text-dim);
@@ -410,8 +487,8 @@
 
 #ui #close-compendium {
     display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: var(--shell-touch);
+    height: var(--shell-touch);
     place-items: center;
     border-radius: 0.55rem;
     color: var(--shell-text-dim);

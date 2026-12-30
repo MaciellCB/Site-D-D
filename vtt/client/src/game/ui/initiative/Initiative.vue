@@ -332,6 +332,14 @@ function setInitiative(shape: GlobalId, value: string): void {
     if (initiativeSystem.owns(shape)) initiativeSystem.setInitiative(shape, numValue, true);
 }
 
+// Alternativa ao arrastar, para toque e teclado.
+function moveEntry(index: number, direction: -1 | 1): void {
+    const data = initiativeSystem.getDataSet();
+    const target = index + direction;
+    if (!gameState.raw.isDm || target < 0 || target >= data.length) return;
+    initiativeSystem.changeOrder(data[index]!.globalId, index, target);
+}
+
 function changeOrder(event: SortableEvent): void {
     const realEvent = event as DraggableEvent<InitiativeData>;
     if (gameState.raw.isDm && realEvent.newIndex !== realEvent.oldIndex)
@@ -436,6 +444,42 @@ function n(e: any): number {
                                             </div>
                                             <div v-if="gameState.reactive.isDm" class="drag-handle">
                                                 <font-awesome-icon icon="grip-vertical" style="cursor: grab" />
+                                            </div>
+                                            <div v-if="gameState.reactive.isDm" class="move-entry-buttons">
+                                                <button
+                                                    type="button"
+                                                    :aria-label="
+                                                        t('game.ui.shell.move_up', {}, { default: 'Mover para cima' })
+                                                    "
+                                                    :title="
+                                                        t('game.ui.shell.move_up', {}, { default: 'Mover para cima' })
+                                                    "
+                                                    :disabled="index === 0"
+                                                    @click="moveEntry(index, -1)"
+                                                >
+                                                    <font-awesome-icon icon="chevron-up" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    :aria-label="
+                                                        t(
+                                                            'game.ui.shell.move_down',
+                                                            {},
+                                                            { default: 'Mover para baixo' },
+                                                        )
+                                                    "
+                                                    :title="
+                                                        t(
+                                                            'game.ui.shell.move_down',
+                                                            {},
+                                                            { default: 'Mover para baixo' },
+                                                        )
+                                                    "
+                                                    :disabled="index === initiativeSystem.getDataSet().length - 1"
+                                                    @click="moveEntry(index, 1)"
+                                                >
+                                                    <font-awesome-icon icon="chevron-down" />
+                                                </button>
                                             </div>
                                             <div v-else style="margin-right: 0.5rem"></div>
                                             <div v-if="hasImage(actor)" class="initiative-portrait">
@@ -837,10 +881,14 @@ function n(e: any): number {
     align-items: center;
     justify-content: center;
     height: 100%;
-    font-style: italic;
+    color: var(--shell-text-dim);
+    font-size: 0.85rem;
+    line-height: 1.45;
+    text-align: center;
     user-select: none;
     min-width: 0;
-    margin: 0 10px;
+    margin: 0 0.6rem;
+    padding: 0.8rem;
 }
 
 #initiative-list {
@@ -1273,8 +1321,8 @@ function n(e: any): number {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 2.25rem;
-    min-height: 2.25rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     border: solid 1px rgba(139, 92, 246, 0.55);
     border-radius: 0.55rem;
     padding: 0.35rem;
@@ -1419,5 +1467,36 @@ function n(e: any): number {
 .fade-enter-active,
 .fade-leave-active {
     transition: all 0.15s ease;
+}
+
+.move-entry-buttons {
+    display: flex;
+    gap: 0.1rem;
+
+    button {
+        display: grid;
+        width: 2.75rem;
+        height: 2.75rem;
+        place-items: center;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: 0.4rem;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        font-size: 0.7rem;
+
+        &:hover:not(:disabled),
+        &:focus-visible {
+            border-color: rgba(196, 181, 253, 0.55);
+            background: rgba(139, 92, 246, 0.22);
+            outline: none;
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.3;
+        }
+    }
 }
 </style>

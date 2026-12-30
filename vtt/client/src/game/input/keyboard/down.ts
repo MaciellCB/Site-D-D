@@ -3,7 +3,9 @@ import { DEFAULT_GRID_SIZE, GridType } from "../../../core/grid";
 import { FULL_SYNC } from "../../../core/models/types";
 import { ctrlOrCmdPressed } from "../../../core/utils";
 import { sendClientLocationOptions } from "../../api/emits/client";
+import { sendShapeMirrored } from "../../api/emits/shape/options";
 import { calculateDelta } from "../../drag";
+import { getGlobalId, getShape } from "../../id";
 import { ToolName } from "../../models/tools";
 import type { ISelectTool } from "../../models/tools";
 import { moveShapes } from "../../operations/movement";
@@ -17,12 +19,21 @@ import { floorSystem } from "../../systems/floors";
 import { floorState } from "../../systems/floors/state";
 import { gameState } from "../../systems/game/state";
 import { toggleNoteManager } from "../../systems/notes/ui";
+import { playerSystem } from "../../systems/players";
 import { positionSystem } from "../../systems/position";
 import { propertiesSystem } from "../../systems/properties";
 import { getProperties } from "../../systems/properties/state";
 import { selectedSystem } from "../../systems/selected";
+import { getSingleSelectedShapeId, selectedState } from "../../systems/selected/state";
 import { locationSettingsState } from "../../systems/settings/location/state";
 import { playerSettingsState } from "../../systems/settings/players/state";
+import {
+    startSpeakingAsHold,
+    toggleSpeakingAsPin,
+} from "../../systems/speaking/as";
+import { reactionForKey } from "../../systems/speaking/logic";
+import { facingForKey, mirroredForFacing } from "../../systems/tokenFx/logic";
+import { canReactTo, openReactionWheel, sendReactionLimited } from "../../systems/tokenFx/wheel";
 import { uiSystem } from "../../systems/ui";
 import { moveFloor } from "../../temp";
 import { toggleActiveMode, toolMap } from "../../tools/tools";
@@ -54,7 +65,76 @@ export async function onKeyDown(event: KeyboardEvent): Promise<void> {
             "Numpad8",
             "Numpad9",
         ];
-        if (navKeys.includes(event.code)) {
+        const reaction = reactionForKey(event);
+        if (reaction !== null) {
+            // Alt+1 exclama, Alt+2 coracao, Alt+3 interroga, no token
+            // selecionado. So dono de verdade ou mestre; servidor confere.
+            const shapeId = getSingleSelectedShapeId(selectedState.raw.selected, selectedState.raw.focus);
+            const username = playerSystem.getCurrentPlayer()?.name;
+            const canReact =
+                shapeId !== undefined &&
+                (gameState.raw.isDm ||
+                    (username !== undefined && accessSystem.getAccess(shapeId, username)?.edit === true));
+            const uuid = shapeId === undefined ? undefined : getGlobalId(shapeId);
+            if (canReact && uuid !== undefined) {
+                sendReactionLimited(uuid, reaction);
+            } else {
+                eventConsumed = false;
+            }
+        } else if (facingForKey(event) !== null) {
+            // [ ou virgula vira para a esquerda, ] ou ponto para a
+            // direita, reusando o espelho persistido do menu de
+            // contexto. So dono de verdade ou mestre; servidor confere.
+            // Sem selecao ou sem permissao, a tecla segue livre.
+            const facing = facingForKey(event)!;
+            const shapeId = getSingleSelectedShapeId(selectedState.raw.selected, selectedState.raw.focus);
+            const shape = shapeId === undefined ? undefined : getShape(shapeId);
+            const uuid = shapeId === undefined ? undefined : getGlobalId(shapeId);
+            if (shapeId !== undefined && shape !== undefined && uuid !== undefined && canReactTo(shapeId)) {
+                const mirrored = mirroredForFacing(facing);
+                if ((shape.options.mirrored ?? false) !== mirrored) {
+                    shape.options.mirrored = mirrored;
+                    sendShapeMirrored({ shape: uuid, value: mirrored });
+                    shape.invalidate(true);
+                }
+            } else {
+                eventConsumed = false;
+            }
+        } else if (
+            (event.code === "KeyR" || event.key === "r" || event.key === "R") &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            !event.repeat
+        ) {
+            // R abre a roda de reacoes sobre o token selecionado.
+            // Tecla livre: nenhum atalho existente usa R.
+            const shapeId = getSingleSelectedShapeId(selectedState.raw.selected, selectedState.raw.focus);
+            if (shapeId === undefined || !openReactionWheel(shapeId)) {
+                eventConsumed = false;
+            }
+        } else if (
+            (event.code === "KeyF" || event.code === "KeyV") &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            gameState.raw.isDm
+        ) {
+            // Mestre falando como NPC: F fixa ou solta o token
+            // selecionado, V segurada fala temporariamente como ele.
+            // Teclas livres: nenhum atalho existente usa F ou V solto.
+            const shapeId = getSingleSelectedShapeId(selectedState.raw.selected, selectedState.raw.focus);
+            const uuid = shapeId === undefined ? undefined : getGlobalId(shapeId);
+            if (uuid === undefined) {
+                eventConsumed = false;
+            } else if (event.code === "KeyF") {
+                if (!event.repeat) {
+                    toggleSpeakingAsPin(uuid, shapeId === undefined ? null : (getProperties(shapeId)?.name ?? null));
+                }
+            } else if (!event.repeat) {
+                startSpeakingAsHold(uuid, shapeId === undefined ? null : (getProperties(shapeId)?.name ?? null));
+            }
+        } else if (navKeys.includes(event.code)) {
             // Arrow keys & Numpad 1-4/6-9 - move the selection or the camera
             // todo: this should already be rounded
             const gridSize = DEFAULT_GRID_SIZE;

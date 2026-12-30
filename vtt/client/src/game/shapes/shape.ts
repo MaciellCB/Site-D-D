@@ -14,7 +14,7 @@ import type { GlobalId, LocalId } from "../../core/id";
 import { rotateAroundPoint } from "../../core/math";
 import { mostReadable } from "../../core/utils";
 import { calculateDelta } from "../drag";
-import { generateLocalId, dropId } from "../id";
+import { generateLocalId, dropId, getGlobalId } from "../id";
 import type { ILayer } from "../interfaces/layer";
 import type { IShape, ShapeSize } from "../interfaces/shape";
 import { LayerName } from "../models/floor";
@@ -27,14 +27,30 @@ import { auraSystem } from "../systems/auras";
 import type { CharacterId } from "../systems/characters/models";
 import { floorSystem } from "../systems/floors";
 import { floorState } from "../systems/floors/state";
-import { groupSystem } from "../systems/groups";
 import { gameState } from "../systems/game/state";
+import { groupSystem } from "../systems/groups";
 import { initiativeState } from "../systems/initiative/state";
 import { propertiesSystem } from "../systems/properties";
 import { getProperties } from "../systems/properties/state";
 import type { ShapeProperties } from "../systems/properties/types";
 import { VisionBlock } from "../systems/properties/types";
 import { locationSettingsState } from "../systems/settings/location/state";
+import { REACTION_GLYPHS } from "../systems/speaking/logic";
+import {
+    reactionTracker,
+    speakingAnimationEnabled,
+    speakingSettings,
+    speakingTracker,
+} from "../systems/speaking/state";
+import { conditionFx, conditionIdsFromLabels, fallenVisual, type ConditionFx } from "../systems/tokenFx/logic";
+import {
+    fallenTracker,
+    hpFxTracker,
+    publicHealthState,
+    tokenFxAnimationEnabled,
+    tokenFxSettings,
+    turnFxTracker,
+} from "../systems/tokenFx/state";
 import { trackerSystem } from "../systems/trackers";
 import type { BehindPatch } from "../vision/state";
 import { TriangulationTarget, visionState } from "../vision/state";
@@ -415,6 +431,121 @@ export abstract class Shape implements IShape {
      * @param customScale
      *  This is currently only used by Asset shapes to draw them at a custom scale.
      */
+    /**
+     * Deslocamento visual do "pulando ao falar", em pixels de tela.
+     * So desenho: centro, pontos, selecao, regua, area, nevoa e colisao
+     * continuam na posicao real. Fora do falando, e exatamente zero.
+     */
+    protected speakingOffsetPx(): number {
+        const globalId = getGlobalId(this.id);
+        if (globalId === undefined) return 0;
+        const now = performance.now();
+        if (!speakingTracker.present(globalId, now)) return 0;
+        const tokenHeightPx = g2lz(this.getBoundingBox().h);
+        return speakingTracker.offsetPx(
+            globalId,
+            now,
+            tokenHeightPx,
+            speakingSettings.intensity,
+            speakingAnimationEnabled(),
+        );
+    }
+
+    protected speakingEnvelope(): number {
+        const globalId = getGlobalId(this.id);
+        if (globalId === undefined) return 0;
+        return speakingTracker.envelope(globalId, performance.now());
+    }
+
+    /** Efeito de condicao no corpo, ou tudo desligado pelo interruptor. */
+    protected bodyConditionFx(): ConditionFx {
+        if (!tokenFxSettings.conditionFx) {
+            return {
+                fallen: false,
+                concentrating: false,
+                invisible: false,
+                poisoned: false,
+                frozen: false,
+                frightened: false,
+                blinded: false,
+            };
+        }
+        // Ficha vinculada manda pelos ids; token sem ficha, pelos
+        // indicadores sincronizados com o rotulo da condicao.
+        const fromTrackers = conditionIdsFromLabels(trackerSystem.getAll(this.id).map((t) => t.name));
+        return conditionFx([...(this.options.dndchanConditions ?? []), ...fromTrackers]);
+    }
+
+    hasAnimatedConditionFx(): boolean {
+        const fx = this.bodyConditionFx();
+        return fx.frightened || fx.concentrating;
+    }
+
+    /** Caido por vida zerada ou por condicao (caido, inconsciente). */
+    protected isFallen(): boolean {
+        return publicHealthState(this.options).band === "down" || this.bodyConditionFx().fallen;
+    }
+
+    /**
+     * Angulo do tombado, so da imagem: nome, barra e icones de
+     * condicao nao giram. Estilo so cinza ou so icone nao gira.
+     */
+    protected fallenAngle(): number {
+        const globalId = getGlobalId(this.id);
+        if (globalId === undefined) return 0;
+        const style = publicHealthState(this.options).fallenStyle;
+        const rotate = fallenVisual(style).rotate && this.isFallen();
+        return fallenTracker.angle(globalId, rotate, performance.now(), tokenFxAnimationEnabled());
+    }
+
+    /**
+     * Filtro da imagem do token: cinza do caido, reserva visual do
+     * limiar sem imagem escolhida (dessaturar e tom avermelhado
+     * discreto), dessaturacao leve do grave e tom esverdeado do
+     * envenenado. So a imagem filtra, nunca nome ou barra.
+     */
+    protected tokenImageFilter(): string {
+        const health = publicHealthState(this.options);
+        const fx = this.bodyConditionFx();
+        const parts: string[] = [];
+        if (this.isFallen() && fallenVisual(health.fallenStyle).gray) {
+            parts.push("grayscale(1) brightness(0.92)");
+        } else if (health.fallback) {
+            parts.push("saturate(0.5) sepia(0.45) hue-rotate(-15deg) brightness(0.94)");
+        } else if (health.desaturate) {
+            parts.push("saturate(0.55)");
+        }
+        if (fx.poisoned) parts.push("sepia(0.35) hue-rotate(55deg) saturate(1.1)");
+        return parts.join(" ");
+    }
+
+    /**
+     * Deslocamento visual total em pixels de tela: pulo ao falar,
+     * tremida do dano, pulinho da vez e tremor do amedrontado.
+     * Paralisado ou atordoado fica parado, sem pulo nenhum. So
+     * desenho: posicao real, selecao e colisao nao mudam.
+     */
+    protected visualOffsetPx(): { x: number; y: number } {
+        const globalId = getGlobalId(this.id);
+        if (globalId === undefined) return { x: 0, y: 0 };
+        const fx = this.bodyConditionFx();
+        if (fx.frozen) return { x: 0, y: 0 };
+        const now = performance.now();
+        const animate = tokenFxAnimationEnabled();
+        let x = 0;
+        let y = this.speakingOffsetPx();
+        if (tokenFxSettings.hpFx) {
+            for (const view of hpFxTracker.views(globalId, now, animate)) x += view.shakePx;
+        }
+        const turn = turnFxTracker.view(globalId, now, animate);
+        if (turn !== undefined) y += turn.hopPx;
+        if (fx.frightened && animate) {
+            x += Math.sin(now / 45) * 1.6;
+            y += Math.cos(now / 60) * 0.8;
+        }
+        return { x, y };
+    }
+
     draw(
         ctx: CanvasRenderingContext2D,
         lightRevealRender: boolean,
@@ -428,8 +559,18 @@ export abstract class Shape implements IShape {
 
         const center = g2l(customScale?.center ?? this.center);
         const pixelRatio = renderingState.pixelRatio.value;
+        // O pulo entra so aqui, na transformacao do desenho. Miniatura de
+        // token fora da tela (customScale) e render de luz nao pulam.
+        const offset = lightRevealRender || customScale !== undefined ? { x: 0, y: 0 } : this.visualOffsetPx();
 
-        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, center.x * pixelRatio, center.y * pixelRatio);
+        ctx.setTransform(
+            pixelRatio,
+            0,
+            0,
+            pixelRatio,
+            (center.x + offset.x) * pixelRatio,
+            (center.y + offset.y) * pixelRatio,
+        );
         ctx.rotate(this.angle);
     }
 
@@ -450,12 +591,20 @@ export abstract class Shape implements IShape {
         const props = getProperties(this.id);
         if (props === undefined) return console.error("Missing props");
 
+        // Marcas, barras e selo acompanham o deslocamento visual do
+        // token, sem espelhar nem girar junto com a imagem.
+        const visualOffset = this.visualOffsetPx();
+        const speakingDy = visualOffset.y;
+        const speakingDx = visualOffset.x;
+
         let bbox: BoundingRect | undefined;
         const conditions =
             this.options.dndchanConditions?.filter((condition) => condition in DND_CONDITION_MARKS) ?? [];
         if (conditions.length > 0) {
             bbox = this.getBoundingBox();
             const topLeft = g2l(bbox.topLeft);
+            topLeft.x += speakingDx;
+            topLeft.y += speakingDy;
             const markHeight = Math.max(12, Math.min(20, g2lz(Math.min(bbox.w, bbox.h) * 0.22)));
             const markGap = 2;
             const visibleConditions = conditions.slice(0, 3);
@@ -463,19 +612,28 @@ export abstract class Shape implements IShape {
             ctx.font = `bold ${Math.max(7, Math.min(11, markHeight * 0.55))}px sans-serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            visibleConditions.forEach((condition, index) => {
-                const x = topLeft.x + index * (markHeight + markGap);
+            // Exaustao mostra o nivel na marca: EX2, EX3 e assim por diante.
+            const exhaustionLevel = this.options.dndchanExhaustionLevel;
+            const markText = (condition: string): string =>
+                condition === "exhaustion" && typeof exhaustionLevel === "number" && exhaustionLevel > 0
+                    ? `EX${Math.min(6, Math.trunc(exhaustionLevel))}`
+                    : DND_CONDITION_MARKS[condition]!;
+            let markX = topLeft.x;
+            visibleConditions.forEach((condition) => {
+                const text = markText(condition);
+                const markWidth = text.length > 2 ? markHeight * 1.45 : markHeight;
                 ctx.fillStyle = "rgba(25, 16, 31, 0.9)";
                 ctx.strokeStyle = "#d6a5e8";
                 ctx.lineWidth = 1;
-                ctx.fillRect(x, topLeft.y, markHeight, markHeight);
-                ctx.strokeRect(x, topLeft.y, markHeight, markHeight);
+                ctx.fillRect(markX, topLeft.y, markWidth, markHeight);
+                ctx.strokeRect(markX, topLeft.y, markWidth, markHeight);
                 ctx.fillStyle = "#f4e4ff";
-                ctx.fillText(DND_CONDITION_MARKS[condition]!, x + markHeight / 2, topLeft.y + markHeight / 2);
+                ctx.fillText(text, markX + markWidth / 2, topLeft.y + markHeight / 2);
+                markX += markWidth + markGap;
             });
 
             if (conditions.length > visibleConditions.length) {
-                const x = topLeft.x + visibleConditions.length * (markHeight + markGap);
+                const x = markX;
                 ctx.fillStyle = "rgba(25, 16, 31, 0.9)";
                 ctx.strokeStyle = "#d6a5e8";
                 ctx.fillRect(x, topLeft.y, markHeight, markHeight);
@@ -494,6 +652,8 @@ export abstract class Shape implements IShape {
             if (actor?.localId === this.id && (actor.isVisible || dmView)) {
                 if (bbox === undefined) bbox = this.getBoundingBox();
                 const center = g2l(bbox.center);
+                center.x += speakingDx;
+                center.y += speakingDy;
                 const radius = Math.max(g2lz(bbox.w), g2lz(bbox.h)) / 2 + 7;
                 ctx.beginPath();
                 ctx.arc(center.x, center.y, radius, 0, 2 * Math.PI);
@@ -510,6 +670,8 @@ export abstract class Shape implements IShape {
         if (props.showBadge) {
             bbox = this.getBoundingBox();
             const location = g2l(bbox.botRight);
+            location.x += speakingDx;
+            location.y += speakingDy;
             const crossLength = g2lz(Math.min(bbox.w, bbox.h));
             const r = crossLength * 0.2;
             ctx.strokeStyle = "black";
@@ -531,12 +693,21 @@ export abstract class Shape implements IShape {
         if (this.showHighlight) {
             if (bbox === undefined) bbox = this.getBoundingBox();
             ctx.strokeStyle = "rgba(226, 232, 240, 0.9)";
-            ctx.strokeRect(g2lx(bbox.topLeft.x) - 5, g2ly(bbox.topLeft.y) - 5, g2lz(bbox.w) + 10, g2lz(bbox.h) + 10);
+            ctx.strokeRect(
+                g2lx(bbox.topLeft.x) - 5 + speakingDx,
+                g2ly(bbox.topLeft.y) - 5 + speakingDy,
+                g2lz(bbox.w) + 10,
+                g2lz(bbox.h) + 10,
+            );
         }
         if (props.isDefeated) {
             if (bbox === undefined) bbox = this.getBoundingBox();
             const crossTL = g2l(bbox.topLeft);
+            crossTL.x += speakingDx;
+            crossTL.y += speakingDy;
             const crossBR = g2l(bbox.botRight);
+            crossBR.x += speakingDx;
+            crossBR.y += speakingDy;
             const crossLength = g2lz(Math.max(bbox.w, bbox.h));
             const r = crossLength * 0.2;
             ctx.strokeStyle = "red";
@@ -557,7 +728,10 @@ export abstract class Shape implements IShape {
                 ctx.strokeStyle = "black";
                 ctx.lineWidth = g2lz(0.5);
                 const topLeft = g2l(bbox.topLeft);
+                topLeft.x += speakingDx;
+                topLeft.y += speakingDy;
                 const botRight = g2l(bbox.botRight);
+                botRight.x += speakingDx;
                 const rectX = topLeft.x;
                 const rectY = topLeft.y - g2lz(10 + barOffset);
                 const rectWidth = botRight.x - topLeft.x; // - g2lz(10);
@@ -572,6 +746,203 @@ export abstract class Shape implements IShape {
                 ctx.rect(rectX, rectY, rectWidth, rectHeight);
                 ctx.stroke();
                 barOffset += 10;
+            }
+        }
+        // Anel discreto de falando, com o nome em destaque quando o nome
+        // ja e visivel. Fica mesmo com o pulo desligado ou movimento
+        // reduzido: nesses casos so o anel aparece, sem subir e descer.
+        const envelope = this.speakingEnvelope();
+        if (envelope > 0) {
+            if (bbox === undefined) bbox = this.getBoundingBox();
+            const center = g2l(bbox.center);
+            center.x += speakingDx;
+            center.y += speakingDy;
+            const radiusX = g2lz(bbox.w) / 2 + 5;
+            const radiusY = g2lz(bbox.h) / 2 + 5;
+            ctx.beginPath();
+            ctx.ellipse(center.x, center.y, radiusX, radiusY, 0, 0, 2 * Math.PI);
+            ctx.strokeStyle = `rgba(74, 222, 128, ${0.28 * envelope})`;
+            ctx.lineWidth = 7;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(center.x, center.y, radiusX, radiusY, 0, 0, 2 * Math.PI);
+            ctx.strokeStyle = `rgba(74, 222, 128, ${0.9 * envelope})`;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            if (props.nameVisible && props.name) {
+                ctx.font = "bold 12px sans-serif";
+                const textWidth = ctx.measureText(props.name).width;
+                const pillW = textWidth + 16;
+                const pillH = 20;
+                const pillX = center.x - pillW / 2;
+                const pillY = g2ly(bbox.topLeft.y) + speakingDy - pillH - 8 - g2lz(barOffset);
+                ctx.beginPath();
+                ctx.roundRect(pillX, pillY, pillW, pillH, 10);
+                ctx.fillStyle = `rgba(18, 32, 22, ${0.88 * envelope})`;
+                ctx.fill();
+                ctx.strokeStyle = `rgba(74, 222, 128, ${0.8 * envelope})`;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.fillStyle = `rgba(240, 253, 244, ${envelope})`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(props.name, center.x, pillY + pillH / 2 + 0.5);
+            }
+        }
+        // Efeitos visuais do token: condicao no corpo, dano e cura,
+        // vez na iniciativa e reacao grande. Tudo efemero e so desenho.
+        const globalId = getGlobalId(this.id);
+        const now = performance.now();
+        const animate = tokenFxAnimationEnabled();
+        const bodyFx = this.bodyConditionFx();
+        const health = publicHealthState(this.options);
+        const needsBox =
+            bodyFx.concentrating ||
+            bodyFx.blinded ||
+            bodyFx.frozen ||
+            (this.isFallen() && fallenVisual(health.fallenStyle).icon) ||
+            (globalId !== undefined &&
+                ((tokenFxSettings.hpFx && hpFxTracker.views(globalId, now, animate).length > 0) ||
+                    turnFxTracker.view(globalId, now, animate) !== undefined ||
+                    reactionTracker.get(globalId, now) !== undefined));
+        if (needsBox && bbox === undefined) bbox = this.getBoundingBox();
+        if (bbox !== undefined) {
+            const center = g2l(bbox.center);
+            center.x += speakingDx;
+            center.y += speakingDy;
+            const topY = g2ly(bbox.topLeft.y) + speakingDy;
+            const botY = g2ly(bbox.botRight.y) + speakingDy;
+            const radiusX = g2lz(bbox.w) / 2;
+            const radiusY = g2lz(bbox.h) / 2;
+
+            if (bodyFx.concentrating) {
+                // Anel proprio pulsante, diferente do anel de falando.
+                const pulse = animate ? 0.65 + 0.35 * Math.sin(now / 280) : 0.85;
+                ctx.beginPath();
+                ctx.ellipse(center.x, center.y, radiusX + 9, radiusY + 9, 0, 0, 2 * Math.PI);
+                ctx.strokeStyle = `rgba(45, 212, 191, ${0.75 * pulse})`;
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([7, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            if (bodyFx.blinded) {
+                // Olhos fechados sobre o token.
+                ctx.strokeStyle = "rgba(30, 20, 45, 0.9)";
+                ctx.lineWidth = 2.5;
+                ctx.lineCap = "round";
+                for (const side of [-1, 1]) {
+                    ctx.beginPath();
+                    ctx.arc(center.x + side * 11, topY + 14, 7, Math.PI * 0.15, Math.PI * 0.85);
+                    ctx.stroke();
+                }
+                ctx.lineCap = "butt";
+            }
+            if (bodyFx.frozen) {
+                // Parado: floco simples no canto, imagem sem pulo.
+                const fxX = center.x + radiusX - 4;
+                const fxY = topY + 10;
+                ctx.strokeStyle = "rgba(125, 211, 252, 0.95)";
+                ctx.lineWidth = 2;
+                ctx.lineCap = "round";
+                for (let i = 0; i < 3; i++) {
+                    const angle = (i * Math.PI) / 3;
+                    ctx.beginPath();
+                    ctx.moveTo(fxX - Math.cos(angle) * 7, fxY - Math.sin(angle) * 7);
+                    ctx.lineTo(fxX + Math.cos(angle) * 7, fxY + Math.sin(angle) * 7);
+                    ctx.stroke();
+                }
+                ctx.lineCap = "butt";
+            }
+            if (this.isFallen() && fallenVisual(health.fallenStyle).icon) {
+                // Estilo so icone: caveirinha desenhada sobre o token.
+                const r = 13;
+                const cy = topY - r - 4 - g2lz(barOffset);
+                ctx.beginPath();
+                ctx.arc(center.x, cy, r, 0, 2 * Math.PI);
+                ctx.fillStyle = "rgba(25, 16, 31, 0.92)";
+                ctx.fill();
+                ctx.strokeStyle = "rgba(226, 232, 240, 0.9)";
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.fillStyle = "#e2e8f0";
+                ctx.beginPath();
+                ctx.arc(center.x - 4.5, cy - 1, 2.6, 0, 2 * Math.PI);
+                ctx.arc(center.x + 4.5, cy - 1, 2.6, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.fillRect(center.x - 4, cy + 5, 8, 2);
+            }
+            if (globalId !== undefined && tokenFxSettings.hpFx) {
+                for (const view of hpFxTracker.views(globalId, now, animate)) {
+                    const damage = view.delta < 0;
+                    // Anel pulsando: vermelho no dano, verde na cura.
+                    ctx.beginPath();
+                    ctx.ellipse(
+                        center.x,
+                        center.y,
+                        radiusX + 4 + (1 - view.pulse) * 10,
+                        radiusY + 4 + (1 - view.pulse) * 10,
+                        0,
+                        0,
+                        2 * Math.PI,
+                    );
+                    ctx.strokeStyle = damage
+                        ? `rgba(239, 68, 68, ${0.85 * view.pulse})`
+                        : `rgba(74, 222, 128, ${0.8 * view.pulse})`;
+                    ctx.lineWidth = 3.5;
+                    ctx.stroke();
+                    if (!damage) {
+                        // Brilho da cura subindo junto do numero.
+                        ctx.beginPath();
+                        ctx.ellipse(center.x, center.y, radiusX, radiusY, 0, 0, 2 * Math.PI);
+                        ctx.fillStyle = `rgba(74, 222, 128, ${0.16 * view.pulse})`;
+                        ctx.fill();
+                    }
+                    // Numero flutuante com a diferenca aplicada.
+                    const label = damage ? `${view.delta}` : `+${view.delta}`;
+                    ctx.font = "800 22px sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    const labelY = topY - 16 - g2lz(barOffset) + view.risePx;
+                    ctx.lineWidth = 4;
+                    ctx.strokeStyle = `rgba(15, 8, 20, ${0.85 * view.alpha})`;
+                    ctx.strokeText(label, center.x, labelY);
+                    ctx.fillStyle = damage ? `rgba(248, 113, 113, ${view.alpha})` : `rgba(74, 222, 128, ${view.alpha})`;
+                    ctx.fillText(label, center.x, labelY);
+                }
+            }
+            if (globalId !== undefined) {
+                const turn = turnFxTracker.view(globalId, now, animate);
+                if (turn !== undefined) {
+                    // Linha embaixo varrendo e sumindo, junto do anel
+                    // de vez que ja existia. So na troca de vez.
+                    const width = Math.max(24, g2lz(bbox.w));
+                    const x0 = center.x - width / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(x0, botY + 8);
+                    ctx.lineTo(x0 + width * turn.sweep, botY + 8);
+                    ctx.strokeStyle = `rgba(196, 181, 253, ${0.95 * turn.alpha})`;
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = "round";
+                    ctx.stroke();
+                    ctx.lineCap = "butt";
+                }
+            }
+            // Reacao grande sobre o token, some sozinha.
+            const reaction = globalId === undefined ? undefined : reactionTracker.get(globalId, now);
+            if (reaction !== undefined) {
+                const r = 22 * reaction.scale;
+                const cx = center.x;
+                const cy = topY - r - 10 - g2lz(barOffset);
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+                ctx.fillStyle = `rgba(255, 251, 235, ${0.96 * reaction.alpha})`;
+                ctx.fill();
+                ctx.strokeStyle = `rgba(217, 119, 6, ${0.95 * reaction.alpha})`;
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                drawReactionGlyph(ctx, reaction.kind, cx, cy, r, reaction.alpha);
             }
         }
         if (this._dependentShapes.length > 0) {
@@ -749,5 +1120,85 @@ export abstract class Shape implements IShape {
         }
         this._dependentShapes = [];
         this.invalidate(true);
+    }
+}
+
+/**
+ * Simbolo da reacao desenhado no canvas, sem depender de emoji do
+ * sistema: coracao, estrela, caveira e raiva sao vetores; exclama,
+ * duvida, sono e risada sao texto simples.
+ */
+function drawReactionGlyph(
+    ctx: CanvasRenderingContext2D,
+    kind: keyof typeof REACTION_GLYPHS,
+    cx: number,
+    cy: number,
+    r: number,
+    alpha: number,
+): void {
+    const ink = kind === "heart" ? `rgba(220, 38, 38, ${alpha})` : `rgba(146, 64, 14, ${alpha})`;
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const u = r / 12;
+    switch (kind) {
+        case "heart":
+            ctx.beginPath();
+            ctx.moveTo(cx, cy + 7 * u);
+            ctx.bezierCurveTo(cx - 9 * u, cy + 1 * u, cx - 7.5 * u, cy - 7 * u, cx - 3.5 * u, cy - 7 * u);
+            ctx.bezierCurveTo(cx - 1.2 * u, cy - 7 * u, cx, cy - 5 * u, cx, cy - 3.4 * u);
+            ctx.bezierCurveTo(cx, cy - 5 * u, cx + 1.2 * u, cy - 7 * u, cx + 3.5 * u, cy - 7 * u);
+            ctx.bezierCurveTo(cx + 7.5 * u, cy - 7 * u, cx + 9 * u, cy + 1 * u, cx, cy + 7 * u);
+            ctx.fill();
+            break;
+        case "star":
+            ctx.beginPath();
+            for (let i = 0; i < 10; i++) {
+                const angle = (i * Math.PI) / 5 - Math.PI / 2;
+                const radius = i % 2 === 0 ? 8.5 * u : 3.6 * u;
+                const x = cx + Math.cos(angle) * radius;
+                const y = cy + Math.sin(angle) * radius;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            break;
+        case "skull":
+            ctx.beginPath();
+            ctx.arc(cx, cy - 1.5 * u, 6.8 * u, Math.PI, 0);
+            ctx.lineTo(cx + 6.8 * u, cy + 3 * u);
+            ctx.lineTo(cx + 3.8 * u, cy + 3 * u);
+            ctx.lineTo(cx + 3.8 * u, cy + 7 * u);
+            ctx.lineTo(cx - 3.8 * u, cy + 7 * u);
+            ctx.lineTo(cx - 3.8 * u, cy + 3 * u);
+            ctx.lineTo(cx - 6.8 * u, cy + 3 * u);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = `rgba(255, 251, 235, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(cx - 3 * u, cy + 0.5 * u, 1.9 * u, 0, 2 * Math.PI);
+            ctx.arc(cx + 3 * u, cy + 0.5 * u, 1.9 * u, 0, 2 * Math.PI);
+            ctx.fill();
+            break;
+        case "anger":
+            ctx.lineWidth = 2.4 * u;
+            ctx.lineCap = "round";
+            for (let i = 0; i < 4; i++) {
+                const angle = (i * Math.PI) / 4;
+                ctx.beginPath();
+                ctx.moveTo(cx - Math.cos(angle) * 7.5 * u, cy - Math.sin(angle) * 7.5 * u);
+                ctx.lineTo(cx - Math.cos(angle) * 2.2 * u, cy - Math.sin(angle) * 2.2 * u);
+                ctx.moveTo(cx + Math.cos(angle) * 2.2 * u, cy + Math.sin(angle) * 2.2 * u);
+                ctx.lineTo(cx + Math.cos(angle) * 7.5 * u, cy + Math.sin(angle) * 7.5 * u);
+                ctx.stroke();
+            }
+            ctx.lineCap = "butt";
+            break;
+        default:
+            ctx.font = `800 ${Math.round(kind === "sleep" || kind === "laugh" ? 13 * u : 17 * u)}px sans-serif`;
+            ctx.fillText(REACTION_GLYPHS[kind], cx, cy + 0.5);
+            break;
     }
 }

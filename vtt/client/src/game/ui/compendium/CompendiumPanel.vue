@@ -8,6 +8,8 @@ import { ruleMarkdown, rulePlugins } from "../../systems/compendium/markdown";
 import { compendiumState } from "../../systems/compendium/state";
 import type { RuleRef } from "../../systems/compendium/types";
 
+import SiteCatalog from "./SiteCatalog.vue";
+
 interface ListedEntry {
     ref: RuleRef;
     name: string;
@@ -43,6 +45,10 @@ defineExpose({ close });
 defineProps<{ modalIndex: number }>();
 
 const { t } = useI18n();
+
+// Catalogo do site e a aba principal. Regras so aparece quando um
+// complemento de sistema registra entradas.
+const tab = ref<"catalog" | "rules">("catalog");
 
 const query = ref("");
 const selectedRef = ref<RuleRef | undefined>();
@@ -230,106 +236,127 @@ function place(entry: ListedEntry): string {
         <div id="compendium" @click="$emit('focus')">
             <font-awesome-icon id="close-compendium" :icon="['far', 'window-close']" @click="close" />
             <header>{{ t("game.ui.compendium.title") }}</header>
-            <input v-model="query" type="search" :placeholder="t('game.ui.compendium.search')" />
-            <nav v-if="!searching && crumbs.length > 1">
-                <template v-for="(crumb, index) of crumbs" :key="index">
-                    <span v-if="index > 0">/</span>
-                    <button type="button" :disabled="index === crumbs.length - 1" @click="openCrumb(crumb.folder)">
-                        {{ crumb.label }}
-                    </button>
-                </template>
-            </nav>
-            <div id="compendium-body" :class="{ split: selected !== undefined }">
-                <div id="compendium-list">
-                    <p v-if="searching && results.length === 0">{{ t("game.ui.compendium.empty") }}</p>
-                    <template v-else-if="searching">
-                        <button
-                            v-for="entry of results"
-                            :key="entry.ref"
-                            type="button"
-                            :class="{ selected: selected?.ref === entry.ref }"
-                            @click="choose(entry)"
-                        >
-                            <span>{{ entry.name }}</span>
-                            <small>{{ place(entry) }}</small>
+            <div v-if="compendiumState.reactive.byRef.size > 0" id="compendium-tabs" role="group">
+                <button
+                    type="button"
+                    :class="{ selected: tab === 'catalog' }"
+                    :aria-pressed="tab === 'catalog'"
+                    @click="tab = 'catalog'"
+                >
+                    {{ t("game.ui.compendium.tab_catalog") }}
+                </button>
+                <button
+                    type="button"
+                    :class="{ selected: tab === 'rules' }"
+                    :aria-pressed="tab === 'rules'"
+                    @click="tab = 'rules'"
+                >
+                    {{ t("game.ui.compendium.tab_rules") }}
+                </button>
+            </div>
+            <SiteCatalog v-if="tab === 'catalog' || compendiumState.reactive.byRef.size === 0" @close="close" />
+            <template v-else>
+                <input v-model="query" type="search" :placeholder="t('game.ui.compendium.search')" />
+                <nav v-if="!searching && crumbs.length > 1">
+                    <template v-for="(crumb, index) of crumbs" :key="index">
+                        <span v-if="index > 0">/</span>
+                        <button type="button" :disabled="index === crumbs.length - 1" @click="openCrumb(crumb.folder)">
+                            {{ crumb.label }}
                         </button>
                     </template>
-                    <template v-else-if="collection === undefined">
-                        <p v-if="collections.length === 0">{{ t("game.ui.compendium.empty") }}</p>
-                        <button
-                            v-for="item of collections"
-                            :key="item.name"
-                            type="button"
-                            @click="openCollection(item.name)"
-                        >
-                            <span><font-awesome-icon icon="folder-tree" /> {{ item.name }}</span>
-                            <small>{{ item.count }}</small>
-                            <font-awesome-icon class="chevron" icon="chevron-right" />
-                        </button>
-                    </template>
-                    <template v-else-if="level">
-                        <div v-if="views.length > 0 || multipleMods" id="compendium-views">
+                </nav>
+                <div id="compendium-body" :class="{ split: selected !== undefined }">
+                    <div id="compendium-list">
+                        <p v-if="searching && results.length === 0">{{ t("game.ui.compendium.empty") }}</p>
+                        <template v-else-if="searching">
                             <button
+                                v-for="entry of results"
+                                :key="entry.ref"
                                 type="button"
-                                :class="{ selected: view === undefined && !groupingByMod }"
-                                @click="pickView(undefined)"
+                                :class="{ selected: selected?.ref === entry.ref }"
+                                @click="choose(entry)"
                             >
-                                {{ t("game.ui.compendium.alphabetical") }}
+                                <span>{{ entry.name }}</span>
+                                <small>{{ place(entry) }}</small>
                             </button>
+                        </template>
+                        <template v-else-if="collection === undefined">
+                            <p v-if="collections.length === 0">{{ t("game.ui.compendium.empty") }}</p>
                             <button
-                                v-if="multipleMods"
-                                type="button"
-                                :class="{ selected: groupingByMod }"
-                                @click="pickSource"
-                            >
-                                {{ t("game.ui.compendium.source") }}
-                            </button>
-                            <button
-                                v-for="item of views"
+                                v-for="item of collections"
                                 :key="item.name"
                                 type="button"
-                                :class="{ selected: view === item.name }"
-                                @click="pickView(item.name)"
+                                @click="openCollection(item.name)"
                             >
-                                {{ item.name }}
+                                <span><font-awesome-icon icon="folder-tree" /> {{ item.name }}</span>
+                                <small>{{ item.count }}</small>
+                                <font-awesome-icon class="chevron" icon="chevron-right" />
+                            </button>
+                        </template>
+                        <template v-else-if="level">
+                            <div v-if="views.length > 0 || multipleMods" id="compendium-views">
+                                <button
+                                    type="button"
+                                    :class="{ selected: view === undefined && !groupingByMod }"
+                                    @click="pickView(undefined)"
+                                >
+                                    {{ t("game.ui.compendium.alphabetical") }}
+                                </button>
+                                <button
+                                    v-if="multipleMods"
+                                    type="button"
+                                    :class="{ selected: groupingByMod }"
+                                    @click="pickSource"
+                                >
+                                    {{ t("game.ui.compendium.source") }}
+                                </button>
+                                <button
+                                    v-for="item of views"
+                                    :key="item.name"
+                                    type="button"
+                                    :class="{ selected: view === item.name }"
+                                    @click="pickView(item.name)"
+                                >
+                                    {{ item.name }}
+                                </button>
+                            </div>
+                            <button
+                                v-for="item of level.folders"
+                                :key="`${item.kind}:${item.name}`"
+                                type="button"
+                                @click="openFolder(item)"
+                            >
+                                <span><font-awesome-icon icon="folder" /> {{ item.name }}</span>
+                                <small>{{ item.count }}</small>
+                                <font-awesome-icon class="chevron" icon="chevron-right" />
+                            </button>
+                            <button
+                                v-for="entry of level.entries"
+                                :key="entry.ref"
+                                type="button"
+                                :class="{ selected: selected?.ref === entry.ref }"
+                                @click="choose(entry)"
+                            >
+                                <span>{{ entry.name }}</span>
+                            </button>
+                            <p v-if="level.folders.length === 0 && level.entries.length === 0">
+                                {{ t("game.ui.compendium.empty") }}
+                            </p>
+                        </template>
+                    </div>
+                    <div v-if="selected" id="compendium-detail" @click="compendiumSystem.ruleClick">
+                        <div id="compendium-detail-title">
+                            <h2>{{ selected.name }}</h2>
+                            <button type="button" @click="copyLink(selected)">
+                                {{ t("game.ui.compendium.copy_link") }}
                             </button>
                         </div>
-                        <button
-                            v-for="item of level.folders"
-                            :key="`${item.kind}:${item.name}`"
-                            type="button"
-                            @click="openFolder(item)"
-                        >
-                            <span><font-awesome-icon icon="folder" /> {{ item.name }}</span>
-                            <small>{{ item.count }}</small>
-                            <font-awesome-icon class="chevron" icon="chevron-right" />
-                        </button>
-                        <button
-                            v-for="entry of level.entries"
-                            :key="entry.ref"
-                            type="button"
-                            :class="{ selected: selected?.ref === entry.ref }"
-                            @click="choose(entry)"
-                        >
-                            <span>{{ entry.name }}</span>
-                        </button>
-                        <p v-if="level.folders.length === 0 && level.entries.length === 0">
-                            {{ t("game.ui.compendium.empty") }}
-                        </p>
-                    </template>
-                </div>
-                <div v-if="selected" id="compendium-detail" @click="compendiumSystem.ruleClick">
-                    <div id="compendium-detail-title">
-                        <h2>{{ selected.name }}</h2>
-                        <button type="button" @click="copyLink(selected)">
-                            {{ t("game.ui.compendium.copy_link") }}
-                        </button>
+                        <p class="place">{{ place(selected) }}</p>
+                        <VueMarkdown :source="selected.body" :plugins="rulePlugins" />
                     </div>
-                    <p class="place">{{ place(selected) }}</p>
-                    <VueMarkdown :source="selected.body" :plugins="rulePlugins" />
                 </div>
-            </div>
-            <p id="compendium-hint">{{ t("game.ui.compendium.insert_hint") }}</p>
+                <p id="compendium-hint">{{ t("game.ui.compendium.insert_hint") }}</p>
+            </template>
         </div>
     </div>
 </template>
@@ -370,6 +397,29 @@ function place(entry: ListedEntry): string {
 
     header {
         font-size: 1.4rem;
+    }
+
+    #compendium-tabs {
+        display: flex;
+        gap: 0.35rem;
+
+        button {
+            min-height: 2.75rem;
+            padding: 0.3rem 0.9rem;
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            border-radius: 1rem;
+            background: transparent;
+            color: #c4b5fd;
+            cursor: pointer;
+            font: inherit;
+
+            &.selected {
+                border-color: #c4b5fd;
+                background: #c4b5fd;
+                color: #171a2b;
+                font-weight: 700;
+            }
+        }
     }
 
     nav {
@@ -475,6 +525,20 @@ function place(entry: ListedEntry): string {
         margin: 0;
         color: #a7a3c0;
         font-size: 0.85rem;
+    }
+}
+
+@media (max-width: 700px) {
+    #compendium-container {
+        padding-top: 0;
+        align-items: end;
+    }
+
+    #compendium {
+        width: 100vw;
+        max-height: 88dvh;
+        padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+        border-radius: 1rem 1rem 0 0;
     }
 }
 </style>

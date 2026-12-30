@@ -399,7 +399,7 @@ const alerts = computed(() => {
     gap: 0.4rem;
     margin-top: 0.55rem;
     padding-top: 0.45rem;
-    border-top: 1px solid rgba(192, 132, 212, 0.2);
+    border-top: 1px solid rgba(167, 139, 250, 0.2);
 
     > small {
         color: #b6a8bb;
@@ -416,7 +416,7 @@ const alerts = computed(() => {
     button {
         min-height: 1.8rem;
         padding: 0.25rem 0.35rem;
-        border: 1px solid rgba(192, 132, 212, 0.28);
+        border: 1px solid rgba(167, 139, 250, 0.28);
         border-radius: 0.35rem;
         background: rgba(255, 255, 255, 0.03);
         color: #d7cbdc;
@@ -447,7 +447,7 @@ const alerts = computed(() => {
 .vision-blocker-settings {
     margin-top: 0.2rem;
     padding-top: 0.35rem;
-    border-top: 1px solid rgba(192, 132, 212, 0.2);
+    border-top: 1px solid rgba(167, 139, 250, 0.2);
 
     > summary {
         margin-bottom: 0.35rem;

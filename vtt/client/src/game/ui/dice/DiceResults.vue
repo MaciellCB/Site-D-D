@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 
 import { diceState } from "../../systems/dice/state";
+
+const { t } = useI18n();
 
 function close(): void {
     diceState.mutableReactive.result = undefined;
@@ -15,7 +18,15 @@ defineExpose({ close });
 <template>
     <div v-if="roll !== undefined" id="results-container">
         <div id="results">
-            <font-awesome-icon id="close-notes" :icon="['far', 'window-close']" @click="close" />
+            <button
+                id="close-notes"
+                type="button"
+                :aria-label="t('common.close')"
+                :title="t('common.close')"
+                @click="close"
+            >
+                <font-awesome-icon :icon="['far', 'window-close']" />
+            </button>
             <div id="dice-body">
                 <div id="total">{{ roll.result }}</div>
                 <div id="breakdown">
@@ -64,11 +75,27 @@ defineExpose({ close });
 
     #close-notes {
         position: absolute;
+        display: grid;
+        width: 2.75rem;
+        height: 2.75rem;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        border-radius: 0.6rem;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
 
-        top: 0.75rem;
-        right: 0.75rem;
+        top: 0.35rem;
+        right: 0.35rem;
 
         font-size: 1.25rem;
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(139, 92, 246, 0.22);
+            outline: none;
+        }
     }
 }
 

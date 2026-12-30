@@ -10,7 +10,7 @@ from ...db.models.character import Character
 from ...db.models.player_room import PlayerRoom
 from ...db.models.shape import Shape
 from ...logs import logger
-from ...models.access import has_ownership
+from ...models.access import has_ownership, is_owner_or_dm
 from ...state.game import game_state
 from ..http.auth import (
     apply_hp_adjust,
@@ -29,7 +29,7 @@ async def send_character_update(pr: PlayerRoom, character: Character):
     shape = character.shape
     data = character.as_pydantic()
     for psid, ppr in game_state.get_t(room=pr.room):
-        if has_ownership(shape, ppr, edit=True):
+        if is_owner_or_dm(shape, ppr):
             await _send_game("Character.Updated", data, room=psid)
 
 
@@ -64,7 +64,7 @@ async def create_character(sid: str, raw_data: Any):
         return
 
     for psid, ppr in game_state.get_t(room=pr.room):
-        if has_ownership(shape, ppr, edit=True):
+        if is_owner_or_dm(shape, ppr):
             await _send_game(
                 "Character.Created",
                 char.as_pydantic(),
@@ -93,7 +93,7 @@ async def remove_character(sid: str, char_id: int):
         return
 
     for psid, ppr in game_state.get_t(room=pr.room):
-        if has_ownership(shape, ppr, edit=True):
+        if is_owner_or_dm(shape, ppr):
             await _send_game(
                 "Character.Removed",
                 char_id,
@@ -120,8 +120,8 @@ async def toggle_character_condition(sid: str, raw_data: Any):
     shape = Shape.get_or_none(Shape.uuid == data.shape)
     if shape is None or shape.layer is None:
         return {"ok": False, "error": "token_not_found"}
-    if not has_ownership(shape, pr, edit=True):
-        logger.warning("Attempt to toggle a character condition without edit access")
+    if not is_owner_or_dm(shape, pr):
+        logger.warning("Attempt to toggle a character condition without being owner or DM")
         return {"ok": False, "error": "forbidden"}
 
     try:
@@ -145,19 +145,37 @@ async def toggle_character_condition(sid: str, raw_data: Any):
     else:
         current_conditions.discard(data.condition)
 
+    # Nivel de exaustao acompanha a condicao: desligar zera, ligar
+    # sem nivel vale 1 e mexer em outra condicao nao rebaixa o nivel.
+    nivel_atual = options.get("dndchanExhaustionLevel")
+    nivel = nivel_atual if isinstance(nivel_atual, int) and not isinstance(nivel_atual, bool) else 0
+    if data.condition == "exhaustion" and not data.active:
+        nivel = 0
+    elif "exhaustion" in current_conditions and nivel == 0:
+        nivel = 1
+    elif "exhaustion" not in current_conditions:
+        nivel = 0
+    nivel = max(0, min(6, nivel))
+
     options["dndchanConditions"] = sorted(current_conditions)
+    options["dndchanExhaustionLevel"] = nivel
+    ficha = options.get("dndchanFicha")
+    if isinstance(ficha, dict):
+        ficha["exhaustionLevel"] = nivel
+        options["dndchanFicha"] = ficha
     shape.set_options(options)
     shape.save()
 
-    update = data.model_dump()
+    update = {**data.model_dump(), "exhaustionLevel": nivel}
     await _send_game("Character.Condition.Toggle", update, room=shape.layer.floor.location.get_path())
     site_synced = await sync_condition_to_site({
         "characterId": data.characterId,
         "condition": data.condition,
         "active": data.active,
+        "exhaustionLevel": nivel,
         "tokenId": data.shape,
     })
-    return {"ok": True, "siteSynced": site_synced}
+    return {"ok": True, "siteSynced": site_synced, "exhaustionLevel": nivel}
 
 
 @sio.on("Character.Notes.Update", namespace=GAME_NS)
@@ -184,8 +202,8 @@ async def update_character_notes(sid: str, raw_data: Any):
     shape = Shape.get_or_none(Shape.uuid == shape_id)
     if shape is None or shape.layer is None:
         return {"ok": False, "error": "token_not_found"}
-    if not has_ownership(shape, pr, edit=True):
-        logger.warning("Attempt to update character notes without edit access")
+    if not is_owner_or_dm(shape, pr):
+        logger.warning("Attempt to update character notes without being owner or DM")
         return {"ok": False, "error": "forbidden"}
 
     try:
@@ -256,8 +274,8 @@ async def adjust_character_hp(sid: str, raw_data: Any):
     shape = Shape.get_or_none(Shape.uuid == shape_id)
     if shape is None or shape.layer is None:
         return {"ok": False, "error": "token_not_found"}
-    if not has_ownership(shape, pr, edit=True):
-        logger.warning("Attempt to adjust character HP without edit access")
+    if not is_owner_or_dm(shape, pr):
+        logger.warning("Attempt to adjust character HP without being owner or DM")
         return {"ok": False, "error": "forbidden"}
 
     try:
@@ -275,9 +293,9 @@ async def adjust_character_hp(sid: str, raw_data: Any):
             return {"ok": False, "error": "hp_not_found"}
         try:
             current = (
-                int(ficha.get("vidaAtual", 0)),
-                int(ficha.get("vidaTotalCalculada", 0)),
-                int(ficha.get("vidaTempAtual", 0)),
+                int(ficha.get("vidaAtual") or 0),
+                int(ficha.get("vidaTotalCalculada") or 0),
+                int(ficha.get("vidaTempAtual") or 0),
             )
         except (TypeError, ValueError):
             return {"ok": False, "error": "hp_not_found"}

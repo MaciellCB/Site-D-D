@@ -1,6 +1,9 @@
 import asyncio
+import json
+import math
 import os
 import random
+import re
 import secrets
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -12,6 +15,14 @@ from aiohttp import web
 from aiohttp_security import authorized_userid, forget, remember
 
 from ... import stats
+from ...api.common.character_images import (
+    apply_active_image,
+    broadcast_gallery,
+    character_shapes,
+    gallery_of,
+    refresh_health_image,
+    save_gallery,
+)
 from ...api.helpers import _send_game
 from ...api.common.rooms.create import create_room
 from ...api.models.character import CONDITION_IDS
@@ -31,7 +42,7 @@ from ...db.models.tracker import Tracker
 from ...db.models.user import User
 from ...mail import send_mail
 from ...api.models.shape import ApiShapeWithLayer
-from ...models.access import has_ownership
+from ...models.access import is_owner_or_dm
 from ...models.role import Role
 from ...state.auth import auth_state
 from ...state.game import game_state
@@ -332,13 +343,17 @@ async def sync_hp_to_site(data: dict) -> bool:
 
 
 def owner_sids_for_shape(shape: Shape) -> list[str]:
-    """Sids conectados que podem editar o token (dono e DM)."""
+    """Sids conectados do dono de verdade e do DM.
+
+    Quem so pode editar pelo acesso padrao nao entra: ficha, anotacoes
+    e tracker invisivel sao privados.
+    """
     location = shape.layer.floor.location if shape.layer is not None else None
     sids = []
     for psid, pr in game_state.get_t():
         if location is not None and pr.active_location.id != location.id:
             continue
-        if has_ownership(shape, pr, edit=True):
+        if is_owner_or_dm(shape, pr):
             sids.append(psid)
     return sids
 
@@ -462,6 +477,9 @@ async def set_shape_hp(
                 {"shape": shape.uuid, "characterId": character_id, "ficha": ficha},
             )
 
+    # Limiar de vida, imagem machucada ou grave e tombo do zero.
+    await refresh_health_image(shape)
+
     if sync_site and isinstance(character_id, str) and character_id:
         return await sync_hp_to_site({
             "characterId": character_id,
@@ -510,25 +528,95 @@ async def sso_login(request: web.Request) -> web.Response:
     return response
 
 
-async def sync_ficha(request: web.Request) -> web.Response:
-    auth_header = request.headers.get("Authorization", "")
-    if auth_header != f"Bearer {SSO_SECRET}":
-        return web.HTTPUnauthorized(text="Nao autorizado")
+def safe_int(value: Any, default: int) -> int:
+    """Inteiro da ficha sem quebrar com nulo, texto ou lixo."""
+    if value is None or isinstance(value, bool):
+        return default
+    try:
+        return int(float(value)) if isinstance(value, str) else int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
 
-    data = await request.json()
+
+def shapes_stamped_with(character_id: str) -> list[Shape]:
+    """Shapes carimbados com esta ficha, sem varrer o banco no Python.
+
+    O carimbo mora no JSON de opcoes; a consulta filtra no banco pelo
+    id entre aspas e a conferencia exata roda so nos candidatos.
+    """
+    import json as _json
+
+    from peewee import fn
+
+    needle = _json.dumps(character_id)
+    candidates = Shape.select().where(fn.INSTR(Shape.options, needle) > 0)
+    stamped = []
+    for shape in candidates:
+        try:
+            options = shape.get_options()
+        except (TypeError, ValueError):
+            continue
+        if options.get("dndchanCharacterId") == character_id:
+            stamped.append(shape)
+    return stamped
+
+
+
+def normalize_deslocamento(raw: Any) -> str | None:
+    """Deslocamento da ficha normalizado com unidade ("9m", "30ft").
+
+    Numero puro e texto sem unidade contam em metros, que e a unidade
+    do campo da ficha. Ausente ou ilegivel devolve None: quem chama
+    distingue os dois pelo valor bruto, para ficha antiga sem o campo
+    nao apagar o deslocamento ja sincronizado e valor quebrado nao
+    entrar no token. A unidade vai junto porque o cliente converte
+    para a unidade da cena; numero puro la contaria na cena e 9 viraria
+    9 pes numa cena em pes.
+    """
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        if not math.isfinite(raw) or raw < 0 or raw > 300:
+            return None
+        return f"{round(float(raw), 2):g}m"
+    if not isinstance(raw, str) or len(raw) > 20:
+        return None
+    match = re.fullmatch(r"\s*(\d+(?:[.,]\d+)?)\s*(m|metros?|ft|pes|pés|feet|foot)?\s*", raw, re.IGNORECASE)
+    if match is None:
+        return None
+    valor = float(match.group(1).replace(",", "."))
+    unidade = (match.group(2) or "m").lower()
+    if unidade.startswith("m"):
+        if valor > 300:
+            return None
+        return f"{round(valor, 2):g}m"
+    if valor > 1000:
+        return None
+    return f"{round(valor, 2):g}ft"
+
+
+def parse_ficha_payload(data: Any) -> dict | None:
+    """Retrato da ficha validado, ou None se o corpo nao serve.
+
+    Imagem do token nao vem da ficha: quem escolhe e a galeria de
+    imagens do personagem dentro do VTT. Foto, tamanho e visao no
+    escuro no corpo sao ignorados, sem automatismo no token.
+    """
     if not isinstance(data, dict):
-        return web.HTTPBadRequest(text="Dados da ficha invalidos")
+        return None
     personagem = data.get("personagem") or data.get("nome")
-    if not personagem:
-        return web.HTTPBadRequest(text="Nome do personagem ausente")
-
-    character_id = data.get("characterId")
+    character_id = data.get("characterId") or data.get("character_id")
     conditions = data.get("conditions", [])
     notes = normalize_character_notes(data.get("anotacoesTopicos"), data.get("anotacoes", ""))
     armor_class = data.get("classeArmadura")
     quick_inventory = data.get("inventarioRapido", [])
+    nivel_bruto = data.get("exhaustionLevel")
+    deslocamento_bruto = data.get("deslocamento")
+    deslocamento = normalize_deslocamento(deslocamento_bruto)
     if (
-        (character_id is not None and (not isinstance(character_id, str) or not character_id.strip()))
+        not isinstance(personagem, str)
+        or not personagem.strip()
+        or (character_id is not None and (not isinstance(character_id, str) or not character_id.strip()))
         or not isinstance(conditions, list)
         or any(not isinstance(condition, str) or condition not in CONDITION_IDS for condition in conditions)
         or notes is None
@@ -543,120 +631,185 @@ async def sync_ficha(request: web.Request) -> web.Response:
         or not isinstance(quick_inventory, list)
         or len(quick_inventory) > 30
         or any(not isinstance(item, str) or len(item) > 120 for item in quick_inventory)
+        or (
+            nivel_bruto is not None
+            and (isinstance(nivel_bruto, bool) or not isinstance(nivel_bruto, (int, float)))
+        )
+        or (deslocamento_bruto is not None and deslocamento is None)
     ):
-        return web.HTTPBadRequest(text="Dados da ficha invalidos")
+        return None
 
     conditions = list(dict.fromkeys(conditions))
-    vida_atual = int(data.get("vidaAtual", 0))
-    vida_max = int(data.get("vidaTotalCalculada", 10))
-    vida_temp = int(data.get("vidaTempAtual", 0))
+    # Nivel e condicao andam juntos, igual ao backend da ficha: nivel
+    # maior que zero liga a condicao, condicao sem nivel vale 1.
+    nivel = max(0, min(6, int(nivel_bruto))) if nivel_bruto is not None else 0
+    if nivel > 0 and "exhaustion" not in conditions:
+        conditions.append("exhaustion")
+    if nivel == 0 and "exhaustion" in conditions:
+        nivel = 1
 
-    # So tokens ja carimbados com esta ficha. Sem carimbo, nao adivinha
-    # por nome varrendo o banco inteiro: o vinculo nasce no painel do
-    # mestre, que carimba o token existente.
-    shapes = [
-        shape
-        for shape in Shape.select()
-        if character_id and shape.get_options().get("dndchanCharacterId") == character_id
-    ]
-    updated_count = 0
+    return {
+        "personagem": personagem.strip(),
+        "character_id": character_id.strip() if isinstance(character_id, str) else None,
+        "conditions": conditions,
+        "exhaustion_level": nivel,
+        "notes": notes,
+        "armor_class": armor_class,
+        "quick_inventory": quick_inventory,
+        "vida_atual": safe_int(data.get("vidaAtual"), 0),
+        "vida_max": safe_int(data.get("vidaTotalCalculada"), 10),
+        "vida_temp": safe_int(data.get("vidaTempAtual"), 0),
+        "deslocamento": deslocamento,
+    }
 
-    for shape in shapes:
-        if shape.name != personagem:
-            shape.name = personagem
-            shape.save()
+
+async def apply_hp_trackers(shape: Shape, ficha: dict) -> None:
+    hp_tracker, created = Tracker.get_or_create(
+        shape=shape,
+        name="HP",
+        defaults={
+            "uuid": secrets.token_hex(16),
+            "visible": True,
+            "value": ficha["vida_atual"],
+            "maxvalue": ficha["vida_max"],
+            "draw": True,
+            "primary_color": "#e53935",
+            "secondary_color": "#4a1515",
+            "index": 0,
+        },
+    )
+    if not created:
+        hp_tracker.value = ficha["vida_atual"]
+        hp_tracker.maxvalue = ficha["vida_max"]
+        hp_tracker.save()
+    await send_tracker_update(shape, hp_tracker, created)
+
+    temp_tracker = Tracker.get_or_none(shape=shape, name="HP Temp")
+    if temp_tracker or ficha["vida_temp"] > 0:
+        temp_created = False
+        if temp_tracker is None:
+            temp_created = True
+            temp_tracker = Tracker.create(
+                uuid=secrets.token_hex(16),
+                shape=shape,
+                visible=True,
+                name="HP Temp",
+                value=ficha["vida_temp"],
+                maxvalue=max(ficha["vida_temp"], 1),
+                draw=True,
+                primary_color="#00acc1",
+                secondary_color="#004d40",
+                index=1,
+            )
+        else:
+            temp_tracker.value = ficha["vida_temp"]
+            if ficha["vida_temp"] > temp_tracker.maxvalue:
+                temp_tracker.maxvalue = ficha["vida_temp"]
+            temp_tracker.save()
+        await send_tracker_update(shape, temp_tracker, temp_created)
+
+    # Vida vinda da ficha tambem cruza limiar e tomba no zero.
+    await refresh_health_image(shape)
+
+
+async def apply_ficha_to_shape(
+    shape: Shape, ficha: dict, *, apply_hp: bool, created: bool = False
+) -> None:
+    """Aplica o retrato da ficha num token ja carimbado.
+
+    So o que ja sincronizava: nome, vida, CA, condicoes, exaustao,
+    deslocamento, inventario rapido e anotacoes. Imagem, tamanho e
+    visao do token sao escolha de quem joga no VTT, nao da ficha.
+    """
+    character_id = ficha["character_id"]
+    if shape.type_ == "circular_token":
+        shape.type_ = "circulartoken"
+        shape.save()
+    location_room = shape.layer.floor.location.get_path() if shape.layer is not None else None
+    try:
+        options = shape.get_options()
+    except (TypeError, ValueError):
+        options = {}
+    ficha_antiga = options.get("dndchanFicha") if isinstance(options.get("dndchanFicha"), dict) else {}
+
+    if shape.name != ficha["personagem"]:
+        shape.name = ficha["personagem"]
+        shape.save()
+        if location_room is not None:
             await _send_game(
                 "Shape.Options.Name.Set",
-                {"shape": shape.uuid, "value": personagem},
-                room=shape.layer.floor.location.get_path(),
+                {"shape": shape.uuid, "value": ficha["personagem"]},
+                room=location_room,
             )
-        location_room = shape.layer.floor.location.get_path()
-        if character_id:
-            shape_options = shape.get_options()
-            shape_options["dndchanCharacterId"] = character_id
-            shape_options["dndchanConditions"] = conditions
-            base_note = next((topic["text"] for topic in notes if topic["id"] == "base"), "")
-            shape_options["dndchanFicha"] = {
-                "vidaAtual": vida_atual,
-                "vidaTotalCalculada": vida_max,
-                "vidaTempAtual": vida_temp,
-                "classeArmadura": armor_class,
-                "inventarioRapido": quick_inventory,
-                "anotacoes": base_note,
-                "anotacoesTopicos": notes,
-            }
-            shape.set_options(shape_options)
-            shape.save()
-            if shape.layer is not None:
-                await _send_game(
-                    "Character.Condition.Sync",
-                    {
-                        "shape": shape.uuid,
-                        "characterId": character_id,
-                        "conditions": conditions,
-                    },
-                    room=location_room,
-                )
-                # Ficha resumida e privada: so dono do token e DM.
-                await send_to_shape_owners(
-                    shape,
-                    "Character.Ficha.Sync",
-                    {
-                        "shape": shape.uuid,
-                        "characterId": character_id,
-                        "ficha": shape_options["dndchanFicha"],
-                    },
-                )
 
-        hp_tracker, created = Tracker.get_or_create(
-            shape=shape,
-            name="HP",
-            defaults={
-                "uuid": secrets.token_hex(16),
-                "visible": True,
-                "value": vida_atual,
-                "maxvalue": vida_max,
-                "draw": True,
-                "primary_color": "#e53935",
-                "secondary_color": "#4a1515",
-                "index": 0,
+    options["dndchanCharacterId"] = character_id
+    options["dndchanConditions"] = ficha["conditions"]
+    options["dndchanExhaustionLevel"] = ficha["exhaustion_level"]
+    base_note = next((topic["text"] for topic in ficha["notes"] if topic["id"] == "base"), "")
+    options["dndchanFicha"] = {
+        "vidaAtual": ficha["vida_atual"],
+        "vidaTotalCalculada": ficha["vida_max"],
+        "vidaTempAtual": ficha["vida_temp"],
+        "classeArmadura": ficha["armor_class"],
+        "exhaustionLevel": ficha["exhaustion_level"],
+        # Deslocamento com unidade, para o custo de movimento saber o
+        # orcamento do turno. Ficha antiga sem o campo nao apaga o que
+        # ja estava sincronizado.
+        "deslocamento": (
+            ficha["deslocamento"] if ficha["deslocamento"] is not None else ficha_antiga.get("deslocamento")
+        ),
+        "inventarioRapido": ficha["quick_inventory"],
+        "anotacoes": base_note,
+        "anotacoesTopicos": ficha["notes"],
+    }
+    if not apply_hp:
+        # Vida do tracker manda no resumo quando o retrato nao
+        # sobrescreve a vida, senao o painel mostra vida velha.
+        valores_hp = hp_values_from_shape(shape)
+        if valores_hp is not None:
+            options["dndchanFicha"]["vidaAtual"] = valores_hp[0]
+            options["dndchanFicha"]["vidaTotalCalculada"] = valores_hp[1]
+            options["dndchanFicha"]["vidaTempAtual"] = valores_hp[2]
+    shape.set_options(options)
+    shape.save()
+
+    if location_room is not None:
+        await _send_game(
+            "Character.Condition.Sync",
+            {
+                "shape": shape.uuid,
+                "characterId": character_id,
+                "conditions": ficha["conditions"],
+                "exhaustionLevel": ficha["exhaustion_level"],
             },
+            room=location_room,
         )
-        if not created:
-            hp_tracker.value = vida_atual
-            hp_tracker.maxvalue = vida_max
-            hp_tracker.save()
+        # Ficha resumida e privada: so dono do token e DM.
+        await send_to_shape_owners(
+            shape,
+            "Character.Ficha.Sync",
+            {"shape": shape.uuid, "characterId": character_id, "ficha": options["dndchanFicha"]},
+        )
+    if apply_hp:
+        await apply_hp_trackers(shape, ficha)
 
-        await send_tracker_update(shape, hp_tracker, created)
+async def sync_ficha(request: web.Request) -> web.Response:
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header != f"Bearer {SSO_SECRET}":
+        return web.HTTPUnauthorized(text="Nao autorizado")
 
-        temp_tracker = Tracker.get_or_none(shape=shape, name="HP Temp")
-        if temp_tracker or vida_temp > 0:
-            temp_created = False
-            if temp_tracker is None:
-                temp_created = True
-                temp_tracker = Tracker.create(
-                    uuid=secrets.token_hex(16),
-                    shape=shape,
-                    visible=True,
-                    name="HP Temp",
-                    value=vida_temp,
-                    maxvalue=max(vida_temp, 1),
-                    draw=True,
-                    primary_color="#00acc1",
-                    secondary_color="#004d40",
-                    index=1,
-                )
-            else:
-                temp_tracker.value = vida_temp
-                if vida_temp > temp_tracker.maxvalue:
-                    temp_tracker.maxvalue = vida_temp
-                temp_tracker.save()
+    ficha = parse_ficha_payload(await request.json())
+    if ficha is None:
+        return web.HTTPBadRequest(text="Dados da ficha invalidos")
 
-            await send_tracker_update(shape, temp_tracker, temp_created)
+    # So tokens ja carimbados com esta ficha. Sem carimbo, nao adivinha
+    # por nome: o vinculo nasce no painel do mestre, que carimba o
+    # token existente ou cria um novo.
+    shapes = shapes_stamped_with(ficha["character_id"]) if ficha["character_id"] else []
+    for shape in shapes:
+        await apply_ficha_to_shape(shape, ficha, apply_hp=True)
 
-        updated_count += 1
-
-    return web.json_response({"ok": True, "tokens_atualizados": updated_count})
+    return web.json_response({"ok": True, "tokens_atualizados": len(shapes)})
 
 
 async def sync_condition(request: web.Request) -> web.Response:
@@ -671,6 +824,7 @@ async def sync_condition(request: web.Request) -> web.Response:
     token_id = data.get("tokenId")
     condition = data.get("condition")
     active = data.get("active")
+    nivel_bruto = data.get("exhaustionLevel")
     if (
         not isinstance(character_id, str)
         or not character_id.strip()
@@ -680,6 +834,7 @@ async def sync_condition(request: web.Request) -> web.Response:
         or condition not in CONDITION_IDS
         or len(token_id) > 128
         or not isinstance(active, bool)
+        or (nivel_bruto is not None and (isinstance(nivel_bruto, bool) or not isinstance(nivel_bruto, (int, float))))
     ):
         return web.HTTPBadRequest(text="Dados de condicao invalidos")
 
@@ -704,7 +859,23 @@ async def sync_condition(request: web.Request) -> web.Response:
         current_conditions.discard(condition)
     updated_conditions = sorted(current_conditions)
 
+    nivel_atual = shape_options.get("dndchanExhaustionLevel")
+    nivel = nivel_atual if isinstance(nivel_atual, int) else (1 if "exhaustion" in updated_conditions else 0)
+    if nivel_bruto is not None:
+        nivel = max(0, min(6, int(nivel_bruto)))
+    if condition == "exhaustion" and not active:
+        nivel = 0
+    elif "exhaustion" in updated_conditions and nivel == 0:
+        nivel = 1
+    elif "exhaustion" not in updated_conditions:
+        nivel = 0
+
     shape_options["dndchanConditions"] = updated_conditions
+    shape_options["dndchanExhaustionLevel"] = nivel
+    ficha_resumo = shape_options.get("dndchanFicha")
+    if isinstance(ficha_resumo, dict):
+        ficha_resumo["exhaustionLevel"] = nivel
+        shape_options["dndchanFicha"] = ficha_resumo
     shape.set_options(shape_options)
     shape.save()
 
@@ -716,6 +887,7 @@ async def sync_condition(request: web.Request) -> web.Response:
                 "characterId": character_id,
                 "condition": condition,
                 "active": active,
+                "exhaustionLevel": nivel,
             },
             room=shape.layer.floor.location.get_path(),
         )
@@ -724,6 +896,7 @@ async def sync_condition(request: web.Request) -> web.Response:
         "characterId": character_id,
         "condition": condition,
         "active": active,
+        "exhaustionLevel": nivel,
         "tokenId": token_id,
     })
     return web.json_response({"ok": True, "site_synced": site_synced})
@@ -815,6 +988,27 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
     location_id = data.get("location_id")
     create_token = data.get("create_token") is True
     character_id = data.get("character_id")
+    # Token existente escolhido pelo mestre no painel, por uuid. E o
+    # unico caminho para carimbar token que ainda nao tem carimbo:
+    # escolha explicita do mestre (o backend do site confere isMaster
+    # e esta rota exige o segredo), nunca casamento por nome.
+    token_uuid = data.get("token_uuid") or data.get("tokenUuid")
+    if token_uuid is not None and (not isinstance(token_uuid, str) or not token_uuid.strip() or len(token_uuid) > 128):
+        return web.HTTPBadRequest(text="token_uuid invalido")
+    if token_uuid is not None:
+        token_uuid = token_uuid.strip()
+        if not (isinstance(character_id, str) and character_id.strip()):
+            return web.HTTPBadRequest(text="Vinculo de token escolhido exige character_id")
+    if character_id is not None and not (isinstance(character_id, str) and character_id.strip()):
+        return web.HTTPBadRequest(text="character_id invalido")
+    if isinstance(character_id, str):
+        character_id = character_id.strip()
+    # Retrato da ficha para vida, CA e condicoes entrarem no vinculo.
+    # So vale se for da
+    # mesma ficha do vinculo: retrato de outra ficha nao carimba nada.
+    ficha_snapshot = parse_ficha_payload(data.get("ficha")) if isinstance(data.get("ficha"), dict) else None
+    if ficha_snapshot is not None and ficha_snapshot["character_id"] != character_id:
+        ficha_snapshot = None
 
     if not username or not creator or not room_name:
         return web.HTTPBadRequest(text="username, creator e room_name sao obrigatorios")
@@ -837,6 +1031,32 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
     if not target_loc:
         return web.HTTPNotFound(text="Grid/Location nao encontrado")
 
+    # Token escolhido: precisa existir, estar nesta localizacao, ser
+    # token de verdade (camada tokens ou dm) e nao estar carimbado
+    # para outra ficha. Carimbo de outra ficha nao se rouba em
+    # silencio: revoga o vinculo dela primeiro, que limpa o carimbo
+    # quando nao resta dono, e ai escolhe o token de novo.
+    chosen_shape = None
+    if token_uuid is not None:
+        chosen_shape = Shape.get_or_none(Shape.uuid == token_uuid)
+        if chosen_shape is None:
+            return web.HTTPNotFound(text="Token escolhido nao encontrado")
+        if (
+            chosen_shape.layer is None
+            or chosen_shape.layer.floor.location.id != target_loc.id
+            or chosen_shape.layer.name not in ("tokens", "dm")
+        ):
+            return web.HTTPBadRequest(text="Token escolhido nao esta nesta localizacao")
+        try:
+            chosen_options = chosen_shape.get_options()
+        except (TypeError, ValueError):
+            chosen_options = {}
+        stamped_for = chosen_options.get("dndchanCharacterId")
+        if stamped_for and stamped_for != character_id:
+            return web.HTTPConflict(
+                text="Token escolhido ja esta vinculado a outra ficha. Revogue aquele vinculo antes."
+            )
+
     from ...db.models.layer import Layer
     from ...db.models.location_user_option import LocationUserOption
     from ...db.models.user_options import UserOptions
@@ -857,21 +1077,30 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
     )
 
     tokens_vinculados = 0
-    matching_shapes = [
-        shape
-        for shape in Shape.select().where(Shape.name ** personagem)
-        if shape.name == personagem
-        and shape.layer
-        and shape.layer.floor.location.id == target_loc.id
-    ]
+    # Vinculo so por identidade: token ja carimbado com o characterId
+    # desta ficha, nesta localizacao. Nome igual nao carimba nada,
+    # senao copia de NPC com nome do personagem ganha dono e ficha.
+    # Sem token carimbado, so nasce token novo se create_token pedir.
+    matching_shapes = []
+    if isinstance(character_id, str) and character_id.strip():
+        matching_shapes = [
+            shape
+            for shape in shapes_stamped_with(character_id.strip())
+            if shape.layer and shape.layer.floor.location.id == target_loc.id
+        ]
+    if chosen_shape is not None and all(shape.uuid != chosen_shape.uuid for shape in matching_shapes):
+        matching_shapes.append(chosen_shape)
+    created_uuids: set[str] = set()
     if not matching_shapes and create_token and personagem:
         token_layer = Layer.get_or_none(floor=target_loc.floors[0], name="tokens")
         if token_layer is None:
             return web.HTTPConflict(text="Localizacao sem camada de tokens")
+        # Token novo como antes da leva: texto, na origem, tamanho
+        # padrao. Imagem e tamanho sao escolha no VTT, depois.
         shape = Shape.create(
             uuid=str(uuid4()),
             layer=token_layer,
-            type_="circular_token",
+            type_="circulartoken",
             x=0,
             y=0,
             name=personagem,
@@ -904,10 +1133,11 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
             font="Arial",
         )
         matching_shapes = [shape]
+        created_uuids = {shape.uuid}
 
     for shape in matching_shapes:
-        # Token existente tambem recebe o carimbo da ficha, sem apagar
-        # as outras opcoes que ele ja tinha.
+        # O carimbo ja veio da identidade (token carimbado ou recem
+        # criado para esta ficha). Aqui so garante, sem apagar opcoes.
         if character_id:
             try:
                 shape_options = shape.get_options()
@@ -931,8 +1161,9 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
             owner.vision_access = True
             owner.save()
 
-        # Quem ja esta na sala aprende o dono novo na hora, e o proprio
-        # jogador recebe o token ja com a ficha privada liberada.
+        # Quem ja esta na sala aprende o dono novo na hora. Token novo
+        # entra na tela de todos com Shape.Add; token existente, o
+        # jogador recebe de novo ja com a ficha privada liberada.
         location_path = shape.layer.floor.location.get_path() if shape.layer is not None else None
         if location_path is not None:
             await _send_game(
@@ -946,26 +1177,76 @@ async def associar_personagem_mapa(request: web.Request) -> web.Response:
                 },
                 room=location_path,
             )
-            for psid, tpr in game_state.get_t(player=player):
-                if tpr.active_location.id != shape.layer.floor.location.id:
-                    continue
-                await _send_game(
-                    "Shape.Set",
-                    ApiShapeWithLayer(
-                        shape=transform_shape(shape, tpr),
-                        floor=shape.layer.floor.name,
-                        layer=shape.layer.name,
-                    ),
-                    room=psid,
-                )
+            if shape.uuid in created_uuids:
+                for psid, tpr in game_state.get_t():
+                    if tpr.active_location.id != shape.layer.floor.location.id:
+                        continue
+                    await _send_game(
+                        "Shape.Add",
+                        ApiShapeWithLayer(
+                            shape=transform_shape(shape, tpr),
+                            floor=shape.layer.floor.name,
+                            layer=shape.layer.name,
+                        ),
+                        room=psid,
+                    )
+            else:
+                for psid, tpr in game_state.get_t(player=player):
+                    if tpr.active_location.id != shape.layer.floor.location.id:
+                        continue
+                    await _send_game(
+                        "Shape.Set",
+                        ApiShapeWithLayer(
+                            shape=transform_shape(shape, tpr),
+                            floor=shape.layer.floor.name,
+                            layer=shape.layer.name,
+                        ),
+                        room=psid,
+                    )
+
+        # Galeria de imagens escolhida no VTT acompanha o personagem:
+        # token novo ou escolhido enxerga a mesma galeria e a imagem
+        # ativa que ja foi escolhida, sem foto automatica da ficha.
+        if character_id:
+            gallery = gallery_of(shape)
+            if gallery["images"]:
+                todos = character_shapes(shape)
+                save_gallery(todos, gallery)
+                if gallery["activeId"] is not None:
+                    apply_active_image(shape, gallery)
+                    await broadcast_gallery([shape], gallery, shape_changed=True)
+
+        # Retrato da ficha no token: vida, CA e condicoes com nivel
+        # de exaustao. Token que ja
+        # existia nao tem a vida sobrescrita aqui, para nao desfazer
+        # dano recente do VTT com retrato velho; o sync normal cuida.
+        if ficha_snapshot is not None:
+            await apply_ficha_to_shape(
+                shape,
+                ficha_snapshot,
+                apply_hp=shape.uuid in created_uuids,
+                created=shape.uuid in created_uuids,
+            )
         tokens_vinculados += 1
 
+    # Token principal do vinculo: o escolhido pelo mestre, o recem
+    # criado ou o primeiro ja carimbado. O backend salva o uuid para o
+    # painel reconhecer o token por identidade, nao pelo nome.
+    principal = chosen_shape
+    if principal is None and matching_shapes:
+        principal = next(
+            (shape for shape in matching_shapes if shape.uuid in created_uuids),
+            matching_shapes[0],
+        )
     return web.json_response({
         "ok": True,
         "redirect_path": f"/game/{room.creator.name}/{room.name}",
         "location": target_loc.name,
         "tokens_vinculados": tokens_vinculados,
-        "token_created": bool(matching_shapes and create_token),
+        "token_created": bool(created_uuids),
+        "token_uuid": principal.uuid if principal is not None else None,
+        "personagem": principal.name if principal is not None else personagem,
+        "tokens": [{"uuid": shape.uuid, "name": shape.name} for shape in matching_shapes],
     })
 
 
@@ -977,14 +1258,19 @@ async def revogar_acesso_mapa(request: web.Request) -> web.Response:
     data = await request.json()
     username = data.get("username")
     personagem = data.get("personagem")
+    character_id = data.get("character_id") or data.get("characterId")
     creator = data.get("creator")
     room_name = data.get("room_name")
     location_id = data.get("location_id")
     scope = data.get("scope", "room")
     preserve_location_ids = data.get("preserve_location_ids", [])
 
-    if not all(isinstance(value, str) and value.strip() for value in (username, personagem, creator, room_name)):
-        return web.HTTPBadRequest(text="username, personagem, creator e room_name sao obrigatorios")
+    if not all(isinstance(value, str) and value.strip() for value in (username, creator, room_name)):
+        return web.HTTPBadRequest(text="username, creator e room_name sao obrigatorios")
+    if personagem is not None and not isinstance(personagem, str):
+        return web.HTTPBadRequest(text="personagem invalido")
+    if character_id is not None and not (isinstance(character_id, str) and character_id.strip()):
+        return web.HTTPBadRequest(text="character_id invalido")
     if not isinstance(location_id, int) or isinstance(location_id, bool):
         return web.HTTPBadRequest(text="location_id invalido")
     if scope not in ("location", "room"):
@@ -1012,8 +1298,18 @@ async def revogar_acesso_mapa(request: web.Request) -> web.Response:
 
     preserve_locations = set(preserve_location_ids)
     tokens_revogados = 0
-    for shape in Shape.select().where(Shape.name ** personagem.strip()):
-        if shape.name != personagem.strip() or not shape.layer:
+    # Revoga por identidade: token carimbado com a ficha (quando o
+    # character_id vem) ou token de que o jogador e dono. Nome igual
+    # nao revoga token de ninguem.
+    if character_id:
+        candidate_shapes = shapes_stamped_with(character_id.strip())
+    else:
+        candidate_shapes = [
+            owner.shape
+            for owner in ShapeOwner.select().where(ShapeOwner.user == player)
+        ]
+    for shape in candidate_shapes:
+        if not shape.layer:
             continue
         shape_location = shape.layer.floor.location
         if shape_location.room_id != room.id:
@@ -1024,15 +1320,45 @@ async def revogar_acesso_mapa(request: web.Request) -> web.Response:
             continue
 
         owner = ShapeOwner.get_or_none(shape=shape, user=player)
-        if owner is None:
+        if owner is None and not character_id:
             continue
 
-        ShapeOwner.delete().where((ShapeOwner.shape == shape) & (ShapeOwner.user == player)).execute()
+        if owner is not None:
+            ShapeOwner.delete().where((ShapeOwner.shape == shape) & (ShapeOwner.user == player)).execute()
+        # Sem nenhum dono restante, o carimbo sai junto: token revogado
+        # nao continua recebendo sync da ficha nem fica preso a ela
+        # quando o mestre quiser vincular outra ficha nele. Se outro
+        # dono resta (reassociar cria o novo antes de revogar o
+        # antigo), carimbo e resumo ficam.
+        if character_id and not ShapeOwner.select().where(ShapeOwner.shape == shape).exists():
+            try:
+                shape_options = shape.get_options()
+            except (TypeError, ValueError):
+                shape_options = {}
+            if shape_options.get("dndchanCharacterId") == character_id.strip():
+                for key in ("dndchanCharacterId", "dndchanFicha", "dndchanConditions", "dndchanExhaustionLevel", "dndchanGallery", "dndchanHealthImages", "dndchanHealthState"):
+                    shape_options.pop(key, None)
+                shape.set_options(shape_options)
+                shape.save()
         await _send_game(
             "Shape.Owner.Delete",
             {"shape": shape.uuid, "user": player.name},
             room=shape_location.get_path(),
         )
+        # Jogador conectado perde os dados privados da tela na hora:
+        # Shape.Set e reset duro no cliente, ja sem a ficha.
+        for psid, tpr in game_state.get_t(player=player):
+            if tpr.active_location.id != shape_location.id:
+                continue
+            await _send_game(
+                "Shape.Set",
+                ApiShapeWithLayer(
+                    shape=transform_shape(shape, tpr),
+                    floor=shape.layer.floor.name,
+                    layer=shape.layer.name,
+                ),
+                room=psid,
+            )
         tokens_revogados += 1
 
     return web.json_response({"ok": True, "tokens_revogados": tokens_revogados})

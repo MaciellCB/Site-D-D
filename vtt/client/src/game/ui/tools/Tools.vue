@@ -75,7 +75,11 @@ watch(activeTool, (tool) => {
 
 <template>
     <div id="tools">
-        <nav id="tool-rail" class="shell-surface" :aria-label="t('game.ui.tools.tools.change_mode')">
+        <nav
+            id="tool-rail"
+            class="shell-surface"
+            :aria-label="t('game.ui.shell.tool_rail', {}, { default: 'Ferramentas' })"
+        >
             <button
                 v-for="tool in visibleTools"
                 :id="tool.name + '-selector'"
@@ -263,13 +267,13 @@ watch(activeTool, (tool) => {
     }
 
     .tool-button {
-        width: 2.6rem;
-        height: 2.6rem;
+        width: 2.75rem;
+        height: 2.75rem;
     }
 
     #tool-panel {
         top: auto;
-        right: 4.35rem;
+        right: 4.6rem;
         bottom: calc(var(--shell-dock-height) + 1rem);
         width: min(18.75rem, calc(100vw - 5.4rem));
         max-height: 56vh;

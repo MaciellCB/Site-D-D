@@ -17,6 +17,8 @@ from .models.character import Character
 from .models.circle import Circle
 from .models.circular_token import CircularToken
 from .models.constants import Constants
+from .models.discord_speaking_dm import DiscordSpeakingDm
+from .models.discord_speaking_map import DiscordSpeakingMap
 from .models.floor import Floor
 from .models.explored_region import ExploredRegion
 from .models.font_awesome import FontAwesome
@@ -67,6 +69,8 @@ ALL_NORMAL_MODELS: list[type[BaseDbModel]] = [
     Circle,
     CircularToken,
     Constants,
+    DiscordSpeakingDm,
+    DiscordSpeakingMap,
     Floor,
     ExploredRegion,
     FontAwesome,

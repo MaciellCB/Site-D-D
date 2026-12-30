@@ -133,7 +133,11 @@ export function instantiateCompactForm(
         // senao duas copias sincronizariam HP e anotacoes da mesma ficha.
         delete compact.core.options.dndchanCharacterId;
         delete compact.core.options.dndchanConditions;
+        delete compact.core.options.dndchanExhaustionLevel;
         delete compact.core.options.dndchanFicha;
+        delete compact.core.options.dndchanGallery;
+        delete compact.core.options.dndchanHealthImages;
+        delete compact.core.options.dndchanHealthState;
     }
 
     const newShape = createShapeInstanceFromCore(compact);

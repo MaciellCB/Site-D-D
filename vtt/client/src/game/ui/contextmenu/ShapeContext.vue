@@ -43,6 +43,8 @@ import { selectedSystem } from "../../systems/selected";
 import { collapseSelection, expandSelection } from "../../systems/selected/collapse";
 import { selectedState } from "../../systems/selected/state";
 import { locationSettingsState } from "../../systems/settings/location/state";
+import { mirroredForFacing, type Facing } from "../../systems/tokenFx/logic";
+import { canReactTo, openReactionWheel } from "../../systems/tokenFx/wheel";
 import { uiState } from "../../systems/ui/state";
 import { moveFloor, moveLayer } from "../../temp";
 import { activeToolMode } from "../../tools/tools";
@@ -476,6 +478,27 @@ function mirrorShape(): boolean {
     return true;
 }
 
+// Virar para um lado e a mesma opcao espelhada persistida, so com
+// direcao explicita: esquerda espelha, direita desespelha.
+function faceShape(facing: Facing): boolean {
+    const shape = getShape(selectedState.reactive.focus!);
+    if (shape === undefined) return false;
+    const mirrored = mirroredForFacing(facing);
+    if ((shape.options.mirrored ?? false) !== mirrored) {
+        shape.options.mirrored = mirrored;
+        const uuid = getGlobalId(shape.id);
+        if (uuid) sendShapeMirrored({ shape: uuid, value: mirrored });
+        shape.invalidate(true);
+    }
+    return true;
+}
+
+function openReactions(): boolean {
+    const focus = selectedState.reactive.focus;
+    if (focus === undefined) return false;
+    return openReactionWheel(focus);
+}
+
 const activeLayer = floorState.currentLayer as ComputedRef<ILayer>;
 const activeLocation = toRef(locationSettingsState.reactive, "activeLocation");
 const currentFloorIndex = toRef(floorState.reactive, "floorIndex");
@@ -589,6 +612,23 @@ const sections = computed(() => {
         rootGroupA.push({
             title: t("game.ui.selection.ShapeContext.mirror"),
             action: mirrorShape,
+        });
+    }
+
+    if (hasSingleSelection.value && canReactTo(selectedState.reactive.focus!)) {
+        rootGroupA.push({
+            title: t("game.ui.shell.reactions_wheel"),
+            action: openReactions,
+        });
+        rootGroupA.push({
+            title: t("game.ui.shell.face_left"),
+            action: () => faceShape("left"),
+            selected: getShape(selectedState.reactive.focus!)?.options.mirrored === true,
+        });
+        rootGroupA.push({
+            title: t("game.ui.shell.face_right"),
+            action: () => faceShape("right"),
+            selected: getShape(selectedState.reactive.focus!)?.options.mirrored !== true,
         });
     }
 

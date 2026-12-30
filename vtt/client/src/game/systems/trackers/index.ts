@@ -11,6 +11,8 @@ import type { ShapeSystem, SystemInformMode } from "../../../core/systems/models
 import { uuidv4 } from "../../../core/utils";
 import { activeShapeStore } from "../../../store/activeShape";
 import { getGlobalId, getShape } from "../../id";
+import { tokenFxSystem } from "../tokenFx";
+import { conditionIdsFromLabels, isHpTrackerName } from "../tokenFx/logic";
 
 import { partialTrackerToServer, toUiTrackers, trackersFromServer, trackersToServer } from "./conversion";
 import {
@@ -60,6 +62,14 @@ class TrackerSystem implements ShapeSystem<Tracker[]> {
             newData = data.map((t) => ({ ...t, uuid: uuidv4() as unknown as TrackerId }));
         }
         this.data.set(id, newData);
+        // Carga inicial ou troca de cena: semeia a vida conhecida sem
+        // disparar numero de dano ou cura.
+        const globalId = getGlobalId(id);
+        if (globalId !== undefined) {
+            for (const tracker of newData) {
+                if (isHpTrackerName(tracker.name)) tokenFxSystem.seedHp(globalId, tracker.value);
+            }
+        }
     }
 
     export(id: LocalId): Tracker[] {
@@ -145,6 +155,12 @@ class TrackerSystem implements ShapeSystem<Tracker[]> {
         }
 
         this.getOrCreateForShape(id).push(tracker);
+        // Tracker de vida recem-criado e semente, nao dano nem cura.
+        const globalId = getGlobalId(id);
+        if (globalId !== undefined && isHpTrackerName(tracker.name)) {
+            tokenFxSystem.seedHp(globalId, tracker.value);
+        }
+        if (conditionIdsFromLabels([tracker.name]).length > 0) tokenFxSystem.refresh();
 
         if (id === this._state.id) this.updateTrackerState();
 
@@ -172,8 +188,17 @@ class TrackerSystem implements ShapeSystem<Tracker[]> {
         }
 
         const oldDrawTracker = tracker.draw;
+        const oldHpValue = isHpTrackerName(tracker.name) ? tracker.value : undefined;
 
         Object.assign(tracker, delta);
+
+        // Vida do token ou da ficha mudou: numero flutuante com a
+        // diferenca. Temporario nao conta e mesmo valor nao dispara.
+        const globalId = getGlobalId(id);
+        if (globalId !== undefined && isHpTrackerName(tracker.name)) {
+            if (oldHpValue === undefined) tokenFxSystem.seedHp(globalId, tracker.value);
+            else if (tracker.value !== oldHpValue) tokenFxSystem.observeHp(globalId, tracker.value);
+        }
 
         if (id === this._state.id) this.updateTrackerState();
 
@@ -191,6 +216,10 @@ class TrackerSystem implements ShapeSystem<Tracker[]> {
         const oldTracker = this.get(id, trackerId);
 
         this.data.set(id, this.data.get(id)?.filter((tr) => tr.uuid !== trackerId) ?? []);
+        if (oldTracker !== undefined && conditionIdsFromLabels([oldTracker.name]).length > 0) {
+            tokenFxSystem.refresh();
+            getShape(id)?.invalidate(true);
+        }
 
         if (id === this._state.id) this.updateTrackerState();
 

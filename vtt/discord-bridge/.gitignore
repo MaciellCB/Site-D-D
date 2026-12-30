@@ -1,0 +1,10 @@
+# Dependencias instaladas (npm install recria)
+node_modules/
+
+# Segredos locais: o .env de verdade nunca entra no repositorio.
+# So o .env.example, com valores falsos, fica versionado.
+.env
+.env.*
+!.env.example
+
+*.log

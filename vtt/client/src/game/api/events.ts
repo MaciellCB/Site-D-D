@@ -9,6 +9,7 @@ import "../systems/characters/events";
 import "../systems/chat/events";
 import "../systems/customData/events";
 import "../systems/dice/events";
+import "../systems/focus/events";
 import "../systems/groups/events";
 import "../systems/initiative/events";
 import "../systems/logic/door/events";
@@ -16,6 +17,8 @@ import "../systems/logic/tp/events";
 import "../systems/markers/events";
 import "../systems/notes/events";
 import "../systems/room/events";
+import "../systems/speaking/events";
+import "../systems/tokenFx/events";
 import "../systems/trackers/events";
 import "../systems/variants/events";
 
@@ -45,6 +48,7 @@ import { router } from "../../router";
 import { coreStore } from "../../store/core";
 import { locationStore } from "../../store/location";
 import { clearGame } from "../clear";
+import { wakeTokenFx } from "../systems/tokenFx";
 import { addServerFloor } from "../floor/server";
 import { getShapeFromGlobal } from "../id";
 import { setCenterPosition } from "../position";
@@ -96,7 +100,12 @@ socket.on("Board.Locations.Set", (locationInfo: ApiLocationCore[]) => {
     locationStore.setLocations(locationInfo, false);
 });
 
-socket.on("Location.Loaded", async () => await modEvents.locationLoaded());
+socket.on("Location.Loaded", async () => {
+    await modEvents.locationLoaded();
+    // Condicao animada ja presente na carga (amedrontado,
+    // concentrando) comeca a mexer sem esperar interacao.
+    wakeTokenFx();
+});
 
 socket.on("Board.Floor.Set", async (floor: ApiFloor) => {
     // It is important that this condition is evaluated before the async addFloor call.
