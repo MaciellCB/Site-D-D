@@ -5,6 +5,9 @@
 backend/.env
 backend/.env.*
 !backend/.env.example
+vtt/discord-bridge/.env
+vtt/discord-bridge/.env.*
+!vtt/discord-bridge/.env.example
 
 # Dependencias instaladas
 node_modules/

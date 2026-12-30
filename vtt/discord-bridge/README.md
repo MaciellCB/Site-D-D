@@ -90,7 +90,17 @@ na voz**. Nada além disso.
 
 ## Passo 3: preencher as variáveis
 
-Nesta pasta (`vtt/discord-bridge/`):
+No Windows, o caminho normal agora é rodar o `iniciar-local.bat` na raiz do
+projeto. Na primeira vez, ele cria o `.env` desta pasta já com servidor,
+canais permitidos, mestre, endereço local do VTT e sala padrão, pede o token
+do bot uma única vez com entrada mascarada, gera o segredo da ponte e grava o
+mesmo valor no `.env` da raiz para o Docker Compose repassar ao VTT. Ele
+também instala as dependências da ponte só se ainda não estiverem instaladas
+ou se `package.json`/`package-lock.json` tiver mudado. Nas próximas vezes, é
+só rodar o `iniciar-local.bat`: ele confere o que já está pronto, sobe o VTT,
+abre site e Mapa Grid e inicia a ponte em janela própria.
+
+Para configurar na mão, nesta pasta (`vtt/discord-bridge/`):
 
 ```sh
 npm install
@@ -150,7 +160,9 @@ seriam 3 bots e 3 cópias da ponte, uma por canal.
 ### O segredo, igual nos dois lados
 
 `DISCORD_BRIDGE_SECRET` precisa ter **exatamente o mesmo valor** na
-ponte e no servidor do VTT:
+ponte e no servidor do VTT. Rodando pelo `iniciar-local.bat`, ele gera esse
+valor automaticamente se estiver vazio e mantém os dois lados iguais, sem
+mostrar o segredo na tela. Para fazer na mão:
 
 1. Gere um valor longo e aleatório, por exemplo:
    `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
@@ -224,7 +236,10 @@ e o botão Testar falando continua valendo para conferir o visual.
    use o botão **Testar falando** no inspetor. O personagem pula e
    ganha o anel verde. Se não pular, o problema é no VTT (configuração
    "Personagem falando" / "Pular um pouquinho ao falar"), não na ponte.
-2. Suba o VTT (com o segredo configurado) e depois a ponte:
+2. Suba tudo pelo `iniciar-local.bat` na raiz do projeto. Ele sobe o VTT,
+   abre site e Mapa Grid e inicia a ponte na janela
+   **Site D-D Ponte Discord**. Para rodar só a ponte na mão, depois do VTT
+   no ar:
 
    ```sh
    npm start

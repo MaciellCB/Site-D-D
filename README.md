@@ -13,18 +13,19 @@ Dependências instaladas (`node_modules/`) não vão para o Git: rode
 
 ## Executar com Docker Compose
 
-Na raiz do projeto, crie o arquivo local de configuração e defina dois segredos
-aleatórios e independentes:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Edite `.env` e substitua `JWT_SECRET` e `SSO_SECRET` por valores fortes. O mesmo
-`SSO_SECRET` é compartilhado pelo backend e pelo PlanarAlly. Depois, construa e
-inicie os três serviços com duplo clique em `iniciar-local.bat`. Ele inicia o
-Docker Desktop se necessário, sobe os containers, inicia o frontend e abre o
-navegador em **http://localhost:5500**. Alternativamente, rode:
+Na raiz do projeto, dê duplo clique em `iniciar-local.bat`. Na primeira vez,
+ele cria o `.env` da raiz e o da ponte do Discord sem sobrescrever configuração
+existente, gera automaticamente `JWT_SECRET`, `SSO_SECRET` e o segredo da
+ponte, pede o token do bot uma única vez com entrada mascarada e instala as
+dependências do frontend e da ponte só se elas ainda não estiverem instaladas
+ou se `package.json`/`package-lock.json` tiver mudado. Nas próximas vezes, ele
+confere o que já está pronto, inicia o Docker Desktop se necessário, sobe os
+containers, inicia o frontend e a ponte do Discord em janelas próprias e abre
+o site em **http://localhost:5500** e o Mapa Grid em **http://localhost:8000**.
+O mesmo `SSO_SECRET` é compartilhado pelo backend e pelo PlanarAlly, e o
+segredo da ponte fica igual no `.env` da raiz e em `vtt/discord-bridge/.env`.
+Se o Node.js estiver ausente ou abaixo de 22.12, ele avisa onde instalar ou
+atualizar e sobe o restante sem a ponte. Alternativamente, rode:
 
 ```powershell
 docker compose up -d --build
