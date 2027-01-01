@@ -1870,6 +1870,11 @@
   },
   {
     "name": "Blood Hunter",
+    "displayName": "Caçador de Sangue",
+    "nomeExibicao": "Caçador de Sangue",
+    "aliases": [
+      "Caçador de Sangue"
+    ],
     "image": "img/classes/bloodhunter.webp",
     "hit_die": 10,
     "multiclass_prerequisite": "Força 13 ou Destreza 13, e Inteligência 13",

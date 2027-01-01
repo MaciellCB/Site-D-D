@@ -4360,6 +4360,14 @@
     "subcategory": "Kits",
     "type": "Geral",
     "description": "<p>Tudo que um bardo precisa para sobreviver e brilhar: Mochila, saco de dormir, fantasias, velas, rações e kit de maquiagem.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "kits"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Kits/Kit de Artista.png",
     "price": "6 po",
     "weight": "5"
@@ -4371,6 +4379,14 @@
     "subcategory": "Kits",
     "type": "Geral",
     "description": "<p>O básico para não morrer na primeira masmorra: Mochila, pé de cabra, martelo, pítons, tochas, caixa de fogo, 10 dias de ração e cantil.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "kits"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Kits/Kit de Aventureiro.png",
     "price": "4 po",
     "weight": "10"
@@ -4426,6 +4442,14 @@
     "subcategory": "Kits",
     "type": "Geral",
     "description": "<p>Para longas jornadas na natureza: Mochila, saco de dormir, kit de refeição, caixa de fogo, tochas, 10 dias de ração e cantil.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "kits"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Kits/Kit de Explorador.png",
     "price": "2 po 50 pp",
     "weight": "8"
@@ -4437,6 +4461,14 @@
     "subcategory": "Kits",
     "type": "Geral",
     "description": "<p>Mochila com lanterna furta-fogo, 3 frascos de óleo, giz colorido, barbante (60m), vara de 3m, pítons e martelo.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "kits"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Kits/Kit de Exploração Subterrânea.png",
     "price": "6 po e 5 pp",
     "weight": "11"
@@ -4503,6 +4535,14 @@
     "subcategory": "Kits",
     "type": "Geral",
     "description": "<p>Para os devotos em viagem: Mochila, cobertor, velas, caixa de fogo, caixa de esmolas, incenso e vestes.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "kits"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Kits/Kit de Sacerdote.png",
     "price": "4 po",
     "weight": "6"
@@ -4602,6 +4642,14 @@
     "subcategory": "Pacotes",
     "type": "Geral",
     "description": "<p>Mochila, saco de dormir, 2 fantasias, 5 velas, 5 dias rações, cantil, kit disfarce.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "pacotes"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Pacotes/Pacote de Artista.png",
     "price": "8 po",
     "weight": "15"
@@ -4613,6 +4661,14 @@
     "subcategory": "Pacotes",
     "type": "Geral",
     "description": "<p>Kit completo para invasões: Mochila, esferas, corda, sino, velas, pé de cabra, martelo, pítons, lanterna, óleo, rações e pederneira.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "pacotes"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Pacotes/Pacote de Assaltante.png",
     "price": "5 po",
     "weight": "22"
@@ -4624,6 +4680,14 @@
     "subcategory": "Pacotes",
     "type": "Geral",
     "description": "<p>Equipamento padrão de exploração: Mochila, pé de cabra, martelo, pítons, tochas, caixa de fogo, rações e cantil.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "pacotes"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Pacotes/Pacote de Aventureiro.png",
     "price": "4 po",
     "weight": "26"
@@ -4646,6 +4710,14 @@
     "subcategory": "Pacotes",
     "type": "Geral",
     "description": "<p>Mochila, livro estudo, tinta, caneta, pergaminho, areia, faca.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "pacotes"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Pacotes/Pacote de Estudioso.png",
     "price": "8 po",
     "weight": "5"
@@ -4657,6 +4729,14 @@
     "subcategory": "Pacotes",
     "type": "Geral",
     "description": "<p>Focado em sobrevivência ao ar livre: Mochila, saco de dormir, kit de refeição, caixa de fogo, tochas, rações e cantil.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "pacotes"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Pacotes/Pacote de Explorador.png",
     "price": "2 po 50 pp",
     "weight": "26"
@@ -4668,6 +4748,14 @@
     "subcategory": "Pacotes",
     "type": "Geral",
     "description": "<p>Para missões sagradas: Mochila, cobertor, velas, caixa de fogo, esmolas, incenso e vestimentas.</p>",
+    "contains": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "contem mochila",
+      "pacotes"
+    ],
+    "searchPriority": 20,
     "image": "img/img-itens/Conjuntos/Pacotes/Pacote de Sacerdote.png",
     "price": "4 po",
     "weight": "13"
@@ -4964,6 +5052,10 @@
     "subcategory": "Utensílios gerais",
     "type": "Geral",
     "description": "<p>Capa longa tratada com óleo de linhaça que mantém o viajante e sua mochila secos sob tempestades.</p>",
+    "searchTags": [
+      "menciona mochila"
+    ],
+    "searchPriority": 1,
     "image": "img/img-itens/Utensílios/Utensílios gerais/Capa de Chuva Encerada.png",
     "price": "1 po",
     "weight": "1,5"
@@ -5074,6 +5166,10 @@
     "subcategory": "Utensílios gerais",
     "type": "Geral",
     "description": "<p>Degraus de madeira leve espaçados em duas cordas resistentes. Pode ser enrolada e transportada na mochila.</p>",
+    "searchTags": [
+      "menciona mochila"
+    ],
+    "searchPriority": 1,
     "image": "img/img-itens/Utensílios/Utensílios gerais/Escada de Corda (9 metros).png",
     "price": "1 po e 5 pp",
     "weight": "4"
@@ -5437,6 +5533,14 @@
     "subcategory": "Utensílios gerais",
     "type": "Geral",
     "description": "<p>Couro resistente com várias alças e bolsos laterais. Aguenta o tranco da vida na estrada.</p>",
+    "aliases": [
+      "Mochila"
+    ],
+    "searchTags": [
+      "mochila",
+      "nome exato"
+    ],
+    "searchPriority": 100,
     "image": "img/img-itens/Utensílios/Utensílios gerais/Mochila.png",
     "price": "20 pp",
     "weight": "2,5"
@@ -6097,6 +6201,10 @@
     "subcategory": "Comida",
     "type": "Geral",
     "description": "<p>Uma roda ou fatia de queijo curado. Dura muito tempo na mochila sem estragar.</p>",
+    "searchTags": [
+      "menciona mochila"
+    ],
+    "searchPriority": 1,
     "image": "img/img-itens/Provisão/Comida/Queijo.png",
     "price": "5 pc",
     "weight": "0,5"
@@ -8541,6 +8649,13 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Espaço extradimensional que comporta até 250 kg (20 m³), pesando sempre 7,5 kg.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Incomum</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li></ul>",
+    "aliases": [
+      "Mochila de Carga"
+    ],
+    "searchTags": [
+      "mochila"
+    ],
+    "searchPriority": 80,
     "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Mochila de Carga.png",
     "price": "3.000 po"
   },
@@ -9613,6 +9728,10 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Mochila com três bolsas extradimensionais que colocam sempre o item desejado no topo.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li></ul>",
+    "searchTags": [
+      "menciona mochila"
+    ],
+    "searchPriority": 1,
     "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Sacola Prestativa.png",
     "price": "5.000 po"
   },
@@ -9678,6 +9797,10 @@
     "attunement": "Não",
     "source": "Guia do Mestre (DMG)",
     "description": "<p>Parece uma mochila de carga, mas é o orifício de uma criatura extradimensional devoradora.</p><ul style='list-style:none; padding-left:0; margin:0;'><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Raridade:</strong> Muito Raro</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Sintonização:</strong> Não</li><li style='margin-bottom:4px;'><strong style='color:#9c27b0;'>◈ Fonte:</strong> Guia do Mestre (DMG)</li></ul>",
+    "searchTags": [
+      "menciona mochila"
+    ],
+    "searchPriority": 1,
     "image": "img/img-itens/Itens Mágicos/Itens Maravilhosos/Bolsa Devoradora.png",
     "price": "20.000 po"
   },

@@ -422,7 +422,7 @@ const NOMES_CLASSES_RESUMO = Object.freeze({
     'artifice': 'Artífice',
     'barbaro': 'Bárbaro',
     'bardo': 'Bardo',
-    'blood hunter': 'Blood Hunter',
+    'blood hunter': 'Caçador de Sangue',
     'bruxo': 'Bruxo',
     'clerigo': 'Clérigo',
     'druida': 'Druida',
@@ -2217,17 +2217,101 @@ const CATALOG_TYPES = new Set([
 // Cache do catalogo: le e processa o JSON uma vez e so relê se o arquivo
 // mudar no disco, conferindo a data de modificacao a cada pedido.
 const catalogCache = new Map();
-/* Itens Magicos sao catalogo do mestre: sem token de conta mestre, a
-   categoria sai da resposta. Focos Magicos ficam para todos. Token
-   invalido ou conta comum recebe a versao de player, sem erro, porque
-   o restante do catalogo e publico para a ficha funcionar. */
+/* Catalogo sem login, decisao parcial registrada: a regra do Pedro e
+   sem entrada sem login, com Itens Magicos so para o mestre e Focos
+   visiveis para players. O site ja so busca catalogo logado, com
+   token. A excecao sao spells e items: quem busca esses dois para o
+   compendio do VTT e o servidor do VTT, falando com este backend sem
+   credencial nenhuma, depois de autenticar o usuario no VTT. Fechar
+   spells e items aqui quebraria o compendio de quem esta logado no
+   VTT. Por isso esses dois continuam sem token por enquanto, com
+   items filtrado sem Itens Magicos para quem nao e mestre, e o resto
+   do catalogo exige conta logada. Quando o servidor do VTT passar a
+   enviar o segredo compartilhado, que este backend ja aceita abaixo,
+   spells e items fecham tambem e esta excecao sai. */
 // Monstros sao material do mestre, sem tela para player: o catalogo
 // exige conta mestre logada. Uso interno nenhum depende dele aberto.
 function catalogoExigeMestre(tipo) {
     return tipo === 'monsters' || tipo === 'monsters_db';
 }
+function catalogoSemLoginPermitido(tipo) {
+    return tipo === 'spells' || tipo === 'items';
+}
 function acessoCatalogoPermitido(tipo, ehMestre) {
     return !catalogoExigeMestre(tipo) || !!ehMestre;
+}
+function requisicaoEhServidorVtt(req) {
+    return !!SSO_SECRET && req.headers.authorization === `Bearer ${SSO_SECRET}`;
+}
+// Fontes de monstros chegam ao mestre em portugues. O nome original fica
+// em sourceOriginal para rastreio, sem virar rotulo duplicado na tela.
+const FONTES_MONSTROS_PT = Object.freeze({
+    "Mordenkainen's Tome of Foes": 'Tomo dos Inimigos de Mordenkainen',
+    'Mordenkainen Tome of Foes': 'Tomo dos Inimigos de Mordenkainen',
+    'Mordenkainen Tome of Foes CR': 'Tomo dos Inimigos de Mordenkainen',
+    'Bigby Presents: Glory of the Giants': 'Bigby Apresenta: Glória dos Gigantes',
+    'Bigby Glory of the Giants CR': 'Bigby Apresenta: Glória dos Gigantes',
+    'Strixhaven: A Curriculum of Chaos': 'Strixhaven: Um Currículo do Caos',
+    'Strixhaven Creatures CR': 'Strixhaven: Um Currículo do Caos',
+    'The Book of Many Things': 'O Livro de Muitas Coisas',
+    'The Book of Many Things CR': 'O Livro de Muitas Coisas',
+    'Icewind Dale: Rime of the Frostmaiden': 'Icewind Dale: Geada da Donzela do Gelo',
+    'Icewind Dale Rime of the Frostmaiden': 'Icewind Dale: Geada da Donzela do Gelo',
+    'Dragonlance: Shadow of the Dragon Queen': 'Dragonlance: Sombra da Rainha Dragão',
+    'Dragonlance Shadow of the Dragon Queen': 'Dragonlance: Sombra da Rainha Dragão',
+    "Explorer's Guide to Wildemount": 'Guia do Explorador de Wildemount',
+    "Planescape: Morte's Planar Parade": 'Planescape: Parada Planar de Morte',
+    'Eberron: Rising from the Last War': 'Eberron: Ascensão da Última Guerra',
+    'Acquisitions Incorporated': 'Aquisições Incorporadas'
+});
+function normalizarFonteMonstro(fonte) {
+    const limpa = typeof fonte === 'string' ? fonte.replace(/_/g, ' ').trim() : '';
+    return FONTES_MONSTROS_PT[limpa] || limpa;
+}
+function monstroCatalogoParaResposta(monstro) {
+    if (!isPlainObject(monstro)) return monstro;
+    const fonteOriginal = typeof monstro.source === 'string' ? monstro.source : '';
+    const fonte = normalizarFonteMonstro(fonteOriginal);
+    if (!fonte || fonte === fonteOriginal) return monstro;
+    return { ...monstro, source: fonte, sourceOriginal: fonteOriginal };
+}
+// O arquivo guarda tambem um indice incompleto por fonte, so com nomes e
+// as vezes ND ou tipo. Ele e referencia de curadoria e fica fora da
+// resposta do catalogo: misturar os dois fazia a tela somar 399
+// estatisticas completas com 203 nomes de indice e mostrar 602.
+function catalogoParaResposta(tipo, dados) {
+    if (tipo === 'monsters' || tipo === 'monsters_db') {
+        if (Array.isArray(dados)) return dados.map(monstroCatalogoParaResposta);
+        if (!isPlainObject(dados)) return dados;
+        const resposta = { ...dados };
+        [
+            'indice', 'indice_completo', 'indice_completo_por_fonte',
+            'indice_incompleto_por_fonte_referencia', 'monstros_indice',
+            'indice_monstros'
+        ].forEach(chave => { delete resposta[chave]; });
+        ['estatisticas_completas', 'monstros', 'items'].forEach(chave => {
+            if (Array.isArray(resposta[chave])) {
+                resposta[chave] = resposta[chave].map(monstroCatalogoParaResposta);
+            }
+        });
+        if (typeof resposta.observacao === 'string') {
+            resposta.observacao = 'Catálogo do mestre com estatísticas completas. '
+                + 'O índice incompleto por fonte fica separado no arquivo de dados '
+                + 'como referência e não entra nesta resposta.';
+        }
+        return resposta;
+    }
+    if ((tipo === 'classes' || tipo === 'classes_db') && Array.isArray(dados)) {
+        return dados.map(classe => {
+            if (!isPlainObject(classe) || classe.name !== 'Blood Hunter') return classe;
+            return {
+                ...classe,
+                displayName: classe.displayName || 'Caçador de Sangue',
+                nomeExibicao: classe.nomeExibicao || 'Caçador de Sangue'
+            };
+        });
+    }
+    return dados;
 }
 async function requisicaoEhMestre(req) {
     const account = await contaDaRequisicao(req);
@@ -2236,12 +2320,14 @@ async function requisicaoEhMestre(req) {
 app.get('/api/catalog/:tipo', async (req, res) => {
     const tipo = req.params.tipo;
     if (!CATALOG_TYPES.has(tipo)) return res.status(404).json({ error: 'Catalogo nao encontrado.' });
-    if (catalogoExigeMestre(tipo)) {
+    const servidorVtt = requisicaoEhServidorVtt(req);
+    if (!catalogoSemLoginPermitido(tipo) && !servidorVtt) {
         const contaCatalogo = await contaDaRequisicao(req);
-        if (!acessoCatalogoPermitido(tipo, !!contaCatalogo?.isMaster)) {
-            return contaCatalogo
-                ? responderForbidden(res, 'Catalogo de monstros e so para o mestre logado.')
-                : responderUnauthorized(res, 'Catalogo de monstros e so para o mestre logado.');
+        if (!contaCatalogo) {
+            return responderUnauthorized(res, 'Catalogo so para conta logada.');
+        }
+        if (!acessoCatalogoPermitido(tipo, !!contaCatalogo.isMaster)) {
+            return responderForbidden(res, 'Catalogo de monstros e so para o mestre logado.');
         }
         res.set('Cache-Control', 'private, no-cache');
         res.set('Vary', 'Authorization');
@@ -2257,7 +2343,8 @@ app.get('/api/catalog/:tipo', async (req, res) => {
         if (!cached || cached.path !== filePath || cached.mtimeMs !== stat.mtimeMs) {
             try {
                 const fileData = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
-                catalogCache.set(tipo, { path: filePath, mtimeMs: stat.mtimeMs, data: fileData, body: JSON.stringify(fileData) });
+                const data = catalogoParaResposta(tipo, fileData);
+                catalogCache.set(tipo, { path: filePath, mtimeMs: stat.mtimeMs, data, body: JSON.stringify(data) });
             } catch (e) {
                 lastError = e;
                 console.error(`Erro arquivo ${filePath}:`, e.message);
@@ -2273,19 +2360,24 @@ app.get('/api/catalog/:tipo', async (req, res) => {
         }
         const entry = catalogCache.get(tipo);
         if (tipo === 'items' && Array.isArray(entry.data)) {
-            const mestre = await requisicaoEhMestre(req);
+            const mestre = servidorVtt || await requisicaoEhMestre(req);
             const visiveis = mestre
                 ? entry.data
                 : entry.data.filter(item => item.category !== 'Itens Mágicos');
-            const etag = `"items-${entry.mtimeMs}-${mestre ? 'mestre' : 'player'}"`;
+            const etag = `"items-${entry.mtimeMs}-${mestre ? 'mestre' : 'player'}-v2"`;
             res.set('Cache-Control', 'private, no-cache');
             res.set('Vary', 'Authorization');
             res.set('ETag', etag);
             if (req.headers['if-none-match'] === etag) return res.status(304).end();
             return res.type('application/json').send(JSON.stringify(visiveis));
         }
-        const etag = `"${tipo}-${entry.mtimeMs}"`;
-        if (!catalogoExigeMestre(tipo)) res.set('Cache-Control', 'public, max-age=300');
+        const etag = `"${tipo}-${entry.mtimeMs}-v2"`;
+        if (catalogoSemLoginPermitido(tipo) && !servidorVtt) {
+            res.set('Cache-Control', 'public, max-age=300');
+        } else {
+            res.set('Cache-Control', 'private, no-cache');
+            res.set('Vary', 'Authorization');
+        }
         res.set('ETag', etag);
         if (req.headers['if-none-match'] === etag) return res.status(304).end();
         return res.type('application/json').send(entry.body);
@@ -2406,6 +2498,10 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
             novaFicha.senhaHash = await bcrypt.hash(senha, 10);
         }
         novaFicha.accountUsername = accountUsername || req.account.username;
+        // JOGADOR nasce com a conta dona da ficha, ja na criacao.
+        if (!String(novaFicha.jogador || '').trim()) {
+            novaFicha.jogador = novaFicha.accountUsername;
+        }
         await novaFicha.save();
         // if linked to account, add to account.characters
         if (novaFicha.accountUsername) {
@@ -4026,12 +4122,14 @@ async function replacePins(pins, pinModel) {
     await writeAll(null);
 }
 
-app.get('/api/mapa-pins', async (req, res) => {
+app.get('/api/mapa-pins', authenticateToken, async (req, res) => {
     try {
         const pins = await Pin.find({}).lean();
-        // Todos os pins sao publicos, como antes: sem login e sem
-        // filtro. Pin antigo com visibility no banco aparece para
-        // todos, com o campo removido na leitura.
+        // Todos os pins sao publicos para qualquer conta logada, sem
+        // filtro por papel. Sem login nao entra. Pin antigo com
+        // visibility no banco aparece para todos os logados, com o
+        // campo removido na leitura. Criar, substituir e apagar pins
+        // continua so para o mestre nas rotas POST e DELETE abaixo.
         res.json(pins.map(pin => {
             const { visibility, ...limpo } = pin;
             if (Array.isArray(limpo.subPins)) {
@@ -4120,7 +4218,10 @@ module.exports = {
     removeFromTrackerState,
     addToTrackerState,
     catalogoExigeMestre,
+    catalogoSemLoginPermitido,
     acessoCatalogoPermitido,
+    normalizarFonteMonstro,
+    catalogoParaResposta,
     validatePins,
     replacePins,
     validarNomeFicha,
