@@ -1,5 +1,5 @@
 {
-  "observacao": "Compilado de monstros expandido com as fontes originais e os novos livros do notebook (Mordenkainen's Tome of Foes, Explorer's Guide to Wildemount, Planescape: Morte's Planar Parade, Acquisitions Incorporated, Bigby Presents: Glory of the Giants, Strixhaven, Eberron, The Book of Many Things, Fizban's Treasury of Dragons e Mythic Odysseys of Theros).",
+  "observacao": "Estatísticas completas para o catálogo do mestre. O índice incompleto por fonte fica separado como referência de curadoria e não entra na lista do catálogo.",
   "estatisticas_completas": [
     {
       "id": "m_abocanhador_matraqueante",
@@ -12453,7 +12453,7 @@
       ]
     }
   ],
-  "indice_completo_por_fonte": {
+  "indice_incompleto_por_fonte_referencia": {
     "Icewind_Dale_Rime_of_the_Frostmaiden": [
       "Auril (Primeira Forma)",
       "Auril (Segunda Forma)",

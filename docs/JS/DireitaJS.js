@@ -2,6 +2,78 @@
    JS/DireitaJS.js - INTEGRAÇÃO E LÓGICA PRINCIPAL
 ============================================================= */
 window.invSaveTimer = null;
+/* Item 1: se o CDN do socket.io cair, o script inline nao pode morrer
+   antes de registrar login/registro, e formulario com senha nunca
+   pode cair no GET padrao do navegador (senha na URL/historico). */
+(function protegerSocketEFormularios() {
+  if (typeof window.io !== 'function') {
+    window.io = function ioIndisponivel() {
+      const ouvintes = {};
+      return {
+        connected: false, id: undefined, auth: {},
+        on(evento, fn) { (ouvintes[evento] = ouvintes[evento] || []).push(fn); return this; },
+        off() { return this; },
+        emit() { return this; },
+        disconnect() { this.connected = false; return this; },
+        connect() { return this; }
+      };
+    };
+    window.__socketCdnIndisponivel = true;
+  }
+  const proteger = () => {
+    document.querySelectorAll('form').forEach(form => {
+      if (!form.querySelector('input[type="password"]')) return;
+      form.method = 'post';
+      form.setAttribute('method', 'post');
+      form.removeAttribute('action');
+      if (!form.dataset.senhaProtegida) {
+        form.dataset.senhaProtegida = '1';
+        form.addEventListener('submit', event => { event.preventDefault(); }, true);
+      }
+    });
+  };
+  proteger();
+  document.addEventListener('DOMContentLoaded', proteger);
+})();
+function textoSemAcentoBusca(valor) {
+  return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+function textoSemHtml(valor) {
+  const bruto = String(valor || '');
+  if (!bruto) return '';
+  const doc = new DOMParser().parseFromString(bruto, 'text/html');
+  return (doc.body.textContent || '')
+    .replace(/\s*\((?:The|A|An)\s+[A-Z][^)]*\)/g, '')
+    .replace(/\s+/g, ' ').trim();
+}
+function nomeSemFonteInglesa(valor) {
+  return String(valor || '')
+    .replace(/\s*\((?:The|A|An)\s+[A-Z][^)]*\)\s*/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+function classeIconeBranco(src) {
+  return /^(img\/img-|img\/icon-escolas|img\/imagem-no-site\/dado)/.test(String(src || '')) ? ' is-icon-white' : '';
+}
+function precoPesoDoItem(item) {
+  let preco = item?.price || item?.preco || '';
+  let peso = item?.weight || item?.peso || '';
+  const desc = String(item?.description || '');
+  if (!preco) {
+    const m = desc.match(/◈\s*Preço(?: Sugerido)?:<\/strong>\s*([^<]+)/i) || desc.match(/◈\s*Preço(?: Sugerido)?:\s*([^<\n]+)/i);
+    if (m) preco = m[1].trim();
+  }
+  if (!peso) {
+    const m = desc.match(/◈\s*Peso:<\/strong>\s*([^<]+)/i) || desc.match(/◈\s*Peso:\s*([^<\n]+)/i);
+    if (m) peso = m[1].trim();
+  }
+  return { preco: String(preco || '').trim(), peso: String(peso || '').replace(/\s*kg$/i, '').trim() };
+}
+window.textoSemAcentoBusca = textoSemAcentoBusca;
+window.textoSemHtml = textoSemHtml;
+function nomeExibicaoClasse(nome) {
+  return textoSemAcentoBusca(nome).trim() === 'blood hunter' ? 'Caçador de Sangue' : String(nome || '');
+}
+window.nomeExibicaoClasse = nomeExibicaoClasse;
 const API_URL = window.APP_CONFIG.apiUrl;
 function normalizarTipoDano(tipo) {
   return String(tipo || '').split('/').map(parte => {
@@ -591,7 +663,7 @@ const CLASSES_MAGIA_INFO = {
   feiticeiro: { nome: 'Feiticeiro', atributo: 'car', tipo: 'conhecidas', ritual: '' },
   bruxo: { nome: 'Bruxo', atributo: 'car', tipo: 'conhecidas', ritual: '' },
   patrulheiro: { nome: 'Patrulheiro', atributo: 'sab', tipo: 'conhecidas', ritual: '' },
-  'blood hunter': { nome: 'Blood Hunter', atributo: 'int', tipo: 'conhecidas', ritual: '' },
+  'blood hunter': { nome: 'Caçador de Sangue', atributo: 'int', tipo: 'conhecidas', ritual: '' },
   guerreiro: { nome: 'Guerreiro', atributo: 'int', tipo: 'conhecidas', ritual: '' },
   ladino: { nome: 'Ladino', atributo: 'int', tipo: 'conhecidas', ritual: '' }
 };
@@ -1363,20 +1435,20 @@ function getDefaultSpellImage(spell) {
 function renderItemImage(item, className = 'item-card-image') {
   const fallback = escapeHtml(getDefaultItemImage(item));
   const srcItem = getItemImage(item);
-  const icone = /^(img\/img-|img\/imagem-no-site\/dado)/.test(srcItem) ? ' is-icon-white' : '';
+  const icone = classeIconeBranco(srcItem);
   return `<img class="${className}${icone}" src="${escapeHtml(srcItem)}" alt="${escapeHtml(item?.name || item?.title || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
 }
 
 function renderSpellImage(spell, className = 'spell-card-image') {
   const fallback = escapeHtml(getDefaultSpellImage(spell));
   const srcMagia = getSpellImage(spell);
-  const icone = /^(img\/img-|img\/icon-escolas)/.test(srcMagia) ? ' is-icon-white' : '';
+  const icone = classeIconeBranco(srcMagia);
   return `<img class="${className}${icone}" src="${escapeHtml(srcMagia)}" alt="${escapeHtml(spell?.name || spell?.title || '')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}';" />`;
 }
 
 function renderSpellSchoolIcon(spell) {
   const image = SPELL_IMAGE_PRESETS[spell?.school] || SPELL_IMAGE_PRESETS[spell?.school?.trim()] || 'img/icon-escolas/magia.svg';
-  return `<img class="spell-school-icon" src="${escapeHtml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" />`;
+  return `<img class="spell-school-icon${classeIconeBranco(image)}" src="${escapeHtml(image)}" alt="" aria-hidden="true" loading="lazy" decoding="async" />`;
 }
 
 function favoriteButtonHtml(item, collection) {
@@ -1895,7 +1967,12 @@ const QUICK_FILTER_OPTIONS = {
     { key: 'equipped', label: 'Equipados' }
   ],
   combat: [
-    { key: 'favorites', label: 'Favoritos' }
+    { key: 'favorites', label: 'Favoritos' },
+    { key: 'weapons', label: 'Armas' },
+    { key: 'defenses', label: 'Defesas' },
+    { key: 'accessories', label: 'Acessórios e outros' },
+    { key: 'abilities', label: 'Habilidades ativas' },
+    { key: 'spells', label: 'Magias prontas' }
   ],
   spells: [
     { key: 'favorites', label: 'Favoritos' },
@@ -1926,6 +2003,20 @@ function matchesQuickListFilters(item, listKey) {
   if (filters.equipped && !item.equip) return false;
   if (filters.active && !item.active) return false;
   if (filters.prepared && !item.active) return false;
+  if (listKey === 'combat') {
+    // Categorias do Rapido sao as secoes que a tela ja mostra.
+    // Marcar mais de uma soma as secoes; Favoritos filtra por cima.
+    const categorias = ['weapons', 'defenses', 'accessories', 'abilities', 'spells']
+      .filter(key => filters[key]);
+    if (categorias.length) {
+      const categoria = item.title ? 'abilities'
+        : item.levelNumber !== undefined ? 'spells'
+        : item.type === 'Arma' ? 'weapons'
+        : (item.type === 'Proteção' || item.type === 'protecao') ? 'defenses'
+        : 'accessories';
+      if (!categorias.includes(categoria)) return false;
+    }
+  }
   return true;
 }
 
@@ -1941,21 +2032,20 @@ function renderListToolbar(listKey, searchId, placeholder, searchValue, addButto
         <input id="${searchId}" type="search" placeholder="${placeholder}" value="${escapeHtml(searchValue || '')}" aria-label="${placeholder}" />
       </label>
       ${addButtonHtml}
-      <details class="list-filter-menu">
-        <summary aria-label="Filtros rápidos">Filtros${activeCount ? ` <span>${activeCount}</span>` : ''}</summary>
-        <div class="list-filter-popover">
-          <strong>Mostrar apenas</strong>
-          ${options.map(option => `
-            <label>
-              <input type="checkbox" data-filter-key="${option.key}" ${filters[option.key] ? 'checked' : ''} />
-              <span>${option.label}</span>
-            </label>
-          `).join('')}
-          ${listKey === 'spells' ? '<button type="button" class="list-filter-advanced">Escolas e classes</button>' : ''}
-          ${activeCount ? '<button type="button" class="list-filter-clear">Limpar filtros</button>' : ''}
-        </div>
-      </details>
+      <button type="button" class="list-filter-toggle" aria-expanded="${window.__listFilterOpen?.[listKey] ? 'true' : 'false'}" aria-label="Filtros rápidos">Filtros${activeCount ? ` <span>${activeCount}</span>` : ''}</button>
       ${renderOrganizationControls(listKey)}
+    </div>
+    <div class="list-filter-popover" data-list-filter-panel="${listKey}" ${window.__listFilterOpen?.[listKey] ? '' : 'hidden'}>
+      <strong>Mostrar apenas</strong>
+      ${listKey === 'combat' ? '<p class="list-filter-hint">Categorias marcadas somam entre si. Favoritos filtra por cima.</p>' : ''}
+      ${options.map(option => `
+        <label>
+          <input type="checkbox" data-filter-key="${option.key}" ${filters[option.key] ? 'checked' : ''} />
+          <span>${option.label}</span>
+        </label>
+      `).join('')}
+      ${listKey === 'spells' ? '<button type="button" class="list-filter-advanced">Escolas e classes</button>' : ''}
+      ${activeCount ? '<button type="button" class="list-filter-clear">Limpar filtros</button>' : ''}
     </div>
   `;
 }
@@ -1964,7 +2054,16 @@ function bindListToolbar(listKey, rerender) {
   const toolbar = document.querySelector(`[data-list-toolbar="${listKey}"]`);
   if (!toolbar) return;
 
-  toolbar.querySelectorAll('[data-filter-key]').forEach(input => {
+  const panel = document.querySelector(`[data-list-filter-panel="${listKey}"]`);
+  const toggle = toolbar.querySelector('.list-filter-toggle');
+  toggle?.addEventListener('click', () => {
+    const abrir = panel ? panel.hidden : !window.__listFilterOpen?.[listKey];
+    window.__listFilterOpen = { ...(window.__listFilterOpen || {}), [listKey]: abrir };
+    if (panel) panel.hidden = !abrir;
+    toggle.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  });
+
+  panel?.querySelectorAll('[data-filter-key]').forEach(input => {
     input.onchange = () => {
       const filters = getQuickListFilters(listKey);
       filters[input.dataset.filterKey] = input.checked;
@@ -1973,12 +2072,12 @@ function bindListToolbar(listKey, rerender) {
     };
   });
 
-  toolbar.querySelector('.list-filter-clear')?.addEventListener('click', () => {
+  panel?.querySelector('.list-filter-clear')?.addEventListener('click', () => {
     saveQuickListFilters(listKey, {});
     rerender();
   });
 
-  toolbar.querySelector('.list-filter-advanced')?.addEventListener('click', () => {
+  panel?.querySelector('.list-filter-advanced')?.addEventListener('click', () => {
     state.spellFilters.isExpanded = !state.spellFilters.isExpanded;
     const panel = document.getElementById('painelFiltrosMagias');
     if (panel) panel.style.display = state.spellFilters.isExpanded ? 'block' : 'none';
@@ -2114,9 +2213,8 @@ function openOrganizationOverlay(listKey) {
         <aside class="organization-details item-catalog-inspector"><span class="organization-details-empty">${isInventory ? 'Selecione um item para ver seus detalhes.' : 'Selecione um item para ver os detalhes.'}</span></aside>
       </div>
       <div class="organization-modal-actions item-catalog-inspector-actions">
-        <button type="button" class="item-catalog-add-sheet organization-use-custom">Usar esta ordem</button>
         <button type="button" class="organization-cancel">Cancelar</button>
-        <button type="button" class="item-catalog-customize organization-close-action">Concluir</button>
+        <button type="button" class="item-catalog-add-sheet organization-use-custom organization-close-action">Concluir</button>
       </div>
     </div>
   `;
@@ -2153,7 +2251,15 @@ function openOrganizationOverlay(listKey) {
     dropPlaceholder = null;
   };
   const itemName = item => item.name || item.title || 'Sem nome';
-  const category = item => item.type === 'Proteção' || item.type === 'protecao' ? 'Proteção' : (item.type || item.category || item.class || 'Geral');
+  const category = item => {
+    if (listKey === 'spells' || listKey === 'prepared') {
+      if (item.isBloodCurse) return 'Maldições de Sangue';
+      const nivel = parseInt(item.levelNumber, 10) || 0;
+      return nivel === 0 ? 'Truques' : `${nivel}º Círculo`;
+    }
+    if (listKey === 'abilities') return item.category || nomeExibicaoClasse(item.class) || 'Habilidades';
+    return item.type === 'Proteção' || item.type === 'protecao' ? 'Proteção' : (item.type || item.category || item.class || 'Itens');
+  };
   const detailValue = (label, value) => value !== undefined && value !== null && String(value) !== '' ? `<div><span>${label}</span><strong>${escapeHtml(String(value))}</strong></div>` : '';
   const renderDetails = item => {
     if (!item) { detailsElement.innerHTML = '<span class="organization-details-empty">Selecione um item para ver os detalhes.</span>'; return; }
@@ -2197,6 +2303,9 @@ function openOrganizationOverlay(listKey) {
       if (itemRequerSintonizacao(item)) {
         detailEntries.push(['Sintonização', `${item.attunement}, ${item.sintonizado ? 'sintonizado' : 'não sintonizado'}`]);
       }
+      const ppOrganizar = precoPesoDoItem(item);
+      if (ppOrganizar.preco) detailEntries.push(['◈ Preço', ppOrganizar.preco]);
+      if (ppOrganizar.peso) detailEntries.push(['◈ Peso', `${ppOrganizar.peso} kg`]);
     }
     const statsHtml = detailEntries.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`).join('');
     const visualImage = isSpell ? getSpellImage(item) : getItemImage(item);
@@ -2204,7 +2313,7 @@ function openOrganizationOverlay(listKey) {
       <div class="item-catalog-inspector-scroll">
         <div class="item-catalog-showcase">
           <span>${escapeHtml(category(item))}</span>
-          <img class="item-catalog-inspector-image" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/imagem-no-site/dado.png'" />
+          <img class="item-catalog-inspector-image${classeIconeBranco(visualImage)}" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/imagem-no-site/dado.png'" />
         </div>
         <div class="item-catalog-inspector-title">
           <h4>${escapeHtml(itemName(item))}</h4>
@@ -2258,10 +2367,10 @@ function openOrganizationOverlay(listKey) {
     }
   };
   const renderItems = () => {
-    const query = searchElement.value.trim().toLowerCase();
+    const query = textoSemAcentoBusca(searchElement.value.trim());
     const chosenCategory = filterElement?.value || 'all';
     const visibleItems = items.filter(item => {
-      const matchesQuery = `${itemName(item)} ${category(item)} ${item.description || ''}`.toLowerCase().includes(query);
+      const matchesQuery = textoSemAcentoBusca(`${itemName(item)} ${category(item)} ${textoSemHtml(item.description || '')}`).includes(query);
       const itemType = category(item).toLowerCase();
       const matchesInventoryTab = !isInventory || inventoryFilter === 'all' ||
         (inventoryFilter === 'equipment' && (item.type === 'Arma' || itemType === 'proteção')) ||
@@ -2269,7 +2378,13 @@ function openOrganizationOverlay(listKey) {
         (inventoryFilter === 'favorites' && isFavorite(item, 'inventory'));
       return matchesQuery && matchesInventoryTab && (isInventory || chosenCategory === 'all' || category(item) === chosenCategory);
     });
-    overlay.querySelector('.organization-summary').innerHTML = `<strong>${visibleItems.length}</strong> de ${items.length} itens <span>· ${items.filter(item => item.equip).length} equipados</span>`;
+    const rotuloLista = listKey === 'spells' || listKey === 'prepared' ? 'magias' : listKey === 'abilities' ? 'habilidades' : 'itens';
+    const extraResumo = listKey === 'inventory' || listKey === 'combat'
+      ? ` <span>· ${items.filter(item => item.equip).length} equipados</span>`
+      : (listKey === 'spells' || listKey === 'prepared')
+        ? ` <span>· ${items.filter(item => item.active).length} preparadas</span>`
+        : ` <span>· ${items.filter(item => item.active).length} ativas</span>`;
+    overlay.querySelector('.organization-summary').innerHTML = `<strong>${visibleItems.length}</strong> de ${items.length} ${rotuloLista}${extraResumo}`;
     listElement.innerHTML = visibleItems.length ? visibleItems.map(item => {
       const secondary = item.type === 'Arma' ? getItemDamageDetails(item).display : (item.type === 'Proteção' || item.type === 'protecao' ? `CA ${item.defense || (item.requerArmaduraBase ? 'base' : '-')}` : category(item));
       const quantity = item.quantity || item.qty;
@@ -2284,7 +2399,7 @@ function openOrganizationOverlay(listKey) {
             ${isInventory ? favoriteButtonHtml(item, 'inventory') : ''}
           </div>
           <button type="button" class="organization-item-main item-catalog-slot-art" aria-label="Ver detalhes de ${escapeHtml(itemName(item))}">
-            <img class="catalog-card-image" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/imagem-no-site/dado.png'" />
+            <img class="catalog-card-image${classeIconeBranco(visualImage)}" src="${escapeHtml(visualImage)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/imagem-no-site/dado.png'" />
           </button>
           <div class="item-catalog-slot-bottom organization-item-bottom">
             <small>${escapeHtml(category(item))}</small>
@@ -2292,9 +2407,11 @@ function openOrganizationOverlay(listKey) {
           </div>
           ${item.equip ? '<span class="inventory-equipped-mark" title="Equipado">✓</span>' : ''}
         </div>`;
-    }).join('') : (isInventory && items.length === 0
-      ? '<div class="organization-empty inventory-empty-state"><strong>Seu inventário está vazio</strong><span>Adicione equipamentos e itens para montar sua grade.</span><button type="button" class="btn-add inventory-empty-add">Adicionar itens</button></div>'
-      : '<div class="organization-empty">Nenhum item corresponde à busca.</div>');
+    }).join('') : (items.length === 0
+      ? (isInventory
+        ? '<div class="organization-empty inventory-empty-state"><strong>Seu inventário está vazio</strong><span>Adicione equipamentos e itens para montar sua grade.</span><button type="button" class="btn-add inventory-empty-add">Adicionar itens</button></div>'
+        : `<div class="organization-empty"><strong>Nada para organizar aqui ainda</strong><span>${listKey === 'combat' ? 'Equipe um item do inventário para ele aparecer no Rápido.' : listKey === 'abilities' ? 'Adicione uma habilidade para organizar.' : 'Adicione uma magia para organizar.'}</span></div>`)
+      : `<div class="organization-empty">${query ? 'Nenhum resultado para essa busca.' : 'Nenhum item nesta categoria.'}</div>`);
     listElement.querySelector('.inventory-empty-add')?.addEventListener('click', () => {
       overlay.remove();
       openItemCatalogOverlay();
@@ -2366,7 +2483,7 @@ function openOrganizationOverlay(listKey) {
       });
     });
   };
-  if (filterElement) [...new Set(items.map(category))].sort().forEach(value => filterElement.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`));
+  if (filterElement) [...new Set(items.map(category))].sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })).forEach(value => filterElement.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`));
   searchElement.oninput = renderItems;
   if (filterElement) filterElement.onchange = renderItems;
   if (isInventory) {
@@ -2404,7 +2521,6 @@ function openOrganizationOverlay(listKey) {
     close(); renderActiveTab();
   };
   overlay.querySelector('.organization-close-action').onclick = () => { persistirOrdem(); close(); renderActiveTab(); };
-  overlay.querySelector('.organization-use-custom').onclick = () => { persistirOrdem(); close(); renderActiveTab(); };
 }
 
 function renderSpellLevelGroups(spells, listKey) {
@@ -3854,7 +3970,12 @@ function renderCombat() {
   if (defesas.length > 0) listaHTML += renderItemGroup('Equipamento Defensivo', defesas, 'cmb-defesa', forceExpand, false);
   if (outros.length > 0) listaHTML += renderItemGroup('Acessórios & Outros', outros, 'cmb-outros', forceExpand, false);
 
-  if (!equipados.length) {
+  const filtrosRapido = getQuickListFilters('combat');
+  const categoriasRapido = ['weapons', 'defenses', 'accessories', 'abilities', 'spells']
+    .filter(key => filtrosRapido[key]);
+  const mostraEquipamento = !categoriasRapido.length
+    || categoriasRapido.some(key => ['weapons', 'defenses', 'accessories'].includes(key));
+  if (!equipados.length && mostraEquipamento) {
     listaHTML += `<div class="quick-empty">
       <span class="quick-empty-icon" aria-hidden="true">⚔</span>
       <div><strong>Nenhum equipamento pronto</strong><p>Equipe armas e armaduras no inventário para vê-las aqui.</p></div>
@@ -6218,8 +6339,8 @@ function formatMySpellCard(s) {
   `;
 
   const subtituloClasse = s.spellClass
-    ? `${escapeHtml(s.spellClass)}${origem === 'fora-da-classe' ? ' (fora da classe)' : ''}`
-    : (s.origemCatalogo ? escapeHtml(s.origemCatalogo) : '');
+    ? `${escapeHtml(String(s.spellClass).split(',').map(parte => nomeExibicaoClasse(parte.trim())).join(', '))}${origem === 'fora-da-classe' ? ' (fora da classe)' : ''}`
+    : (s.origemCatalogo ? escapeHtml(nomeSemFonteInglesa(s.origemCatalogo)) : '');
 
   return `
       <div class="card spell-card ${s.expanded ? 'expanded' : ''} ${isBloodCurse ? 'blood-curse-card' : ''}" data-id="${s.id}">
@@ -6233,7 +6354,7 @@ function formatMySpellCard(s) {
               </div>
               <div class="card-sub spell-subtitle">
                 ${renderSpellSchoolIcon(s)}
-                <span class="spell-subtitle-text">${escapeHtml(s.school || 'Escola não informada')}${subtituloClasse ? ` • ${subtituloClasse}` : ''}</span>
+                <span class="spell-subtitle-text">${escapeHtml(nomeSemFonteInglesa(s.school) || 'Escola não informada')}${subtituloClasse ? ` • ${subtituloClasse}` : ''}</span>
               </div>
             </div>
           </div>
@@ -7217,7 +7338,7 @@ function bindSpellEvents() {
     const header = card.querySelector('.card-header');
     if (header) {
       header.onclick = (ev) => {
-        if (ev.target.closest('.spell-right') ||
+        if ((ev.target.closest('.spell-right') && !ev.target.closest('.spell-title')) ||
           ev.target.closest('.check-ativar') ||
           ev.target.closest('.cast-controls') ||
           ev.target.closest('.dice-img') ||
@@ -7764,7 +7885,14 @@ function openSpellCatalogOverlay(parentModal = null) {
 
   const overlay = document.createElement('div');
   overlay.className = 'catalog-overlay-large catalog-overlay-large-spells item-catalog-prototype catalogs-text-first';
-  const catalogEntries = getSpellCatalogEntries();
+  const classesDoPersonagem = classesMagiaDoPersonagem();
+  const catalogEntries = [...getSpellCatalogEntries()].sort((a, b) => {
+    const daClasse = entry => classesMagiaDoCatalogo(entry).some(chave => classesDoPersonagem.has(chave)) ? 0 : 1;
+    return (a.isBloodCurse ? 1 : 0) - (b.isBloodCurse ? 1 : 0)
+      || daClasse(a) - daClasse(b)
+      || (parseInt(a.levelNumber, 10) || 0) - (parseInt(b.levelNumber, 10) || 0)
+      || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR');
+  });
   const catalogById = new Map(catalogEntries.map(entry => [String(entry.id), entry]));
 
   // --- 1. EXTRAIR ESCOLAS E CLASSES ÚNICAS DO JSON ---
@@ -7775,14 +7903,15 @@ function openSpellCatalogOverlay(parentModal = null) {
 
   // --- 2. ESTADO LOCAL DOS FILTROS ---
   let selectedSchools = [];
-  let selectedClasses = [];
+  let selectedClasses = [...classesDoPersonagem]
+    .map(chave => CLASSES_MAGIA_INFO[chave]?.nome).filter(Boolean);
   let isFiltersExpanded = false;
 
   const renderCatalogPills = (list, type) => {
     if (list.length === 0) return '<em style="color:#666; font-size:12px;">Nenhuma disponível</em>';
     return list.map(item => `
-          <button type="button" class="filter-pill catalog-filter-pill" data-type="${type}" data-val="${escapeHtml(item)}">
-              ${item}
+          <button type="button" class="filter-pill catalog-filter-pill ${(type === 'class' && selectedClasses.includes(item)) ? 'active' : ''}" data-type="${type}" data-val="${escapeHtml(item)}" aria-pressed="${type === 'class' && selectedClasses.includes(item)}">
+              ${escapeHtml(item)}
           </button>
       `).join('');
   };
@@ -7796,10 +7925,14 @@ function openSpellCatalogOverlay(parentModal = null) {
   }
   filters.push({ label: 'Maldições de Sangue', val: 'blood-curses' });
 
-  const circlesHtml = filters.map((f, idx) => {
-    return `<button type="button" class="circle-filter ${idx === 0 ? 'active' : ''}" data-filter="${f.val}">${f.label}</button>`;
+  const circuloInicial = selectedClasses.length ? '0' : 'all';
+  const circlesHtml = filters.map(f => {
+    return `<button type="button" class="circle-filter ${f.val === circuloInicial ? 'active' : ''}" data-filter="${f.val}">${f.label}</button>`;
   }).join('');
-  let selectedSpellId = catalogEntries[0]?.id || null;
+  let selectedSpellId = catalogEntries.find(entry =>
+    !entry.isBloodCurse && (parseInt(entry.levelNumber, 10) || 0) === 0 &&
+    classesMagiaDoCatalogo(entry).some(chave => classesDoPersonagem.has(chave)))?.id
+    || catalogEntries.find(entry => !entry.isBloodCurse)?.id || catalogEntries[0]?.id || null;
 
   overlay.innerHTML = `
       <div class="catalog-large item-catalog-modal" role="dialog" aria-modal="true" aria-labelledby="spellCatalogTitle">
@@ -7943,9 +8076,11 @@ function openSpellCatalogOverlay(parentModal = null) {
   function renderSpellInspector(spell) {
     const inspector = overlay.querySelector('#spellCatalogInspector');
     if (!spell) {
-      inspector.innerHTML = '<div class="item-catalog-inspector-empty">Nenhuma magia encontrada.</div>';
+      inspector.innerHTML = '';
+      inspector.classList.add('is-empty-hidden');
       return;
     }
+    inspector.classList.remove('is-empty-hidden');
 
     inspector.innerHTML = formatCatalogSpellInspector(spell);
     inspector.querySelector('.catalog-add-btn')?.addEventListener('click', event => {
@@ -8014,7 +8149,7 @@ function openSpellCatalogOverlay(parentModal = null) {
 
   // LÓGICA PRINCIPAL DE FILTRAGEM
   function triggerSearch() {
-    const q = inputSearch.value.toLowerCase();
+    const q = textoSemAcentoBusca(inputSearch.value);
     const searchTerms = q.split(',').map(t => t.trim()).filter(t => t);
 
     const activeCircleBtn = overlay.querySelector('.circle-filter.active');
@@ -8027,9 +8162,9 @@ function openSpellCatalogOverlay(parentModal = null) {
 
       let show = true;
 
-      // 1. Filtro de Círculo
+      // 1. Filtro de Círculo (busca textual procura no catalogo todo)
       const itemLevel = card.dataset.level;
-      if (circleFilter !== 'all' && itemLevel !== circleFilter) show = false;
+      if (!searchTerms.length && circleFilter !== 'all' && itemLevel !== circleFilter) show = false;
 
       if (spell && show) {
         // 2. Filtro de Escola
@@ -8037,8 +8172,8 @@ function openSpellCatalogOverlay(parentModal = null) {
           show = false;
         }
 
-        // 3. Filtro de Classe
-        if (show && selectedClasses.length > 0) {
+        // 3. Filtro de Classe (idem: busca textual e global)
+        if (show && !searchTerms.length && selectedClasses.length > 0) {
           const spellClasses = classesMagiaDoCatalogo(spell)
             .map(chave => CLASSES_MAGIA_INFO[chave].nome);
           const temClasse = selectedClasses.some(c => spellClasses.includes(c));
@@ -8047,19 +8182,25 @@ function openSpellCatalogOverlay(parentModal = null) {
 
         // 4. Filtro de Texto
         if (show && searchTerms.length > 0) {
-          const fullText = [
-            spell.name, spell.school, spell.spellClass, String(spell.levelNumber ?? ''),
-            spell.damage, spell.description, spell.material,
+          const aliasBusca = textoSemAcentoBusca(spell.name) === 'zombaria viciosa'
+            ? 'zombaria cruel vicious mockery' : '';
+          const fullText = textoSemAcentoBusca([
+            spell.name, aliasBusca,
+            ...(Array.isArray(spell.aliases) ? spell.aliases : []),
+            ...(Array.isArray(spell.searchTags) ? spell.searchTags : []),
+            nomeSemFonteInglesa(spell.school), spell.spellClass,
+            nomeExibicaoClasse(spell.spellClass), String(spell.levelNumber ?? ''),
+            spell.damage, textoSemHtml(spell.description), spell.material,
             (spell.components?.V ? 'verbal' : ''),
             (spell.components?.S ? 'somatico' : ''),
             (spell.components?.M ? 'material' : '')
-          ].filter(Boolean).join(' ').toLowerCase();
+          ].filter(Boolean).join(' '));
 
           const passText = searchTerms.every(term => fullText.includes(term));
           if (!passText) show = false;
         }
       } else if (!spell && show && searchTerms.length > 0) {
-        show = card.textContent.toLowerCase().includes(searchTerms[0]);
+        show = textoSemAcentoBusca(card.textContent).includes(searchTerms[0]);
       }
 
       // A CORREÇÃO MÁGICA AQUI TAMBÉM:
@@ -8165,7 +8306,7 @@ function formatCatalogSpellTextCard(spell, selected = false) {
         <div class="catalog-text-card-header">
           <div class="catalog-text-card-heading">
             <h4 class="catalog-text-card-title">${escapeHtml(spell.name || 'Magia sem nome')}</h4>
-            <div class="catalog-text-card-subtitle">${escapeHtml([levelLabel, spell.school].filter(Boolean).join(' · '))}</div>
+            <div class="catalog-text-card-subtitle">${escapeHtml([levelLabel, nomeSemFonteInglesa(spell.school)].filter(Boolean).join(' · '))}</div>
           </div>
           ${renderSpellImage(spell, 'catalog-text-card-icon')}
           <button
@@ -8176,7 +8317,7 @@ function formatCatalogSpellTextCard(spell, selected = false) {
             aria-label="Adicionar ${escapeHtml(spell.name || 'magia')} à ficha"
           >+</button>
         </div>
-        <p class="catalog-text-card-excerpt">${escapeHtml(spell.description || 'Sem descrição.')}</p>
+        <p class="catalog-text-card-excerpt">${escapeHtml(textoSemHtml(spell.description) || 'Sem descrição.')}</p>
         <div class="catalog-text-card-meta">
           ${meta.map(value => `<span class="catalog-text-badge">${escapeHtml(value)}</span>`).join('')}
           <span class="catalog-text-badge">${escapeHtml(components)}</span>
@@ -8191,9 +8332,9 @@ function formatCatalogSpellInspector(spell) {
     const components = ['V', 'S', 'M'].filter(component => spell.components?.[component]).join(', ') || 'Não informado';
     const stats = [
       ['Círculo', levelLabel],
-      ['Escola', spell.school],
-      ['Classe', spell.spellClass],
-      ['Origem', spell.origemCatalogo],
+      ['Escola', nomeSemFonteInglesa(spell.school)],
+      ['Classe', String(spell.spellClass || '').split(',').map(parte => nomeExibicaoClasse(parte.trim())).join(', ')],
+      ['Origem', nomeSemFonteInglesa(spell.origemCatalogo)],
       ['Execução', spell.attrs?.execucao],
       ['Alcance', spell.attrs?.alcance],
       ['Duração', spell.attrs?.duracao],
@@ -8214,11 +8355,11 @@ function formatCatalogSpellInspector(spell) {
           <div class="inspector-header-info">
             <div class="inspector-top-tags">
               <span class="inspector-pill-tag accent">${escapeHtml(levelLabel)}</span>
-              <span class="inspector-pill-tag">${escapeHtml(spell.school || 'Escola não informada')}</span>
+              <span class="inspector-pill-tag">${escapeHtml(nomeSemFonteInglesa(spell.school) || 'Escola não informada')}</span>
             </div>
             <div class="catalog-inspector-title">
               <h4>${escapeHtml(spell.name || 'Magia sem nome')}</h4>
-              <p>${escapeHtml(spell.spellClass || spell.origemCatalogo || 'Magia')}</p>
+              <p>${escapeHtml(String(spell.spellClass || '').split(',').map(parte => nomeExibicaoClasse(parte.trim())).filter(Boolean).join(', ') || nomeSemFonteInglesa(spell.origemCatalogo) || 'Magia')}</p>
             </div>
           </div>
           <div class="inspector-emblem-slot" title="Ícone da magia">
@@ -8228,7 +8369,7 @@ function formatCatalogSpellInspector(spell) {
         <div class="catalog-inspector-stats">${statsHtml}</div>
         <div>
           <div class="catalog-inspector-section-label">Efeito da Magia</div>
-          <div class="catalog-inspector-description">${escapeHtml(spell.description || 'Sem descrição.')}</div>
+          <div class="catalog-inspector-description">${formatRichDescription(spell.description) || 'Sem descrição.'}</div>
         </div>
       </div>
       <div class="item-catalog-inspector-actions catalog-inspector-actions">
@@ -8596,7 +8737,7 @@ window.openItemCatalogOverlay = () => {
     const container = overlay.querySelector('#itemCatalogGrid');
     const inspector = overlay.querySelector('#itemCatalogInspector');
     const results = overlay.querySelector('#itemCatalogResults');
-    const searchInput = overlay.querySelector('#catalogItemSearch').value.toLowerCase();
+    const searchInput = textoSemAcentoBusca(overlay.querySelector('#catalogItemSearch').value);
     const searchTerms = searchInput.split(',').map(t => t.trim()).filter(t => t);
 
     const visiveis = itensCatalogoVisiveis();
@@ -8608,19 +8749,55 @@ window.openItemCatalogOverlay = () => {
       items = items.filter(i => i.subcategory === activeSub);
     }
 
+    let gruposBusca = null;
     if (searchTerms.length > 0) {
+      const termoPrincipal = searchTerms.join(' ');
+      const aliasesDe = item => (Array.isArray(item.aliases) ? item.aliases : [])
+        .map(alias => textoSemAcentoBusca(alias)).filter(Boolean);
+      const tagsDe = item => (Array.isArray(item.searchTags) ? item.searchTags : [])
+        .map(tag => textoSemAcentoBusca(tag)).filter(Boolean);
       items = items.filter(item => {
-        const searchableText = [
-          item.name, item.description, item.type, item.tipoArma,
+        const searchableText = textoSemAcentoBusca([
+          item.name, ...(Array.isArray(item.aliases) ? item.aliases : []),
+          ...(Array.isArray(item.searchTags) ? item.searchTags : []),
+          textoSemHtml(item.description), item.type, item.tipoArma,
           item.proficiency, item.damageType,
           Array.isArray(item.damageTypes) ? item.damageTypes.join(' ') : '',
           item.caracteristicas ? item.caracteristicas.join(' ') : '',
           item.category, item.subcategory, item.rarity, item.armaBase, item.armaBaseTipo, item.armaduraBase, item.armaduraBaseTipo,
           item.empunhadura, item.defense ? `CA ${item.defense}` : '',
           item.defenseBonus ? `CA ${item.defenseBonus}` : ''
-        ].filter(Boolean).join(' ').toLowerCase();
+        ].filter(Boolean).join(' '));
         return searchTerms.every(term => searchableText.includes(term));
       });
+      // Relevancia: nome ou alias exato primeiro, depois nome, alias e
+      // tag; mencao so na descricao fica por ultimo. Dentro do mesmo
+      // nivel, searchPriority dos dados desempata (maior primeiro).
+      const relevancia = item => {
+        const nome = textoSemAcentoBusca(item.name);
+        const aliases = aliasesDe(item);
+        if (nome === termoPrincipal || aliases.includes(termoPrincipal)) return 0;
+        if (nome.startsWith(termoPrincipal)) return 1;
+        if (nome.includes(termoPrincipal)) return 2;
+        if (aliases.some(alias => alias.includes(termoPrincipal))) return 3;
+        if (tagsDe(item).some(tag => tag === termoPrincipal)) return 4;
+        if (searchTerms.every(term => nome.includes(term))) return 5;
+        if (tagsDe(item).some(tag => searchTerms.every(term => tag.includes(term)))) return 6;
+        return 7;
+      };
+      const ehKitOuPacote = item => item.category === 'Conjuntos'
+        || item.subcategory === 'Kits' || item.subcategory === 'Pacotes';
+      const grupoDe = item => relevancia(item) === 0 ? 0
+        : ehKitOuPacote(item) ? 2 : 1;
+      items = [...items].sort((a, b) => grupoDe(a) - grupoDe(b)
+        || relevancia(a) - relevancia(b)
+        || (Number(b.searchPriority) || 0) - (Number(a.searchPriority) || 0)
+        || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+      // Com resultado exato, separa principal, relacionados e kits ou
+      // pacotes que contem o item, em vez de misturar tudo na grade.
+      if (items.some(item => grupoDe(item) === 0) && items.length > 1) {
+        gruposBusca = new Map(items.map(item => [item.id, grupoDe(item)]));
+      }
     }
 
     results.textContent = `${items.length} ${items.length === 1 ? 'item' : 'itens'}`;
@@ -8635,7 +8812,13 @@ window.openItemCatalogOverlay = () => {
     if (!items.some(item => item.id === selectedId)) selectedId = items[0].id;
     container.dataset.selectedId = selectedId;
 
+    const rotulosGrupo = ['Resultado principal', 'Relacionados', 'Kits e pacotes'];
+    let grupoAnterior = -1;
     container.innerHTML = items.map(item => {
+      const grupo = gruposBusca ? gruposBusca.get(item.id) : -1;
+      const cabecalhoGrupo = gruposBusca && grupo !== grupoAnterior
+        ? `<div class="item-catalog-group-title">${rotulosGrupo[grupo]}</div>` : '';
+      grupoAnterior = grupo;
       const dano2M = item.damage2Hands ? ` / ${item.damage2Hands}` : '';
       const highlightVal = item.type === 'Arma'
         ? (item.damage ? `${item.damage}${dano2M}` : (item.requerArmaBase ? 'arma base' : 'sem dano'))
@@ -8648,7 +8831,7 @@ window.openItemCatalogOverlay = () => {
           ? `${item.tipoItem || ''} • ${item.proficiency || ''}`
           : `${item.category || ''} • ${item.subcategory || item.type || 'Item'}`;
 
-      return `
+      return cabecalhoGrupo + `
         <div class="item-catalog-slot ${item.id === selectedId ? 'selected' : ''}" data-id="${item.id}" role="button" tabindex="0">
           <div class="item-catalog-slot-top">
             <span>${item.name}</span>
@@ -8683,7 +8866,9 @@ window.openItemCatalogOverlay = () => {
       selectedItem.defenseBonus ? ['Bônus de CA', `${selectedItem.defenseBonus}${selectedItem.defenseBonusCondicao ? ` (${selectedItem.defenseBonusCondicao})` : ''}`] : null,
       selectedItem.saveBonus ? ['Bônus de resistência', selectedItem.saveBonus] : null,
       selectedItem.rarity ? ['Raridade', selectedItem.rarity] : null,
-      selectedItem.attunement ? ['Sintonização', selectedItem.attunement] : null
+      selectedItem.attunement ? ['Sintonização', selectedItem.attunement] : null,
+      precoPesoDoItem(selectedItem).preco ? ['◈ Preço', precoPesoDoItem(selectedItem).preco] : null,
+      precoPesoDoItem(selectedItem).peso ? ['◈ Peso', `${precoPesoDoItem(selectedItem).peso} kg`] : null
     ].filter(Boolean);
     const statsHtml = stats.map(([label, value]) => `<div><span>${label}</span><strong>${value}</strong></div>`).join('');
 
@@ -8725,15 +8910,16 @@ window.openItemCatalogOverlay = () => {
         adicionarItemDoCatalogo(btn.dataset.id);
         incrementCatalogCount();
         btn.textContent = '✓';
-        setTimeout(() => btn.textContent = '+', 1000);
+        setTimeout(() => { if (btn.isConnected) btn.textContent = '+'; }, 1000);
       };
     });
 
     inspector.querySelector('.item-catalog-add-sheet')?.addEventListener('click', (ev) => {
-      adicionarItemDoCatalogo(ev.currentTarget.dataset.id);
+      const btnAdicionar = ev.currentTarget;
+      adicionarItemDoCatalogo(btnAdicionar.dataset.id);
       incrementCatalogCount();
-      ev.currentTarget.textContent = '✓ Adicionado';
-      setTimeout(() => ev.currentTarget.textContent = '+ Adicionar à Ficha', 1000);
+      btnAdicionar.textContent = '✓ Adicionado';
+      setTimeout(() => { if (btnAdicionar.isConnected) btnAdicionar.textContent = '+ Adicionar à Ficha'; }, 1000);
     });
     inspector.querySelector('.item-catalog-customize')?.addEventListener('click', (ev) => {
       const item = itensCatalogoVisiveis().find(x => x.id === ev.currentTarget.dataset.id);
@@ -10583,7 +10769,9 @@ function showCombatResults(title, attackResult, damageResult, isRemote = false) 
       <div class="dice-content-wrapper">
   `;
 
-  contentHtml += `<div class="dice-header">${title}</div>`;
+  const tituloDado = String(title || '').trim();
+  const tituloSeguro = (!tituloDado || /^(undefined|null)$/i.test(tituloDado)) ? 'Rolagem' : tituloDado;
+  contentHtml += `<div class="dice-header">${escapeHtml(tituloSeguro)}</div>`;
 
   if (attackResult) {
     let totalClass = "";
@@ -10670,22 +10858,23 @@ function showCombatResults(title, attackResult, damageResult, isRemote = false) 
 
 
 
-  // Mostra o container
+  // Mostra o container e fecha sozinho: nao fica cobrindo botoes.
   requestAnimationFrame(() => { container.classList.add('active'); });
+  diceTimer = setTimeout(() => window.fecharDiceResult(), 4000);
 
   // --- LÓGICA DE HISTÓRICO LOCAL (CORRIGIDA) ---
   if (!isRemote && typeof window.adicionarAoHistorico === 'function') {
     // Agora mandamos tudo de uma vez para a função:
-    window.adicionarAoHistorico(title, attackResult, damageResult);
+    window.adicionarAoHistorico(tituloSeguro, attackResult, damageResult);
   }
 
   // --- LÓGICA DE SOCKET (Mantenha o seu código original aqui) ---
-  if (!isRemote && typeof socket !== 'undefined') {
+  if (!isRemote && window.socket && typeof window.socket.emit === 'function' && window.socket.connected) {
     const payload = {
-      socketId: socket.id,
+      socketId: window.socket.id,
       personagem: state.nome || state.personagem || "Desconhecido",
-      tipo: title.startsWith('Cura') ? 'cura' : 'rolagem',
-      titulo: title,
+      tipo: tituloSeguro.startsWith('Cura') ? 'cura' : 'rolagem',
+      titulo: tituloSeguro,
       ataque: null,
       dano: null,
       inspiracao: state.inspiration || false
@@ -10714,7 +10903,7 @@ function showCombatResults(title, attackResult, damageResult, isRemote = false) 
       };
     }
 
-    socket.emit('dados_rolados', payload);
+    window.socket.emit('dados_rolados', payload);
   }
 }
 

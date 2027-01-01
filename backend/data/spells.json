@@ -862,7 +862,7 @@
       "duracao": "Instantânea",
       "resistencia": "-"
     },
-    "description": "<p>Um feixe de energia crepitante risca o ar em direção a uma criatura ao alcance. Faça um ataque à distância com magia. Se atingir, o alvo sofre <strong>1d10</strong> de dano de energia (force).</p><p><strong>Níveis Superiores:</strong> A magia cria mais feixes: 2 feixes no 5º nível, 3 no 11º e 4 no 17º. Você pode direcionar os feixes para o mesmo alvo ou para alvos diferentes. Faça uma jogada de ataque separada para cada feixe.</p>",
+    "description": "<p>Um feixe de energia crepitante risca o ar em direção a uma criatura ao alcance. Faça um ataque à distância com magia. Se atingir, o alvo sofre <strong>1d10</strong> de dano de energia.</p><p><strong>Níveis Superiores:</strong> A magia cria mais feixes: 2 feixes no 5º nível, 3 no 11º e 4 no 17º. Você pode direcionar os feixes para o mesmo alvo ou para alvos diferentes. Faça uma jogada de ataque separada para cada feixe.</p>",
     "image": "img/img-magias/evocacao/Rajada Mística.png",
     "concentration": false,
     "ritual": false
@@ -1001,6 +1001,14 @@
   {
     "id": "s_zombaria_viciosa",
     "name": "Zombaria Viciosa",
+    "aliases": [
+      "Zombaria Cruel"
+    ],
+    "searchTags": [
+      "zombaria cruel",
+      "zombaria viciosa"
+    ],
+    "searchPriority": 100,
     "levelNumber": 0,
     "school": "Encantamento",
     "spellClass": "Bardo",
@@ -12639,7 +12647,7 @@
       "duracao": "Instantânea",
       "resistencia": "Constituição"
     },
-    "description": "<p>Você drena a vitalidade de uma criatura. Falha: <strong>1d4 de dano necrótico</strong> e cai (<em>Prone</em>). Aumenta nos níveis 5 (2d4), 11 (3d4) e 17 (4d4).</p>",
+    "description": "<p>Você drena a vitalidade de uma criatura. Falha: <strong>1d4 de dano necrótico</strong> e cai. Aumenta nos níveis 5 (2d4), 11 (3d4) e 17 (4d4).</p>",
     "image": "img/img-magias/necromancia/Picada Debilitante.png",
     "concentration": false,
     "ritual": false,
@@ -13239,7 +13247,9 @@
       "duracao": "Concentração, até 1 min",
       "resistencia": "-"
     },
-    "description": "<p>Permite detectar portais planares (mesmo inativos) e perceber distorções espaciais/planares próximas (Planescape: Adventures in the Multiverse).</p>",
+    "description": "<p>Permite detectar portais planares (mesmo inativos) e perceber distorções espaciais/planares próximas.</p>",
+    "fonte": "Planescape: Aventuras no Multiverso",
+    "fonteOriginal": "Planescape: Adventures in the Multiverse",
     "image": "img/img-magias/adivinhacao/Sentir Distorção.png",
     "concentration": true,
     "ritual": false
@@ -13266,7 +13276,9 @@
       "duracao": "24 horas",
       "resistencia": "-"
     },
-    "description": "<p>Fecha e sela magicamente um portal ou impede viagens planares/teleporte através da área afetada (Planescape: Adventures in the Multiverse).</p>",
+    "description": "<p>Fecha e sela magicamente um portal ou impede viagens planares/teleporte através da área afetada.</p>",
+    "fonte": "Planescape: Aventuras no Multiverso",
+    "fonteOriginal": "Planescape: Adventures in the Multiverse",
     "image": "img/img-magias/abjuracao/Selo do Portal.png",
     "concentration": false,
     "ritual": false
@@ -13293,7 +13305,9 @@
       "duracao": "Instantânea",
       "resistencia": "Destreza"
     },
-    "description": "<p>Você arremessa um leque de cartas cortantes em cone (The Book of Many Things).</p>",
+    "description": "<p>Você arremessa um leque de cartas cortantes em cone.</p>",
+    "fonte": "O Livro de Muitas Coisas",
+    "fonteOriginal": "The Book of Many Things",
     "image": "img/img-magias/conjuracao/Chuva de Cartas.png",
     "concentration": false,
     "ritual": false
@@ -13320,7 +13334,9 @@
       "duracao": "Instantânea",
       "resistencia": "Sabedoria"
     },
-    "description": "<p>Sussurra palavras mágicas que inflamam a hostilidade da mente do alvo, causando dano psíquico e forçando-o a atacar outra criatura (The Book of Many Things).</p>",
+    "description": "<p>Sussurra palavras mágicas que inflamam a hostilidade da mente do alvo, causando dano psíquico e forçando-o a atacar outra criatura.</p>",
+    "fonte": "O Livro de Muitas Coisas",
+    "fonteOriginal": "The Book of Many Things",
     "image": "img/img-magias/encantamento/Antagonizar.png",
     "concentration": false,
     "ritual": false
@@ -13347,7 +13363,9 @@
       "duracao": "Concentração, até 1 hora",
       "resistencia": "-"
     },
-    "description": "<p>Invoca um espírito ceifador ligado a uma criatura marcada para morrer (The Book of Many Things).</p>",
+    "description": "<p>Invoca um espírito ceifador ligado a uma criatura marcada para morrer.</p>",
+    "fonte": "O Livro de Muitas Coisas",
+    "fonteOriginal": "The Book of Many Things",
     "image": "img/img-magias/necromancia/Espírito da Morte.png",
     "concentration": true,
     "ritual": false
@@ -13400,7 +13418,9 @@
       "duracao": "24 horas",
       "resistencia": "Constituição"
     },
-    "description": "<p>Aflige uma criatura aleatória que não tenha rezado em um templo da sua divindade há mais de uma semana com a doença <em>bloodskin</em> (The Book of the Dead).</p>",
+    "description": "<p>Aflige uma criatura aleatória que não tenha rezado em um templo da sua divindade há mais de uma semana com a doença <em>bloodskin</em>.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Doença Sangrenta.png",
     "concentration": false,
     "ritual": false
@@ -13426,7 +13446,9 @@
       "duracao": "Concentração, até 1 hora",
       "resistencia": "-"
     },
-    "description": "<p>Identifica se criaturas a até 9m já retornaram da morte e por quais meios (The Book of the Dead).</p>",
+    "description": "<p>Identifica se criaturas a até 9m já retornaram da morte e por quais meios.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/adivinhacao/Detectar Retorno.png",
     "concentration": true,
     "ritual": true
@@ -13453,7 +13475,9 @@
       "duracao": "Instantânea",
       "resistencia": "-"
     },
-    "description": "<p>Revela o tipo de todos os mortos-vivos no cone cujo ND seja igual ou menor que seu nível (The Book of the Dead).</p>",
+    "description": "<p>Revela o tipo de todos os mortos-vivos no cone cujo ND seja igual ou menor que seu nível.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/adivinhacao/Identificar Morto-Vivo.png",
     "concentration": false,
     "ritual": true,
@@ -13480,7 +13504,9 @@
       "duracao": "Concentração, até 1 min",
       "resistencia": "Sabedoria"
     },
-    "description": "<p>Reduz o deslocamento do alvo em 3m e impõe desvantagem em testes de Acrobacia (The Book of the Dead).</p>",
+    "description": "<p>Reduz o deslocamento do alvo em 3m e impõe desvantagem em testes de Acrobacia.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Passos em Falso.png",
     "concentration": true,
     "ritual": false
@@ -13507,7 +13533,9 @@
       "duracao": "Instantânea",
       "resistencia": "-"
     },
-    "description": "<p>Uma criatura voluntária que você toca morre instantaneamente e sem dor (The Book of the Dead).</p>",
+    "description": "<p>Uma criatura voluntária que você toca morre instantaneamente e sem dor.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Morte Indolor.png",
     "concentration": false,
     "ritual": true
@@ -13533,7 +13561,9 @@
       "duracao": "Instantânea",
       "resistencia": "-"
     },
-    "description": "<p>Ataque mágico corpo a corpo: <strong>2d8 de dano de dessecação</strong> e drena água do alvo para seu corpo (The Book of the Dead).</p>",
+    "description": "<p>Ataque mágico corpo a corpo: <strong>2d8 de dano de dessecação</strong> e drena água do alvo para seu corpo.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Toque Ressecador.png",
     "concentration": false,
     "ritual": false
@@ -13560,7 +13590,9 @@
       "duracao": "Instantânea",
       "resistencia": "-"
     },
-    "description": "<p>Traz até 20 cadáveres ou pilhas de ossos do subsolo para a superfície (The Book of the Dead).</p>",
+    "description": "<p>Traz até 20 cadáveres ou pilhas de ossos do subsolo para a superfície.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Exumar.png",
     "concentration": false,
     "ritual": true
@@ -13586,7 +13618,9 @@
       "duracao": "Instantânea",
       "resistencia": "-"
     },
-    "description": "<p>Invoca uma montaria leal com o tipo Morto-Vivo em vez do tipo normal (The Book of the Dead).</p>",
+    "description": "<p>Invoca uma montaria leal com o tipo Morto-Vivo em vez do tipo normal.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/conjuracao/Convocar Montaria Esquelética.png",
     "concentration": false,
     "ritual": false
@@ -13613,7 +13647,9 @@
       "duracao": "Instantânea",
       "resistencia": "Constituição"
     },
-    "description": "<p>Implanta um saco esférico necrótico interno no alvo em caso de falha na salvaguarda (The Book of the Dead).</p>",
+    "description": "<p>Implanta um saco esférico necrótico interno no alvo em caso de falha na salvaguarda.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Cisto Necrótico.png",
     "concentration": false,
     "ritual": false,
@@ -13641,7 +13677,9 @@
       "duracao": "Concentração, até 1 min",
       "resistencia": "Constituição"
     },
-    "description": "<p>Causa decadência contínua; a cada turno (ação), força salvaguarda de Constituição ou reduz a Constituição do alvo em 1 até descanso (The Book of the Dead).</p>",
+    "description": "<p>Causa decadência contínua; a cada turno (ação), força salvaguarda de Constituição ou reduz a Constituição do alvo em 1 até descanso.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Verme Espiritual.png",
     "concentration": true,
     "ritual": false,
@@ -13669,7 +13707,9 @@
       "duracao": "Concentração, até 1 hora",
       "resistencia": "-"
     },
-    "description": "<p>Invoca 1 morto-vivo de ND 2 ou menor, 2 de ND 1, 4 de ND 1/2 ou 8 de ND 1/4 (The Book of the Dead).</p>",
+    "description": "<p>Invoca 1 morto-vivo de ND 2 ou menor, 2 de ND 1, 4 de ND 1/2 ou 8 de ND 1/4.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/conjuracao/Invocar Lacaios Mortos-Vivos.png",
     "concentration": true,
     "ritual": false,
@@ -13697,7 +13737,9 @@
       "duracao": "1 hora",
       "resistencia": "-"
     },
-    "description": "<p>Convoca o espírito de alguém morto pelo nome ou descrição por até 1 hora (The Book of the Dead).</p>",
+    "description": "<p>Convoca o espírito de alguém morto pelo nome ou descrição por até 1 hora.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Contatar Espíritos Antigos.png",
     "concentration": false,
     "ritual": true,
@@ -13725,7 +13767,9 @@
       "duracao": "Instantânea",
       "resistencia": "Carisma (mestre)"
     },
-    "description": "<p>Liberta mortos-vivos controlados na área a menos que seu mestre passe em salvaguarda de Carisma (The Book of the Dead).</p>",
+    "description": "<p>Liberta mortos-vivos controlados na área a menos que seu mestre passe em salvaguarda de Carisma.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Libertar Mortos-Vivos.png",
     "concentration": false,
     "ritual": false
@@ -13752,7 +13796,9 @@
       "duracao": "Especial",
       "resistencia": "Carisma"
     },
-    "description": "<p>Reduz o Carisma do alvo em 2d10 (metade no sucesso) e espalha-se pelo toque até alguém passar na salvaguarda (The Book of the Dead).</p>",
+    "description": "<p>Reduz o Carisma do alvo em 2d10 (metade no sucesso) e espalha-se pelo toque até alguém passar na salvaguarda.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Corrente da Tristeza.png",
     "concentration": false,
     "ritual": false,
@@ -13780,7 +13826,9 @@
       "duracao": "1 hora",
       "resistencia": "-"
     },
-    "description": "<p>Concede imunidade à redução de valores de atributo e de pontos de vida máximos (The Book of the Dead).</p>",
+    "description": "<p>Concede imunidade à redução de valores de atributo e de pontos de vida máximos.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/abjuracao/Vitalidade Protegida em Massa.png",
     "concentration": false,
     "ritual": false,
@@ -13808,7 +13856,9 @@
       "duracao": "Instantânea",
       "resistencia": "-"
     },
-    "description": "<p>Causa <strong>25d10 de dano necrótico</strong> vil ao alvo com cisto necrótico; se reduzir a 0 PV, destrói corpo e alma permanentemente (The Book of the Dead).</p>",
+    "description": "<p>Causa <strong>25d10 de dano necrótico</strong> vil ao alvo com cisto necrótico; se reduzir a 0 PV, destrói corpo e alma permanentemente.</p>",
+    "fonte": "O Livro dos Mortos",
+    "fonteOriginal": "The Book of the Dead",
     "image": "img/img-magias/necromancia/Extermínio Necrótico.png",
     "concentration": false,
     "ritual": false,
