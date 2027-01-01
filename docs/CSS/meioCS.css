@@ -741,3 +741,12 @@ input[type=number] {
     font-size: 13px;
   }
 }
+
+/* Notas 30/12 item 17: OUTROS com respiro da borda direita */
+.pericias{box-sizing:border-box;padding-right:10px}
+.pericia-item{box-sizing:border-box;padding-right:6px}
+.pericia-item .col-outros{padding-right:4px;text-align:center}
+".pericia-item.header-row .col-outros{padding-right:4px}
+.pericia-item{grid-template-columns:22px minmax(0,1fr) 42px 42px 40px 46px}
+.pericia-item.header-row{font-size:9px;letter-spacing:.4px}
+.pericia-item.header-row .col-treino,.pericia-item.header-row .col-outros{justify-content:center;text-align:center;white-space:nowrap}

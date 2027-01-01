@@ -20,7 +20,7 @@ const classesPadrao = [
     { key: 'artifice', nome: 'Artífice', dado: 'd8' },
     { key: 'barbaro', nome: 'Bárbaro', dado: 'd12' },
     { key: 'bardo', nome: 'Bardo', dado: 'd8' },
-    { key: 'blood hunter', nome: 'Blood Hunter', dado: 'd10' },
+    { key: 'blood hunter', nome: 'Caçador de Sangue', dado: 'd10' },
     { key: 'bruxo', nome: 'Bruxo', dado: 'd8' },
     { key: 'clerigo', nome: 'Clérigo', dado: 'd8' },
     { key: 'druida', nome: 'Druida', dado: 'd8' },
@@ -1910,7 +1910,15 @@ function atualizarTudoVisual() {
     atualizarDeslocamento(); 
     const nivelTotal = Object.values(state.niveisClasses || {}).reduce((a, b) => a + (parseInt(b) || 0), 0);
     const elNivel = document.getElementById('nivelFoco');
-    if (elNivel) elNivel.textContent = nivelTotal;
+    if (elNivel) {
+        elNivel.textContent = nivelTotal;
+        // Ficha nova nasce sem classe de proposito: o nivel e a soma
+        // das classes e vira 1 ao escolher a primeira, com a vida
+        // cheia do dado da classe. Nivel 1 sem classe seria inventado.
+        elNivel.title = nivelTotal === 0
+            ? 'Sem classe ainda. Escolha uma classe para comecar no nivel 1.'
+            : `Nivel total ${nivelTotal}`;
+    }
 }
 
 function calcularProficiencia(nivel) {

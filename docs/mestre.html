@@ -576,9 +576,23 @@
             .folder-container { min-width: 0; width: 100%; }
             .modal-box { padding: 16px 14px; }
             .modal-box [style*="min-width:240px"] { min-width: 0 !important; }
-            .admin-nav-tabs { scrollbar-width: none; }
-            .admin-nav-tabs::-webkit-scrollbar { display: none; }
-            .admin-nav-tab { flex: 0 0 auto; min-height: 44px; white-space: nowrap; }
+            /* Abas sempre visiveis no celular: grade de 4 sem rolagem
+               lateral escondida, barra fixa no topo ao rolar. */
+            /* O CSS compartilhado esconde header no celular (views da
+               ficha); no painel do mestre a navegacao fica visivel. */
+            html, body { overflow-x: clip !important; }
+            header { display: block !important; position: sticky; top: 0; z-index: 1000; }
+            .navbar { position: static; }
+            .admin-nav-tabs {
+                display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 4px; order: 3; flex-basis: 100%; overflow: visible;
+            }
+            .admin-nav-tab {
+                flex: none; width: 100%; min-height: 44px; padding: 6px 4px;
+                font-size: 11px; line-height: 1.25; white-space: normal; text-align: center;
+            }
+            .navbar .btn-iniciativa-geral { flex: 1; min-width: 0; }
+            #area-trabalho { height: calc(100vh - 128px); height: calc(100dvh - 128px); }
             .btn-nova-pasta { width: 56px; height: 56px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); }
             .account-row .account-right button { min-height: 44px; }
             input, select, textarea { max-width: 100%; }
@@ -1067,7 +1081,7 @@
                             <input id="admin-create-username" placeholder="Usuário" class="modal-input" aria-label="Usuário da nova conta">
                             <input id="admin-create-password" type="password" placeholder="Senha" class="modal-input" aria-label="Senha da nova conta">
                             <label style="display:flex; align-items:center; gap:8px; color:#ddd; font-size:13px;"><input id="admin-create-ismaster" type="checkbox"> Tornar Master</label>
-                            <div style="margin-top:12px;"><button onclick="createAdminLocal()" class="btn-confirmar">Criar conta</button></div>
+                            <div style="margin-top:12px;"><button type="button" onclick="createAdminLocal()" class="btn-modal btn-confirmar" style="width:100%; min-height:44px;">Criar conta</button></div>
                         </div>
                         <div class="admin-list-panel">
                             <div class="admin-list-toolbar"><strong id="admin-accounts-header">Contas existentes</strong><input id="admin-accounts-search" class="modal-input admin-search" placeholder="Buscar conta..." aria-label="Buscar conta"></div>
@@ -1221,7 +1235,11 @@
         const API_URL = window.APP_CONFIG.apiUrl;
         // Alvo de toque maior so no celular ou ponteiro grosso.
         const alturaToque = () => window.matchMedia('(max-width: 768px), (pointer: coarse)').matches ? '44px' : '36px';
-        window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
+        // Sem o CDN do socket.io o painel continua de pe sem tempo real,
+        // em vez de o erro matar o script inteiro da pagina.
+        window.socket = typeof io === 'function'
+            ? io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } })
+            : { connected: false, id: null, auth: {}, on: function () {}, emit: function () {}, disconnect: function () {}, connect: function () {} };
 
         // Bibliotecas pesadas so quando forem usadas, com SRI.
         const CDN_SRI = {
@@ -1540,7 +1558,7 @@
             const dex = parseInt(document.getElementById('manual-init-dex').value, 10) || 0;
             
             if (nome) {
-                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
+                if (!window.socket && typeof io === 'function') window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
 
                 window.socket.emit('add_to_tracker', {
                     id: `mob:${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
@@ -2511,7 +2529,7 @@
             btnClear.style.cssText = "width: 48px; min-height: " + alturaToque() + "; background: #3a1a1a; border: 1px solid #b71c1c; color: #ffcaca; padding: 8px 4px; font-size: 14px; cursor: pointer; border-radius: 4px;";
             btnClear.onclick = () => {
                 if (!confirm('Limpar a iniciativa inteira para todo mundo? A lista e a rodada voltam ao começo.')) return;
-                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
+                if (!window.socket && typeof io === 'function') window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
                 window.socket.emit('update_tracker', { list: [], turnId: null, round: 1, confirmClear: true });
                 mostrarAviso('Iniciativa limpa para todo mundo.');
             };
@@ -2521,7 +2539,7 @@
             btnNextTurn.title = "Passar para a próxima vez na iniciativa";
             btnNextTurn.style.cssText = "flex: 2; background: #2a1233; border: 1px solid #9c27b0; color: #e0aaff; padding: 8px 4px; font-size: 12px; font-weight: bold; cursor: pointer; border-radius: 4px; min-height: " + alturaToque() + ";";
             btnNextTurn.onclick = () => {
-                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
+                if (!window.socket && typeof io === 'function') window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
                 window.socket.emit('tracker_next_turn');
             };
 
@@ -3757,7 +3775,7 @@
             function mfEnviarParaIniciativa(itens) {
                 const envio = mfMontarEnvioIniciativa(itens);
                 if (!envio.length) return 0;
-                if (!window.socket) window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
+                if (!window.socket && typeof io === 'function') window.socket = io(window.APP_CONFIG.serverUrl, { auth: { token: localStorage.getItem('authToken') || '' } });
                 envio.forEach(entrada => window.socket.emit('add_to_tracker', entrada));
                 mostrarAviso(envio.length === 1
                     ? '1 criatura enviada para a iniciativa.'

@@ -626,7 +626,7 @@
       <p style="color:#bbb; font-size:13px; margin-bottom:14px; line-height:1.4;"></p>
 
       <div id="account-forms">
-        <form id="form-login" autocomplete="on">
+        <form id="form-login" method="post" autocomplete="on">
           <label for="login-nome" style="display:block; text-align:left; color:#ddd; font-size:13px; margin-bottom:4px;">Conta (usuário)</label>
           <input type="text" id="login-nome" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Conta (username)"
             style="width:100%; padding:10px; margin-bottom:8px; background:#000; color:#fff; border:1px solid #333; border-radius:4px; box-sizing:border-box;">
@@ -640,7 +640,7 @@
               style="flex:1; background:#222; color:#fff; border:1px solid #444; padding:10px; min-height:44px; cursor:pointer; font-weight:bold; border-radius:4px;">Criar conta</button>
           </div>
         </form>
-        <form id="form-registro" autocomplete="on" style="display:none;">
+        <form id="form-registro" method="post" autocomplete="on" style="display:none;">
           <label for="reg-username" style="display:block; text-align:left; color:#ddd; font-size:13px; margin-bottom:4px;">Usuário</label>
           <input type="text" id="reg-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Nome de usuário"
             style="width:100%; padding:10px; margin-bottom:8px; background:#000; color:#fff; border:1px solid #333; border-radius:4px; box-sizing:border-box;">
@@ -670,7 +670,7 @@
       </div>
 
       <div id="criar-ficha-modal" role="dialog" aria-modal="true" aria-labelledby="criar-ficha-titulo" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:100001; align-items:center; justify-content:center;">
-        <form id="form-criar-ficha" style="background:#1a1a1a; padding:24px; border-radius:12px; border:2px solid #9c27b0; width:360px; max-width:92%; text-align:center;">
+        <form id="form-criar-ficha" method="post" style="background:#1a1a1a; padding:24px; border-radius:12px; border:2px solid #9c27b0; width:360px; max-width:92%; text-align:center;">
           <h3 id="criar-ficha-titulo" style="margin:0 0 12px; color:#fff;">Nova Ficha</h3>
           <label for="novo-nome-ficha" style="display:block; text-align:left; color:#ddd; font-size:13px; margin-bottom:4px;">Nome da ficha</label>
           <input id="novo-nome-ficha" type="text" required placeholder="Nome da ficha" style="width:100%; padding:10px; margin-bottom:12px; background:#000; color:#fff; border:1px solid #333; border-radius:4px; box-sizing:border-box;">
@@ -685,6 +685,27 @@
 
     </div>
   </div>
+
+  <script>
+    // Protecao independente do script principal: se alguma biblioteca
+    // externa falhar e o script grande nao rodar, o envio continua
+    // barrado aqui e a senha nunca vai para a URL. Quando o script
+    // principal carrega, este mesmo ouvinte chama a funcao dele.
+    (function () {
+      [['form-login', 'tentarLogin'],
+       ['form-registro', 'registrarConta'],
+       ['form-criar-ficha', 'criarPersonagemConfirm']].forEach(function (par) {
+        var form = document.getElementById(par[0]);
+        if (!form || form.dataset.envioProtegido) return;
+        form.dataset.envioProtegido = '1';
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          var fn = window[par[1]];
+          if (typeof fn === 'function') fn();
+        });
+      });
+    })();
+  </script>
 
   <div id="map-picker-overlay" role="dialog" aria-modal="true" aria-labelledby="map-picker-title"
     style="display:none; position:fixed; inset:0; z-index:100002; background:rgba(0,0,0,.88); align-items:center; justify-content:center; padding:16px;">
@@ -838,24 +859,40 @@
     /* =================================================================
        LÓGICA DO SOCKET.IO (SINCRONIZAÇÃO EM TEMPO REAL)
        ================================================================= */
-    window.socket = io(window.APP_CONFIG.serverUrl, {
-      auth: { token: localStorage.getItem('authToken') || '' }
-    });
+    // Se o CDN do socket.io falhar, o resto da pagina (login, registro
+    // e ficha) continua de pe sem tempo real, em vez de o erro matar
+    // o script inteiro e deixar os formularios sem protecao.
+    const socketDisponivel = typeof io === 'function';
+    window.socket = socketDisponivel
+      ? io(window.APP_CONFIG.serverUrl, {
+          auth: { token: localStorage.getItem('authToken') || '' }
+        })
+      : {
+          connected: false, id: null, auth: {},
+          on: function () {}, emit: function () {},
+          disconnect: function () {}, connect: function () {}
+        };
     const socket = window.socket;
-    if (typeof window.registrarListenerTracker === 'function') {
+    if (socketDisponivel && typeof window.registrarListenerTracker === 'function') {
       window.registrarListenerTracker(socket);
     }
 
     let connectionBanner = null;
-    function mostrarBannerConexao() {
+    function mostrarBannerConexao(mensagem) {
       if (connectionBanner) return;
       connectionBanner = document.createElement('div');
       connectionBanner.className = 'connection-banner';
       connectionBanner.setAttribute('role', 'status');
       connectionBanner.setAttribute('aria-live', 'polite');
-      connectionBanner.style.cssText = 'position:fixed; top:0; left:0; right:0; z-index:200001; background:#8e1d1d; color:#fff; text-align:center; padding:8px; font-size:13px;';
-      connectionBanner.textContent = 'Conexão com o servidor caiu. Reconectando...';
+      connectionBanner.style.cssText = 'position:fixed; top:0; left:0; right:0; z-index:200001; background:#8e1d1d; color:#fff; text-align:center; padding:8px; font-size:13px; cursor:pointer;';
+      connectionBanner.title = 'Toque para fechar';
+      connectionBanner.textContent = mensagem || 'Conexão com o servidor caiu. Reconectando...';
+      connectionBanner.onclick = esconderBannerConexao;
       document.body.appendChild(connectionBanner);
+    }
+    if (!socketDisponivel) {
+      console.warn('Socket.io nao carregou: pagina sem tempo real.');
+      mostrarBannerConexao('Tempo real indisponível: a biblioteca de conexão não carregou. Login e fichas seguem funcionando. Recarregue a página para tentar de novo.');
     }
     function esconderBannerConexao() {
       if (connectionBanner) connectionBanner.remove();
@@ -1047,15 +1084,15 @@
       const overlay = document.getElementById('login-overlay');
       // Login ja nasce visivel e a ficha inerte atras, sem piscar.
       showLoginOverlay();
-      document.getElementById('form-login')?.addEventListener('submit', event => {
+      if (!document.getElementById('form-login')?.dataset.envioProtegido) document.getElementById('form-login')?.addEventListener('submit', event => {
         event.preventDefault();
         tentarLogin();
       });
-      document.getElementById('form-registro')?.addEventListener('submit', event => {
+      if (!document.getElementById('form-registro')?.dataset.envioProtegido) document.getElementById('form-registro')?.addEventListener('submit', event => {
         event.preventDefault();
         registrarConta();
       });
-      document.getElementById('form-criar-ficha')?.addEventListener('submit', event => {
+      if (!document.getElementById('form-criar-ficha')?.dataset.envioProtegido) document.getElementById('form-criar-ficha')?.addEventListener('submit', event => {
         event.preventDefault();
         criarPersonagemConfirm();
       });
@@ -1487,9 +1524,12 @@
         return;
       }
 
+      const tituloLista = document.getElementById('login-titulo');
+      if (tituloLista) tituloLista.textContent = 'SUAS FICHAS';
+      const totalFichas = (acc.characters || []).length;
       const loginBox = document.getElementById('login-box');
       if (loginBox) {
-        loginBox.style.width = '760px';
+        loginBox.style.width = totalFichas <= 1 ? '420px' : (totalFichas === 2 ? '600px' : '760px');
         loginBox.style.maxWidth = '92vw';
       }
 
@@ -1658,6 +1698,7 @@
         nome,
         senha: '',
         accountUsername: window.currentAccount.username,
+        jogador: window.currentAccount.username,
         ...FICHA_BASE_PADRAO
       };
       try {
@@ -1722,6 +1763,8 @@
       const forms = document.getElementById('account-forms');
       if (forms) forms.style.display = 'block';
       resetLoginBoxSize();
+      const tituloLogin = document.getElementById('login-titulo');
+      if (tituloLogin) tituloLogin.textContent = 'LOGIN DE CONTA';
       const loginInput = document.getElementById('login-nome');
       const senhaInput = document.getElementById('login-senha');
       if (loginInput) loginInput.value = '';

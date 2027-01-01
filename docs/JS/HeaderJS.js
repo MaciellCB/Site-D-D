@@ -703,7 +703,7 @@ function atualizarTextoClassesHeader() {
 
     const mapNomes = {
         'artifice': 'Artífice', 'barbaro': 'Bárbaro', 'bardo': 'Bardo',
-        'blood hunter': 'Blood Hunter', 'bruxo': 'Bruxo', 'clerigo': 'Clérigo',
+        'blood hunter': 'Caçador de Sangue', 'bruxo': 'Bruxo', 'clerigo': 'Clérigo',
         'druida': 'Druida', 'feiticeiro': 'Feiticeiro', 'guerreiro': 'Guerreiro',
         'ladino': 'Ladino', 'mago': 'Mago', 'monge': 'Monge',
         'paladino': 'Paladino', 'patrulheiro': 'Patrulheiro'
@@ -1489,7 +1489,7 @@ function openClassSelectionModal() {
     const existing = document.querySelector('.race-modal-overlay');
     if (existing) existing.remove();
 
-    const listHtml = CLASSES_DB.map(c => `<div class="race-list-item" data-name="${c.name}">${c.name}</div>`).join('');
+    const listHtml = CLASSES_DB.map(c => `<div class="race-list-item" data-name="${c.name}">${typeof nomeExibicaoClasse === 'function' ? nomeExibicaoClasse(c.name) : c.name}</div>`).join('');
     const overlay = document.createElement('div');
     overlay.className = 'spell-modal-overlay race-modal-overlay';
     overlay.style.zIndex = '12000'; // O modal normal fica em 12000
@@ -1500,7 +1500,7 @@ function openClassSelectionModal() {
             <div class="modal-header" style="display:flex; align-items:center; justify-content:space-between;">
                 <div style="display:flex; align-items:center; gap: 15px;">
                     <h3 style="margin:0;">Escolher Classe</h3>
-                    <button id="btn-config-interna-modal" style="
+                    ${((window.currentAccount && window.currentAccount.isMaster) || (typeof usuarioEhMestreCatalogo === 'function' && usuarioEhMestreCatalogo())) ? `<button id="btn-config-interna-modal" style="
                         background: #222; 
                         border: 1px solid #555; 
                         color: #bbb; 
@@ -1515,19 +1515,22 @@ function openClassSelectionModal() {
                         text-transform:uppercase;
                         transition:0.2s;">
                         <span>⚙</span> Config Interna
-                    </button>
+                    </button>` : ''}
                 </div>
                 <button class="modal-close">✖</button>
             </div>
             <div class="modal-body" style="padding: 0; overflow: hidden; display:flex; flex-direction:column; flex:1;">
                 <div class="race-catalog-container" style="flex:1; overflow:hidden;">
                     <div class="race-list-col">${listHtml}</div>
-                    <div class="race-details-col" id="class-details-content">
-                        <div style="color: #666; text-align: center; margin-top: 50px;">Selecione uma classe para ver os detalhes.</div>
+                    <div class="race-details-col class-details-empty" id="class-details-content">
+                        <div class="class-details-placeholder">
+                            <strong>Escolha uma classe na lista</strong>
+                            <span>O detalhe aparece aqui: dado de vida, salvaguardas, proficiências e características. O botão Selecionar libera depois da escolha.</span>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="modal-actions"><button id="btn-select-class" class="btn-add btn-save-modal" disabled>Selecionar</button></div>
+            <div class="modal-actions"><button id="btn-select-class" class="btn-add btn-save-modal" disabled aria-disabled="true">Selecione uma classe</button></div>
         </div>
     `;
 
@@ -1536,10 +1539,9 @@ function openClassSelectionModal() {
 
     // --- ALTERAÇÃO AQUI: Lógica do botão Config Interna ---
     const btnConfig = overlay.querySelector('#btn-config-interna-modal');
-    btnConfig.onmouseenter = () => { btnConfig.style.background = '#333'; btnConfig.style.color = '#fff'; btnConfig.style.borderColor = '#9c27b0'; };
-    btnConfig.onmouseleave = () => { btnConfig.style.background = '#222'; btnConfig.style.color = '#bbb'; btnConfig.style.borderColor = '#555'; };
-    
-    btnConfig.onclick = (e) => {
+    if (btnConfig) btnConfig.onmouseenter = () => { btnConfig.style.background = '#333'; btnConfig.style.color = '#fff'; btnConfig.style.borderColor = '#9c27b0'; };
+    if (btnConfig) btnConfig.onmouseleave = () => { btnConfig.style.background = '#222'; btnConfig.style.color = '#bbb'; btnConfig.style.borderColor = '#555'; };
+    if (btnConfig) btnConfig.onclick = (e) => {
         // Verifica se a função global da esquerda existe
         if (typeof window.abrirPainelClasses === 'function') {
             window.abrirPainelClasses(btnConfig); // Passa o botão como referência para posição
@@ -1585,7 +1587,9 @@ function openClassSelectionModal() {
     function renderClassDetails(cls, simulatedLevel) {
         if (!cls) return;
         btnSelect.removeAttribute('disabled');
-        btnSelect.textContent = `Selecionar ${cls.name} (Nível ${simulatedLevel})`;
+        btnSelect.removeAttribute('aria-disabled');
+        detailsContainer.classList.remove('class-details-empty');
+        btnSelect.textContent = `Selecionar ${typeof nomeExibicaoClasse === 'function' ? nomeExibicaoClasse(cls.name) : cls.name} (Nível ${simulatedLevel})`;
         btnSelect.style.background = '#9c27b0';
         
         const imagePath = cls.image || 'img/imagem-no-site/dado.png';
@@ -1678,7 +1682,7 @@ function openClassSelectionModal() {
                 <div class="race-detail-header">
                     <div class="race-img-container" onclick="window.openImageLightbox('${imagePath}')"><img src="${imagePath}" class="race-img-display" loading="lazy" decoding="async" onerror="this.src='img/imagem-no-site/dado.png'"></div>
                     <div class="race-title-box">
-                        <h2>${cls.name}</h2>
+                        <h2>${typeof nomeExibicaoClasse === 'function' ? nomeExibicaoClasse(cls.name) : cls.name}</h2>
                         <div class="race-info-line">
                             <strong style="color:#9c27b0;">Dado de Vida:</strong> d${cls.hit_die}<br>
                             <strong style="color:#9c27b0;">Salvaguardas:</strong> ${cls.saving_throws.join(', ')}
@@ -1712,12 +1716,12 @@ function openClassSelectionModal() {
                         radio.checked = false;
                         radio.setAttribute('data-checked', 'false');
                         selectedSubclass = null; 
-                        btnSelect.textContent = `Selecionar ${cls.name} (Nível ${simulatedLevel})`;
+                        btnSelect.textContent = `Selecionar ${typeof nomeExibicaoClasse === 'function' ? nomeExibicaoClasse(cls.name) : cls.name} (Nível ${simulatedLevel})`;
                     } else {
                         radio.checked = true;
                         radio.setAttribute('data-checked', 'true');
                         selectedSubclass = cls.subclasses[idx]; 
-                        btnSelect.textContent = `Selecionar ${cls.name} (${selectedSubclass.name})`;
+                        btnSelect.textContent = `Selecionar ${typeof nomeExibicaoClasse === 'function' ? nomeExibicaoClasse(cls.name) : cls.name} (${selectedSubclass.name})`;
                         detailsContainer.querySelectorAll('.variation-card-wrapper').forEach(c => c.classList.remove('open'));
                         radio.closest('.variation-card-wrapper').classList.add('open');
                     }
@@ -1798,7 +1802,7 @@ function aplicarClasseNaFicha(cls, subCls) {
         };
         const nomesClasses = {
             'artifice': 'Artífice', 'barbaro': 'Bárbaro', 'bardo': 'Bardo',
-            'blood hunter': 'Blood Hunter', 'bruxo': 'Bruxo', 'clerigo': 'Clérigo',
+            'blood hunter': 'Caçador de Sangue', 'bruxo': 'Bruxo', 'clerigo': 'Clérigo',
             'druida': 'Druida', 'feiticeiro': 'Feiticeiro', 'guerreiro': 'Guerreiro',
             'ladino': 'Ladino', 'mago': 'Mago', 'monge': 'Monge',
             'paladino': 'Paladino', 'patrulheiro': 'Patrulheiro'
@@ -2166,6 +2170,11 @@ function aplicarClasseNaFicha(cls, subCls) {
         });
     }
 
+    if (isFirstLevelCharacter) {
+        if (typeof atualizarVidaCalculada === 'function') atualizarVidaCalculada();
+        const vidaMaximaNova = parseInt(state.vidaTotalCalculada, 10) || 0;
+        if (vidaMaximaNova > 0) state.vidaAtual = vidaMaximaNova;
+    }
     if (typeof saveStateToServer === 'function') saveStateToServer();
     atualizarTextoClassesHeader();
     window.dispatchEvent(new CustomEvent('sheet-updated'));

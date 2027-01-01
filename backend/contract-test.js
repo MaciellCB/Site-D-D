@@ -238,6 +238,27 @@ conferir(!('visibility' in pins[1].subPins[0]), 'subpin gravou visibility');
 conferir(!serverJs.includes("pin.visibility !== 'mestre'"),
     'GET de pins ainda filtra por visibility');
 
+// Catalogo sem login: so spells e items, por causa do servidor do
+// VTT que busca esses dois sem credencial. O resto exige conta, e
+// monstros exigem mestre. Decisao parcial registrada no server.js.
+const catalogoSemLoginPermitido = avaliar(
+    `${extrairFuncao('catalogoSemLoginPermitido')}\n;catalogoSemLoginPermitido`);
+const catalogoExigeMestre = avaliar(
+    `${extrairFuncao('catalogoExigeMestre')}\n;catalogoExigeMestre`);
+conferir(catalogoSemLoginPermitido('spells') && catalogoSemLoginPermitido('items'),
+    'spells e items deveriam seguir acessiveis para o servidor do VTT');
+for (const tipo of ['abilities', 'ajuda', 'backgrounds_db', 'classes_db',
+    'races_db', 'monsters', 'monsters_db']) {
+    conferir(!catalogoSemLoginPermitido(tipo),
+        `catalogo ${tipo} aberto sem login`);
+}
+conferir(catalogoExigeMestre('monsters') && !catalogoExigeMestre('items'),
+    'monstros deveriam exigir mestre e items nao');
+conferir(serverJs.includes("responderUnauthorized(res, 'Catalogo so para conta logada.')"),
+    'rota de catalogo sem a trava de conta logada');
+conferir(serverJs.includes("app.get('/api/mapa-pins', authenticateToken"),
+    'pins sem authenticateToken na rota de leitura');
+
 if (falhas.length) {
     console.error(`Teste de contrato falhou (${falhas.length}):`);
     falhas.forEach(falha => console.error(`- ${falha}`));

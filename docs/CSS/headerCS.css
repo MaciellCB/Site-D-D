@@ -1734,3 +1734,120 @@
 .estresse-tooltip{max-width:min(260px,86vw)!important;text-transform:none!important;letter-spacing:normal!important}
 .sanidade-panel{overflow:hidden}
 @media (max-width:768px){.item-card-art{flex-basis:88px}.slots-header-actions .rest-buttons button{min-height:40px}}
+
+/* Notas 30/12: ficha JS/CSS. Selo Salvo continua no topo, simbolo
+   branco continua branco e cartao pequeno continua pequeno. */
+/* 7 Filtros: popover bonito, alinhado, sem cobrir alem do necessario */
+.list-filter-popover{width:min(260px,calc(100vw - 32px));min-width:210px;padding:12px;border-radius:12px;background:#17121d;border:1px solid #5b2a6e;box-shadow:0 16px 36px rgba(0,0,0,.6)}
+.list-filter-popover strong{display:block;margin:0 2px 8px;color:#d9b8e6;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.list-filter-popover label{display:flex;align-items:center;gap:10px;min-height:42px;padding:6px 8px;border-radius:8px;color:#f3e5f7;font-size:13px;line-height:1.25;cursor:pointer}
+.list-filter-popover label:hover{background:#241430}
+.list-filter-popover label span{flex:1 1 auto;min-width:0}
+.list-filter-popover input[type="checkbox"]{width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#b23fc9}
+/* 8 DT sem cortar e ajuda dentro da linha, sem flutuar sobre pericias */
+.spell-magic-tools{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+.spell-magic-dice{flex:1 1 180px;min-width:0}
+.spell-help-button{position:static!important;align-self:center;flex:0 0 28px;width:28px;height:28px;margin:0}
+.dt-magias{flex:1 1 220px;width:auto;min-width:0;box-sizing:border-box}
+.dt-magias label{min-width:0;overflow-wrap:anywhere}
+.dt-magias input{width:auto;min-width:92px;flex:0 1 120px;box-sizing:border-box}
+/* 3 e 9 dado e aviso menores, fora do topo e do Editar */
+#dice-results-container{min-width:0;width:min(320px,calc(100vw - 24px));bottom:16px}
+#dice-results-container.active{right:12px}
+.custom-toast-warning.aviso-curto{position:fixed;left:12px;right:auto;top:auto;bottom:16px;transform:none;animation:none;z-index:100001;width:auto;min-width:0;max-width:min(340px,calc(100vw - 24px));padding:10px 34px 10px 12px;border-radius:10px;background:#17121d;border:1px solid #5b2a6e;color:#f3e5f7;font-size:13px;line-height:1.4;box-shadow:0 12px 30px rgba(0,0,0,.55);pointer-events:auto}
+.aviso-curto .toast-content{overflow-wrap:anywhere}
+.aviso-curto-fechar{position:absolute;top:6px;right:6px;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:#d9b8e6;cursor:pointer}
+@media (max-width:768px){.custom-toast-warning.aviso-curto{bottom:calc(72px + env(safe-area-inset-bottom))}#dice-results-container{bottom:calc(72px + env(safe-area-inset-bottom))}}
+/* 5 Organizar: rodape unico no celular, sem empilhar sobre a lista */
+.organization-modal-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;flex-shrink:0}
+.organization-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:28px 18px;color:#bbb;line-height:1.45}
+.organization-empty strong{color:#f3e5f7}
+@media (max-width:768px){
+ .organization-modal-actions{flex-direction:row;align-items:stretch;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+ .organization-modal-actions button{flex:1 1 0;min-height:48px;width:auto}
+ .organization-workspace{min-height:0;overflow:auto}
+}
+/* 6 vazio unico do catalogo de magias */
+.item-catalog-inspector.is-empty-hidden{display:none}
+/* 12 modal de classes */
+#btn-select-class:disabled{opacity:.45;cursor:not-allowed;background:#2a2a2a!important;color:#999!important;border:1px solid #444}
+.class-details-placeholder{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;max-width:340px;margin:36px auto;padding:20px;border:1px dashed #4a2a5e;border-radius:12px;color:#bbb;line-height:1.5}
+.class-details-placeholder strong{color:#f3e5f7}
+/* 13 Estresse e Vazio: arte encaixa inteira, sem miniatura cortada */
+.sanidade-wrapper{width:100%;box-sizing:border-box;overflow:visible}
+.btn-sanidade-img,.btn-sanidade1-img{width:100%!important;max-width:100%!important;height:auto!important;overflow:visible}
+.btn-sanidade-img img,.btn-sanidade1-img img{display:block;width:100%!important;height:auto!important;max-height:none;object-fit:contain!important;border-radius:10px}
+.sanidade-panel{width:100%;box-sizing:border-box;overflow:visible}
+.sanidade-progress-container{height:14px}
+/* 16 inventario vazio com respiro entre titulo e texto */
+.inventory-empty-state,.empty-tip.inventory-empty-state{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;line-height:1.5;padding:24px 16px}
+.inventory-empty-state strong{display:block}
+.inventory-empty-state span{display:block}
+/* 18, 19 e 20 magia: icone branco no detalhe, titulo clicavel, checks juntos */
+.spell-card .spell-card-art-image.is-icon-white,.spell-school-icon.is-icon-white{filter:invert(1)}
+.spell-card .spell-title{cursor:pointer;pointer-events:auto;position:relative;z-index:1}
+.spell-card .card-toggle{cursor:pointer;min-width:0}
+.spell-count-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.spell-count-controls .cast-label{flex:0 1 auto;min-height:34px;gap:7px}
+.spell-count-controls input[type="checkbox"]{width:18px;height:18px;flex:0 0 18px;margin:0}
+.spell-count-controls select{min-height:34px}
+@media (max-width:768px){.spell-count-controls .cast-label{flex:1 1 100%}}
+/* 10 lista de fichas sem caixa gigante nem rolagem lateral */
+#login-box{box-sizing:border-box}
+#chars-list{overflow-x:hidden}
+#account-characters .account-grid{width:100%}
+
+/* Reteste 2, item 7: filtros dentro do fluxo, empurrando os cartoes
+   para baixo em vez de cobrir. O details vira display contents para
+   o painel ocupar a linha inteira da barra. */
+.list-toolbar{flex-wrap:wrap}
+.list-filter-menu{display:contents}
+.list-filter-menu summary{flex:0 0 auto}
+.list-filter-popover{position:static;order:99;flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box;margin-top:2px;box-shadow:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px}
+.list-filter-popover strong{grid-column:1/-1}
+.list-filter-hint{grid-column:1/-1;margin:0 2px 6px;color:#a98bb5;font-size:11px;line-height:1.4}
+.list-filter-popover label{min-height:38px}
+.list-filter-clear,.list-filter-advanced{grid-column:1/-1}
+@media (max-width:768px){
+ .list-filter-popover{position:static;left:auto;right:auto;top:auto}
+ .list-toolbar .list-search{flex:1 1 120px}
+}
+/* Reteste 2, item 9: dado no canto inferior esquerdo, longe de
+   Remover e Editar da coluna da direita, compacto e com fechar
+   visivel. O aviso curto fica ao lado, sem esticar na tela. */
+#dice-results-container{left:12px;right:auto!important;bottom:16px;width:min(300px,calc(100vw - 24px));min-width:0;max-width:calc(100vw - 24px);transform:translateY(16px);opacity:0;pointer-events:none;transition:transform .25s ease,opacity .25s ease}
+#dice-results-container.active{left:12px;right:auto!important;transform:none;opacity:1;pointer-events:auto}
+.dice-close{width:28px;height:28px;display:grid;place-items:center;border-radius:7px;background:#241430;color:#e9c8f2!important}
+.custom-toast-warning.aviso-curto{top:auto!important;height:auto!important;left:324px;bottom:16px}
+@media (max-width:900px){
+ .custom-toast-warning.aviso-curto{left:12px;bottom:calc(150px + env(safe-area-inset-bottom))}
+ #dice-results-container{bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+/* Reteste 2, item 13: painel compacto e arte inteira, na proporcao
+   original de 800 por 146, sem corte em cima ou embaixo. */
+.sanidade-panel{padding:10px 12px;gap:6px}
+.sanidade-row{flex-direction:row;justify-content:center;align-items:center;gap:10px;padding:2px}
+.sanidade-row .sanidade-label,.sanidade-row .sanidade-label-interactive{margin:0}
+.sanidade-progress-container{margin:2px 0}
+.estresse-footer{margin:0}
+.btn-sanidade-img,.btn-sanidade1-img{width:100%!important;max-width:100%!important;padding:0!important;line-height:0;background:none}
+.btn-sanidade-img img,.btn-sanidade1-img img{width:100%!important;height:auto!important;aspect-ratio:800/146;object-fit:contain!important;background:#2a0a3a}
+#btn-close-sanidade{margin-top:6px!important}
+/* Reteste 2, item 15: grupos da busca do catalogo de itens. */
+.item-catalog-group-title{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 2px 0;color:#d9b8e6;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.item-catalog-group-title::after{content:"";flex:1;height:1px;background:#4a2a5e}
+.item-catalog-group-title:first-child{margin-top:0}
+.list-toolbar .list-search{flex:1 1 0;min-width:0}
+.list-toolbar .organization-controls{flex:0 0 auto}
+.list-toolbar .organization-controls{order:1;flex:0 0 auto}
+.list-toolbar .list-filter-popover{order:2;flex:1 0 100%}
+.lado-direito .list-filter-popover{width:100%;left:auto;right:auto}
+.lado-direito .list-toolbar .list-search{flex:1 1 0;min-width:0}
+.lado-direito .list-toolbar .organization-controls{flex:0 0 auto}
+/* Painel de filtros fora da barra, no fluxo da coluna. */
+.list-filter-toggle{min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:9px;background:#241430;color:#f3e5f7;border:1px solid #5b2a6e;font-weight:700;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.list-filter-toggle span{display:inline-grid;min-width:18px;height:18px;place-items:center;border-radius:50%;background:#9c27b0;color:#fff;font-size:10px}
+.list-filter-toggle[aria-expanded="true"]{background:#3d1a4d;border-color:#b23fc9}
+.list-filter-popover{margin:0 0 12px}
+.list-filter-popover[hidden]{display:none!important}
+.list-filter-popover{order:0}

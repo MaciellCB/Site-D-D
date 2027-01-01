@@ -224,6 +224,21 @@
             .dialog-btn { min-height: 44px; }
         }
 
+        #mapa-erro-cdn {
+            position: fixed; inset: 0; z-index: 4000; display: none;
+            align-items: center; justify-content: center; padding: 16px;
+            background: rgba(0,0,0,0.92); box-sizing: border-box;
+        }
+        #mapa-erro-cdn .mapa-erro-caixa {
+            max-width: 420px; text-align: center; background: #151515;
+            border: 1px solid var(--accent); border-radius: 12px; padding: 28px 24px;
+        }
+        #mapa-erro-cdn h2 { margin: 0 0 10px; color: #fff; font-size: 20px; }
+        #mapa-erro-cdn p { margin: 0 0 18px; color: #ccc; font-size: 14px; line-height: 1.6; }
+        #mapa-erro-cdn button {
+            min-height: 48px; padding: 12px 22px; border: none; border-radius: 6px;
+            background: var(--accent); color: #fff; font-weight: bold; cursor: pointer;
+        }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     
@@ -449,6 +464,14 @@
         <img id="lightbox-img" alt="Imagem ampliada do local">
     </div>
     <div id="toast-discreto" role="status" aria-live="polite"></div>
+
+    <div id="mapa-erro-cdn" role="alert">
+        <div class="mapa-erro-caixa">
+            <h2>O mapa não carregou</h2>
+            <p>A biblioteca do mapa não respondeu. Confira a sua conexão e tente de novo. Se continuar assim, avise o mestre.</p>
+            <button type="button" onclick="window.location.reload()">Tentar de novo</button>
+        </div>
+    </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     
@@ -697,9 +720,31 @@
     }
 ];
 
+        function mostrarErroMapaCdn() {
+            const erro = document.getElementById('mapa-erro-cdn');
+            if (erro) {
+                erro.style.display = 'flex';
+                erro.querySelector('button')?.focus();
+            }
+            const lista = document.getElementById('lista-locais');
+            if (lista) lista.innerHTML = '<li class="lista-estado" role="status">O mapa não carregou. Recarregue a página para tentar de novo.</li>';
+        }
+
         window.onload = function() {
-            initMapMundi();
-            initSubMap();
+            // Sem o Leaflet nao ha mapa: avisa com caminho de volta em
+            // vez de deixar a tela em branco so com a engrenagem.
+            if (typeof L === 'undefined' || typeof L.map !== 'function') {
+                mostrarErroMapaCdn();
+                return;
+            }
+            try {
+                initMapMundi();
+                initSubMap();
+            } catch (e) {
+                console.warn('Falha ao iniciar o mapa', e);
+                mostrarErroMapaCdn();
+                return;
+            }
             renderPlanes();
             popularSelectRoutas(); 
             sincronizarSidebar();
@@ -803,6 +848,7 @@
 
         // ================= PROTEÇÃO DA SIDEBAR E CANCELAMENTO SUAVE =================
         function configurarProtecaoSidebar() {
+            if (typeof L === 'undefined' || !L.DomEvent) return;
             const sidebarEl = document.getElementById('sidebar');
             L.DomEvent.disableClickPropagation(sidebarEl);
             L.DomEvent.disableScrollPropagation(sidebarEl);
@@ -1693,11 +1739,10 @@
             estadoPins = 'carregando';
             atualizarListaLateral();
             try {
-                // Todos os pins sao publicos e chegam para todo mundo.
-                let res = await fetch(`${API_URL}/mapa-pins`, { headers: cabecalhoAuth(), cache: 'no-store' });
-                if (tratar401(res)) {
-                    res = await fetch(`${API_URL}/mapa-pins`, { cache: 'no-store' });
-                }
+                // Pins sao publicos para conta logada. Sem login nao entra:
+                // sessao caida nao tenta de novo sem token.
+                const res = await fetch(`${API_URL}/mapa-pins`, { headers: cabecalhoAuth(), cache: 'no-store' });
+                tratar401(res);
                 if (!res.ok) throw new Error('mapa-pins ' + res.status);
                 const data = await res.json();
                 if(!Array.isArray(data)) throw new Error('mapa-pins sem lista');
@@ -1725,10 +1770,8 @@
 
         async function sincronizarMapa() {
             try {
-                let res = await fetch(`${API_URL}/mapa-pins`, { headers: cabecalhoAuth(), cache: 'no-store' });
-                if (tratar401(res)) {
-                    res = await fetch(`${API_URL}/mapa-pins`, { cache: 'no-store' });
-                }
+                const res = await fetch(`${API_URL}/mapa-pins`, { headers: cabecalhoAuth(), cache: 'no-store' });
+                tratar401(res);
                 if (!res.ok) return;
                 const data = await res.json();
                 if(!Array.isArray(data)) return;

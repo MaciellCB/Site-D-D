@@ -476,7 +476,9 @@
     </div>
 
     <script>
-        const socket = io(window.APP_CONFIG.serverUrl);
+        const socket = typeof io === 'function'
+            ? io(window.APP_CONFIG.serverUrl)
+            : { connected: false, on: function () {}, emit: function () {} };
         const params = new URLSearchParams(window.location.search);
         const nomeOriginalURL = params.get('nome');
         let fichaCarregada = false;

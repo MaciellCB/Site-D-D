@@ -338,3 +338,116 @@ function calcularRecursosTotais(niveisClasses, habilidades, atributos, subclasse
 
     return recursos;
 }
+
+/* =============================================================
+   NOTAS 30/12, ITENS 9, 10 E 11 (UI)
+   O login e a lista de fichas vivem no script inline do index;
+   aqui so ajustamos o comportamento por fora, sem tocar no HTML.
+   Avisos menores e mais curtos, sem cobrir o topo da ficha.
+   Lista de fichas com titulo e caixa no tamanho do conteudo.
+   Criar ficha abre a ficha criada. JOGADOR vem da conta e o
+   rotulo vira CLASSES em portugues.
+============================================================= */
+(function ajustesNotas3012() {
+  let avisoTimer = null;
+  function exibirAvisoCurto(mensagem) {
+    document.querySelectorAll('.custom-toast-warning').forEach(el => el.remove());
+    const toast = document.createElement('div');
+    toast.className = 'custom-toast-warning aviso-curto';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    const content = document.createElement('div');
+    content.className = 'toast-content';
+    content.innerHTML = String(mensagem || '').split('\n').join('<br>');
+    const fechar = document.createElement('button');
+    fechar.type = 'button';
+    fechar.className = 'aviso-curto-fechar';
+    fechar.setAttribute('aria-label', 'Fechar aviso');
+    fechar.textContent = '✖';
+    fechar.onclick = () => toast.remove();
+    toast.appendChild(content);
+    toast.appendChild(fechar);
+    document.body.appendChild(toast);
+    clearTimeout(avisoTimer);
+    const texto = content.textContent || '';
+    avisoTimer = setTimeout(() => toast.remove(), texto.length > 110 ? 4500 : 2800);
+  }
+
+  function ajustarRotulosEJogados() {
+    const campoClasses = document.getElementById('input-classesHeader');
+    const rotulo = campoClasses?.closest('.campo')?.querySelector('label');
+    if (rotulo && rotulo.textContent.trim() !== 'CLASSES') rotulo.textContent = 'CLASSES';
+    const conta = window.currentAccount?.username || '';
+    const campoJogador = document.getElementById('input-jogador');
+    if (conta && campoJogador && !campoJogador.value.trim()
+        && typeof state !== 'undefined' && state && !String(state.jogador || '').trim()) {
+      state.jogador = conta;
+      campoJogador.value = conta;
+    }
+  }
+
+  function ajustarListaFichas() {
+    const titulo = document.getElementById('login-titulo');
+    const caixa = document.getElementById('login-box');
+    const lista = document.getElementById('chars-list');
+    const qtd = window.currentAccount?.characters?.length || 0;
+    if (titulo) titulo.textContent = 'SUAS FICHAS';
+    if (caixa) {
+      caixa.style.width = qtd > 2 ? '760px' : 'min(460px, 92vw)';
+      caixa.style.maxWidth = '92vw';
+    }
+    if (lista) {
+      lista.style.maxHeight = qtd > 4 ? 'min(52vh, 420px)' : 'none';
+      lista.style.overflowY = qtd > 4 ? 'auto' : 'visible';
+      lista.style.overflowX = 'hidden';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    window.exibirAvisoTemporario = exibirAvisoCurto;
+    window.alert = exibirAvisoCurto;
+    ajustarRotulosEJogados();
+    window.addEventListener('sheet-updated', ajustarRotulosEJogados);
+
+    const mostrarOriginal = window.showAccountCharacters;
+    if (typeof mostrarOriginal === 'function' && !mostrarOriginal.__notas3012) {
+      const mostrar = function (acc) {
+        const resultado = mostrarOriginal.apply(this, arguments);
+        ajustarListaFichas();
+        ajustarRotulosEJogados();
+        return resultado;
+      };
+      mostrar.__notas3012 = true;
+      window.showAccountCharacters = mostrar;
+    }
+
+    const criarOriginal = window.criarPersonagem;
+    if (typeof criarOriginal === 'function' && !criarOriginal.__notas3012) {
+      const criar = async function (nome) {
+        const resultado = await criarOriginal.apply(this, arguments);
+        const existe = (window.currentAccount?.characters || []).includes(nome);
+        if (existe && typeof window.selectCharacter === 'function') {
+          await window.selectCharacter(nome);
+          ajustarRotulosEJogados();
+        } else {
+          ajustarListaFichas();
+        }
+        return resultado;
+      };
+      criar.__notas3012 = true;
+      window.criarPersonagem = criar;
+    }
+
+    const sairOriginal = window.logoutAccount;
+    if (typeof sairOriginal === 'function' && !sairOriginal.__notas3012) {
+      const sair = function () {
+        const resultado = sairOriginal.apply(this, arguments);
+        const titulo = document.getElementById('login-titulo');
+        if (titulo) titulo.textContent = 'LOGIN DE CONTA';
+        return resultado;
+      };
+      sair.__notas3012 = true;
+      window.logoutAccount = sair;
+    }
+  });
+})();
