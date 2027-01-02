@@ -2364,16 +2364,55 @@
             };
         }
 
+        function mostrarSemPermissaoMestre(container) {
+            container.innerHTML = '';
+            const caixa = document.createElement('div');
+            caixa.className = 'map-empty';
+            caixa.style.margin = 'auto';
+            caixa.setAttribute('role', 'alert');
+            const titulo = document.createElement('p');
+            titulo.style.cssText = 'color:#ffb3b3; font-weight:700; font-size:16px; margin:0 0 8px;';
+            titulo.textContent = 'Esta conta não tem permissão de mestre.';
+            const texto = document.createElement('p');
+            texto.textContent = 'O Painel do Mestre é só para a conta do mestre. Seu login continua válido e suas fichas estão na página do personagem.';
+            const voltar = document.createElement('a');
+            voltar.href = 'index.html';
+            voltar.className = 'btn-modal btn-confirmar';
+            voltar.style.cssText = 'display:inline-block; margin-top:10px; text-decoration:none;';
+            voltar.textContent = 'Voltar para minhas fichas';
+            caixa.append(titulo, texto, voltar);
+            container.appendChild(caixa);
+        }
+
         async function carregarLista() {
             const container = document.getElementById('area-trabalho');
             try {
+                if (!localStorage.getItem('authToken')) {
+                    mostrarSemPermissaoMestre(container);
+                    return;
+                }
+                const meRes = await fetchComAuth(`${API_URL}/accounts/me`);
+                if (meRes.ok) {
+                    const me = await meRes.json();
+                    if (!me.isMaster) {
+                        mostrarSemPermissaoMestre(container);
+                        return;
+                    }
+                } else if (meRes.status === 403) {
+                    mostrarSemPermissaoMestre(container);
+                    return;
+                }
                 const resChars = await fetchComAuth(`${API_URL}/lista-personagens`);
+                if (resChars.status === 403) {
+                    mostrarSemPermissaoMestre(container);
+                    return;
+                }
                 if (!resChars.ok) throw new Error('lista-personagens ' + resChars.status);
                 const lista = await resChars.json();
                 todosPersonagens = Array.isArray(lista) ? lista : [];
                 listaPersonagensCarregada = true;
 
-                const resLayout = await fetch(`${API_URL}/layout`);
+                const resLayout = await fetchComAuth(`${API_URL}/layout`);
                 if (!resLayout.ok) throw new Error('layout ' + resLayout.status);
                 layoutAtual = limparLayoutFantasma(await resLayout.json());
 

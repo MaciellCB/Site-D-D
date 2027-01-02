@@ -41,6 +41,15 @@ function escapeRegExp(value) {
 function exactRegex(value) {
     return new RegExp(`^${escapeRegExp(value)}$`, 'i');
 }
+// Nome de conta e de ficha gravam na forma composta (NFC) e sem espacos
+// nas pontas. A unicidade sem caixa e do banco, nos indices com collation
+// abaixo: checagem no codigo sozinha perde a corrida entre dois pedidos.
+function normalizarNomeUnico(value) {
+    return typeof value === 'string' ? value.normalize('NFC').trim() : '';
+}
+function erroDuplicado(error) {
+    return !!error && error.code === 11000;
+}
 
 // Erro com codigo estavel para o front decidir sem derrubar a sessao:
 // 401 usa code 'unauthorized', 403 comum usa 'forbidden' e conta
@@ -114,6 +123,9 @@ function sanitizeFicha(ficha) {
     delete obj.passwordHash;
     delete obj._baseRev;
     delete obj._changedFields;
+    // Inspiracao legada booleana vira 0/1 na leitura, formato atual.
+    if (typeof obj.inspiracao === 'boolean') obj.inspiracao = obj.inspiracao ? 1 : 0;
+    if (typeof obj.inspiration === 'boolean') obj.inspiration = obj.inspiration ? 1 : 0;
     obj._rev = Number.isFinite(Number(obj._rev)) ? Number(obj._rev) : 0;
     if (!Number.isFinite(Number(obj.exhaustionLevel))) {
         obj.exhaustionLevel = Array.isArray(obj.conditions) && obj.conditions.includes('exhaustion') ? 1 : 0;
@@ -265,7 +277,12 @@ function validateFichaData(data) {
             throw new ValidationError('Topicos de anotacao invalidos ou longos demais.');
         }
     }
-    ['xp', 'marco', 'metros', 'inspiracao', 'acOutros'].forEach(field => {
+    // Inspiracao legada era booleana; o formato atual e numero 0/1.
+    // Aceita os dois e grava numero, sem rejeitar ficha antiga.
+    ['inspiracao', 'inspiration'].forEach(field => {
+        if (typeof out[field] === 'boolean') out[field] = out[field] ? 1 : 0;
+    });
+    ['xp', 'marco', 'metros', 'inspiracao', 'inspiration', 'acOutros'].forEach(field => {
         if (out[field] === undefined || out[field] === null) return;
         const parsed = toFiniteNumber(out[field]);
         if (parsed === null || Math.abs(parsed) > 1000000000) {
@@ -313,12 +330,29 @@ function syncExhaustion(data, changedFields) {
     return out;
 }
 const PROTECTED_FICHA_FIELDS = ['conditions', 'description'];
+// Campo interno da ficha e do servidor: cliente nao cria, nao altera e
+// nao apaga, nem listando o nome em _changedFields sem mandar o valor.
+// Sem esta trava, _changedFields: ['senhaHash'] apagava a senha legada
+// e ['hpRev'] zerava o relogio de HP do VTT.
+const CAMPOS_INTERNOS_FICHA = new Set([
+    '_id', '__v', '_rev', '_baseRev', '_changedFields', 'senha', 'senhaHash',
+    'passwordHash', 'hpRev', 'isMaster', 'createdAt', 'updatedAt',
+    'planarAllyMap', 'planarAllyMaps', 'collapsedSections',
+    '__proto__', 'constructor', 'prototype'
+]);
+function campoInternoFicha(field) {
+    if (typeof field !== 'string' || !field) return true;
+    const raiz = field.split('.')[0];
+    return CAMPOS_INTERNOS_FICHA.has(field) || CAMPOS_INTERNOS_FICHA.has(raiz)
+        || raiz.startsWith('_') || raiz.startsWith('$')
+        || /^vtt/i.test(raiz) || /^planarally/i.test(raiz);
+}
 // Mescla por revisao. Sem _baseRev (cliente antigo) preserva condicoes e
 // anotacoes do servidor. Com revisao velha aplica so os campos alterados.
 function mergeFichaData(existing, incoming, baseRev, changedFields) {
     const currentRev = existing && Number.isFinite(Number(existing._rev)) ? Number(existing._rev) : 0;
     const changed = Array.isArray(changedFields)
-        ? changedFields.filter(field => typeof field === 'string' && field && !field.startsWith('_'))
+        ? changedFields.filter(field => typeof field === 'string' && field && !campoInternoFicha(field))
         : null;
     const hasBaseRev = baseRev !== undefined && baseRev !== null && Number.isFinite(Number(baseRev));
     let merged = false;
@@ -909,8 +943,26 @@ const AccountSchema = new mongoose.Schema({
     // da primeira troca) deixa de valer. Token sem tv vale como tv 0.
     tokenVersion: { type: Number, default: 0 },
     preferences: { type: mongoose.Schema.Types.Mixed, default: {} },
-    characters: [{ type: String }]
+    characters: [{ type: String }],
+    // So a primeira conta do banco carrega true. O indice parcial unico
+    // abaixo e a trava da corrida de registro: dois pedidos simultaneos
+    // num banco vazio nao viram dois mestres, o segundo perde no banco
+    // e entra como pendente. Conta comum nao grava o campo.
+    primeiraConta: { type: Boolean }
 }, { timestamps: true });
+// Unicidade sem caixa no banco (collation strength 2: caixa nao
+// distingue, acento distingue). Sem isso, "Pedro" e "pedro" coexistiam
+// quando os dois registros passavam pela checagem ao mesmo tempo.
+AccountSchema.index({ username: 1 }, {
+    unique: true,
+    collation: { locale: 'pt', strength: 2 },
+    name: 'username_sem_caixa_unico'
+});
+AccountSchema.index({ primeiraConta: 1 }, {
+    unique: true,
+    partialFilterExpression: { primeiraConta: true },
+    name: 'primeira_conta_unica'
+});
 const Account = mongoose.model('Account', AccountSchema);
 
 const CONDITION_IDS = Object.freeze([
@@ -931,8 +983,26 @@ const FichaSchema = new mongoose.Schema({
     },
     _rev: { type: Number, default: 0 },
     exhaustionLevel: { type: Number, default: 0, min: 0, max: 6 },
-}, { strict: false }); 
+}, { strict: false });
+// Mesmo cuidado da conta: nome de ficha unico sem caixa no banco,
+// para "Ana" e "ana" nao nascerem juntas numa corrida de criacao.
+FichaSchema.index({ nome: 1 }, {
+    unique: true,
+    collation: { locale: 'pt', strength: 2 },
+    name: 'nome_ficha_sem_caixa_unico'
+});
 const Ficha = mongoose.model('Ficha', FichaSchema);
+// Banco antigo com duplicata por caixa faz o indice novo falhar na
+// criacao. Isso nao pode derrubar o servidor: avisa no log e a limpeza
+// das duplicatas e manual, com o indice valendo no proximo boot.
+[Account, Ficha].forEach(modelo => {
+    modelo.on('index', error => {
+        if (error) {
+            console.warn(`AVISO: indice de ${modelo.modelName} nao criado (${error.message}). `
+                + 'Se houver nome duplicado mudando so a caixa, limpe a duplicata e reinicie.');
+        }
+    });
+});
 
 // Audit log schema to record important actions
 const AuditSchema = new mongoose.Schema({
@@ -960,10 +1030,12 @@ async function auditLog(reqAccount, reqObj, action, targetName, details) {
 }
 
 function canEditFicha(account, ficha) {
-    return !!account && (
+    // Ficha orfa (sem accountUsername) nao e de todo mundo: so o mestre
+    // mexe nela e decide o dono. Player nao reivindica nem sobrescreve.
+    return !!account && !!ficha && (
         account.isMaster ||
-        !ficha.accountUsername ||
-        ficha.accountUsername.toLowerCase() === String(account.username || '').toLowerCase()
+        (!!ficha.accountUsername
+            && ficha.accountUsername.toLowerCase() === String(account.username || '').toLowerCase())
     );
 }
 
@@ -2226,9 +2298,15 @@ const catalogCache = new Map();
    spells e items aqui quebraria o compendio de quem esta logado no
    VTT. Por isso esses dois continuam sem token por enquanto, com
    items filtrado sem Itens Magicos para quem nao e mestre, e o resto
-   do catalogo exige conta logada. Quando o servidor do VTT passar a
-   enviar o segredo compartilhado, que este backend ja aceita abaixo,
-   spells e items fecham tambem e esta excecao sai. */
+   do catalogo exige conta logada. Parcial registrado: o segredo
+   compartilhado sozinho nao e papel de mestre. Monstros e Itens
+   Magicos so saem para conta mestre logada ou para o servidor do VTT
+   com o segredo mais o cabecalho x-vtt-catalog-username nomeando uma
+   conta mestre ativa, conferida aqui no banco. O VTT atual ainda nao
+   manda esse cabecalho na busca do catalogo, entao o compendio do
+   mestre no VTT segue sem Itens Magicos, como ja estava, e o do
+   player nao muda. Quando o VTT mandar o cabecalho, spells e items
+   podem fechar tambem e esta excecao sai. */
 // Monstros sao material do mestre, sem tela para player: o catalogo
 // exige conta mestre logada. Uso interno nenhum depende dele aberto.
 function catalogoExigeMestre(tipo) {
@@ -2243,8 +2321,32 @@ function acessoCatalogoPermitido(tipo, ehMestre) {
 function requisicaoEhServidorVtt(req) {
     return !!SSO_SECRET && req.headers.authorization === `Bearer ${SSO_SECRET}`;
 }
-// Fontes de monstros chegam ao mestre em portugues. O nome original fica
-// em sourceOriginal para rastreio, sem virar rotulo duplicado na tela.
+// Papel de mestre explicito vindo do servidor do VTT: segredo mais o
+// nome da conta no cabecalho, conferido no banco sem caixa e com a
+// conta ativa. Segredo sozinho nao entrega monstros nem Itens Magicos.
+async function mestreExplicitoDoVtt(req) {
+    if (!requisicaoEhServidorVtt(req)) return false;
+    const username = normalizarNomeUnico(req.headers['x-vtt-catalog-username']);
+    if (!username || username.length > 60) return false;
+    const conta = await Account.findOne({ username: { $regex: exactRegex(username) } })
+        .select('isMaster status').lean().catch(() => null);
+    return !!conta && !!conta.isMaster && contaEstaAtiva(conta);
+}
+function semCachePrivado(res) {
+    res.set('Cache-Control', 'private, no-store');
+    res.set('Vary', 'Authorization');
+}
+// Item magico pela categoria, pelo tipo ou pela raridade, mesma regra
+// do filtro do compendio no VTT. Foco sem raridade passa para player.
+function itemMagicoCatalogo(item) {
+    if (!isPlainObject(item)) return false;
+    if (item.category === 'Itens Mágicos' || item.type === 'Item Mágico') return true;
+    return typeof item.rarity === 'string'
+        && item.rarity.trim() !== '' && item.rarity.trim() !== 'Mundano';
+}
+// Fontes chegam em portugues. Campo com Original no nome (nomeOriginal,
+// fonteOriginal, sourceOriginal) e rastreio interno em ingles e nao vai
+// na resposta do catalogo, em nenhum tipo.
 const FONTES_MONSTROS_PT = Object.freeze({
     "Mordenkainen's Tome of Foes": 'Tomo dos Inimigos de Mordenkainen',
     'Mordenkainen Tome of Foes': 'Tomo dos Inimigos de Mordenkainen',
@@ -2262,27 +2364,46 @@ const FONTES_MONSTROS_PT = Object.freeze({
     "Explorer's Guide to Wildemount": 'Guia do Explorador de Wildemount',
     "Planescape: Morte's Planar Parade": 'Planescape: Parada Planar de Morte',
     'Eberron: Rising from the Last War': 'Eberron: Ascensão da Última Guerra',
-    'Acquisitions Incorporated': 'Aquisições Incorporadas'
+    'Acquisitions Incorporated': 'Aquisições Incorporadas',
+    'The Book of the Dead': 'O Livro dos Mortos',
+    "Fizban's Treasury of Dragons": 'Tesouro dos Dragões de Fizban'
 });
-function normalizarFonteMonstro(fonte) {
+function normalizarFonteCatalogo(fonte) {
     const limpa = typeof fonte === 'string' ? fonte.replace(/_/g, ' ').trim() : '';
     return FONTES_MONSTROS_PT[limpa] || limpa;
 }
+function normalizarFonteMonstro(fonte) {
+    return normalizarFonteCatalogo(fonte);
+}
+function removerCamposOriginal(valor) {
+    if (Array.isArray(valor)) return valor.map(removerCamposOriginal);
+    if (!isPlainObject(valor)) return valor;
+    const limpo = {};
+    Object.entries(valor).forEach(([chave, item]) => {
+        if (/original/i.test(chave)) return;
+        limpo[chave] = removerCamposOriginal(item);
+    });
+    return limpo;
+}
+function entradaCatalogoParaResposta(entrada) {
+    if (!isPlainObject(entrada)) return removerCamposOriginal(entrada);
+    const limpa = removerCamposOriginal(entrada);
+    // Source conhecida em ingles vira portugues. Sigla entre parenteses
+    // (DMG, XGE, TCE) e id nao mudam.
+    if (typeof limpa.source === 'string') limpa.source = normalizarFonteCatalogo(limpa.source);
+    return limpa;
+}
 function monstroCatalogoParaResposta(monstro) {
-    if (!isPlainObject(monstro)) return monstro;
-    const fonteOriginal = typeof monstro.source === 'string' ? monstro.source : '';
-    const fonte = normalizarFonteMonstro(fonteOriginal);
-    if (!fonte || fonte === fonteOriginal) return monstro;
-    return { ...monstro, source: fonte, sourceOriginal: fonteOriginal };
+    return entradaCatalogoParaResposta(monstro);
 }
 // O arquivo guarda tambem um indice incompleto por fonte, so com nomes e
 // as vezes ND ou tipo. Ele e referencia de curadoria e fica fora da
-// resposta do catalogo: misturar os dois fazia a tela somar 399
-// estatisticas completas com 203 nomes de indice e mostrar 602.
+// resposta do catalogo: misturar os dois fazia a tela somar as
+// estatisticas completas com os nomes de indice e mostrar o dobro.
 function catalogoParaResposta(tipo, dados) {
     if (tipo === 'monsters' || tipo === 'monsters_db') {
         if (Array.isArray(dados)) return dados.map(monstroCatalogoParaResposta);
-        if (!isPlainObject(dados)) return dados;
+        if (!isPlainObject(dados)) return removerCamposOriginal(dados);
         const resposta = { ...dados };
         [
             'indice', 'indice_completo', 'indice_completo_por_fonte',
@@ -2299,34 +2420,42 @@ function catalogoParaResposta(tipo, dados) {
                 + 'O índice incompleto por fonte fica separado no arquivo de dados '
                 + 'como referência e não entra nesta resposta.';
         }
-        return resposta;
+        return removerCamposOriginal(resposta);
     }
     if ((tipo === 'classes' || tipo === 'classes_db') && Array.isArray(dados)) {
         return dados.map(classe => {
-            if (!isPlainObject(classe) || classe.name !== 'Blood Hunter') return classe;
+            const limpa = entradaCatalogoParaResposta(classe);
+            if (!isPlainObject(limpa) || limpa.name !== 'Blood Hunter') return limpa;
             return {
-                ...classe,
-                displayName: classe.displayName || 'Caçador de Sangue',
-                nomeExibicao: classe.nomeExibicao || 'Caçador de Sangue'
+                ...limpa,
+                displayName: limpa.displayName || 'Caçador de Sangue',
+                nomeExibicao: limpa.nomeExibicao || 'Caçador de Sangue'
             };
         });
     }
-    return dados;
-}
-async function requisicaoEhMestre(req) {
-    const account = await contaDaRequisicao(req);
-    return !!account?.isMaster;
+    if (Array.isArray(dados)) return dados.map(entradaCatalogoParaResposta);
+    return removerCamposOriginal(dados);
 }
 app.get('/api/catalog/:tipo', async (req, res) => {
     const tipo = req.params.tipo;
-    if (!CATALOG_TYPES.has(tipo)) return res.status(404).json({ error: 'Catalogo nao encontrado.' });
+    if (!CATALOG_TYPES.has(tipo)) {
+        semCachePrivado(res);
+        return res.status(404).json({ error: 'Catalogo nao encontrado.' });
+    }
     const servidorVtt = requisicaoEhServidorVtt(req);
-    if (!catalogoSemLoginPermitido(tipo) && !servidorVtt) {
-        const contaCatalogo = await contaDaRequisicao(req);
-        if (!contaCatalogo) {
+    const contaCatalogo = servidorVtt ? null : await contaDaRequisicao(req);
+    const ehMestre = !!(contaCatalogo && contaCatalogo.isMaster)
+        || (servidorVtt && (catalogoExigeMestre(tipo) || tipo === 'items')
+            ? await mestreExplicitoDoVtt(req) : false);
+    if (!catalogoSemLoginPermitido(tipo)) {
+        // Catalogo fechado: conta logada ou servidor do VTT com segredo.
+        // Monstros pedem mestre de verdade, o segredo sozinho nao basta.
+        if (!contaCatalogo && !servidorVtt) {
+            semCachePrivado(res);
             return responderUnauthorized(res, 'Catalogo so para conta logada.');
         }
-        if (!acessoCatalogoPermitido(tipo, !!contaCatalogo.isMaster)) {
+        if (!acessoCatalogoPermitido(tipo, ehMestre)) {
+            semCachePrivado(res);
             return responderForbidden(res, 'Catalogo de monstros e so para o mestre logado.');
         }
         res.set('Cache-Control', 'private, no-cache');
@@ -2352,7 +2481,15 @@ app.get('/api/catalog/:tipo', async (req, res) => {
                     // Arquivo quebrou depois de uma leitura boa: serve o cache
                     // bom e avisa no cabecalho, em vez de lista vazia silenciosa.
                     res.set('X-Catalog-Stale', '1');
-                    res.set('Cache-Control', 'no-cache');
+                    res.set('Cache-Control', 'private, no-cache');
+                    res.set('Vary', 'Authorization');
+                    // Cache velho de items tambem passa pelo filtro:
+                    // o corpo guardado tem Itens Magicos e nao vai
+                    // inteiro para quem nao e mestre.
+                    if (tipo === 'items' && Array.isArray(cached.data) && !ehMestre) {
+                        return res.type('application/json').send(JSON.stringify(
+                            cached.data.filter(item => !itemMagicoCatalogo(item))));
+                    }
                     return res.type('application/json').send(cached.body);
                 }
                 continue;
@@ -2360,18 +2497,19 @@ app.get('/api/catalog/:tipo', async (req, res) => {
         }
         const entry = catalogCache.get(tipo);
         if (tipo === 'items' && Array.isArray(entry.data)) {
-            const mestre = servidorVtt || await requisicaoEhMestre(req);
-            const visiveis = mestre
+            // Segredo do VTT sozinho nao e mestre: sem papel explicito
+            // conferido, a resposta sai sem Itens Magicos.
+            const visiveis = ehMestre
                 ? entry.data
-                : entry.data.filter(item => item.category !== 'Itens Mágicos');
-            const etag = `"items-${entry.mtimeMs}-${mestre ? 'mestre' : 'player'}-v2"`;
+                : entry.data.filter(item => !itemMagicoCatalogo(item));
+            const etag = `"items-${entry.mtimeMs}-${ehMestre ? 'mestre' : 'player'}-v3"`;
             res.set('Cache-Control', 'private, no-cache');
             res.set('Vary', 'Authorization');
             res.set('ETag', etag);
             if (req.headers['if-none-match'] === etag) return res.status(304).end();
             return res.type('application/json').send(JSON.stringify(visiveis));
         }
-        const etag = `"${tipo}-${entry.mtimeMs}-v2"`;
+        const etag = `"${tipo}-${entry.mtimeMs}-v3"`;
         if (catalogoSemLoginPermitido(tipo) && !servidorVtt) {
             res.set('Cache-Control', 'public, max-age=300');
         } else {
@@ -2382,6 +2520,7 @@ app.get('/api/catalog/:tipo', async (req, res) => {
         if (req.headers['if-none-match'] === etag) return res.status(304).end();
         return res.type('application/json').send(entry.body);
     }
+    semCachePrivado(res);
     if (foundFile) {
         return res.status(500).json({ error: `Catalogo ${tipo} quebrado no servidor.`, detail: lastError ? lastError.message : undefined });
     }
@@ -2412,7 +2551,10 @@ async function removeFromLayout(nome, novoNome) {
     await Layout.findOneAndUpdate({ id: 'master_layout' }, { $set: { folders, uncategorized } }, { upsert: true });
 }
 
-app.get('/api/layout', async (req, res) => {
+// Layout lista o nome de todas as fichas: sem login nao entra.
+// Qualquer conta ativa le (mapa e iniciativa usam os grupos);
+// salvar continua so para o mestre, na rota abaixo.
+app.get('/api/layout', authenticateToken, async (req, res) => {
     try {
         res.json(await loadCleanLayout());
     } catch (error) { res.status(500).json({ error: 'Erro ao carregar layout' }); }
@@ -2455,10 +2597,10 @@ app.get('/api/mestre/resumo-fichas', authenticateToken, (req, res) => {
 app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
     try {
         if (!isPlainObject(req.body)) return res.status(400).json({ error: 'Corpo invalido.' });
-        const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
+        const nome = normalizarNomeUnico(req.body.nome);
         const senha = req.body.senha;
         const accountUsername = typeof req.body.accountUsername === 'string'
-            ? req.body.accountUsername.trim() : req.body.accountUsername;
+            ? normalizarNomeUnico(req.body.accountUsername) : req.body.accountUsername;
         if (!nome) return res.status(400).json({ error: 'Nome é obrigatório' });
         try {
             validarNomeFicha(nome);
@@ -2479,10 +2621,9 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
         const existe = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } });
         if (existe) return res.status(400).json({ error: "Já existe!" });
         const dadosBrutos = { ...req.body };
-        ['_id', '__v', '_rev', '_baseRev', '_changedFields', 'senha', 'senhaHash', 'passwordHash', 'accountUsername', 'isMaster', 'createdAt', 'updatedAt', 'collapsedSections', 'planarAllyMap', 'planarAllyMaps']
-            .forEach(campo => delete dadosBrutos[campo]);
+        delete dadosBrutos.accountUsername;
         Object.keys(dadosBrutos).forEach(campo => {
-            if (/^vtt/i.test(campo)) delete dadosBrutos[campo];
+            if (campoInternoFicha(campo)) delete dadosBrutos[campo];
         });
         let dados;
         try {
@@ -2492,6 +2633,7 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
             throw error;
         }
         dados._rev = 1;
+        dados.hpRev = 0;
         const novaFicha = new Ficha(dados);
         novaFicha.nome = nome;
         if (typeof senha === 'string' && senha.length > 0) {
@@ -2510,7 +2652,11 @@ app.post('/api/criar-ficha', authenticateToken, async (req, res) => {
         // audit
         await auditLog(req.account, { ip: req.ip }, 'create_ficha', nome, { accountUsername });
         res.json({ ok: true, rev: 1 });
-    } catch (error) { res.status(500).json({ error: 'Erro ao criar.' }); }
+    } catch (error) {
+        // Corrida de criacao com caixa diferente cai no indice unico.
+        if (erroDuplicado(error)) return res.status(400).json({ error: 'Já existe!' });
+        res.status(500).json({ error: 'Erro ao criar.' });
+    }
 });
 
 // --- AUTH: registration, login, profile ---
@@ -2537,19 +2683,27 @@ function exigirMestre(req, res) {
     return false;
 }
 
+function nomeContaValido(username) {
+    return !!username && username.length <= 60
+        && !/[<>\u0000-\u001f\u007f]/.test(username);
+}
+
 // Registro: a primeira conta do banco nasce mestre ativa e ja entra
 // (token na resposta, como antes). Com contas existentes, o cadastro
 // cria conta pendente, sem token, e o mestre aprova no painel. Email
 // ao mestre e aviso extra, nunca condicao para o cadastro valer.
+// A corrida de banco vazio e decidida no banco: so um documento pode
+// ter primeiraConta true (indice parcial unico). Quem perde a corrida
+// nao vira mestre, entra como pendente igual a cadastro comum.
 async function registrarContaPublica(req, res) {
     try {
-        const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+        const username = normalizarNomeUnico(req.body?.username);
         const password = typeof req.body?.password === 'string' ? req.body.password : '';
         const emailBruto = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
         if (!username || password.length < 6) {
             return res.status(400).json({ error: 'Informe usuario e senha com pelo menos 6 caracteres.' });
         }
-        if (username.length > 60 || /[<>\u0000-\u001f\u007f]/.test(username)) {
+        if (!nomeContaValido(username)) {
             return res.status(400).json({ error: 'Nome de usuario invalido.' });
         }
         if (emailBruto && !enderecoEmailSimples(emailBruto)) {
@@ -2564,17 +2718,30 @@ async function registrarContaPublica(req, res) {
                 code: 'username_taken'
             });
         }
-        const isFirstAccount = (await Account.countDocuments()) === 0;
+        let isFirstAccount = (await Account.countDocuments()) === 0;
         const hash = await bcrypt.hash(password, 10);
-        const acc = new Account({
+        const montarConta = (primeira) => new Account({
             username,
             passwordHash: hash,
-            isMaster: isFirstAccount,
-            status: isFirstAccount ? 'active' : 'pending',
+            isMaster: primeira,
+            status: primeira ? 'active' : 'pending',
             email: emailBruto,
-            tokenVersion: 0
+            tokenVersion: 0,
+            ...(primeira ? { primeiraConta: true } : {})
         });
-        await acc.save();
+        let acc = montarConta(isFirstAccount);
+        try {
+            await acc.save();
+        } catch (error) {
+            const perdeuPrimeiraConta = isFirstAccount && erroDuplicado(error)
+                && error.keyPattern && error.keyPattern.primeiraConta;
+            if (!perdeuPrimeiraConta) throw error;
+            // Outro registro virou a primeira conta no meio do caminho.
+            // Este cadastro segue como pendente, sem papel de mestre.
+            isFirstAccount = false;
+            acc = montarConta(false);
+            await acc.save();
+        }
         await auditLog(null, { ip: req.ip, username },
             isFirstAccount ? 'register_first_master' : 'register_pending', username, {});
         if (isFirstAccount) {
@@ -2605,11 +2772,25 @@ app.post('/api/accounts/register', authRateLimit, registrarContaPublica);
 app.post('/api/accounts/admin/register', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
-        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
-        const password = typeof req.body.password === 'string' ? req.body.password : '';
-        const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
-        const isMaster = req.body.isMaster;
-        if (!username || !password) return res.status(400).json({ error: 'Missing' });
+        const username = normalizarNomeUnico(req.body?.username);
+        const password = typeof req.body?.password === 'string' ? req.body.password : '';
+        const email = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+        const isMaster = req.body?.isMaster;
+        // Mesma validacao do registro publico. isMaster so vale booleano
+        // de verdade: texto "false" nao pode virar mestre por truthy.
+        if (!username || password.length < 6) {
+            return res.status(400).json({ error: 'Informe usuario e senha com pelo menos 6 caracteres.' });
+        }
+        if (!nomeContaValido(username)) {
+            return res.status(400).json({ error: 'Nome de usuario invalido.' });
+        }
+        if (isMaster !== undefined && typeof isMaster !== 'boolean') {
+            return res.status(400).json({ error: 'isMaster deve ser booleano.' });
+        }
+        if (req.body?.email !== undefined && req.body?.email !== null
+            && typeof req.body.email !== 'string') {
+            return res.status(400).json({ error: 'Email invalido.' });
+        }
         if (email && !enderecoEmailSimples(email)) return res.status(400).json({ error: 'Email invalido.' });
         const exists = await Account.findOne({ username: { $regex: exactRegex(username) } });
         if (exists) {
@@ -2622,19 +2803,22 @@ app.post('/api/accounts/admin/register', authenticateToken, async (req, res) => 
         }
         const hash = await bcrypt.hash(password, 10);
         const account = new Account({
-            username, passwordHash: hash, isMaster: !!isMaster,
+            username, passwordHash: hash, isMaster: isMaster === true,
             status: 'active', email, tokenVersion: 0
         });
         await account.save();
         res.json({ ok: true });
     } catch (error) {
+        if (erroDuplicado(error)) {
+            return res.status(409).json({ error: 'Ja existe uma conta com esse usuario.', code: 'username_taken' });
+        }
         res.status(500).json({ error: 'Error' });
     }
 });
 
 async function loginConta(req, res) {
     try {
-        const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+        const username = normalizarNomeUnico(req.body?.username);
         const password = typeof req.body?.password === 'string' ? req.body.password : '';
         if (!username || !password) return res.status(400).json({ error: 'Missing' });
         const acc = await Account.findOne({ username: { $regex: exactRegex(username) } });
@@ -2761,6 +2945,7 @@ app.get('/api/accounts/me', authenticateToken, async (req, res) => {
 
         delete acc.passwordHash;
         delete acc.tokenVersion;
+        delete acc.primeiraConta;
         acc.status = contaEstaAtiva(acc) ? 'active' : 'pending';
         acc.characterProfiles = chars.map(({ nome, fotoPerfil }) => ({ nome, fotoPerfil: fotoPerfil || '' }));
         res.json(acc);
@@ -2785,7 +2970,7 @@ app.put('/api/accounts/preferences', authenticateToken, async (req, res) => {
 app.get('/api/accounts/list', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
-        const accounts = await Account.find({ status: { $ne: 'pending' } }, '-passwordHash -tokenVersion').lean();
+        const accounts = await Account.find({ status: { $ne: 'pending' } }, '-passwordHash -tokenVersion -primeiraConta').lean();
         const fichas = await Ficha.find({ accountUsername: { $exists: true, $ne: '' } }, 'nome accountUsername').lean();
         const linkedByAccount = new Map();
         fichas.forEach(ficha => {
@@ -2810,9 +2995,12 @@ async function ehUltimoMestreAtivo(conta) {
 app.post('/api/accounts/admin/update', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
-        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
-        const isMaster = req.body.isMaster;
+        const username = normalizarNomeUnico(req.body?.username);
+        const isMaster = req.body?.isMaster;
         if (!username) return res.status(400).json({ error: 'Missing' });
+        if (typeof isMaster !== 'boolean') {
+            return res.status(400).json({ error: 'isMaster deve ser booleano.' });
+        }
         const alvo = await Account.findOne({ username: { $regex: exactRegex(username) } });
         if (!alvo) return res.status(404).json({ error: 'Account not found' });
         if (!isMaster && await ehUltimoMestreAtivo(alvo)) {
@@ -2821,7 +3009,7 @@ app.post('/api/accounts/admin/update', authenticateToken, async (req, res) => {
                 code: 'last_master'
             });
         }
-        alvo.isMaster = !!isMaster;
+        alvo.isMaster = isMaster;
         await alvo.save();
         res.json({ ok: true });
     } catch (e) { res.status(500).json({ error: 'Error' }); }
@@ -2831,8 +3019,9 @@ app.post('/api/accounts/admin/update', authenticateToken, async (req, res) => {
 app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
     try {
         if (!req.account.isMaster) return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
-        const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
-        const newUsername = typeof req.body.newUsername === 'string' ? req.body.newUsername.trim() : req.body.newUsername;
+        const username = normalizarNomeUnico(req.body?.username);
+        const newUsername = typeof req.body?.newUsername === 'string'
+            ? normalizarNomeUnico(req.body.newUsername) : req.body?.newUsername;
         const newPassword = req.body.newPassword;
         if (!username) return res.status(400).json({ error: 'Missing username' });
         if (newUsername !== undefined && newUsername !== null && (typeof newUsername !== 'string' || !newUsername)) {
@@ -2897,7 +3086,12 @@ app.post('/api/accounts/admin/edit', authenticateToken, async (req, res) => {
             // com token novo; as outras caem pela versao antiga.
             ...(ehPropriaConta && newPassword ? { token: assinarTokenConta(acc) } : {})
         });
-    } catch (e) { res.status(500).json({ error: 'Error' }); }
+    } catch (e) {
+        if (erroDuplicado(e)) {
+            return res.status(409).json({ error: 'Ja existe uma conta com esse usuario.', code: 'username_taken' });
+        }
+        res.status(500).json({ error: 'Error' });
+    }
 });
 
 app.post('/api/accounts/admin/delete', authenticateToken, async (req, res) => {
@@ -2990,7 +3184,7 @@ app.post('/api/load-ficha-account', authenticateToken, async (req, res) => {
 app.post('/api/save-ficha', authenticateToken, async (req, res) => {
     try {
         if (!isPlainObject(req.body)) return res.status(400).json({ error: 'Corpo invalido.' });
-        const nome = typeof req.body.nome === 'string' ? req.body.nome.trim() : '';
+        const nome = normalizarNomeUnico(req.body.nome);
         if (!nome) return res.status(400).json({ error: 'Missing name' });
         const baseRev = req.body._baseRev;
         const changedFields = req.body._changedFields;
@@ -3006,22 +3200,18 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
         // hpRev e o relogio do HP do VTT: so o /api/sync-hp incrementa.
         // Cliente com revisao velha nao sobrescreve o HP do banco.
         const clientHpRev = Number.isInteger(req.body.hpRev) ? req.body.hpRev : undefined;
-        delete fichaDataBruta.hpRev;
-        ['_id', '__v', '_rev', '_baseRev', '_changedFields', 'senha', 'senhaHash', 'passwordHash', 'isMaster', 'createdAt', 'updatedAt']
-            .forEach(campo => delete fichaDataBruta[campo]);
         const requestedAccount = typeof fichaDataBruta.accountUsername === 'string'
-            ? fichaDataBruta.accountUsername.trim() : undefined;
+            ? normalizarNomeUnico(fichaDataBruta.accountUsername) : undefined;
         if (fichaDataBruta.accountUsername !== undefined && fichaDataBruta.accountUsername !== null
             && typeof fichaDataBruta.accountUsername !== 'string') {
             return res.status(400).json({ error: 'accountUsername deve ser texto.' });
         }
         delete fichaDataBruta.accountUsername;
-        // Vinculo com o VTT e do servidor: cliente nao cria nem ressuscita
-        // vinculo revogado mandando o campo de volta no salvamento.
-        delete fichaDataBruta.planarAllyMap;
-        delete fichaDataBruta.planarAllyMaps;
+        // Campo interno e vinculo com o VTT sao do servidor: cliente nao
+        // cria, nao altera e nao ressuscita vinculo revogado mandando o
+        // campo de volta no salvamento.
         Object.keys(fichaDataBruta).forEach(campo => {
-            if (/^vtt/i.test(campo)) delete fichaDataBruta[campo];
+            if (campoInternoFicha(campo)) delete fichaDataBruta[campo];
         });
         ['inventory', 'spells', 'abilities'].forEach(collection => {
             if (Array.isArray(fichaDataBruta[collection])) {
@@ -3048,18 +3238,14 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
         for (let attempt = 0; attempt < 3 && !savedFicha; attempt++) {
             const existingDoc = await Ficha.findOne({ nome: { $regex: exactRegex(nome) } }).lean();
             const existing = existingDoc ? sanitizeFicha(existingDoc) : null;
-            if (existing && existing.accountUsername
-                && existing.accountUsername.toLowerCase() !== req.account.username.toLowerCase()
-                && !req.account.isMaster) {
+            // Ficha existente so salva pelo dono ou pelo mestre. Orfa
+            // tambem: player nao reivindica nem sobrescreve ficha sem
+            // dono, quem atribui dono a ela e o mestre.
+            if (existing && !canEditFicha(req.account, existing)) {
                 return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
             }
             let accountUsername;
-            if (existing && !existing.accountUsername && !req.account.isMaster) {
-                if (!requestedAccount || requestedAccount.toLowerCase() !== req.account.username.toLowerCase()) {
-                    return res.status(403).json({ error: 'Forbidden', code: 'forbidden' });
-                }
-                accountUsername = req.account.username;
-            } else if (existing && req.account.isMaster && requestedAccount !== undefined) {
+            if (existing && req.account.isMaster && requestedAccount !== undefined) {
                 accountUsername = requestedAccount;
             } else if (existing) {
                 accountUsername = existing.accountUsername;
@@ -3141,12 +3327,15 @@ app.post('/api/save-ficha', authenticateToken, async (req, res) => {
                     { new: true, lean: true, runValidators: true }
                 );
                 // findOneAndUpdate com $set nao apaga campo removido na mescla.
+                // Campo interno nunca entra na remocao: listar senhaHash ou
+                // hpRev em _changedFields sem mandar o valor nao apaga nada
+                // do servidor.
                 if (savedFicha && Array.isArray(changedFields)) {
                     const removals = changedFields.filter(field =>
                         !Object.prototype.hasOwnProperty.call(fichaData, field)
-                        && !['nome', 'accountUsername', 'conditions', 'description',
-                            'planarAllyMap', 'planarAllyMaps'].includes(field)
-                        && !/^vtt/i.test(field));
+                        && !campoInternoFicha(field)
+                        && !['nome', 'accountUsername', 'conditions', 'description']
+                            .includes(field.split('.')[0]));
                     if (removals.length) {
                         const unset = Object.fromEntries(removals.map(field => [field, 1]));
                         savedFicha = await Ficha.findByIdAndUpdate(
@@ -3310,10 +3499,12 @@ app.post('/api/sync-hp', async (req, res) => {
     }
 
     const { characterId, vidaAtual, vidaTempAtual } = req.body || {};
+    // Null nao e zero: Number(null) vale 0 e apagava o HP da ficha.
+    // So numero ou texto numerico entra.
     if (
         !mongoose.Types.ObjectId.isValid(characterId) ||
-        !Number.isFinite(Number(vidaAtual)) ||
-        !Number.isFinite(Number(vidaTempAtual))
+        toFiniteNumber(vidaAtual) === null ||
+        toFiniteNumber(vidaTempAtual) === null
     ) {
         return res.status(400).json({ error: 'Invalid hp update' });
     }
@@ -3349,14 +3540,17 @@ app.post('/api/vtt-catalog-role', async (req, res) => {
         return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const username = req.body && req.body.username;
-    if (typeof username !== 'string' || username.length === 0 || username.length > 64) {
+    const username = normalizarNomeUnico(req.body && req.body.username);
+    if (!username || username.length > 60) {
         return res.status(400).json({ error: 'Invalid username' });
     }
 
     try {
-        const account = await Account.findOne({ username }).select('isMaster').lean();
-        res.json({ isMaster: !!account?.isMaster });
+        // Caixa nao distingue conta, e conta pendente nao e mestre para
+        // o compendio, mesmo com isMaster gravado.
+        const account = await Account.findOne({ username: { $regex: exactRegex(username) } })
+            .select('isMaster status').lean();
+        res.json({ isMaster: !!account && !!account.isMaster && contaEstaAtiva(account) });
     } catch (error) {
         console.error('Falha ao confirmar papel para o compendio do VTT:', error.message);
         res.status(500).json({ error: 'Failed to confirm role' });
@@ -3951,8 +4145,9 @@ app.post('/api/deletar-ficha', authenticateToken, async (req, res) => {
 
 app.post('/api/editar-credenciais', authenticateToken, async (req, res) => {
     try {
-        const nomeAntigo = typeof req.body.nomeAntigo === 'string' ? req.body.nomeAntigo.trim() : '';
-        const novoNome = typeof req.body.novoNome === 'string' ? req.body.novoNome.trim() : req.body.novoNome;
+        const nomeAntigo = normalizarNomeUnico(req.body?.nomeAntigo);
+        const novoNome = typeof req.body?.novoNome === 'string'
+            ? normalizarNomeUnico(req.body.novoNome) : req.body?.novoNome;
         const novaSenha = req.body.novaSenha;
         if (!nomeAntigo) return res.status(400).json({ error: 'Missing name' });
         if (novaSenha !== undefined && novaSenha !== null && typeof novaSenha !== 'string') {
@@ -4001,7 +4196,10 @@ app.post('/api/editar-credenciais', authenticateToken, async (req, res) => {
         await auditLog(req.account, { ip: req.ip }, 'edit_credentials', novoNome,
             { previous: nomeAntigo, revogacaoVTT: revogacao });
         res.json({ ok: true, revogacaoVTT: revogacao });
-    } catch (error) { res.status(500).json({ error: "Erro ao editar." }); }
+    } catch (error) {
+        if (erroDuplicado(error)) return res.status(400).json({ error: 'Nome já existe!' });
+        res.status(500).json({ error: "Erro ao editar." });
+    }
 });
 
 // Remove character from account linkage (master only)
@@ -4033,44 +4231,98 @@ const MAX_SUBMAP_VIDEO_CHARS = 10_000_000;
 function validatePins(pins, existingPins) {
     if (!Array.isArray(pins)) throw new ValidationError('Pins devem ser uma lista.');
     if (pins.length > 500) throw new ValidationError('Pins demais: limite de 500.');
+    // Tetos de sanidade, generosos para o uso real do mapa: galeria,
+    // descricao, subpins e tamanho total nao crescem sem limite a ponto
+    // de travar o mapa ou estourar o documento no banco. Valor antigo
+    // ja gravado e reenviado igual continua aceito, como o video.
+    const LIMITE_NOME = 120;
+    const LIMITE_DESC = 20000;
+    const LIMITE_IMAGEM = 3_000_000;
+    const LIMITE_GALERIA_ITENS = 30;
+    const LIMITE_GALERIA_TOTAL = 12_000_000;
+    const LIMITE_SUBPINS = 200;
+    const LIMITE_PROFUNDIDADE = 3;
+    const LIMITE_TOTAL_PINS = 2000;
+    const LIMITE_PIN_TOTAL = 14_000_000;
     const existingById = new Map((existingPins || []).map(pin => [String(pin.id), pin]));
     const seen = new Set();
-    pins.forEach((pin, index) => {
-        if (!isPlainObject(pin)) throw new ValidationError(`Pin ${index + 1} invalido: deve ser um objeto.`);
-        if (!Number.isFinite(Number(pin.id))) throw new ValidationError(`Pin ${index + 1} sem id numerico.`);
-        const idKey = String(Number(pin.id));
-        if (seen.has(idKey)) throw new ValidationError(`Pin duplicado: id ${pin.id}.`);
-        seen.add(idKey);
-        ['lat', 'lng'].forEach(field => {
-            if (pin[field] !== undefined && pin[field] !== null && !Number.isFinite(Number(pin[field]))) {
-                throw new ValidationError(`Pin ${pin.nome || pin.id}: ${field} deve ser numero.`);
-            }
-        });
-        ['nome', 'desc', 'icon', 'subMapUrl', 'subMapMediaType'].forEach(field => {
-            if (pin[field] !== undefined && pin[field] !== null && typeof pin[field] !== 'string') {
-                throw new ValidationError(`Pin ${pin.id}: ${field} deve ser texto.`);
-            }
-        });
-        if (pin.gallery !== undefined && (!Array.isArray(pin.gallery)
-            || pin.gallery.some(item => typeof item !== 'string'))) {
-            throw new ValidationError(`Pin ${pin.nome || pin.id}: gallery deve ser lista de textos.`);
+    let totalPins = 0;
+    const igualAoExistente = (valor, existente) => {
+        if (valor === existente) return true;
+        if (Array.isArray(valor) && Array.isArray(existente)) {
+            return JSON.stringify(valor) === JSON.stringify(existente);
         }
-        if (pin.subPins !== undefined && (!Array.isArray(pin.subPins)
-            || pin.subPins.some(sub => !isPlainObject(sub)))) {
-            throw new ValidationError(`Pin ${pin.nome || pin.id}: subPins deve ser lista de objetos.`);
+        return false;
+    };
+    const validarTexto = (pin, existing, field, limite, rotulo) => {
+        const valor = pin[field];
+        if (valor === undefined || valor === null) return;
+        if (typeof valor !== 'string') {
+            throw new ValidationError(`Pin ${pin.id}: ${field} deve ser texto.`);
+        }
+        if (valor.length > limite && !igualAoExistente(valor, existing && existing[field])) {
+            throw new ValidationError(
+                `Pin "${pin.nome || pin.id}": ${rotulo} longo demais (maximo ${limite} caracteres). Nada foi salvo.`);
+        }
+    };
+    const validarPin = (pin, existing, profundidade) => {
+        totalPins += 1;
+        if (totalPins > LIMITE_TOTAL_PINS) {
+            throw new ValidationError(`Pins e subpins demais: limite de ${LIMITE_TOTAL_PINS} no total. Nada foi salvo.`);
+        }
+        if (profundidade > LIMITE_PROFUNDIDADE) {
+            throw new ValidationError(`Pin "${pin.nome || pin.id}": subpins aninhados demais. Nada foi salvo.`);
+        }
+        ['lat', 'lng'].forEach(field => {
+            if (pin[field] === undefined || pin[field] === null) return;
+            const numero = toFiniteNumber(pin[field]);
+            if (numero === null || Math.abs(numero) > 1_000_000) {
+                throw new ValidationError(`Pin ${pin.nome || pin.id}: ${field} deve ser numero dentro da faixa do mapa.`);
+            }
+        });
+        validarTexto(pin, existing, 'nome', LIMITE_NOME, 'nome');
+        validarTexto(pin, existing, 'desc', LIMITE_DESC, 'descricao');
+        validarTexto(pin, existing, 'descricao', LIMITE_DESC, 'descricao');
+        validarTexto(pin, existing, 'icon', LIMITE_IMAGEM, 'icone');
+        validarTexto(pin, existing, 'subMapMediaType', 20, 'tipo do submapa');
+        if (pin.gallery !== undefined && pin.gallery !== null) {
+            if (!Array.isArray(pin.gallery)
+                || pin.gallery.some(item => typeof item !== 'string')) {
+                throw new ValidationError(`Pin ${pin.nome || pin.id}: gallery deve ser lista de textos.`);
+            }
+            const galeriaAntiga = existing && existing.gallery;
+            if (!igualAoExistente(pin.gallery, galeriaAntiga)) {
+                if (pin.gallery.length > LIMITE_GALERIA_ITENS) {
+                    throw new ValidationError(
+                        `Pin "${pin.nome || pin.id}": galeria com imagens demais (maximo ${LIMITE_GALERIA_ITENS}). Nada foi salvo.`);
+                }
+                let totalGaleria = 0;
+                pin.gallery.forEach(item => {
+                    if (item.length > LIMITE_IMAGEM) {
+                        throw new ValidationError(
+                            `Pin "${pin.nome || pin.id}": imagem da galeria grande demais. Use uma imagem menor. Nada foi salvo.`);
+                    }
+                    totalGaleria += item.length;
+                });
+                if (totalGaleria > LIMITE_GALERIA_TOTAL) {
+                    throw new ValidationError(
+                        `Pin "${pin.nome || pin.id}": galeria grande demais no total. Nada foi salvo.`);
+                }
+            }
         }
         // Pins sao todos publicos. Campo visibility de front antigo
         // e aceito e ignorado, sem gravar e sem erro.
         delete pin.visibility;
-        if (Array.isArray(pin.subPins)) {
-            pin.subPins.forEach(sub => { delete sub.visibility; });
-        }
         const isVideo = pin.subMapMediaType === 'video'
             || (typeof pin.subMapUrl === 'string' && pin.subMapUrl.startsWith('data:video/'));
-        if (isVideo && typeof pin.subMapUrl === 'string' && pin.subMapUrl.length > MAX_SUBMAP_VIDEO_CHARS) {
-            const existing = existingById.get(String(pin.id));
-            const grandfathered = existing && existing.subMapUrl === pin.subMapUrl;
-            if (!grandfathered) {
+        if (pin.subMapUrl !== undefined && pin.subMapUrl !== null
+            && typeof pin.subMapUrl !== 'string') {
+            throw new ValidationError(`Pin ${pin.id}: subMapUrl deve ser texto.`);
+        }
+        if (typeof pin.subMapUrl === 'string'
+            && pin.subMapUrl.length > MAX_SUBMAP_VIDEO_CHARS
+            && !igualAoExistente(pin.subMapUrl, existing && existing.subMapUrl)) {
+            if (isVideo) {
                 const fileMb = ((pin.subMapUrl.length * 3) / 4 / 1_000_000).toFixed(1);
                 const error = new ValidationError(
                     `Video do submapa do pin "${pin.nome || pin.id}" tem cerca de ${fileMb} MB e passa do limite de 7 MB de arquivo `
@@ -4080,6 +4332,53 @@ function validatePins(pins, existingPins) {
                 error.statusCode = 413;
                 throw error;
             }
+            throw new ValidationError(
+                `Pin "${pin.nome || pin.id}": submapa grande demais. Use uma imagem menor ou um link externo. Nada foi salvo.`);
+        }
+        if (pin.subPins !== undefined && pin.subPins !== null) {
+            if (!Array.isArray(pin.subPins)
+                || pin.subPins.some(sub => !isPlainObject(sub))) {
+                throw new ValidationError(`Pin ${pin.nome || pin.id}: subPins deve ser lista de objetos.`);
+            }
+            if (pin.subPins.length > LIMITE_SUBPINS) {
+                throw new ValidationError(
+                    `Pin "${pin.nome || pin.id}": subpins demais (maximo ${LIMITE_SUBPINS}). Nada foi salvo.`);
+            }
+            const subExistentes = new Map(
+                (existing && Array.isArray(existing.subPins) ? existing.subPins : [])
+                    .map(sub => [String(sub && sub.id), sub]));
+            const subVistos = new Set();
+            pin.subPins.forEach(sub => {
+                if (sub.id !== undefined && sub.id !== null) {
+                    if (toFiniteNumber(sub.id) === null) {
+                        throw new ValidationError(`Subpin do pin "${pin.nome || pin.id}" sem id numerico.`);
+                    }
+                    const chave = String(Number(sub.id));
+                    if (subVistos.has(chave)) {
+                        throw new ValidationError(`Subpin duplicado no pin "${pin.nome || pin.id}": id ${sub.id}.`);
+                    }
+                    subVistos.add(chave);
+                }
+                validarPin(sub, subExistentes.get(String(sub.id)), profundidade + 1);
+            });
+        }
+    };
+    pins.forEach((pin, index) => {
+        if (!isPlainObject(pin)) throw new ValidationError(`Pin ${index + 1} invalido: deve ser um objeto.`);
+        if (toFiniteNumber(pin.id) === null
+            || Math.abs(Number(pin.id)) > Number.MAX_SAFE_INTEGER) {
+            throw new ValidationError(`Pin ${index + 1} sem id numerico.`);
+        }
+        const idKey = String(Number(pin.id));
+        if (seen.has(idKey)) throw new ValidationError(`Pin duplicado: id ${pin.id}.`);
+        seen.add(idKey);
+        const existing = existingById.get(String(pin.id));
+        validarPin(pin, existing, 0);
+        const tamanhoTotal = JSON.stringify(pin).length;
+        if (tamanhoTotal > LIMITE_PIN_TOTAL
+            && !(existing && JSON.stringify(existing).length >= tamanhoTotal)) {
+            throw new ValidationError(
+                `Pin "${pin.nome || pin.id}" grande demais no total. Reduza galeria ou submapa. Nada foi salvo.`);
         }
     });
     return pins;
@@ -4221,6 +4520,10 @@ module.exports = {
     catalogoSemLoginPermitido,
     acessoCatalogoPermitido,
     normalizarFonteMonstro,
+    normalizarFonteCatalogo,
+    removerCamposOriginal,
+    itemMagicoCatalogo,
+    campoInternoFicha,
     catalogoParaResposta,
     validatePins,
     replacePins,

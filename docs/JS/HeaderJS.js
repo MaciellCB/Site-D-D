@@ -509,12 +509,46 @@ function openGenericSelector(title, count, options, onConfirmCallback) {
 }
 
 
-function openSkillSelector(count, sourceName, limitToList = null, onComplete = null) {
+/* Escolha de pericias de classe pendente fica gravada na ficha.
+   Recarregar a pagina no meio do modal nao perde a escolha: ao
+   abrir a ficha de novo o modal volta, com o que ja estava marcado. */
+function retomarPericiasPendentes() {
+    if (typeof state === 'undefined' || !state.nome) return;
+    if (document.querySelector('.skill-selector-overlay')) return;
+    const login = document.getElementById('login-overlay');
+    if (login && login.style.display !== 'none') return;
+    const pendentes = Array.isArray(state._pendingSkillChoices) ? state._pendingSkillChoices : [];
+    const pendente = pendentes.find(item => item && item.count > 0);
+    if (!pendente) return;
+    openSkillSelector(pendente.count, pendente.source || 'Perícias da classe',
+        Array.isArray(pendente.list) && pendente.list.length ? pendente.list : null,
+        null, pendente.id);
+}
+window.retomarPericiasPendentes = retomarPericiasPendentes;
+
+function openSkillSelector(count, sourceName, limitToList = null, onComplete = null, pendingId = null) {
     const existing = document.querySelectorAll('.race-modal-overlay');
     existing.forEach(e => e.remove());
 
+    if (!Array.isArray(state._pendingSkillChoices)) state._pendingSkillChoices = [];
+    let pendente = pendingId
+        ? state._pendingSkillChoices.find(item => item.id === pendingId)
+        : null;
+    if (!pendente) {
+        pendente = {
+            id: `pericias-${Date.now()}-${Math.floor(Math.random() * 100000)}`,
+            count,
+            source: sourceName,
+            list: limitToList ? [...limitToList] : null,
+            selected: []
+        };
+        state._pendingSkillChoices.push(pendente);
+        if (typeof saveStateToServer === 'function') saveStateToServer();
+    }
+    const selecionadasAntes = new Set(Array.isArray(pendente.selected) ? pendente.selected : []);
+
     const overlay = document.createElement('div');
-    overlay.className = 'spell-modal-overlay race-modal-overlay';
+    overlay.className = 'spell-modal-overlay race-modal-overlay skill-selector-overlay';
     overlay.style.zIndex = '50000';
 
     const options = limitToList || ALL_SKILLS_LIST;
@@ -537,7 +571,7 @@ function openSkillSelector(count, sourceName, limitToList = null, onComplete = n
         return `
             <label style="display:block; padding:10px; border-radius:4px; ${styleLabel} user-select:none; transition:0.2s;">
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <input type="checkbox" value="${skill}" ${jaTem ? 'checked disabled' : 'class="skill-check"'} style="transform:scale(1.2); accent-color:#9c27b0;">
+                    <input type="checkbox" value="${skill}" ${jaTem ? 'checked disabled' : `class="skill-check"${selecionadasAntes.has(skill) ? ' checked' : ''}`} style="transform:scale(1.2); accent-color:#9c27b0;">
                     <span style="${styleText} font-weight:bold; flex:1;">${skill}</span>
                     ${tagJaTem}
                 </div>
@@ -604,7 +638,12 @@ function openSkillSelector(count, sourceName, limitToList = null, onComplete = n
         }
     };
 
-    activeChecks.forEach(chk => { chk.addEventListener('change', updateState); });
+    activeChecks.forEach(chk => { chk.addEventListener('change', () => {
+        pendente.selected = Array.from(overlay.querySelectorAll('.skill-check:checked')).map(c => c.value);
+        if (typeof saveStateToServer === 'function') saveStateToServer();
+        updateState();
+    }); });
+    if (effectiveCount > 0) updateState();
 
     btnConfirm.onclick = () => {
         const selectedSkills = Array.from(overlay.querySelectorAll('.skill-check:checked')).map(c => c.value);
@@ -616,6 +655,8 @@ function openSkillSelector(count, sourceName, limitToList = null, onComplete = n
             }
         });
 
+        state._pendingSkillChoices = (state._pendingSkillChoices || [])
+            .filter(item => item.id !== pendente.id);
         if (typeof saveStateToServer === 'function') saveStateToServer();
         overlay.remove();
 
@@ -624,6 +665,7 @@ function openSkillSelector(count, sourceName, limitToList = null, onComplete = n
         } else {
             window.dispatchEvent(new CustomEvent('sheet-updated'));
             if (typeof checkScrollLock === 'function') checkScrollLock();
+            setTimeout(retomarPericiasPendentes, 350);
         }
     };
 }
@@ -736,6 +778,7 @@ function atualizarTextoClassesHeader() {
 window.addEventListener('sheet-updated', () => {
     atualizarHeader();
     checkScrollLock();
+    setTimeout(retomarPericiasPendentes, 350);
 });
 
 document.addEventListener('DOMContentLoaded', () => {
