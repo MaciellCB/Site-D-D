@@ -71,7 +71,9 @@ function precoPesoDoItem(item) {
 window.textoSemAcentoBusca = textoSemAcentoBusca;
 window.textoSemHtml = textoSemHtml;
 function nomeExibicaoClasse(nome) {
-  return textoSemAcentoBusca(nome).trim() === 'blood hunter' ? 'Caçador de Sangue' : String(nome || '');
+  const texto = String(nome || '');
+  if (textoSemAcentoBusca(texto).trim() === 'blood hunter') return 'Caçador de Sangue';
+  return texto.replace(/^BH\b/, 'Caçador de Sangue').replace(/Blood Hunter/g, 'Caçador de Sangue');
 }
 window.nomeExibicaoClasse = nomeExibicaoClasse;
 const API_URL = window.APP_CONFIG.apiUrl;
@@ -847,7 +849,7 @@ function avisarLimitesMagias() {
   if (infoBH) {
     const conhecidas = (state?.abilities || []).filter(isBloodCurseAbility).length;
     if (conhecidas > infoBH.maldicoes) {
-      avisos.push(`Blood Hunter: maldições conhecidas ${conhecidas} de ${infoBH.maldicoes}`);
+      avisos.push(`${nomeExibicaoClasse(infoBH.classe)}: maldições conhecidas ${conhecidas} de ${infoBH.maldicoes}`);
     }
   }
   if (avisos.length) {
@@ -2352,6 +2354,12 @@ function openOrganizationOverlay(listKey) {
       renderItems();
       renderDetails(item);
     };
+    const voltar = document.createElement('button');
+    voltar.type = 'button';
+    voltar.className = 'catalog-inspector-back';
+    voltar.textContent = '← Voltar para a lista';
+    voltar.onclick = () => overlay.classList.remove('inspector-open');
+    detailsElement.prepend(voltar);
     detailsElement.querySelector('.organization-move-up').onclick = () => moveItem(-1);
     detailsElement.querySelector('.organization-move-down').onclick = () => moveItem(1);
     if (isInventory) {
@@ -2432,10 +2440,16 @@ function openOrganizationOverlay(listKey) {
           clearDropPlaceholder();
         });
       }
-      row.querySelector('.organization-item-main')?.addEventListener('click', () => {
+      const abrirDetalhe = () => {
         selectedItemId = String(item.id);
         renderItems();
         renderDetails(item);
+        if (window.innerWidth <= 768) overlay.classList.add('inspector-open');
+      };
+      row.querySelector('.organization-item-main')?.addEventListener('click', abrirDetalhe);
+      row.addEventListener('click', event => {
+        if (event.target.closest('button, a, input, select, label')) return;
+        abrirDetalhe();
       });
       row.querySelector('.favorite-toggle')?.addEventListener('click', event => {
         event.preventDefault();
@@ -2460,6 +2474,25 @@ function openOrganizationOverlay(listKey) {
           dropPlaceholder = document.createElement('div');
           dropPlaceholder.className = 'organization-drop-placeholder';
           dropPlaceholder.innerHTML = '<span>Soltar aqui</span>';
+          dropPlaceholder.addEventListener('dragover', ev => {
+            ev.preventDefault();
+            ev.dataTransfer.dropEffect = 'move';
+          });
+          dropPlaceholder.addEventListener('drop', ev => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            clearDropPlaceholder();
+            const sourceId = ev.dataTransfer.getData('text/plain');
+            const sourceIndex = items.findIndex(entry => String(entry.id) === sourceId);
+            const targetIndex = items.findIndex(entry => String(entry.id) === String(item.id));
+            if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
+            const [moved] = items.splice(sourceIndex, 1);
+            const adjustedTargetIndex = items.indexOf(item) + (insertAfter ? 1 : 0);
+            items.splice(adjustedTargetIndex, 0, moved);
+            saveOrganizationConfig(listKey, { ...getOrganizationConfig(listKey), sort: 'custom', customOrder: items.map(entry => String(entry.id)) });
+            sortElement.value = 'custom'; renderSortChips();
+            renderItems();
+          });
           if (insertAfter) row.after(dropPlaceholder);
           else row.before(dropPlaceholder);
         }
@@ -2681,7 +2714,7 @@ function atualizarSeloSalvamento(estadoSelo) {
     selo.className = 'save-status';
     selo.setAttribute('role', 'status');
     selo.setAttribute('aria-live', 'polite');
-    (document.querySelector('.navbar .nav-links') || document.querySelector('.navbar') || document.body).appendChild(selo);
+    (document.getElementById('save-status-bar') || document.querySelector('.navbar .nav-links') || document.body).appendChild(selo);
   }
   selo.classList.remove('is-saving', 'is-saved', 'is-error');
   if (estadoSelo === 'saving') {
@@ -6546,20 +6579,28 @@ function gerarRecursosClasse() {
     const titulo = normalizar(hab.title).replace(/^\[nivel \d+\]\s*/, '');
     if (jaContados.some(nome => titulo.includes(nome))) return;
     const classeChave = normalizar(hab.class);
-    if (classeChave && classeChave !== 'talentos' && nivelDe(classeChave) <= 0) return;
-    const usosProficiencia = recargaTexto.includes('bonus de proficiencia');
+    const categoriaChave = normalizar(hab.category);
+    const semClasse = ['raca', 'antecedente', 'talento', 'talentos', 'geral'].includes(classeChave)
+      || ['raca', 'antecedente', 'talento', 'geral'].includes(categoriaChave);
+    if (classeChave && !semClasse && nivelDe(classeChave) <= 0) return;
+    const usosProficiencia = recargaTexto.includes('bonus de proficiencia') || normalizar(hab.recharge).includes('proficiencia');
     const nivelClasse = nivelDe(classeChave);
     let usos = usosProficiencia ? proficiencia : 1;
+    const usosEscritos = normalizar(hab.recharge).match(/(\d+)\s*(?:usos?\s*)?(?:por|\/)\s*descanso/);
+    if (usosEscritos) usos = Math.max(1, parseInt(usosEscritos[1], 10) || 1);
     if (titulo.includes('superioridade em combate')) {
       usos = nivelClasse >= 15 ? 6 : nivelClasse >= 7 ? 5 : 4;
     } else if (titulo.includes('tiro arcano')) usos = 2;
     else if (titulo.includes('espirito de luta')) usos = 3;
     else if (titulo.includes('manobra de protecao')) usos = Math.max(1, mod('n1'));
     const key = `hab-${classeChave}-${normalizar(hab.subclass)}-${titulo}`.replace(/[^a-z0-9]+/g, '-');
+    const origemRecurso = categoriaChave === 'raca' || classeChave === 'raca'
+      ? (hab.subclass || state.raca || 'Raça')
+      : [nomeExibicaoClasse(hab.class), hab.subclass].filter(Boolean).join(' · ');
     adicionar(key, hab.title.replace(/^\[Nível \d+\]\s*/i, ''),
       usos,
       recargaTexto.includes('curto') ? 'curto' : 'longo',
-      [hab.class, hab.subclass].filter(Boolean).join(' · '));
+      origemRecurso);
   });
 
   return recursos;
@@ -6571,7 +6612,16 @@ function contadorRecursoHabilidadeHtml(a) {
   const titulo = norm(a?.title);
   const aliases = { 'inspiracao bardica': 'inspiracao de bardo', 'fonte de inspiracao': 'inspiracao de bardo', 'inspiracao superior': 'inspiracao de bardo', 'segundo folego': 'retomar o folego', 'imposicao de maos': 'cura pelas maos (pv)' };
   const alvo = aliases[titulo] || titulo;
-  const recurso = gerarRecursosClasse().find(r => norm(r.nome) === alvo || alvo.includes(norm(r.nome)) || norm(r.nome).includes(alvo));
+  const recursos = gerarRecursosClasse();
+  const daMesmaOrigem = r => {
+    const origem = norm(String(r.origem || '').split('·')[0]);
+    return origem && (origem === norm(nomeExibicaoClasse(a?.class)) || origem === norm(a?.class)
+      || origem === norm(a?.subclass) || origem === norm(state?.raca));
+  };
+  const recurso = recursos.find(r => norm(r.nome) === alvo && daMesmaOrigem(r))
+    || recursos.find(r => norm(r.nome) === alvo)
+    || recursos.find(r => (alvo.includes(norm(r.nome)) || norm(r.nome).includes(alvo)) && daMesmaOrigem(r))
+    || recursos.find(r => alvo.includes(norm(r.nome)) || norm(r.nome).includes(alvo));
   if (!recurso) return '';
   const gasto = Math.min(recurso.max, Math.max(0, parseInt(state.classResources?.[recurso.key]?.used, 10) || 0));
   const restantes = recurso.max >= 99 ? 'Ilimitado' : `${recurso.max - gasto} / ${recurso.max}`;
@@ -6720,7 +6770,7 @@ function renderSpellSlotsHTML() {
     html += `<div class="spell-info-footer" style="margin-top:15px; border-top:1px solid rgba(255,255,255,0.1); padding-top:10px;">`;
     const infosUnicas = recursosTotais.infoConjuracao.filter((v, i, a) => a.findIndex(t => (t.classe === v.classe)) === i);
     infosUnicas.forEach(info => {
-      let texto = `<strong style="color:#9c27b0;">${info.classe}</strong>: `;
+      let texto = `<strong style="color:#9c27b0;">${escapeHtml(nomeExibicaoClasse(info.classe))}</strong>: `;
       let partes = [];
       const daClasse = spell => info.chave && chaveClasseMagia(spell.spellClass) === info.chave &&
         origemDaMagia(spell) === 'classe' && magiaContaConhecidas(spell);
@@ -8676,7 +8726,7 @@ window.openItemCatalogOverlay = () => {
         <div class="item-catalog-topbar">
           <div class="item-catalog-title-area">
             <h3>Lista Padrão de Itens</h3>
-            <span class="item-catalog-count" id="itemCatalogCount">0 na ficha</span>
+            <span class="item-catalog-count" id="itemCatalogCount">0 no catálogo · 0 adicionados</span>
           </div>
           <div class="item-catalog-header-actions">
             <button id="btnCriarManual" class="item-catalog-create">Criar<span class="catalog-create-long"> Manualmente</span></button>
@@ -8706,10 +8756,15 @@ window.openItemCatalogOverlay = () => {
 
   // --- EVENTO DO BOTÃO CRIAR MANUAL ---
   const btnManual = overlay.querySelector('#btnCriarManual');
+  const atualizarContadorCatalogo = () => {
+    const count = overlay.querySelector('#itemCatalogCount');
+    if (!count) return;
+    const total = itensCatalogoVisiveis().length;
+    count.textContent = `${total} ${total === 1 ? 'item' : 'itens'} no catálogo · ${addedCount} ${addedCount === 1 ? 'adicionado' : 'adicionados'} agora`;
+  };
   const incrementCatalogCount = () => {
     addedCount += 1;
-    const count = overlay.querySelector('#itemCatalogCount');
-    if (count) count.textContent = `${addedCount} ${addedCount === 1 ? 'na ficha' : 'na ficha'}`;
+    atualizarContadorCatalogo();
   };
 
   btnManual.onclick = () => {
@@ -8907,8 +8962,7 @@ window.openItemCatalogOverlay = () => {
     container.querySelectorAll('.item-catalog-add').forEach(btn => {
       btn.onclick = (ev) => {
         ev.stopPropagation();
-        adicionarItemDoCatalogo(btn.dataset.id);
-        incrementCatalogCount();
+        if (adicionarItemDoCatalogo(btn.dataset.id)) incrementCatalogCount();
         btn.textContent = '✓';
         setTimeout(() => { if (btn.isConnected) btn.textContent = '+'; }, 1000);
       };
@@ -8916,8 +8970,7 @@ window.openItemCatalogOverlay = () => {
 
     inspector.querySelector('.item-catalog-add-sheet')?.addEventListener('click', (ev) => {
       const btnAdicionar = ev.currentTarget;
-      adicionarItemDoCatalogo(btnAdicionar.dataset.id);
-      incrementCatalogCount();
+      if (adicionarItemDoCatalogo(btnAdicionar.dataset.id)) incrementCatalogCount();
       btnAdicionar.textContent = '✓ Adicionado';
       setTimeout(() => { if (btnAdicionar.isConnected) btnAdicionar.textContent = '+ Adicionar à Ficha'; }, 1000);
     });
@@ -8941,6 +8994,7 @@ window.openItemCatalogOverlay = () => {
   });
 
   overlay.querySelector('#catalogItemSearch').oninput = renderList;
+  atualizarContadorCatalogo();
   renderSubs();
   renderList();
 };
@@ -10328,7 +10382,7 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
                   <div class="card-title">${escapeHtml(a.title)}</div>
                   ${rightHeaderHtml}
                 </div>
-                <div class="card-sub">${escapeHtml([a.class, a.subclass].filter(Boolean).join(' • ') || a.category || '')}</div>
+                <div class="card-sub">${escapeHtml([nomeExibicaoClasse(a.class), a.subclass].filter(Boolean).join(' • ') || a.category || '')}</div>
               </div>
             </div>
 
@@ -10349,7 +10403,7 @@ function renderAbilitySection(titulo, listaCards, chaveUnica, forceExpand = fals
               ${a.recharge ? `<div class="spec-box"><span class="spec-label">Recarga</span><span class="spec-val" title="${escapeHtml(a.recharge)}">${escapeHtml(a.recharge)}</span></div>` : ''}
               ${a.range ? `<div class="spec-box"><span class="spec-label">Alcance</span><span class="spec-val" title="${escapeHtml(a.range)}">${escapeHtml(a.range)}</span></div>` : ''}
               <div class="spec-box"><span class="spec-label">Categoria</span><span class="spec-val" title="${escapeHtml(a.category || '-')}">${escapeHtml(a.category || '-')}</span></div>
-              <div class="spec-box"><span class="spec-label">Classe</span><span class="spec-val" title="${escapeHtml(a.class || '-')}">${escapeHtml(a.class || '-')}</span></div>
+              <div class="spec-box"><span class="spec-label">Classe</span><span class="spec-val" title="${escapeHtml(nomeExibicaoClasse(a.class) || '-')}">${escapeHtml(nomeExibicaoClasse(a.class) || '-')}</span></div>
               <div class="spec-box"><span class="spec-label">Subclasse</span><span class="spec-val" title="${escapeHtml(a.subclass || a.damageType || '-')}">${escapeHtml(a.subclass || a.damageType || '-')}</span></div>
             </div>
             <div class="hab-desc-text">${abilityDescription}</div>
@@ -11361,7 +11415,7 @@ function opcoesEspacoMagia(spell, circuloEscolhido) {
   }
   [['pacto-bruxo', 'pact', recursos.pacts.bruxo, 'pacto do Bruxo'],
    ['pacto-alma', 'pact_alma', recursos.pacts.almaProfana, 'pacto da Alma Profana']].forEach(([tipo, chave, pacto, nome]) => {
-    if (pacto.qtd <= 0 || pacto.nivel < base) return;
+    if (pacto.qtd <= 0 || pacto.nivel < Math.max(base, circuloEscolhido || base)) return;
     const disp = disponiveis(chave, pacto.qtd);
     if (disp <= 0) return;
     opcoes.push({
@@ -11729,8 +11783,9 @@ function conjurarMagia(spell, card = null, opcoes = {}) {
       return false;
     }
     if (reservas.length === 1) return executarConjuracao(spell, reservas[0], opcoesFinais);
+    const pactoEleva = reservas.some(r => r.tipo !== 'normal' && r.circulo > circuloEscolhido);
     promptEscolhaMagia('Qual espaço gastar?',
-      `${spell.name} em ${circuloEscolhido}º círculo pode usar mais de uma reserva.`,
+      `${spell.name} em ${circuloEscolhido}º círculo pode usar mais de uma reserva.${pactoEleva ? ' Espaço de pacto conjura no círculo do pacto, acima do escolhido.' : ''}`,
       reservas,
       escolha => executarConjuracao(spell, escolha, opcoesFinais));
     return true;

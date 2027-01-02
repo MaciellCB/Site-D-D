@@ -7593,36 +7593,6 @@
       ]
     },
     {
-      "id": "m_idx_gray_render",
-      "name": "Dilacerador Cinzento",
-      "source": "Mordenkainen's Tome of Foes",
-      "cr": "12 (8.400 XP)",
-      "nota": "Núcleo preenchido de fonte online (Dungeon Codex, AideDD e listagens do livro); ações resumidas em português, sem copiar descrições longas.",
-      "nomeOriginal": "Gray Render",
-      "size": "Grande",
-      "type": "Monstruosidade",
-      "alignment": "Caótico e neutro",
-      "ac": "19 (armadura natural)",
-      "hp": "189 (18d10 + 90)",
-      "abilities": {
-        "FOR": "19 (+4)",
-        "DES": "13 (+1)",
-        "CON": "20 (+5)",
-        "INT": "3 (-4)",
-        "SAB": "6 (-2)",
-        "CAR": "8 (-1)"
-      },
-      "speed": "9 m",
-      "senses": "Visão no escuro 18 m, Percepção passiva 12",
-      "languages": "-",
-      "actions": [
-        {
-          "name": "Ações principais",
-          "desc": "Multiataque de mordida e garras."
-        }
-      ]
-    },
-    {
       "id": "m_idx_oinoloth",
       "name": "Oinoloth",
       "source": "Mordenkainen's Tome of Foes",
