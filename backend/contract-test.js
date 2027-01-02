@@ -259,6 +259,130 @@ conferir(serverJs.includes("responderUnauthorized(res, 'Catalogo so para conta l
 conferir(serverJs.includes("app.get('/api/mapa-pins', authenticateToken"),
     'pins sem authenticateToken na rota de leitura');
 
+// Layout lista nome de ficha: exige login. Segredo do VTT sozinho nao
+// e mestre no catalogo, e 401 de catalogo nao fica em cache.
+conferir(serverJs.includes("app.get('/api/layout', authenticateToken"),
+    'layout sem authenticateToken vazando nomes de fichas');
+conferir(serverJs.includes('x-vtt-catalog-username'),
+    'catalogo sem papel de mestre explicito do VTT');
+conferir(!serverJs.includes('const mestre = servidorVtt'),
+    'segredo do VTT ainda tratado como mestre no catalogo de items');
+conferir(serverJs.includes("semCachePrivado(res);\n            return responderUnauthorized(res, 'Catalogo so para conta logada.')"),
+    '401 de catalogo sem Cache-Control privado');
+// Unicidade sem caixa e trava da primeira conta moram no banco.
+for (const trecho of ['username_sem_caixa_unico', 'nome_ficha_sem_caixa_unico',
+    'primeira_conta_unica', "collation: { locale: 'pt', strength: 2 }",
+    'isMaster deve ser booleano', 'toFiniteNumber(vidaAtual) === null']) {
+    conferir(serverJs.includes(trecho), `server.js sem ${trecho}`);
+}
+
+// Ficha orfa: player nao edita nem reivindica, dono e mestre sim.
+const canEditFicha = avaliar(`${extrairFuncao('canEditFicha')}\n;canEditFicha`);
+conferir(!canEditFicha({ username: 'player', isMaster: false }, { accountUsername: '' }),
+    'player editando ficha orfa');
+conferir(!canEditFicha({ username: 'player', isMaster: false }, { accountUsername: 'outro' }),
+    'player editando ficha de outro');
+conferir(canEditFicha({ username: 'Player', isMaster: false }, { accountUsername: 'player' }),
+    'dono nao edita a propria ficha');
+conferir(canEditFicha({ username: 'mestre', isMaster: true }, { accountUsername: '' }),
+    'mestre nao edita ficha orfa');
+
+// Campo interno nao sai por _changedFields.
+const inicioInternos = serverJs.indexOf('const CAMPOS_INTERNOS_FICHA');
+const campoInternoFicha = avaliar(
+    `${serverJs.slice(inicioInternos, serverJs.indexOf('\n}\n', serverJs.indexOf('function campoInternoFicha(')) + 2)}\n;campoInternoFicha`);
+for (const campo of ['senhaHash', 'hpRev', '_rev', 'senha', 'planarAllyMap', 'vttAlgo', '__proto__']) {
+    conferir(campoInternoFicha(campo), `campo interno ${campo} nao reconhecido`);
+}
+conferir(!campoInternoFicha('vidaAtual'), 'vidaAtual marcado como campo interno');
+
+// Inspiracao booleana legada aceita e normaliza para numero.
+const validateFichaData = avaliar(
+    `${extrairFuncao('validateFichaData')}\n;validateFichaData`,
+    { CONDITION_IDS: ['prone', 'exhaustion'] });
+conferir(validateFichaData({ nome: 'Teste', inspiracao: true }).inspiracao === 1,
+    'inspiracao true nao normalizou para 1');
+conferir(validateFichaData({ nome: 'Teste', inspiracao: false }).inspiracao === 0,
+    'inspiracao false nao normalizou para 0');
+
+// Catalogo: campo Original em ingles fora da resposta, source de item
+// traduzida, id intacto.
+const inicioFontes = serverJs.indexOf('const FONTES_MONSTROS_PT');
+const fimCatalogo = serverJs.indexOf('\n}\n', serverJs.indexOf('function catalogoParaResposta(')) + 2;
+const catalogoParaResposta = avaliar(
+    `${serverJs.slice(inicioFontes, fimCatalogo)}\n;catalogoParaResposta`);
+const itemResposta = catalogoParaResposta('items', [{
+    id: 'i_teste', name: 'Item Teste',
+    source: 'Bigby Presents: Glory of the Giants', nomeOriginal: 'Test Item'
+}])[0];
+conferir(itemResposta.id === 'i_teste', 'id do item mudou na resposta do catalogo');
+conferir(itemResposta.source === 'Bigby Apresenta: Glória dos Gigantes',
+    `source de item nao traduzida: ${itemResposta.source}`);
+conferir(!('nomeOriginal' in itemResposta), 'nomeOriginal vazou no catalogo de items');
+const magiaResposta = catalogoParaResposta('spells', [{
+    id: 'm_teste', name: 'Magia Teste', fonteOriginal: 'The Book of Many Things'
+}])[0];
+conferir(!('fonteOriginal' in magiaResposta), 'fonteOriginal vazou no catalogo de spells');
+const monstroResposta = catalogoParaResposta('monsters', {
+    estatisticas_completas: [{
+        id: 'm_teste', name: 'Monstro Teste',
+        source: "Mordenkainen's Tome of Foes", nomeOriginal: 'Test Monster'
+    }],
+    indice_incompleto_por_fonte_referencia: { fonte: ['Test Monster'] }
+});
+conferir(monstroResposta.estatisticas_completas[0].source === 'Tomo dos Inimigos de Mordenkainen',
+    'source de monstro nao traduzida');
+conferir(!JSON.stringify(monstroResposta).includes('Original'),
+    'campo Original vazou no catalogo de monstros');
+conferir(!('indice_incompleto_por_fonte_referencia' in monstroResposta),
+    'indice de referencia vazou no catalogo de monstros');
+
+// Monstros: 398 completos, sem nome duplicado, Dilacerador Cinzento
+// uma vez so, na ficha completa.
+const monstrosDb = JSON.parse(fs.readFileSync(
+    path.join(__dirname, 'data', 'monsters_db.json'), 'utf8'));
+const completos = monstrosDb.estatisticas_completas;
+conferir(completos.length === 398, `monstros completos deveriam ser 398, sao ${completos.length}`);
+const nomesMonstros = completos.map(monstro => monstro.name);
+conferir(new Set(nomesMonstros).size === nomesMonstros.length,
+    'monstro duplicado por nome nas estatisticas completas');
+const dilaceradores = completos.filter(monstro => monstro.name === 'Dilacerador Cinzento');
+conferir(dilaceradores.length === 1 && dilaceradores[0].id === 'm_dilacerador_cinzento',
+    'Dilacerador Cinzento duplicado ou sem a ficha completa');
+
+// Pins: limites de galeria, descricao e subpins.
+function pinRejeitado(lista, existentes) {
+    try { validatePins(lista, existentes || []); return false; } catch { return true; }
+}
+conferir(pinRejeitado([{ id: 1, nome: 'X', desc: 'a'.repeat(20001) }]),
+    'pin aceitou descricao acima do limite');
+conferir(pinRejeitado([{ id: 1, nome: 'X', gallery: Array(31).fill('img') }]),
+    'pin aceitou galeria acima do limite de itens');
+conferir(pinRejeitado([{ id: 1, nome: 'X', gallery: ['a'.repeat(3000001)] }]),
+    'pin aceitou imagem de galeria acima do limite');
+conferir(pinRejeitado([{ id: 1, nome: 'X', subPins: Array.from({ length: 201 }, (_, i) => ({ id: i + 1, nome: 'Sub' })) }]),
+    'pin aceitou subpins acima do limite');
+conferir(pinRejeitado([{ id: 1, nome: 'X', subPins: [{ id: 2, nome: 'Sub', desc: 'a'.repeat(20001) }] }]),
+    'subpin aceitou descricao acima do limite');
+conferir(!pinRejeitado([{ id: 1, nome: 'X', desc: 'a'.repeat(20001) }],
+    [{ id: 1, nome: 'X', desc: 'a'.repeat(20001) }]),
+    'pin antigo reenviado igual foi barrado pelo limite novo');
+
+// Tracker: decisao do Pedro, todo mundo logado pode limpar com
+// confirmacao explicita. Nao restringir a mestre.
+const applyTrackerUpdate = avaliar([
+    'compareTrackerItems', 'normalizeTrackerState', 'trackerNameKey',
+    'successorAfterRemoval', 'sanitizeTrackerItem', 'applyTrackerUpdate'
+].map(extrairFuncao).join('\n') + '\n;applyTrackerUpdate', {
+    mongoose: { Types: { ObjectId: { isValid: () => false } } }
+});
+const trackerLimpo = applyTrackerUpdate(
+    { list: [{ id: 'a', name: 'A', val: 10 }], turnId: 'a', round: 1 },
+    { list: [], confirmClear: true },
+    { username: 'player', isMaster: false });
+conferir(trackerLimpo.changed && trackerLimpo.state.list.length === 0,
+    'player com confirmacao nao conseguiu limpar o tracker');
+
 if (falhas.length) {
     console.error(`Teste de contrato falhou (${falhas.length}):`);
     falhas.forEach(falha => console.error(`- ${falha}`));

@@ -1851,3 +1851,21 @@
 .list-filter-popover{margin:0 0 12px}
 .list-filter-popover[hidden]{display:none!important}
 .list-filter-popover{order:0}
+
+/* Revisao final: selo no topo parado, arte branca, sanidade inteira.
+   Selo em fluxo no topo da pagina: visivel em todas as vistas do
+   celular, sem acompanhar a rolagem e sem ficar na frente de nada. */
+#save-status-bar{position:static;display:flex;justify-content:flex-end;align-items:center;min-height:0;padding:4px 12px 0;background:#0a0a0a;box-sizing:border-box}
+#save-status-bar:empty{padding:0}
+#save-status-bar .save-status{margin-left:0}
+/* Arte expandida do item: simbolo branco continua branco. A regra
+   generica de filter none da coluna direita vencia a do icone. */
+.lado-direito .item-card .item-card-art-image.is-icon-white,
+.item-card .item-card-art-image.is-icon-white,
+.item-catalog-inspector-image.is-icon-white,
+.catalog-card-image.is-icon-white{filter:invert(1)}
+/* Banner de Sanidade com respiro em volta das letras, sem corte
+   nas bordas e sem crescer no hover para fora da coluna. */
+.btn-sanidade-img,.btn-sanidade1-img{box-sizing:border-box;padding:6px 10px!important;background:#2a0a3a!important;border-radius:10px;overflow:visible}
+.btn-sanidade-img:hover,.btn-sanidade1-img:hover{transform:none}
+.btn-sanidade-img img,.btn-sanidade1-img img{box-sizing:border-box;border-radius:6px;object-fit:contain!important}

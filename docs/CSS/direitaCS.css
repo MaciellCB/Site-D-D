@@ -2313,7 +2313,7 @@ body.no-scroll {
   box-shadow: inset 0 0 18px rgba(216, 140, 228, .16), 0 0 12px rgba(156, 39, 176, .22);
   color: #d88ce4;
   font-size: 11px;
-  pointer-events: none;
+  pointer-events: auto;
 }
 .organization-drag-handle { width: 28px; flex: 0 0 28px; border: 0; background: transparent; color: #9c27b0; cursor: grab; font-size: 22px; line-height: 1; padding: 0; }
 .organization-drag-handle:active { cursor: grabbing; }
@@ -7595,7 +7595,8 @@ a.editar-spell {
     transition: transform .22s ease, visibility .22s;
   }
 
-  .inspector-open .item-catalog-inspector {
+  .inspector-open .item-catalog-inspector,
+  .inspector-open .organization-modal .organization-details.item-catalog-inspector {
     transform: translateY(0);
     visibility: visible;
   }

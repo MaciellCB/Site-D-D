@@ -84,7 +84,7 @@
     .btn-edit-account { flex:1; background:#333; color:#fff; border:1px solid #444; padding:6px; border-radius:6px; cursor:pointer; }
 
     /* Link específico para o Mestre voltar ao painel */
-    .nav-mestre-link {
+    .nav-links a.nav-mestre-link {
       display: none;
       color: #e0aaff;
       border-bottom: 1px dashed #e0aaff;
@@ -92,6 +92,7 @@
       font-size: 14px;
     }
 
+    .nav-links a.nav-mestre-link.is-master { display: inline-flex; align-items: center; }
     .nav-mestre-link:hover { color: #fff; }
 
     /* Estilo da Imagem Editável */
@@ -283,6 +284,7 @@
 </head>
 
 <body>
+  <div id="save-status-bar" aria-label="Estado do salvamento"></div>
   <header>
     <nav class="navbar">
       <a href="#" class="logo-link" style="display: flex; align-items: center; text-decoration: none;" onclick="logoutAccount()" title="Voltar para login">
@@ -862,7 +864,7 @@
     // Se o CDN do socket.io falhar, o resto da pagina (login, registro
     // e ficha) continua de pe sem tempo real, em vez de o erro matar
     // o script inteiro e deixar os formularios sem protecao.
-    const socketDisponivel = typeof io === 'function';
+    const socketDisponivel = typeof io === 'function' && !window.__socketCdnIndisponivel;
     window.socket = socketDisponivel
       ? io(window.APP_CONFIG.serverUrl, {
           auth: { token: localStorage.getItem('authToken') || '' }
@@ -884,11 +886,11 @@
       connectionBanner.className = 'connection-banner';
       connectionBanner.setAttribute('role', 'status');
       connectionBanner.setAttribute('aria-live', 'polite');
-      connectionBanner.style.cssText = 'position:fixed; top:0; left:0; right:0; z-index:200001; background:#8e1d1d; color:#fff; text-align:center; padding:8px; font-size:13px; cursor:pointer;';
+      connectionBanner.style.cssText = 'position:static; background:#8e1d1d; color:#fff; text-align:center; padding:8px; font-size:13px; cursor:pointer;';
       connectionBanner.title = 'Toque para fechar';
       connectionBanner.textContent = mensagem || 'Conexão com o servidor caiu. Reconectando...';
       connectionBanner.onclick = esconderBannerConexao;
-      document.body.appendChild(connectionBanner);
+      document.body.prepend(connectionBanner);
     }
     if (!socketDisponivel) {
       console.warn('Socket.io nao carregou: pagina sem tempo real.');
@@ -930,7 +932,14 @@
     }
     window.ligarSocketFicha = ligarSocketFicha;
 
+    function sincronizarLinkPainelMestre() {
+      const link = document.getElementById('link-voltar-painel');
+      if (link) link.classList.toggle('is-master', window.currentAccount?.isMaster === true);
+    }
+    window.sincronizarLinkPainelMestre = sincronizarLinkPainelMestre;
+
     function aposLoginCatalogos() {
+      sincronizarLinkPainelMestre();
       ligarSocketFicha();
       if (typeof window.carregarCatalogosAposLogin === 'function') {
         window.carregarCatalogosAposLogin();
@@ -1160,6 +1169,9 @@
             }
 
             const data = await res.json();
+            data.nome = data.nome || masterView;
+            data.personagem = data.personagem || data.nome;
+            data.jogador = data.jogador || data.accountUsername || '';
             // Catalogo de Itens Magicos e do mestre: a aba precisa
             // saber que quem abriu a ficha do player e o mestre.
             window.currentAccount = me;
@@ -1225,6 +1237,9 @@
 
         if (res.ok) {
           const ficha = await res.json();
+          ficha.nome = ficha.nome || nome;
+          ficha.personagem = ficha.personagem || ficha.nome;
+          ficha.jogador = ficha.jogador || ficha.accountUsername || '';
           if (typeof state !== 'undefined') {
             Object.assign(state, ficha);
             if (typeof window.aoCarregarFicha === 'function') window.aoCarregarFicha(ficha, { somenteSnapshot: true });
@@ -1247,8 +1262,8 @@
 
     function preencherFichaNaTela(data) {
       // ALTERADO: Agora preenche o input com 'personagem' e só usa 'nome' se o outro estiver vazio
-      setVal('input-personagem', data.personagem || data.nome);
-      setVal('input-jogador', data.jogador);
+      setVal('input-personagem', data.personagem || data.nome || state?.personagem || state?.nome || '');
+      setVal('input-jogador', data.jogador || data.accountUsername || state?.jogador || '');
       setVal('input-raca', data.raca);
       setTxt('btn-antecedente', data.antecedente);
 
@@ -1340,6 +1355,7 @@
     }
 
     function hideLoginOverlay() {
+      sincronizarLinkPainelMestre();
       const overlay = document.getElementById('login-overlay');
       if (overlay) overlay.style.display = 'none';
       const mainSheet = document.querySelector('main');

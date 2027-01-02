@@ -476,9 +476,11 @@
     </div>
 
     <script>
-        const socket = typeof io === 'function'
+        const semTempoReal = typeof io !== 'function';
+        const socket = !semTempoReal
             ? io(window.APP_CONFIG.serverUrl)
-            : { connected: false, on: function () {}, emit: function () {} };
+            : { connected: false, on: function () {}, emit: function () {},
+                connect: function () {}, disconnect: function () {} };
         const params = new URLSearchParams(window.location.search);
         const nomeOriginalURL = params.get('nome');
         let fichaCarregada = false;
@@ -509,10 +511,20 @@
             document.getElementById('portrait-status').classList.remove('visivel');
         }
         document.getElementById('portrait-tentar').addEventListener('click', () => {
+            if (semTempoReal) {
+                // Sem a biblioteca de conexao, tentar de novo e recarregar
+                // os dados da ficha. Nada aqui pode lancar erro.
+                carregarDados();
+                return;
+            }
             esconderStatusPortrait();
-            if (!socket.connected) socket.connect();
+            if (!socket.connected && typeof socket.connect === 'function') socket.connect();
             carregarDados();
         });
+        if (semTempoReal) {
+            mostrarStatusPortrait('Tempo real indisponível: a biblioteca de conexão não carregou. A ficha carrega, mas não atualiza sozinha. Recarregue a página para tentar de novo.', true);
+            carregarDados();
+        }
 
         socket.on('connect', () => {
             socket.emit('portrait:subscribe', { nome: nomeOriginalURL || '' });
@@ -536,7 +548,11 @@
 
         function atualizarInterface(data) {
             fichaCarregada = true;
-            esconderStatusPortrait();
+            if (semTempoReal) {
+                mostrarStatusPortrait('Tempo real indisponível: a biblioteca de conexão não carregou. A ficha carregou, mas não atualiza sozinha. Recarregue a página para tentar de novo.', true);
+            } else {
+                esconderStatusPortrait();
+            }
             const nomeExibicao = data.personagem || data.nome || "HERÓI";
             document.getElementById('display-nome').innerText = nomeExibicao;
 

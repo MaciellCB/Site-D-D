@@ -994,7 +994,11 @@
         // ================= ROTAS HISTÓRICAS =================
         async function popularSelectRoutas() {
             try {
-                const res = await fetch(`${API_URL}/layout`);
+                const res = await fetch(`${API_URL}/layout`, { headers: cabecalhoAuth() });
+                if (!res.ok) {
+                    tratar401(res);
+                    throw new Error('layout ' + res.status);
+                }
                 const layout = await res.json();
                 const select = document.getElementById('route-group-select');
                 select.innerHTML = '';
@@ -1014,7 +1018,18 @@
                     el.dataset.color = opcao.cor;
                     select.appendChild(el);
                 });
-            } catch(e) { console.error("Erro ao puxar grupos:", e); }
+            } catch(e) {
+                console.error("Erro ao puxar grupos:", e);
+                const select = document.getElementById('route-group-select');
+                if (select) {
+                    select.innerHTML = '';
+                    const el = document.createElement('option');
+                    el.value = 'Padrão';
+                    el.textContent = 'Padrão';
+                    el.dataset.color = '#d32f2f';
+                    select.appendChild(el);
+                }
+            }
         }
 
         async function toggleRouteMode() {
@@ -1174,6 +1189,15 @@
             return `<img src="${escaparHtml(urlImagemSegura(iconSrc) || IMG_DEFAULT_ICON)}" alt="" class="${className}" style="width:${size}; height:${size};">`;
         }
 
+        function abrirPopupPin(pin, isSub, mapa) {
+            if (!pin || !pin.marker) return;
+            if (!isSub) mapMundi.setMaxBounds(null);
+            L.popup({ maxWidth: 2000 })
+                .setLatLng(pin.marker.getLatLng())
+                .setContent(gerarPopupContent(pin, isSub))
+                .openOn(mapa);
+        }
+
         function criarMarcadorMundi(data) {
             data.isSimple = data.isSimple === true || data.isSimple === 'true';
             data.isCapital = data.isCapital === true || data.isCapital === 'true';
@@ -1196,8 +1220,7 @@
                 if (isMeasuringSession || isRouteModeActive) {
                     handleMapClick({ latlng: marker.getLatLng() }, mapMundi);
                 } else {
-                    mapMundi.setMaxBounds(null);
-                    L.popup({ maxWidth: 2000 }).setLatLng(marker.getLatLng()).setContent(gerarPopupContent(pinData, false)).openOn(mapMundi);
+                    abrirPopupPin(pinData, false, mapMundi);
                 }
             });
 
@@ -1218,7 +1241,7 @@
                     if (isMeasuringSession || isRouteModeActive) {
                         handleMapClick({ latlng: marker.getLatLng() }, subMap);
                     } else {
-                        L.popup({ maxWidth: 2000 }).setLatLng(marker.getLatLng()).setContent(gerarPopupContent(subPinObj, true)).openOn(subMap);
+                        abrirPopupPin(subPinObj, true, subMap);
                     }
                 });
 
@@ -1967,7 +1990,7 @@
                 const nomeEl = document.createElement('span');
                 nomeEl.textContent = pin.nome;
                 li.append(img, nomeEl);
-                li.onclick = () => { if(activeMainPinId) voltarMapaMundi(); mapMundi.setMaxBounds(null); mapMundi.flyTo([pin.lat, pin.lng], 1, { animate: true, duration: 1 }); setTimeout(() => pin.marker.openPopup(), 1200); };
+                li.onclick = () => { if(activeMainPinId) voltarMapaMundi(); mapMundi.setMaxBounds(null); mapMundi.flyTo([pin.lat, pin.lng], 1, { animate: true, duration: 1 }); setTimeout(() => abrirPopupPin(pin, false, mapMundi), 1200); };
                 li.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); li.click(); } };
                 lista.appendChild(li);
             });

@@ -33,8 +33,8 @@
 
         /* Card Compacto */
         .init-card {
-            width: 220px; /* Mais estreito */
-            height: 50px; /* Mais baixo */
+            width: min(260px, calc(100vw - 20px));
+            min-height: 50px;
             background: #111;
             border: 2px solid #333;
             border-radius: 25px 5px 5px 25px; 
@@ -60,8 +60,11 @@
 
         /* Valor */
         .init-val {
-            width: 42px; height: 42px;
-            border-radius: 50%;
+            min-width: 42px; height: 42px;
+            flex: 0 0 auto;
+            padding: 0 6px;
+            box-sizing: border-box;
+            border-radius: 999px;
             background: #000;
             color: #fff;
             font-size: 20px;
@@ -77,29 +80,33 @@
         /* Imagem */
         .init-img {
             width: 38px; height: 38px;
+            flex: 0 0 auto;
             border-radius: 50%;
             object-fit: cover;
             border: 2px solid #222;
             background: #000;
-            margin-left: -8px; 
-            z-index: 1;
+            margin-left: 6px;
         }
 
         /* Nome */
         .init-info {
             flex: 1;
-            padding: 0 10px;
+            min-width: 0;
+            padding: 4px 10px;
             overflow: hidden;
             display: flex; flex-direction: column; justify-content: center;
         }
         .init-name {
             font-size: 14px;
+            line-height: 1.25;
             font-weight: 800;
             color: #eee;
             text-transform: uppercase;
-            white-space: nowrap;
+            overflow-wrap: anywhere;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
             overflow: hidden;
-            text-overflow: ellipsis;
             text-shadow: 1px 1px 0 #000;
         }
 
@@ -156,9 +163,11 @@
         // passar a vez, anonimo so assiste. Sem token o botao avisa em
         // vez de clicar e nada acontecer.
         const authToken = localStorage.getItem('authToken') || '';
-        const socket = typeof io === 'function'
+        const semTempoReal = typeof io !== 'function';
+        const socket = !semTempoReal
             ? io(window.APP_CONFIG.serverUrl, { auth: { token: authToken } })
-            : { connected: false, on: function () {}, emit: function () {} };
+            : { connected: false, on: function () {}, emit: function () {},
+                connect: function () {}, disconnect: function () {} };
         const params = new URLSearchParams(window.location.search);
 
         const normalizarNome = (valor = "") => String(valor)
@@ -217,7 +226,7 @@
                 btnNext.title = 'Abra esta pagina no navegador logado na sua conta para usar o botao.';
             } else if (!socket.connected) {
                 btnNext.disabled = true;
-                btnNext.textContent = 'Reconectando...';
+                btnNext.textContent = semTempoReal ? 'Tempo real indisponível' : 'Reconectando...';
                 btnNext.title = 'Sem conexao com o servidor no momento.';
             } else if (semPermissaoVez) {
                 btnNext.disabled = true;
@@ -259,6 +268,14 @@
                 });
             }
         }
+        if (semTempoReal) {
+            const dica = document.getElementById('init-hint');
+            if (dica) {
+                dica.hidden = false;
+                dica.textContent = 'Tempo real indisponível: a biblioteca de conexão não carregou, então esta tela não atualiza sozinha. Recarregue a página para tentar de novo.';
+            }
+            document.querySelector('#tracker-container .empty-msg').textContent = 'Sem conexão';
+        }
         socket.on('connect', atualizarBotaoProximaVez);
         socket.on('disconnect', atualizarBotaoProximaVez);
         socket.on('connect_error', () => {
@@ -272,8 +289,16 @@
         async function init(tentativa = 0) {
             try {
                 if (gruposSelecionados.length > 0) {
-                    const res = await fetch(`${window.APP_CONFIG.apiUrl}/layout`);
-                    if (!res.ok && tentativa < 1) {
+                    const tokenLayout = localStorage.getItem('authToken') || '';
+                    const res = await fetch(`${window.APP_CONFIG.apiUrl}/layout`, {
+                        headers: tokenLayout ? { 'Authorization': 'Bearer ' + tokenLayout } : {}
+                    });
+                    if (res.status === 401) {
+                        // Sessao morta: limpa e segue sem filtro de grupo,
+                        // sem repetir a chamada que vai falhar igual.
+                        localStorage.removeItem('authToken');
+                        atualizarBotaoProximaVez();
+                    } else if (!res.ok && tentativa < 1) {
                         setTimeout(() => init(tentativa + 1), 5000);
                     }
                     if (res.ok) {
@@ -356,6 +381,8 @@
                 const nome = document.createElement('div');
                 nome.className = 'init-name';
                 nome.textContent = item.name || '';
+                nome.title = item.name || '';
+                div.setAttribute('aria-label', `${item.name || 'Criatura'}, iniciativa ${item.val}`);
                 info.appendChild(nome);
                 div.append(val, img, info);
                 container.appendChild(div);
